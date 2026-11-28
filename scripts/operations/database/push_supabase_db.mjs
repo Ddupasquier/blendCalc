@@ -78,11 +78,9 @@ if (!dbPassword) {
 	process.exit(1);
 }
 
-args.push("--password", dbPassword);
-
 const child = spawn("npx", args, {
 	stdio: "inherit",
-	env: process.env,
+	env: { ...process.env, SUPABASE_DB_PASSWORD: dbPassword },
 });
 
 child.on("exit", (code, signal) => {

@@ -1,6 +1,6 @@
 begin;
 
-select plan(20);
+select plan(21);
 
 select has_schema(
 	'rehearsal_export',
@@ -59,8 +59,8 @@ select is(
 		from information_schema.views
 		where table_schema = 'rehearsal_export'
 	),
-	128::bigint,
-	'the boundary exposes 126 reviewed tables plus migration and owner-scope receipts'
+	129::bigint,
+	'the boundary exposes 127 reviewed tables plus migration and owner-scope receipts'
 );
 select is(
 	(
@@ -69,7 +69,7 @@ select is(
 		where schemaname = 'public'
 			and policyname = 'rehearsal_export_owner_read'
 	),
-	126::bigint,
+	127::bigint,
 	'every exported source table has one forced-RLS owner policy'
 );
 select ok(
@@ -149,6 +149,26 @@ select ok(
 			or statement_sha256 !~ '^[a-f0-9]{64}$'
 	),
 	'every applied migration exposes a bounded SHA-256 statement receipt'
+);
+
+-- PostgreSQL 17 retains the bootstrap-superuser-issued creator ADMIN grant with
+-- SET and INHERIT disabled. That pre-existing administrative row is not the
+-- temporary postgres-issued migration grant and cannot be revoked by its creator.
+select ok(
+	not has_schema_privilege('rehearsal_export_owner', 'rehearsal_export', 'create')
+	and not exists (
+		select 1 from pg_auth_members membership
+		join pg_roles granted on granted.oid = membership.roleid
+		join pg_roles member_role on member_role.oid = membership.member
+		where granted.rolname = 'rehearsal_export_owner'
+			and member_role.rolname = 'postgres'
+			and (
+				membership.inherit_option
+				or membership.set_option
+				or membership.grantor = member_role.oid
+			)
+	),
+	'temporary migration SET, INHERIT, and schema-create capabilities are revoked'
 );
 
 select * from finish();

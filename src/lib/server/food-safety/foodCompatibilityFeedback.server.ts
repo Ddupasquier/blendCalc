@@ -81,7 +81,7 @@ type ResolvedFeedbackProduct = {
 	sourceId: string;
 	barcode: string | null;
 	foodDescription: string;
-	factSnapshot: Json;
+	factSnapshot: Record<string, Json | undefined>;
 };
 
 const UUID_PATTERN =
