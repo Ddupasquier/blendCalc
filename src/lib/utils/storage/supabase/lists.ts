@@ -1,3 +1,4 @@
+import { EXPECTED_ACCOUNT_ID_HEADER } from "$lib/utils/auth/accountRequestIdentity";
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 import {
 	normalizeFoodForStorage,
@@ -48,19 +49,23 @@ const getCloudListApiPath = (key: IngredientListKey) =>
 const placeFoodsThroughServer = async (
 	key: IngredientListKey,
 	body: Record<string, unknown>,
+	context?: CloudDataContext,
 ) => {
 	try {
+		if (context?.isCurrent && !context.isCurrent()) return null;
 		const response = await fetch(getCloudListApiPath(key), {
 			method: "POST",
 			headers: {
 				accept: "application/json",
 				"content-type": "application/json",
+				...(context ? { [EXPECTED_ACCOUNT_ID_HEADER]: context.userId } : {}),
 			},
 			body: JSON.stringify(body),
 		});
-		if (!response.ok) return null;
+		if (!response.ok || (context?.isCurrent && !context.isCurrent()))
+			return null;
 		const payload = (await response.json()) as { result?: unknown };
-		return payload.result;
+		return context?.isCurrent && !context.isCurrent() ? null : payload.result;
 	} catch {
 		return null;
 	}
@@ -119,15 +124,19 @@ export const readCloudIngredientListIndex = async (
 export const writeCloudIngredientList = async (
 	key: IngredientListKey,
 	foods: FoodItem[],
-	_context?: CloudDataContext,
+	context?: CloudDataContext,
 ) => {
 	if (foods.length === 0) return true;
 
-	const result = await placeFoodsThroughServer(key, {
-		foods: deduplicateFoodItemsByIdentity(
-			deduplicateFoodItemsByApplicationId(foods),
-		).map((food) => normalizeFoodForStorage(food)),
-	});
+	const result = await placeFoodsThroughServer(
+		key,
+		{
+			foods: deduplicateFoodItemsByIdentity(
+				deduplicateFoodItemsByApplicationId(foods),
+			).map((food) => normalizeFoodForStorage(food)),
+		},
+		context,
+	);
 
 	return result === "added" || result === "duplicate";
 };
@@ -164,12 +173,16 @@ export const placeCloudIngredientListItem = async (
 	key: IngredientListKey,
 	food: FoodItem,
 	allowMove = false,
-	_context?: CloudDataContext,
+	context?: CloudDataContext,
 ): Promise<CloudListPlacementResult> => {
-	const result = await placeFoodsThroughServer(key, {
-		allowMove,
-		food: normalizeFoodForStorage(food),
-	});
+	const result = await placeFoodsThroughServer(
+		key,
+		{
+			allowMove,
+			food: normalizeFoodForStorage(food),
+		},
+		context,
+	);
 
 	if (
 		result === "added" ||

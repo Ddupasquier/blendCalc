@@ -38,6 +38,15 @@
 		createFirstMixProgress,
 	} from "$lib/utils/tutorial/firstMixProgress.svelte";
 	import { saveTutorialCompletion } from "$lib/utils/tutorial/tutorialClient";
+	import {
+		dismissGuestGuide,
+		isGuestGuideDismissed,
+	} from "$lib/utils/tutorial/guestGuidePreference";
+	import {
+		LAST_WORKSPACE_COOKIE_NAME,
+		LAST_WORKSPACE_COOKIE_MAX_AGE_SECONDS,
+		serializeLastWorkspaceRoute,
+	} from "$lib/utils/navigation/lastWorkspaceRoute";
 	import { navigateShallowRoute } from "$lib/utils/navigation/shallowRouteNavigation";
 	import { SHALLOW_ROUTE_PAGE_STATE_KEYS } from "$lib/utils/navigation/shallowRouteState";
 	import { configureServingMeasureCatalog } from "$lib/utils/serving/servingMeasureCatalog";
@@ -56,6 +65,15 @@
 	});
 
 	let { children, data }: AppLayoutProps = $props();
+	const prepareRouteIdentity = (userId: string | null) => {
+		if (browser) {
+			// The keyed route reads its temporary state during initialization.
+			// Select its scope before constructing that child, including explicit guests.
+			setActiveStorageUserId(userId);
+			if (userId) clearObsoleteAppStorage();
+		}
+		return userId ?? "guest";
+	};
 	let mainElement = $state<HTMLElement | null>(null);
 	const firstMixProgress = createFirstMixProgress();
 	setContext(FIRST_MIX_CONTEXT, firstMixProgress);
@@ -78,24 +96,24 @@
 		page.url.pathname === "/profile/tutorial" ? "replay" : "onboarding",
 	);
 	let tutorialReplayActive = $state(page.url.pathname === "/profile/tutorial");
+	const calculatorRoute = $derived(
+		page.url.pathname === "/mix" || page.url.pathname.startsWith("/mix/"),
+	);
 	const appViewShellRoute = $derived(
-		Boolean(data.authUser) &&
-			(page.url.pathname === "/mix" ||
-				page.url.pathname.startsWith("/mix/") ||
-				page.url.pathname === "/ingredients/fridge" ||
-				page.url.pathname.startsWith("/ingredients/fridge/") ||
-				page.url.pathname === "/ingredients/shopping" ||
-				page.url.pathname.startsWith("/ingredients/shopping/") ||
-				page.url.pathname === "/saved" ||
-				page.url.pathname.startsWith("/saved/") ||
-				page.url.pathname === "/profile" ||
-				page.url.pathname.startsWith("/profile/")),
+		calculatorRoute ||
+			(Boolean(data.authUser) &&
+				(page.url.pathname === "/ingredients/fridge" ||
+					page.url.pathname.startsWith("/ingredients/fridge/") ||
+					page.url.pathname === "/ingredients/shopping" ||
+					page.url.pathname.startsWith("/ingredients/shopping/") ||
+					page.url.pathname === "/saved" ||
+					page.url.pathname.startsWith("/saved/") ||
+					page.url.pathname === "/profile" ||
+					page.url.pathname.startsWith("/profile/"))),
 	);
 	const tutorialRouteOpen = $derived(page.url.pathname === "/profile/tutorial");
 	const tutorialVisible = $derived(
-		Boolean(data.authUser) &&
-			appViewShellRoute &&
-			(tutorialOpen || tutorialRouteOpen),
+		appViewShellRoute && (tutorialOpen || tutorialRouteOpen),
 	);
 	$effect(() => {
 		firstMixProgress.state.active = tutorialVisible;
@@ -140,11 +158,28 @@
 	};
 
 	const finishTutorial = async () => {
-		if (!data.authUser) return false;
+		firstMixProgress.cancelExample();
+		if (!data.authUser) {
+			if (browser) {
+				try {
+					dismissGuestGuide(window.sessionStorage);
+				} catch {
+					// A blocked browser preference never prevents dismissing help.
+				}
+			}
+			tutorialOpen = false;
+			firstMixProgress.state.active = false;
+			await tick();
+			mainElement?.focus({ preventScroll: true });
+			return true;
+		}
 
 		if (tutorialMode === "replay") {
 			tutorialOpen = false;
-			await goto("/profile", { replace: true });
+			firstMixProgress.state.active = false;
+			if (tutorialRouteOpen) await navigateTutorial("/mix");
+			await tick();
+			mainElement?.focus({ preventScroll: true });
 			return true;
 		}
 
@@ -155,20 +190,50 @@
 		mainElement?.focus({ preventScroll: true });
 		return true;
 	};
+	const openRecipeHelp = async () => {
+		firstMixProgress.reset({ preserveIngredients: calculatorRoute });
+		tutorialMode = "replay";
+		tutorialReplayActive = true;
+		tutorialOpen = true;
+		try {
+			await navigateTutorial("/mix");
+			firstMixProgress.requestFocus();
+			await tick();
+			document.getElementById("first-mix-title")?.focus();
+			return true;
+		} catch {
+			firstMixProgress.state.exampleError =
+				"The recipe workspace could not open. Your work is still here. Try Help again.";
+			return false;
+		}
+	};
 
 	$effect.pre(() => {
-		const nextUserId = data.authUser?.id ?? null;
+		const nextUserId = data.authUser?.id ?? data.storageUserId ?? "guest";
 		if (nextUserId === tutorialUserId) return;
 
+		const continueGuestGuide = tutorialUserId === "guest" && tutorialOpen;
 		tutorialUserId = nextUserId;
-		firstMixProgress.reset();
+		if (!continueGuestGuide) firstMixProgress.reset();
 		if (tutorialRouteOpen) {
 			tutorialMode = "replay";
 			tutorialReplayActive = true;
 			tutorialOpen = true;
 		} else {
 			tutorialMode = "onboarding";
-			tutorialOpen = data.authUser?.showTutorial ?? false;
+			if (nextUserId === "guest") {
+				let dismissed = false;
+				if (browser) {
+					try {
+						dismissed = isGuestGuideDismissed(window.sessionStorage);
+					} catch {
+						// Help remains usable when browser preferences are unavailable.
+					}
+				}
+				tutorialOpen = !dismissed;
+			} else {
+				tutorialOpen = data.authUser?.showTutorial ?? continueGuestGuide;
+			}
 		}
 	});
 
@@ -178,16 +243,31 @@
 			firstMixProgress.reset();
 			tutorialMode = "replay";
 			tutorialOpen = true;
+			void navigateTutorial("/mix").catch(() => {
+				firstMixProgress.state.exampleError =
+					"The recipe workspace could not open. Try Help again.";
+			});
 		} else if (!tutorialRouteOpen && !tutorialOpen) {
 			tutorialReplayActive = false;
 		}
 	});
-
-	$effect.pre(() => {
-		setActiveStorageUserId(data.authUser?.id ?? data.storageUserId ?? null);
-		if (data.authUser) {
-			clearObsoleteAppStorage();
+	$effect(() => {
+		if (!browser || !data.authUser) return;
+		const value = serializeLastWorkspaceRoute(
+			data.authUser.id,
+			page.url.pathname,
+		);
+		if (!value) return;
+		try {
+			document.cookie = `${LAST_WORKSPACE_COOKIE_NAME}=${value}; Path=/; Max-Age=${LAST_WORKSPACE_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax${page.url.protocol === "https:" ? "; Secure" : ""}`;
+		} catch {
+			// Optional navigation continuity must not block the active workspace.
 		}
+	});
+	onMount(() => {
+		const unregisterHelp = firstMixProgress.registerHelpHandler(openRecipeHelp);
+		if (tutorialRouteOpen) void openRecipeHelp();
+		return unregisterHelp;
 	});
 </script>
 
@@ -229,15 +309,17 @@
 
 <ThemeSynchronizer preference={data.themePreference} />
 
-{#if data.authUser}
+{#if data.authUser || calculatorRoute}
 	<AppHeader
-		displayName={data.authUser.displayName}
-		avatarUrl={data.authUser.avatarUrl}
-		avatarAltText={data.authUser.avatarAltText}
-		role={data.authUser.role}
+		displayName={data.authUser?.displayName ?? "Guest"}
+		avatarUrl={data.authUser?.avatarUrl}
+		avatarAltText={data.authUser?.avatarAltText}
+		role={data.authUser?.role}
+		guest={!data.authUser}
+		onHelp={() => void openRecipeHelp()}
 	/>
-	<TabNavigation />
-	{#if !tutorialVisible}
+	<TabNavigation guest={!data.authUser} onHelp={() => void openRecipeHelp()} />
+	{#if data.authUser && !tutorialVisible}
 		<DailyWelcome userId={data.authUser.id} name={data.authUser.welcomeName} />
 	{/if}
 {/if}
@@ -248,15 +330,19 @@
 	class="app-main"
 	class:app-main--guest={!data.authUser}
 	class:app-main--authed={data.authUser}
+	class:app-main--calculator={!data.authUser && calculatorRoute}
 	class:app-main--view-shell={appViewShellRoute}
 	class:app-main--guided={tutorialVisible}
 >
 	<TutorialOverlay
 		open={tutorialVisible}
 		mode={tutorialMode}
+		guest={!data.authUser}
 		progress={firstMixProgress}
 		onNavigate={navigateTutorial}
 		onFinish={finishTutorial}
 	/>
-	{@render children()}
+	{#key prepareRouteIdentity(data.authUser?.id ?? data.storageUserId ?? null)}
+		{@render children()}
+	{/key}
 </main>

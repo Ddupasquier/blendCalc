@@ -34,6 +34,7 @@ type MixAnalysisInput = {
 	goals: MixGoalMap;
 	servingGrams: Record<number, number>;
 	servingConversions?: MixServingConversionMap;
+	contributionNutrients?: NutrientMeta[];
 };
 
 export const getMixAnalysis = ({
@@ -42,6 +43,7 @@ export const getMixAnalysis = ({
 	goals,
 	servingGrams,
 	servingConversions,
+	contributionNutrients = nutrients,
 }: MixAnalysisInput) => {
 	const goalNutrients = nutrients.filter(
 		(nutrient) => goals[Number(nutrient.id)] !== undefined,
@@ -148,7 +150,7 @@ export const getMixAnalysis = ({
 		}),
 		diffs,
 		contributionBreakdowns: getNutrientContributionBreakdowns(
-			goalNutrients,
+			contributionNutrients,
 			foods,
 			servingGrams,
 			2,

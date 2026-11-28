@@ -30,6 +30,7 @@
 	place-items: center;
 	gap: $app-gap-xs;
 	min-width: 0;
+	min-height: $app-shell-control-height-narrow;
 	color: $app-shell-text-muted;
 	font-family: $app-button-font-family;
 	font-size: $app-font-size-sm;
@@ -37,6 +38,10 @@
 	line-height: $app-button-line-height;
 	text-align: center;
 	text-decoration: none;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	padding: 0;
 	transition:
 		color motion.$duration-state motion.$easing-standard,
 		transform motion.$duration-press motion.$easing-standard;
@@ -114,6 +119,11 @@
 		font-size: $app-font-size-sm;
 		line-height: $app-line-height-ui;
 		text-underline-offset: 0.2em;
+		background: transparent;
+		border: 0;
+		text-align: left;
+		font-family: inherit;
+		font-weight: $app-font-weight-medium;
 
 		&:focus-visible {
 			outline: $app-focus-outline;

@@ -9,7 +9,13 @@
 	import type { NutrientPickerProps } from "./types";
 	import { getNutrientCatalog } from "$lib/utils/food/reference/appReferenceCatalog";
 
-	let { excludedIds, getGoal, onSelect }: NutrientPickerProps = $props();
+	let {
+		excludedIds,
+		getGoal,
+		onSelect,
+		allowWithoutGoal = false,
+		idPrefix = "nutrient",
+	}: NutrientPickerProps = $props();
 
 	let isOpen = $state(false);
 	let query = $state("");
@@ -43,7 +49,7 @@
 	};
 
 	const selectNutrient = (nutrient: NutrientMeta) => {
-		if (getGoal(nutrient)) {
+		if (allowWithoutGoal || getGoal(nutrient)) {
 			if (onSelect(nutrient.id)) resetSelection();
 			return;
 		}
@@ -66,7 +72,7 @@
 	>
 		<div class="nutrient-picker__content">
 			<ListControls
-				id="nutrient-search"
+				id={`${idPrefix}-search`}
 				label="Find a nutrient"
 				placeholder="Search vitamins, minerals, fats…"
 				{query}
@@ -86,7 +92,7 @@
 					</div>
 					<div class="nutrient-picker__goal-controls">
 						<NumberInput
-							id={`new-goal-${pendingNutrient.id}`}
+							id={`${idPrefix}-new-goal-${pendingNutrient.id}`}
 							name={`new-goal-${pendingNutrient.id}`}
 							min="0"
 							step="any"

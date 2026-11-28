@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	MIX_STATE_STORAGE_VERSION,
 	getDefaultMixState,
 	getStateWithServingAmount,
 	getStateWithToggledFood,
+	normalizeMixStateSnapshot,
 	readStoredMixState,
 	writeStoredMixState,
+	writeStoredRawMixState,
 } from "$lib/utils/mix/state/mixState";
 import { getDefaultMixFields } from "$lib/utils/food/reference/appReferenceCatalog";
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
@@ -27,12 +29,46 @@ const state = {
 };
 
 describe("mix serving state", () => {
+	afterEach(() => vi.unstubAllGlobals());
 	beforeEach(() => {
 		localStorage.clear();
 	});
 
 	it("does not convert a blank amount into zero", () => {
 		expect(getStateWithServingAmount(state, food, "", "g")).toBe(state);
+	});
+	it("hydrates a server recipe directly while blocked browser storage remains optional", () => {
+		const unavailable = vi.fn(() => {
+			throw new Error("Storage blocked");
+		});
+		vi.stubGlobal("localStorage", {
+			getItem: unavailable,
+			setItem: unavailable,
+			removeItem: unavailable,
+		});
+		const serverDraft = {
+			version: MIX_STATE_STORAGE_VERSION,
+			...state,
+			foods: [food],
+			servingCount: 3,
+		};
+		const restored = normalizeMixStateSnapshot(
+			serverDraft,
+			getDefaultMixState(),
+			[],
+		);
+		expect(restored).toMatchObject({
+			selectedFoodIds: [1],
+			foods: [expect.objectContaining({ fdcId: 1 })],
+			servingCount: 3,
+		});
+		expect(unavailable).not.toHaveBeenCalled();
+		expect(readStoredMixState(restored, [])).toBe(restored);
+		expect(writeStoredMixState(restored)).toMatchObject({
+			version: MIX_STATE_STORAGE_VERSION,
+			selectedFoodIds: [1],
+		});
+		expect(() => writeStoredRawMixState(serverDraft)).not.toThrow();
 	});
 
 	it("uses account nutrient priorities as the default Mix display order", () => {
@@ -163,6 +199,29 @@ describe("mix serving state", () => {
 			version: MIX_STATE_STORAGE_VERSION,
 			selectedFoodIds: [food.fdcId],
 		});
+	});
+
+	it("roundtrips recipe-only foods, serving view and hidden sections without inventory", () => {
+		writeStoredMixState({
+			...state,
+			foods: [food],
+			hiddenSections: ["goals"],
+			servingCount: 4,
+			nutritionView: "per_serving",
+		});
+		expect(readStoredMixState(getDefaultMixState(), [])).toMatchObject({
+			foods: [expect.objectContaining({ fdcId: 1 })],
+			selectedFoodIds: [1],
+			hiddenSections: ["goals"],
+			servingCount: 4,
+			nutritionView: "per_serving",
+		});
+	});
+	it("retains legacy inventory-backed selection when an older draft has no food snapshots", () => {
+		writeStoredMixState(state);
+		const restored = readStoredMixState(getDefaultMixState(), [food]);
+		expect(restored.selectedFoodIds).toEqual([1]);
+		expect(restored.foods).toBeUndefined();
 	});
 
 	it("ignores unversioned pre-MVP Mix snapshots", () => {

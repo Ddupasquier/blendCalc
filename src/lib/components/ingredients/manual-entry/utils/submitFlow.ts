@@ -45,6 +45,7 @@ export const saveManualEntryCustomFood = async ({
 	useIngredient,
 	submissionIntent = "catalog_share",
 	catalogSubmissionOnly = false,
+	temporaryUse = false,
 	onCatalogProgress,
 }: {
 	food: FoodItem;
@@ -56,6 +57,7 @@ export const saveManualEntryCustomFood = async ({
 	useIngredient: (food: FoodItem, alreadySaved?: boolean) => Promise<boolean>;
 	submissionIntent?: CatalogSubmissionIntent;
 	catalogSubmissionOnly?: boolean;
+	temporaryUse?: boolean;
 	onCatalogProgress?: (progress: SharedProductSubmissionProgress) => void;
 }): Promise<ManualEntrySubmitFlowResult> => {
 	const submissionContext = {
@@ -64,6 +66,47 @@ export const saveManualEntryCustomFood = async ({
 		intent: submissionIntent,
 		...(onCatalogProgress ? { onProgress: onCatalogProgress } : {}),
 	};
+	if (temporaryUse && !catalogSubmissionOnly) {
+		let catalogMessage = "";
+		if (shareWithCatalog) {
+			if (!normalizedBarcode) {
+				return {
+					status: "error",
+					error:
+						"A valid product barcode is needed for community review. Turn off submission to use the label only in this Mix.",
+				};
+			}
+			try {
+				const submission = await submitSharedProduct(
+					food,
+					photos,
+					submissionContext,
+				);
+				if (submission.status === "source-mismatch") {
+					return {
+						status: "error",
+						error: `${submission.message} Check the barcode, or remove it to use your own label in this Mix.`,
+					};
+				}
+				catalogMessage = submission.message;
+			} catch (error) {
+				return {
+					status: "error",
+					error: getUserFacingErrorMessage(error, {
+						fallback:
+							"Product review could not be started. Your label is still here. Try again, or turn off submission to use it only in this Mix.",
+					}),
+				};
+			}
+		}
+		if (!(await useIngredient(food))) return { status: "cancelled" };
+		return {
+			status: "complete",
+			catalogMessage,
+			catalogMessageTone: "success",
+			resetForm: true,
+		};
+	}
 	if (catalogSubmissionOnly) {
 		if (!normalizedBarcode || !shareWithCatalog) {
 			return {

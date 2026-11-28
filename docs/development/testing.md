@@ -276,6 +276,14 @@ boundaries, at the cost of rebuilding more runtime state. The earlier SvelteKit 
 timings do not establish performance for this configuration. The configured default
 remains four workers locally and in CI inside the maintained 4 GiB Node heap and
 heap limits; a focused local run can select fewer workers.
+Pass `--no-file-parallelism` for a deliberately serial focused run so each inherited
+runtime project uses one worker.
+
+The progressive-list and server-request architecture checks build fresh source
+inventories and use up to eight asynchronous content readers. Inventory and file reads
+remain inside each timed test, filesystem errors fail the check, and every original
+source domain and assertion remains covered. This bounds filesystem work on external
+drives while preserving the existing test deadlines.
 
 Playwright defaults to two workers. A clean bounded-matrix benchmark completed in 3.7
 minutes with two workers and 4.2 minutes with three, so the extra worker increased local

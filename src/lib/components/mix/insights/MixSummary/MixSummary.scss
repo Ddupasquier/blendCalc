@@ -4,6 +4,15 @@
 	display: none;
 }
 
+.mix-summary--compact {
+	display: grid;
+	gap: $app-gap-md;
+	padding: $app-gap-md;
+	background: $app-shell-surface-panel;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-card;
+}
+
 @media (min-width: $app-breakpoint-workspace-split) {
 	.mix-summary {
 		display: grid;
@@ -15,6 +24,54 @@
 		background: $app-shell-surface-panel;
 		border: 1px solid $app-shell-border-subtle;
 		border-radius: $app-shell-radius-card;
+	}
+}
+
+.mix-summary__servings {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: $app-gap-sm;
+	font-size: $app-font-size-sm;
+}
+
+:global(.mix-summary__serving-input) {
+	box-sizing: border-box;
+	width: 6rem;
+	min-width: 0;
+	min-height: $app-shell-control-height-narrow;
+	padding: $app-gap-xs $app-gap-sm;
+	color: $app-shell-text-primary;
+	background: $app-shell-surface-control;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-pill;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+:global(.mix-summary__serving-input:focus-visible) {
+	outline: $app-focus-outline;
+	outline-offset: $app-focus-outline-offset;
+}
+
+.mix-summary__choices {
+	display: grid;
+	gap: $app-gap-xs;
+	> div {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: $app-gap-sm;
+	}
+}
+
+@media (min-width: $app-breakpoint-workspace-split) {
+	.mix-summary--compact {
+		display: none;
+	}
+	:global(.mix-workspace--picking) .mix-summary--compact {
+		display: grid;
 	}
 }
 

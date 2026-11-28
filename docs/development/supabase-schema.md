@@ -417,6 +417,8 @@ Notes:
   routing, reviewed repair capability, thresholds, and issue-code references. A
   responsible group never grants permission by itself.
 - Server boundaries return approved codes with bounded, non-sensitive parameters.
+- Guest barcode trial and catalog intake idempotency failures are registered with
+  request-blocking severity, system ownership, and no automated repair capability.
 - Friendly wording belongs to the versioned application message catalog so it remains
   available during database outages and can be tested, revised, and translated.
 - `automated_repair_allowed` can be true only with a named reviewed handler. It never
@@ -986,32 +988,33 @@ product-reader names as service-role-only rollout aliases. The contract migratio
 removes those aliases after all application callers switch to the canonical
 `blendcalc_api_...` namespace.
 
-| Table                                      | Primary Key             | Owner Scope                     | Purpose                                                                                                                    | Key Relationships                                                                      |
-| ------------------------------------------ | ----------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `shared_product_submissions`               | `id`                    | Submitted by one auth user      | Community product submissions awaiting review or already reviewed                                                          | `submitted_by → auth.users.id`, optional reviewer                                      |
-| `nutrition_label_ocr_jobs`                 | `id`                    | One authenticated user          | Temporary queued/running state and bounded structured suggestions for an explicit nutrition-label scan                     | `user_id → auth.users.id`; private temporary Storage object                            |
-| `catalog_intake_requests`                  | `id`                    | One actor-scoped request key    | Service-only idempotency ledger for catalog intake retries                                                                 | `actor_user_id → auth.users.id`                                                        |
-| `shared_product_submission_field_evidence` | `id`                    | Private proposed-field evidence | Exact value, unit, basis, source observation, timestamp, confidence, and evidence references for each submitted field      | `submission_id`, matching `source_observation_id`                                      |
-| `shared_products`                          | `id`                    | Shared catalog                  | Approved active shared products searchable by all authenticated users                                                      | Optional approved submission/reviewer                                                  |
-| `shared_product_revisions`                 | `id`                    | Shared catalog                  | Historical revisions for approved products                                                                                 | `shared_product_id → shared_products.id`                                               |
-| `shared_product_revision_changes`          | `id`                    | Shared catalog history          | Queryable old/new field values attached to an approved product revision                                                    | `revision_id → shared_product_revisions.id`                                            |
-| `shared_product_observations`              | `id`                    | Shared evidence/provenance      | API, user-label, manufacturer, or GS1 observations for a barcode                                                           | Optional submission/user links                                                         |
-| `shared_product_field_provenance`          | `id`                    | Shared evidence/provenance      | Which observation supplied each canonical shared product field                                                             | `shared_product_id`, `observation_id`                                                  |
-| `product_ingredient_statements`            | `id`                    | Shared evidence projection      | Exact reported ingredient statement/list/tree selected for a product, observation, or submission                           | Exactly one owner; optional source observation                                         |
-| `product_ingredient_components`            | `id`                    | Shared evidence projection      | Ordered relational ingredient tree preserving source text, nesting, reported percentages, and source payload               | `statement_id`, optional parent component and reviewed ingredient term                 |
-| `product_precautionary_statements`         | `id`                    | Shared evidence projection      | Exact package precautionary wording plus normalized statement type and allergens                                           | Exactly one owner; optional observation and revision links                             |
-| `shared_product_conflicts`                 | `id`                    | Shared moderation/provenance    | Open/resolved conflicts between observed values                                                                            | `shared_product_id → shared_products.id`                                               |
-| `catalog_conflict_review_dispositions`     | `id`                    | Private catalog review          | Terminal insufficient-evidence outcome for one exact conflict evidence fingerprint                                         | `conflict_id → shared_product_conflicts.id`; `shared_product_id → shared_products.id`  |
-| `catalog_correction_origins`               | `id`                    | Private correction workflow     | Evidence-backed provider changes, field conflicts, and warning reports waiting on or linked to one real catalog correction | Product, base revision, exactly one origin, optional submission and resolved revision  |
-| `blendcalc_api_publication_concerns`       | `id`                    | Private blendCalcAPI review     | Evidence-backed correction, rights, attribution, privacy, and source concerns                                              | Exactly one product, image, dataset release, or source target                          |
-| `blendcalc_api_publication_holds`          | `id`                    | Private blendCalcAPI operations | Reversible public-output holds with placing and release audit history                                                      | Exactly one product, image, dataset release, or source target                          |
-| `blendcalc_api_clients`                    | `id`                    | Private blendCalcAPI security   | Server-managed API consumer identity, ownership, and lifecycle                                                             | Optional owner and creator auth users                                                  |
-| `blendcalc_api_keys`                       | `id`                    | Private blendCalcAPI security   | Hashed API credentials, names, scopes, issue/use/expiry dates, rotation lineage, and revocation                            | `client_id → blendcalc_api_clients.id`, optional previous key                          |
-| `food_image_assets`                        | `id`                    | Shared image reference          | Source-backed product/ingredient image metadata rendered by ingredient UI                                                  | Optional `shared_product_id → shared_products.id`, optional barcode                    |
-| `catalog_product_purge_audit`              | `id`                    | Private operations audit        | Non-identifying completion record for an explicitly confirmed destructive product purge                                    | Optional `requested_by → auth.users.id`; intentionally stores no barcode or product id |
-| `product_api_cache`                        | `(provider, cache_key)` | Server cache                    | External API response cache for searches, barcode lookup, and food detail                                                  | No user ownership                                                                      |
-| `user_catalog_submission_enforcement`      | `user_id`               | One current row per auth user   | Cumulative moderator rejection count and current public-sharing suspension                                                 | `user_id → auth.users.id`, optional latest submission/reviewer                         |
-| `product_submission_blocks`                | `id`                    | One auth user per block event   | Immutable history of public catalog submission suspensions                                                                 | `user_id → auth.users.id`, optional source submission                                  |
+| Table                                      | Primary Key             | Owner Scope                        | Purpose                                                                                                                    | Key Relationships                                                                                        |
+| ------------------------------------------ | ----------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `shared_product_submissions`               | `id`                    | Exactly one account or guest actor | Community product submissions awaiting review or already reviewed                                                          | Nullable `submitted_by → auth.users.id` or `guest_actor_id → guest_product_actors.id`, optional reviewer |
+| `guest_product_actors`                     | `id`                    | Service-only browser actor         | Opaque contribution provenance, one-successful-lookup trial lease and moderation enforcement                               | Optional FK from guest submissions; no Auth user or profile                                              |
+| `nutrition_label_ocr_jobs`                 | `id`                    | One authenticated user             | Temporary queued/running state and bounded structured suggestions for an explicit nutrition-label scan                     | `user_id → auth.users.id`; private temporary Storage object                                              |
+| `catalog_intake_requests`                  | `id`                    | One actor-scoped request key       | Service-only idempotency ledger for catalog intake retries                                                                 | Exactly one `actor_user_id → auth.users.id` or `guest_actor_id → guest_product_actors.id`                |
+| `shared_product_submission_field_evidence` | `id`                    | Private proposed-field evidence    | Exact value, unit, basis, source observation, timestamp, confidence, and evidence references for each submitted field      | `submission_id`, matching `source_observation_id`                                                        |
+| `shared_products`                          | `id`                    | Shared catalog                     | Approved active shared products searchable by all authenticated users                                                      | Optional approved submission/reviewer                                                                    |
+| `shared_product_revisions`                 | `id`                    | Shared catalog                     | Historical revisions for approved products                                                                                 | `shared_product_id → shared_products.id`                                                                 |
+| `shared_product_revision_changes`          | `id`                    | Shared catalog history             | Queryable old/new field values attached to an approved product revision                                                    | `revision_id → shared_product_revisions.id`                                                              |
+| `shared_product_observations`              | `id`                    | Shared evidence/provenance         | API, user-label, manufacturer, or GS1 observations for a barcode                                                           | Optional submission/user links                                                                           |
+| `shared_product_field_provenance`          | `id`                    | Shared evidence/provenance         | Which observation supplied each canonical shared product field                                                             | `shared_product_id`, `observation_id`                                                                    |
+| `product_ingredient_statements`            | `id`                    | Shared evidence projection         | Exact reported ingredient statement/list/tree selected for a product, observation, or submission                           | Exactly one owner; optional source observation                                                           |
+| `product_ingredient_components`            | `id`                    | Shared evidence projection         | Ordered relational ingredient tree preserving source text, nesting, reported percentages, and source payload               | `statement_id`, optional parent component and reviewed ingredient term                                   |
+| `product_precautionary_statements`         | `id`                    | Shared evidence projection         | Exact package precautionary wording plus normalized statement type and allergens                                           | Exactly one owner; optional observation and revision links                                               |
+| `shared_product_conflicts`                 | `id`                    | Shared moderation/provenance       | Open/resolved conflicts between observed values                                                                            | `shared_product_id → shared_products.id`                                                                 |
+| `catalog_conflict_review_dispositions`     | `id`                    | Private catalog review             | Terminal insufficient-evidence outcome for one exact conflict evidence fingerprint                                         | `conflict_id → shared_product_conflicts.id`; `shared_product_id → shared_products.id`                    |
+| `catalog_correction_origins`               | `id`                    | Private correction workflow        | Evidence-backed provider changes, field conflicts, and warning reports waiting on or linked to one real catalog correction | Product, base revision, exactly one origin, optional submission and resolved revision                    |
+| `blendcalc_api_publication_concerns`       | `id`                    | Private blendCalcAPI review        | Evidence-backed correction, rights, attribution, privacy, and source concerns                                              | Exactly one product, image, dataset release, or source target                                            |
+| `blendcalc_api_publication_holds`          | `id`                    | Private blendCalcAPI operations    | Reversible public-output holds with placing and release audit history                                                      | Exactly one product, image, dataset release, or source target                                            |
+| `blendcalc_api_clients`                    | `id`                    | Private blendCalcAPI security      | Server-managed API consumer identity, ownership, and lifecycle                                                             | Optional owner and creator auth users                                                                    |
+| `blendcalc_api_keys`                       | `id`                    | Private blendCalcAPI security      | Hashed API credentials, names, scopes, issue/use/expiry dates, rotation lineage, and revocation                            | `client_id → blendcalc_api_clients.id`, optional previous key                                            |
+| `food_image_assets`                        | `id`                    | Shared image reference             | Source-backed product/ingredient image metadata rendered by ingredient UI                                                  | Optional `shared_product_id → shared_products.id`, optional barcode                                      |
+| `catalog_product_purge_audit`              | `id`                    | Private operations audit           | Non-identifying completion record for an explicitly confirmed destructive product purge                                    | Optional `requested_by → auth.users.id`; intentionally stores no barcode or product id                   |
+| `product_api_cache`                        | `(provider, cache_key)` | Server cache                       | External API response cache for searches, barcode lookup, and food detail                                                  | No user ownership                                                                                        |
+| `user_catalog_submission_enforcement`      | `user_id`               | One current row per auth user      | Cumulative moderator rejection count and current public-sharing suspension                                                 | `user_id → auth.users.id`, optional latest submission/reviewer                                           |
+| `product_submission_blocks`                | `id`                    | One auth user per block event      | Immutable history of public catalog submission suspensions                                                                 | `user_id → auth.users.id`, optional source submission                                                    |
 
 An MFA-verified data operator can preview and then purge one exact UPC / GTIN through
 `preview_catalog_product_purge` and `purge_catalog_product_by_barcode`. The apply
@@ -1082,15 +1085,22 @@ See [Publication Database Isolation](blendCalcAPI/database-isolation.md).
 
 ### `shared_product_submissions`
 
-Stores user-submitted products before/after moderation.
+Stores account or guest product contributions before/after moderation.
 
-| Table                        | Documented columns                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shared_product_submissions` | `id`, `submitted_by`, `barcode`, `product_name`, `brand_owner`, `category_option_id`, `food`, `consent_to_share`, `status`, `verification_status`, `matched_source`, `matched_reference`, `validation_report`, `evidence_paths`, `evidence_complete`, `submission_intent`, `submission_kind`, `target_shared_product_id`, `base_revision_id`, `change_summary`, `label_observed_at`, `queue_resolution`, `reviewed_by`, `reviewed_at`, `review_note`, `created_at`, `updated_at` |
+| Table                        | Documented columns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared_product_submissions` | `id`, `submitted_by`, `guest_actor_id`, `barcode`, `product_name`, `brand_owner`, `category_option_id`, `food`, `consent_to_share`, `status`, `verification_status`, `matched_source`, `matched_reference`, `validation_report`, `evidence_paths`, `evidence_complete`, `submission_intent`, `submission_kind`, `target_shared_product_id`, `base_revision_id`, `change_summary`, `label_observed_at`, `queue_resolution`, `reviewed_by`, `reviewed_at`, `review_note`, `created_at`, `updated_at` |
 
 Notes:
 
 - Public sharing requires `consent_to_share = true`.
+- Exactly one actor is required: an account `submitted_by` or `guest_actor_id`.
+  Guest origin is immutable. A private food/list row is not a submission prerequisite;
+  browser clients cannot supply an account identity to impersonate a submitter.
+- Guest evidence remains private and service-owned under
+  `guest/<actor-id>/<upload-id>/<role>.<ext>` in the existing evidence bucket.
+  Account RLS still exposes only the current authenticated submitter's own rows;
+  guests receive no submission-history or evidence read grant.
 - `status` can be `pending`, `approved`, `rejected`, or `auto_declined`.
 - `verification_status` is workflow metadata, not field trust. `exact_identity` means
   an external source matched the exact barcode; `manual_review` means a human reviewed
@@ -1125,6 +1135,39 @@ Notes:
   Different users may independently submit supporting or conflicting package evidence;
   approving one correction makes the others stale through the existing revision guard.
 
+### `guest_product_actors`
+
+Service-only browser contribution/trial metadata, introduced by
+`20261128180000_guest_product_contributions_and_barcode_trial.sql`.
+
+Columns: `id`, `created_at`, `barcode_trial_used_at`,
+`barcode_trial_claim_token`, `barcode_trial_claim_expires_at`,
+`moderator_rejection_count`, `sharing_suspended_until`.
+
+- No Auth account, profile, recipe, fingerprint or raw network address is stored.
+  Ordinary page views do not insert an actor; bounded barcode/intake operations create
+  one lazily using the opaque HttpOnly browser cookie.
+- Forced RLS denies all browser-role table access. `service_role` owns actor creation
+  and updates; the narrowly granted export-owner read is described below.
+- `claim_guest_barcode_trial(uuid,uuid)` atomically returns `claimed`, `busy` or `used`.
+  Claims last two minutes; an expired abandoned claim can be replaced.
+- `finish_guest_barcode_trial(uuid,uuid,boolean)` updates only the matching active
+  claim. A found product consumes the allowance; failure releases it. A stale claim
+  cannot consume or reset another request's allowance. Both RPCs are service-only.
+- Guest submissions use a real FK and exactly-one-actor constraint. Pending guest
+  barcode uniqueness and an actor/time index bound duplicate intake and ownership
+  queries. The immutable-origin trigger prevents reassignment after insertion.
+- Human rejections maintain the guest count and start a six-calendar-month sharing
+  suspension after rejection 51. The existing account rejection counter and immutable
+  account block history remain unchanged. Automated declines do not count.
+- `20261128181000_guest_product_rehearsal_export_boundary.sql` appends guest FKs to the
+  maintained restricted submission/ledger views and exposes the minimal actor relation
+  through the same inert export owner/reader boundary. This preserves the restore FK
+  graph and XOR constraints without granting the reader raw source-table access.
+  Frozen native Rehearsal source/privacy policies and existing baselines remain pinned;
+  a future new baseline requires a separately reviewed source-policy refresh rather
+  than silently accepting a new fingerprint.
+
 ### `nutrition_label_ocr_jobs`
 
 Stores short-lived state for user-requested nutrition-label recognition. Browser roles
@@ -1152,11 +1195,23 @@ safe terminal HTTP response needed to replay a completed request.
 
 - `begin_catalog_intake_request` atomically returns `acquired`, `in_progress`,
   `conflict`, or `replay`. A reused key with a different fingerprint always conflicts.
+- Account callers retain the original `begin_catalog_intake_request` and
+  `complete_catalog_intake_request` signatures. Guest callers use the distinctly named
+  `begin_guest_catalog_intake_request` and `complete_guest_catalog_intake_request` with
+  the same result contract, without PostgREST overload ambiguity. Exactly one account
+  or guest actor is required; the same textual key is independent between actors.
 - `complete_catalog_intake_request` finalizes an acquired key exactly once. Terminal
   responses are replayed without rerunning submission, revision, observation, or image
   work.
-- The ledger is forced-RLS and service-role-only. App and API routes must acquire the
-  key before evidence upload or any catalog mutation.
+- The ledger is forced-RLS and service-role-only. The app intake route acquires the
+  key before evidence upload or any catalog mutation. Fingerprints cover parsed form
+  values and evidence content bytes, not multipart boundaries or file names. Current
+  browser clients retain one uncertain attempt's exact body/key in memory for retry;
+  edited product facts start a fresh attempt. Legacy clients without a key receive a
+  server-generated request key and still acquire before writing.
+- Completion stores only a safe terminal response. An unavailable completion must not
+  replace a successful product result with a recorded failure. The next same-key retry
+  replays confirmed completion or remains in progress without repeating writes.
 - Processing rows are deliberately not stolen after a timeout. An ambiguous worker
   failure therefore cannot cause a retry to duplicate downstream writes; operational
   recovery must resolve the original request or require a new key.
@@ -2609,6 +2664,14 @@ Neither role may create databases, roles, schemas, temporary objects, replicate,
 RLS, or assume the owner. Excluded secret, enforcement, and ephemeral tables never get
 views or grants. A separately provisioned disposable login may inherit the reader with
 owner-role `SET` disabled and a read-only session default.
+
+Forward export-view updates temporarily grant the migration role `SET` membership
+and the view owner schema `CREATE`, then revoke both. PostgreSQL 17 separately
+retains its pre-existing superuser-issued creator `ADMIN` membership for `postgres`,
+with `SET` and `INHERIT` disabled. The boundary regression rejects a remaining
+migration-issued membership, enabled `SET`/`INHERIT`, or owner schema `CREATE`; it
+does not remove that platform-owned administrative baseline. See PostgreSQL's
+[role-attribute contract](https://www.postgresql.org/docs/17/role-attributes.html).
 
 `rehearsal_storage_reader` is a separate inert `NOLOGIN` JWT role granted to the local
 Supabase Authenticator. It receives Storage schema usage and object/bucket `SELECT`

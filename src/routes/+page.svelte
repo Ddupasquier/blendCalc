@@ -25,7 +25,7 @@
 				yourself.
 			</p>
 			<div class="landing-actions">
-				<ActionLink href="/demo">Recipe calculator</ActionLink><a
+				<ActionLink href="/mix">Recipe calculator</ActionLink><a
 					class="account-link"
 					href={`${resolve("/auth")}?next=${encodeURIComponent(data.next)}`}
 					>Sign in or create an account</a
@@ -41,7 +41,7 @@
 			<figcaption>
 				<div class="recipe-title">
 					<div>
-						<p class="fine-print">More yogurt? Less oats? Try it.</p>
+						<p class="fine-print">See how recipe amounts add up.</p>
 						<h2>Breakfast bowl</h2>
 						<p>Oats, yogurt &amp; berries</p>
 					</div>
@@ -71,7 +71,7 @@
 				<div class="recipe-link">
 					<p class="fine-print">Illustrative sample values</p>
 					<a href={resolve("/demo")}
-						>Try this recipe <span aria-hidden="true">→</span></a
+						>Explore the calculation <span aria-hidden="true">→</span></a
 					>
 				</div>
 			</figcaption>
@@ -85,11 +85,12 @@
 		</div>
 		<dl>
 			<div>
-				<dt>Find your food after signing in.</dt>
+				<dt>Find food and experiment.</dt>
 				<dd>
-					Find your foods in Ingredients by searching, scanning a barcode, or
-					adding them yourself. Keep what you have in your Fridge and what you
-					need on your Shopping List.
+					Search foods and enter label information in the calculator. Try one
+					successful barcode lookup before signing in for ongoing scanning. An
+					account also keeps what you have in Fridge and what you need in
+					Shopping.
 				</dd>
 			</div>
 			<div>
@@ -118,8 +119,8 @@
 			provide medical or dietary advice.
 		</p>
 		<p>
-			The public calculator keeps your entries on the page. Sign in to save
-			recipes. Promotional email is optional; manage it in Profile. <a
+			The calculator keeps a temporary browser draft for recovery. Sign in to
+			save recipes. Promotional email is optional; manage it in Profile. <a
 				href={resolve("/privacy")}>Privacy &amp; advertising choices</a
 			>
 		</p>

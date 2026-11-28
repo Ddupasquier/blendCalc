@@ -6,23 +6,25 @@ welcome, and guided tutorial. Auth configuration and security details remain in
 
 ## Quick Navigation
 
-| Need                | Section                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| Public entry        | [Landing page](#signed-out-landing-page)                                             |
-| Account access      | [Sign-in](#sign-in) and [privileged verification](#privileged-identity-verification) |
-| App navigation      | [Authenticated shell](#authenticated-shell)                                          |
-| Privacy controls    | [Privacy and advertising choices](#privacy-and-advertising-choices)                  |
-| Ad presentation     | [Advertising foundation](#advertising-design-foundation)                             |
-| Publisher ownership | [AdSense verification](#adsense-site-verification)                                   |
-| Onboarding          | [Daily welcome](#daily-welcome) and [guided tutorial](#guided-tutorial)              |
+| Need                | Section                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Public entry        | [Landing page](#signed-out-landing-page), [calculator](#guest-recipe-calculator), and [calculation guide](#public-calculation-guide) |
+| Account access      | [Sign-in](#sign-in) and [privileged verification](#privileged-identity-verification)                                                 |
+| App navigation      | [Authenticated shell](#authenticated-shell)                                                                                          |
+| Privacy controls    | [Privacy and advertising choices](#privacy-and-advertising-choices)                                                                  |
+| Ad presentation     | [Advertising foundation](#advertising-design-foundation)                                                                             |
+| Publisher ownership | [AdSense verification](#adsense-site-verification)                                                                                   |
+| Onboarding          | [Daily welcome](#daily-welcome) and [guided tutorial](#guided-tutorial)                                                              |
 
 ## Signed-Out Landing Page
 
 - The public root explains Ingredients, Mix, Saved, information limits, privacy, optional
   email preferences and owner-configured donations. Keep account creation optional for
-  exploring the public demo. Authenticated root visits retain their normal safe redirect.
+  using the public recipe calculator. Authenticated root visits restore the last
+  meaningful primary workspace when its account-scoped route hint is valid; otherwise
+  they open Mix. An explicit safe return destination keeps priority.
 - Use the established cream/navy/green palette, existing food illustrations, a sample
-  Mix preview, and clear demo and account-entry links. The public marketing canvas has
+  Mix preview, and clear calculator and account-entry links. The public marketing canvas has
   a local 68rem maximum width; at the existing compact breakpoint its columns stack.
   This does not change the authenticated app's content cap or authentication shell.
 - Keep the landing concise: a recipe-focused hero, a warm cream canvas, an original vector breakfast-bowl illustration, calculated sample Mix totals, direct Ingredients/Mix/Saved descriptions, and quiet privacy/limits/support text. The landing has its own shell variant, with stronger supporting ink derived from the existing primary/surface colors for contrast on cream; the demo retains the default illustrated background.
@@ -35,42 +37,59 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   not a subscription, required payment, or purchase of ad-free access.
 - Beside support, a compact “More from ModernCraft” section features Rehearsal first
   and Rehearsal for VS Code second, with benefit-led descriptions and official project
-  documentation links. Stack these sections at compact widths; keep BlendCalc's demo
-  and account entry as the page's primary actions.
+  documentation links. Stack these sections at compact widths; keep BlendCalc's recipe
+  calculator and account entry as the page's primary actions.
 
-## Public Guest Demo And Label Calculator
+## Guest Recipe Calculator
 
-- Lead `/demo` with the blank label calculator, followed by the explicitly illustrative
-  breakfast bowl and reproducible arithmetic examples. Public navigation calls it the
-  Recipe calculator. Explain input provenance, rounding, limitations and corrections
-  alongside the calculation method; do not imply examples were tested recipes or live
-  database results.
+- `/mix` is the working recipe calculator for guests and account users. Reuse the same
+  picker, amounts, nutrition, serving controls and save review. Guest admission is an
+  explicit set of calculator routes, not a blanket permission for every `/mix/*` path.
+  Public availability does not make private workspace routes indexable.
+- Guests can search permitted catalog foods, enter label facts and experiment without
+  creating a cloud recipe, personal food collection, profile or hidden account. Public
+  reads hydrate only the allowed food/reference projection; Fridge, Shopping, Saved,
+  account preferences and privileged features remain authenticated.
+- One successful barcode product lookup is available per guest browser. Camera
+  cancellation, denied permission, an unknown product or a failed lookup does not use
+  the trial. The server serializes claims across requests and tabs. After success,
+  ongoing scanning requires sign-in; search and temporary label entry remain available.
+  Clearing browser data can reset this browser-based trial; do not imply person-level
+  enforcement or introduce fingerprinting.
+- Add to Mix changes the recipe independently of inventory. Signed-in users can choose
+  explicit Fridge or Shopping actions; guests do not see personal-list controls.
+- A bounded, versioned browser-local draft provides temporary recovery for up to 24 hours
+  after its last write. It retains the recipe foods, amounts, name and calculator
+  display state, with honest disclosure and Clear Mix. Invalid, oversized or expired
+  records are discarded. Clearing browser data removes recovery; tab closure alone
+  must not be described as guaranteed deletion.
+- Guest Save explains the account benefit and offers registration/sign-in. Preserve the
+  current Mix and entered name, return to its review after authentication and require
+  the explicit recipe Save. Existing account work remains separate from the temporary
+  imported recipe. Cancellation or failure must not discard the pending work.
+- Guest-entered food values remain visibly unverified. Submit product for review is a
+  separate explicit sharing choice: product facts/evidence may be retained through the
+  ordinary validation, licensing, qualification and moderation pipeline even though
+  the guest recipe is not saved. A submission or successful barcode match does not
+  imply an accepted public record or a food-safety guarantee.
+- Guest chrome exposes Calculator, Help and Sign in. Account users retain their ordinary
+  Ingredients, Mix, Saved and Profile navigation. Identity changes remount route-owned
+  state after selecting the new browser storage scope, preventing old private foods or
+  loaded-recipe context from appearing under a guest or another account.
 
-- `/demo` is an exact, public, indexable route included in the canonical sitemap. Its
-  foods, example recipe, nutrition details and default totals render in server HTML.
-  Nested or similarly prefixed routes do not inherit public access.
-- The breakfast-bowl example remains clearly labeled illustrative data. A separate
-  blank label calculator accepts the visitor’s own entries; sample values never fill
-  its fields. Neither flow imports catalog data, reads user records, contacts food
-  providers, creates accounts, writes to a database or loads ads.
-- The label calculator accepts up to 20 ingredients, exact gram amounts and label
-  serving weights, five optional nutrient values and 1–1000 equal portions.
-  Nonnegative plain decimals are bounded to 100,000; serving weights must be positive.
-  Missing nutrient values make that nutrient incomplete across the batch and portion,
-  while explicit zero grams excludes an ingredient. Invalid required input pauses
-  results. No assumed volume-to-mass or cooked-weight conversion is performed.
-- Original worked examples explain label scaling, portions, preparation and missing
-  values in server-rendered public content. Labels and visitor entries are not
-  independently verified nutrition or dietary advice.
-- Visitors can change whole-gram portions from 0 through 1000, inspect per-100g sample
-  values, see scaled totals, and reload the example recipe. Zero excludes a portion;
-  invalid or blank input pauses the total rather than silently substituting a value.
-- Demo state exists only in the mounted page. Reloading resets it; no guest account or
-  persistent draft is created. Sign-in offers building and saving the user's own work,
-  without promising that demo changes will transfer.
-- Signed-in visitors to `/demo` see the same temporary public calculator without profile,
-  reference-catalog or private-food hydration. Existing protected app/API admission and
-  all production advertising activation boundaries remain unchanged.
+## Public Calculation Guide
+
+- `/demo` remains an exact, public, indexable route in the canonical sitemap. It explains
+  recipe arithmetic with original worked examples, source/rounding limits, preparation,
+  equal portions and missing-value semantics. Its primary action opens `/mix`.
+- The breakfast-bowl figures remain explicitly illustrative, render in server HTML and
+  never become actual catalog records or a second interactive calculator. The guide
+  itself performs no catalog/provider/account request, persistence or advertising.
+- Signed-in visitors see the same public explanation without private profile or food
+  hydration. Nested or similarly prefixed paths do not inherit public admission.
+- Calculation examples never imply laboratory accuracy, suitability or safety. Missing
+  values stay incomplete; explicit zeros remain distinct. No volume-to-mass or cooked
+  weight conversion is assumed without documented evidence.
 
 ## Sign-In
 
@@ -108,7 +127,8 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   its public site key is configured. Do not hide the required control until after a
   failed submission or add redundant prose explaining that automated sign-ins are
   blocked. Submit its one-time token with supported Supabase email Auth calls.
-- Keep authenticated routes unavailable to signed-out visitors.
+- Keep account-owned routes unavailable to signed-out visitors; admit only the
+  explicitly supported guest calculator surfaces and public information routes.
 - Only the isolated TEST app on `5174` defaults to a server-owned easy-auth account
   picker for the maintained QA personas, with an explicit toggle back to ordinary
   sign-in. Never serialize the QA password or expose this shortcut in ordinary
@@ -234,23 +254,44 @@ requires a separate privacy, consent and account-eligibility integration.
 
 ## Guided Tutorial
 
-- First-time users receive a short, hands-on first-Mix guide above the real workspace.
-  Keep the existing completion version; completed users are not automatically prompted again.
-- Use the ordinary Mix picker, amount controls, nutrition chart and save form. Choosing
-  foods, changing an amount and successfully saving a recipe drive progress. Opening a
-  save form alone never counts as a completed recipe.
-- Explain Fridge reuse, live nutrition, missing data and warning limits in short steps.
-- Keep the page interactive. The guide is an inline region, without a backdrop, focus
-  trap or inert application. Its navigation brings the relevant amount/chart control
-  into view without replacing the current draft or saved recipes.
-- Amount and nutrition steps may reveal their existing Mix section temporarily. These
-  reveals never persist over the user's section preferences.
-- Offer Skip for now at every unfinished stage. Skip and Finish persist the existing
-  completion preference; failures keep the guide available with a retryable error.
-- Replay from Profile or desktop navigation without changing the stored preference.
-  An existing draft remains available; replay does not clear or replace it automatically.
-- Keep progress scoped to the active layout/account. Preserve it through guide route
-  changes and reset it on an account change or a new replay. Guide steps within Mix
-  use its shallow routes so a pending cloud write cannot replace the live draft.
+- First-time calculator users receive a short, hands-on guide immediately above the
+  real Mix workspace. Keep the existing account completion version; completed account
+  users are not automatically prompted again. Guests may dismiss guidance for their
+  temporary browser session, and Help always makes it available again.
+- The introductory recipe is an editable, fully vegan protein-rich chopped salad with
+  its dressing ingredients. Its template owns search terms and gram quantities only.
+  Resolve actual canonical generic food records before loading an example; never
+  invent nutrient facts or substitute an unrelated branded result. If suitable records
+  are unavailable, keep the Mix unchanged and offer retry or ordinary food selection.
+- Start with the small salad base, then guide adding foods such as chickpeas or tofu,
+  setting amounts, reviewing the combined nutrition and saving the recipe. Load
+  complete example provides a faster exploration path. Existing or edited work is not
+  replaced automatically; an untouched guide-owned base may expand atomically into
+  the complete recipe, while other drafts retain the explicit new-Mix decision.
+- The compact checklist reads Add foods, Adjust amounts, Review nutrition and Save.
+  Use the ordinary picker, amount controls, nutrition summary and save review. Real
+  selection, amount editing and successful recipe saving drive progress; opening a
+  save form alone never counts as completion.
+- Use brief instructions beside the task and keyboard/touch-accessible information
+  buttons for supporting explanations. Explain food contributions, incomplete values,
+  optional goals and warning limits. After a successful save, explain how foods kept
+  in Fridge appear in Your ingredients to make the next recipe quicker.
+- Keep the page interactive. The guide is an inline region without a backdrop, focus
+  trap or inert application. Amount/nutrition steps bring the real control into view;
+  temporary section reveals do not overwrite saved disclosure preferences.
+- Skip for now remains available at every unfinished stage, including pending example
+  lookup. Cancellation, navigation, replay, reset and identity changes invalidate late
+  example results. A failed lookup preserves the Mix with retry or ordinary selection. Failed
+  account completion writes keep retryable guidance; unavailable guest preference
+  storage permits dismissal in memory rather than trapping the user.
+- Recipe help is consistently available from the header and desktop navigation, with
+  replay also available through Profile. Reopening help preserves the current recipe;
+  closing help stays in the working Mix. Replay does not change the stored account
+  completion preference. Account Skip and Finish keep the ordinary authoritative
+  completion write; guest dismissal is temporary browser preference state.
+- Progress belongs to the active layout/identity. Ordinary guide navigation uses Mix
+  shallow routes so pending writes cannot replace the draft. A guest-to-account save
+  handoff may continue its active lesson; unrelated identity changes reset it. Route
+  children still remount so private recipe state never crosses identities.
 - Short windows keep the guide internally scrollable and the workspace reachable.
-  Use ordinary keyboard, focus and reduced-motion behavior from the shared controls.
+  Preserve ordinary keyboard focus, theme, text zoom and reduced-motion behavior.

@@ -22,25 +22,22 @@ import {
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { getNutritionCompletenessCatalog } from "$lib/server/nutrition/nutritionCompletenessCatalog.server";
-import { getUserFoodSafetyContext } from "$lib/server/food-safety/userFoodSafety.server";
-import { annotateFoodsWithFoodSafety } from "$lib/server/food-safety/foodSafetyEvaluation.server";
 import {
-	requireAppValue,
-	throwAppError,
-} from "$lib/server/errors/appError.server";
+	getPublicFoodSafetyContext,
+	getUserFoodSafetyContext,
+} from "$lib/server/food-safety/userFoodSafety.server";
+import { annotateFoodsWithFoodSafety } from "$lib/server/food-safety/foodSafetyEvaluation.server";
+import { throwAppError } from "$lib/server/errors/appError.server";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import { hydrateFoodsWithCachedImages } from "$lib/utils/storage/supabase/foodImages";
+import { toPublicCalculatorImage } from "$lib/server/products/publicCalculatorImage.server";
 import {
 	filterFoodsBySafety,
 	isFoodSafetyFilter,
 } from "$lib/utils/food/safety/foodSafetyFilters";
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-	const user = requireAppValue(
-		await locals.getVerifiedUser(),
-		401,
-		"AUTH_REQUIRED",
-	);
+	const user = await locals.getVerifiedUser();
 
 	const query = url.searchParams.get("q")?.trim() ?? "";
 	const sourceFilter = url.searchParams.get("source")?.trim() || "all";
@@ -79,7 +76,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	try {
 		const databaseSearches: Promise<FoodItem[]>[] = [];
 		const catalogClient = getSupabaseAdminClient();
-		if (trustFilter === "any" || trustFilter === "user-private") {
+		if (user && (trustFilter === "any" || trustFilter === "user-private")) {
 			databaseSearches.push(
 				searchUserCustomFoods(locals.supabase, user.id, query, {
 					sourceFilter,
@@ -99,7 +96,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 			(sourceFilter === "all" || sourceFilter === "national-dataset") &&
 			(trustFilter === "any" || trustFilter === "imported")
 		) {
-			databaseSearches.push(searchGenericFoods(locals.supabase, query));
+			databaseSearches.push(
+				searchGenericFoods(user ? locals.supabase : catalogClient, query),
+			);
 		}
 		const [
 			databaseSearchResults,
@@ -108,7 +107,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		] = await Promise.all([
 			Promise.allSettled(databaseSearches),
 			getNutritionCompletenessCatalog(),
-			getUserFoodSafetyContext(locals.supabase, user.id),
+			user
+				? getUserFoodSafetyContext(locals.supabase, user.id)
+				: getPublicFoodSafetyContext(),
 		]);
 		const databaseResultGroups = databaseSearchResults.map((result) =>
 			result.status === "fulfilled" ? result.value : [],
@@ -163,7 +164,18 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 			catalogClient,
 			page.foods,
 		);
-		return json({ ...page, foods: visibleFoodsWithCurrentImages });
+		return json(
+			{
+				...page,
+				foods: user
+					? visibleFoodsWithCurrentImages
+					: visibleFoodsWithCurrentImages.map((food) => ({
+							...food,
+							image: toPublicCalculatorImage(food.image),
+						})),
+			},
+			{ headers: { "cache-control": "private, no-store" } },
+		);
 	} catch {
 		return throwAppError(503, "FOOD_SEARCH_UNAVAILABLE");
 	}

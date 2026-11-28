@@ -1,17 +1,23 @@
 <script lang="ts">
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
+	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
+	import Info from "$lib/assets/icons/Info/Info.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
+	import LoadingSpinner from "$lib/components/common/feedback/LoadingSpinner/LoadingSpinner.svelte";
+	import { FIRST_MIX_EXAMPLE_NAME } from "$lib/utils/tutorial/firstMixExample";
 	import type { FirstMixStep } from "$lib/utils/tutorial/firstMixProgress.svelte";
 	import type { TutorialOverlayProps } from "./types";
 	let {
 		open = false,
 		mode = "onboarding",
+		guest = false,
 		progress,
 		onNavigate,
 		onFinish,
 	}: TutorialOverlayProps = $props();
 	let busy = $state(false);
 	let error = $state("");
+	let helpOpen = $state(false);
 	const steps: FirstMixStep[] = [
 		"ingredients",
 		"amounts",
@@ -20,24 +26,39 @@
 		"complete",
 	];
 	const current = $derived(progress.state.step);
+	const actionBusy = $derived(busy || progress.state.exampleBusy);
+	const checklist = ["Add foods", "Adjust amounts", "Review nutrition", "Save"];
 	const titles: Record<FirstMixStep, string> = {
-		ingredients: "Let’s make your first Mix",
+		ingredients: "Build a protein-packed chopped salad",
 		amounts: "Make it your serving",
-		nutrition: "See what goes into your smoothie",
+		nutrition: "See what your foods provide together",
 		save: "Give your Mix a name",
 		complete: "Your Mix is ready to make again",
 	};
 	const descriptions: Record<FirstMixStep, string> = {
 		ingredients:
-			"Choose foods you use. Your Fridge keeps them handy for your next recipe.",
+			"Add chickpeas or tofu to the salad base, then include the dressing. Each food updates your Mix.",
 		amounts:
 			"Change an ingredient’s amount below. The nutrition updates as you go.",
 		nutrition:
-			"Compare Actual with Goal. Missing food data stays unknown; warnings explain what needs attention.",
-		save: "Use the save form to keep this recipe, including its ingredients and amounts.",
+			"Review the recipe total and each food’s contribution. Try changing an amount and watch the nutrition change.",
+		save: "Name the recipe and review it before saving. Your ingredients and amounts stay together.",
 		complete:
-			"You’ve saved a real recipe. Find it in Saved whenever you want another.",
+			"Find this recipe in Saved. Keep foods you have in Fridge so Your ingredients makes the next Mix quicker.",
 	};
+	const explanations = $derived<Record<FirstMixStep, string>>({
+		ingredients:
+			"The editable example is fully vegan: a chopped salad with chickpeas, tofu, pumpkin seeds and a tahini-lemon dressing. Food facts come from the catalog. Adding a food to Mix does not put it in Fridge or Shopping.",
+		amounts:
+			"Use the amount and serving controls beside each food. Only supported conversions are used; missing conversion data stays visible instead of being guessed.",
+		nutrition:
+			"The total combines the amounts you chose. Missing values remain incomplete, and source information or warnings explain what is known. Optional goals help you compare after you choose them.",
+		save: guest
+			? "An account keeps recipes and ingredient lists. Sign in or create an account when you save; your current Mix returns with you for a final save confirmation."
+			: "Save a new recipe or choose whether to update a recipe you opened. Saving a recipe leaves Fridge and Shopping unchanged.",
+		complete:
+			"Fridge is for foods you have; Shopping is for foods you need. Those optional lists help you reuse foods without changing which ingredients belong in a saved recipe.",
+	});
 	const navigate = async (href: string, next?: FirstMixStep) => {
 		if (busy) return;
 		busy = true;
@@ -51,6 +72,11 @@
 		} finally {
 			busy = false;
 		}
+	};
+	const loadExample = async () => {
+		if (actionBusy) return;
+		error = "";
+		await progress.loadExample("complete");
 	};
 	const finish = async () => {
 		if (busy) return;
@@ -68,7 +94,26 @@
 </script>
 
 {#if open}
-	<section class="first-mix-guide" aria-labelledby="first-mix-title">
+	<section
+		class="first-mix-guide"
+		aria-labelledby="first-mix-title"
+		aria-busy={actionBusy}
+	>
+		<ol class="first-mix-guide__checklist" aria-label="Recipe steps">
+			{#each checklist as label, index (label)}
+				<li
+					class:first-mix-guide__step--current={steps.indexOf(current) ===
+						index}
+					class:first-mix-guide__step--complete={steps.indexOf(current) > index}
+					aria-current={steps.indexOf(current) === index ? "step" : undefined}
+				>
+					<span aria-hidden="true"
+						>{steps.indexOf(current) > index ? "✓" : index + 1}</span
+					>
+					{label}
+				</li>
+			{/each}
+		</ol>
 		<div class="first-mix-guide__copy" aria-live="polite" aria-atomic="true">
 			<p class="first-mix-guide__progress">
 				{mode === "replay" ? "Make a Mix together" : "Your first Mix"} · {Math.min(
@@ -76,27 +121,43 @@
 					4,
 				)} of 4
 			</p>
-			<h2 id="first-mix-title">{titles[current]}</h2>
+			<div class="first-mix-guide__heading">
+				<h2 id="first-mix-title" tabindex="-1">{titles[current]}</h2>
+				<CircleIconButton
+					label="About this recipe step"
+					aria-expanded={helpOpen}
+					aria-controls="first-mix-step-help"
+					onclick={() => (helpOpen = !helpOpen)}><Info /></CircleIconButton
+				>
+			</div>
 			<p>{descriptions[current]}</p>
 		</div>
 		<div class="first-mix-guide__actions">
 			{#if current === "ingredients"}
 				<RoundedActionButton
-					disabled={busy}
+					disabled={actionBusy}
 					onclick={() => void navigate("/mix/ingredients/add")}
-					>Choose ingredients</RoundedActionButton
+					>Add salad ingredients</RoundedActionButton
 				>
+				{#if progress.state.ingredientCount === 0 || progress.state.exampleMode === "base"}
+					<RoundedActionButton
+						variant="soft"
+						disabled={actionBusy}
+						onclick={() => void loadExample()}
+						>Load complete example</RoundedActionButton
+					>
+				{/if}
 				{#if progress.state.ingredientCount > 0}
 					<RoundedActionButton
 						variant="soft"
-						disabled={busy}
+						disabled={actionBusy}
 						onclick={() => void navigate("/mix", "amounts")}
 						>Use these ingredients</RoundedActionButton
 					>
 				{/if}
 			{:else if current === "amounts"}
 				<RoundedActionButton
-					disabled={busy ||
+					disabled={actionBusy ||
 						!progress.state.amountChanged ||
 						progress.state.ingredientCount === 0}
 					onclick={() => void navigate("/mix", "nutrition")}
@@ -104,20 +165,20 @@
 				>
 				<RoundedActionButton
 					variant="soft"
-					disabled={busy}
+					disabled={actionBusy}
 					onclick={() => void navigate("/mix", "amounts")}
 					>Show amounts</RoundedActionButton
 				>
 			{:else if current === "nutrition" || current === "save"}
 				<RoundedActionButton
-					disabled={busy || progress.state.ingredientCount === 0}
+					disabled={actionBusy || progress.state.ingredientCount === 0}
 					onclick={() => void navigate("/mix/save", "save")}
 					>{current === "save"
 						? "Open save form"
 						: "Name and save Mix"}</RoundedActionButton
 				>
 			{:else}
-				<RoundedActionButton disabled={busy} onclick={() => void finish()}
+				<RoundedActionButton disabled={actionBusy} onclick={() => void finish()}
 					>Finish</RoundedActionButton
 				>
 			{/if}
@@ -132,7 +193,28 @@
 				>
 			{/if}
 		</div>
+		{#if current === "ingredients" && progress.state.ingredientCount > 0 && !progress.state.exampleLoaded}
+			<p class="first-mix-guide__note">
+				Your current Mix stays in place. Start a new Mix to load the {FIRST_MIX_EXAMPLE_NAME.toLowerCase()}
+				example.
+			</p>
+		{/if}
+		<div
+			id="first-mix-step-help"
+			class="first-mix-guide__help"
+			hidden={!helpOpen}
+		>
+			<StatusMessage tone="info">{explanations[current]}</StatusMessage>
+		</div>
 		{#if error}<StatusMessage tone="danger">{error}</StatusMessage>{/if}
+		{#if progress.state.exampleBusy}
+			<div class="first-mix-guide__help">
+				<LoadingSpinner size="small" label="Loading example foods" showLabel />
+			</div>
+		{/if}
+		{#if progress.state.exampleError}<StatusMessage tone="warning"
+				>{progress.state.exampleError}</StatusMessage
+			>{/if}
 	</section>
 {/if}
 

@@ -10,7 +10,7 @@
 	<header>
 		<a href={resolve("/")}>{APP_NAME}</a>
 		<h1>Privacy &amp; advertising</h1>
-		<p>Last updated October 16, 2026</p>
+		<p>Last updated November 28, 2026</p>
 	</header>
 	<p>
 		{APP_NAME} is operated by ModernCraft LLC, Oregon. Contact
@@ -72,6 +72,12 @@
 			submissions.
 		</p>
 		<p>
+			You can calculate a Mix without an account. If you choose to submit a
+			product for community review, its product facts and package photos are
+			retained for qualification and moderation independently of your temporary
+			Mix. Submitting a product does not submit or save your recipe.
+		</p>
+		<p>
 			Analytics and performance collection include page routes and limited
 			interaction events. Query strings and URL fragments are removed before
 			Vercel analytics and performance URLs are sent. Security and operational
@@ -91,6 +97,15 @@
 			Account-specific drafts are separated between signed-in accounts. Clearing
 			browser storage can remove local drafts and preferences; your saved
 			account data is stored separately.
+		</p>
+		<p>
+			A signed-out Mix can be recovered temporarily in this browser after a
+			refresh or through sign-in. Recovery expires after 24 hours; an expired
+			draft is removed the next time the calculator checks it. Clear Mix removes
+			that recovery draft. Permanent recipe saving requires an account. A
+			browser identifier and limited server-side usage record enforce the
+			one-use guest barcode trial. Clearing site data can reset browser-level
+			state; it does not remove product evidence already submitted for review.
 		</p>
 		<p>
 			The advertising-block preference below stores only your browser's choice;

@@ -1,3 +1,4 @@
+import { openIngredientSearch } from "./support/ingredientEntry";
 import type { Locator, Page } from "@playwright/test";
 import { expectPaintedMediaContainment } from "./support/ingredientCardContainment";
 import {
@@ -405,6 +406,7 @@ test("search and Mix cards use the same warning frame @compatibility", async ({
 
 	await page.goto("/ingredients/fridge/search");
 	await waitForAppReady(page);
+	await openIngredientSearch(page);
 
 	const ingredientSearch = page.getByRole("combobox", {
 		name: "Search ingredients",

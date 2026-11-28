@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AppAdvertising from "$lib/components/advertising/AppAdvertising/AppAdvertising.svelte";
 	import { page } from "$app/state";
+	import { goto } from "$app/navigation";
 	import ConfirmationDialog from "$lib/components/common/dialogs/ConfirmationDialog/ConfirmationDialog.svelte";
 	import TextInputDialog from "$lib/components/common/dialogs/TextInputDialog/TextInputDialog.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
@@ -53,14 +54,38 @@
 	import { createScrollAwareHeaderVisibilityController } from "$lib/utils/navigation/scrollAwareHeaderVisibilityController.svelte";
 	import { navigateShallowRoute } from "$lib/utils/navigation/shallowRouteNavigation";
 	import { SHALLOW_ROUTE_PAGE_STATE_KEYS } from "$lib/utils/navigation/shallowRouteState";
+	import { resolveMixIngredient } from "$lib/utils/mix/state/mixIngredientSelection";
 	import {
-		reconcileMixIngredientLists,
-		resolveMixIngredient,
-	} from "$lib/utils/mix/state/mixIngredientSelection";
+		mergeMixRecipeFoods,
+		MAX_MIX_RECIPE_FOODS,
+	} from "$lib/utils/mix/state/mixRecipeFoods";
+	import {
+		readGuestMixDraft,
+		writeGuestMixDraft,
+		clearGuestMixDraft,
+		type GuestMixDraftInput,
+	} from "$lib/utils/mix/state/guestMixDraft";
+	import { selectFirstMixExampleFood } from "$lib/utils/mix/state/firstMixExampleSelection";
+	import {
+		FIRST_MIX_EXAMPLE_NAME,
+		getFirstMixExampleIngredients,
+		type FirstMixExampleMode,
+	} from "$lib/utils/tutorial/firstMixExample";
+	import { searchFoodPage } from "$lib/utils/food/sources/fdc";
+	import { getFoodIdentityKey } from "$lib/utils/food/records/foodIdentity";
+	import {
+		GUEST_BARCODE_TRIAL_CHANGED_EVENT,
+		readGuestBarcodeTrialAvailability,
+	} from "$lib/utils/barcode/guestBarcodeTrial";
+	import {
+		captureAccountRequestOwner,
+		createAccountRequestContext,
+	} from "$lib/utils/storage/client/accountRequestContext";
 	import { createMixSectionPreferencesController } from "$lib/utils/mix/state/mixSectionPreferencesController.svelte";
 	import { createMixDraftPersistenceController } from "$lib/utils/mix/state/mixDraftPersistenceController.svelte";
 	import { createMixGoalConfigurationController } from "$lib/utils/mix/state/mixGoalConfigurationController.svelte";
 	import { createSavedRecipeController } from "$lib/utils/mix/state/savedRecipeController.svelte";
+	import { saveMixIngredientToInventory } from "$lib/utils/mix/state/mixIngredientInventory";
 	import {
 		getDefaultMixState,
 		getEmptyServingState,
@@ -73,17 +98,25 @@
 		getStateWithServingAmount,
 		getStateWithToggledFood,
 		readStoredMixState,
+		normalizeMixStateSnapshot,
 		writeStoredMixState,
-		writeStoredRawMixState,
 		type MixStateSnapshot,
 	} from "$lib/utils/mix/state/mixState";
 	import { getNutrientMeta } from "$lib/utils/mix/ui/mixUi";
 	import type { MixSectionId } from "$lib/utils/mix/ui/mixSectionOrder";
-	import { getMixSectionOrderForIngredientAvailability } from "$lib/utils/mix/ui/mixSectionOrder";
+	import {
+		getMixSectionOrderForIngredientAvailability,
+		normalizeMixSectionOrder,
+		normalizeMixSectionDisclosureState,
+	} from "$lib/utils/mix/ui/mixSectionOrder";
 	import type { ServingMeasureUnit } from "$lib/utils/serving/servingMeasureCatalog";
 	import type { SavedRecipeInput } from "$lib/utils/storage/client/savedRecipes";
 	import { INGREDIENT_LISTS_CHANGED_EVENT } from "$lib/utils/storage/client/ingredientLists";
-	import { saveCloudMixPreferences } from "$lib/utils/storage/supabase";
+	import {
+		saveCloudMixPreferences,
+		saveCloudMixSectionOrder,
+		saveCloudMixSectionDisclosureState,
+	} from "$lib/utils/storage/supabase";
 	import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 
 	import { getContext, onDestroy, onMount, tick } from "svelte";
@@ -95,6 +128,10 @@
 	const firstMixProgress = getContext<FirstMixProgress | undefined>(
 		FIRST_MIX_CONTEXT,
 	);
+	const isGuest = $derived(!page.data.authUser);
+	const ownerUserId = page.data.authUser?.id ?? null;
+	let importingGuestDraft = $state(false);
+	const calculatorOnly = $derived(isGuest || importingGuestDraft);
 	import type { MixResetAction } from "./types";
 
 	const allowPlayfulMessages = $derived(
@@ -117,13 +154,40 @@
 	const initialDefaultMixState = getDefaultMixState(prioritizedNutrientIds);
 	let fridgeItems = $state<FoodItem[]>(initialMixData?.fridge ?? []);
 	let shoppingItems = $state<FoodItem[]>(initialMixData?.shoppingList ?? []);
+	let recipeFoods = $state<FoodItem[]>([]);
+	let hiddenSections = $state<MixSectionId[]>([]);
+	let servingCount = $state(1);
+	let nutritionView = $state<"per_mix" | "per_serving">("per_mix");
+	let recipeName = $state("");
+	let pendingGuestSave = $state(false);
+	let importedAnonymousExpiry: number | null = null;
+	let guestRecoveryError = $state("");
+	let showGoalSetup = $state(false);
+	let guestBarcodeTrialOverride = $state<boolean | null>(null);
+	const guestBarcodeTrialAvailable = $derived(
+		guestBarcodeTrialOverride ?? page.data.guestBarcodeTrialAvailable ?? false,
+	);
+	const guestBarcodeTrialUnavailable = $derived(
+		page.data.guestBarcodeTrialUnavailable ?? false,
+	);
+	let exampleAbortController: AbortController | null = null;
+	let untouchedExampleSignature: string | null = null;
+	let autoExampleAttempted = false;
+	let exampleLaunchBusy = $state(false);
 	let selectedFoodIds = $state<number[]>([]);
 	let servingGrams = $state<Record<number, number>>({});
 	let servingQuantities = $state<Record<number, number>>({});
 	let servingUnits = $state<Record<number, ServingMeasureUnit>>({});
 	let componentActive = true;
+	const isCurrentOwner = () =>
+		componentActive && (page.data.authUser?.id ?? null) === ownerUserId;
+	const accountRequestOwner = captureAccountRequestOwner(
+		ownerUserId,
+		isCurrentOwner,
+	);
 	onDestroy(() => {
 		componentActive = false;
+		exampleAbortController?.abort();
 	});
 	let ingredientAddBusy = $state(false);
 	let resetActionBusy = $state(false);
@@ -136,6 +200,9 @@
 	let mixStateReady = $state(false);
 	let mixScrollContainer = $state<HTMLElement | null>(null);
 	const goalConfiguration = createMixGoalConfigurationController({
+		requestOwner: accountRequestOwner,
+		isCurrent: isCurrentOwner,
+		startWithDefaultGoals: false,
 		initialPreferences: initialCloudPreferences,
 		initialSelectedNutrientIds: initialDefaultMixState.selected,
 		initialNutrientOptions: initialDefaultMixState.options,
@@ -144,18 +211,43 @@
 		systemTemplates: systemGoalTemplates,
 		nutrientCatalog,
 		onGoalConfigurationChanged: () => markLoadedSavedRecipeDirty(),
-		onTrackedNutrientsChanged: () => {
-			markLoadedSavedRecipeDirty();
-			saveMixState();
-		},
 	});
 	const sectionPreferences = createMixSectionPreferencesController({
-		initialOrder: initialMixData?.preferences.sectionOrder,
-		initialDisclosureState: initialMixData?.preferences.sectionDisclosureState,
+		initialOrder: initialMixData?.preferences?.sectionOrder,
+		initialDisclosureState: initialMixData?.preferences?.sectionDisclosureState,
+		persistOrder: async (order) => {
+			if (!isCurrentOwner()) return false;
+			if (calculatorOnly)
+				return persistGuestRecovery({
+					sectionOrder: normalizeMixSectionOrder(order),
+				});
+			const context = await createAccountRequestContext(accountRequestOwner);
+			return context ? saveCloudMixSectionOrder(order, context) : false;
+		},
+		persistDisclosure: async (disclosure) => {
+			if (!isCurrentOwner()) return false;
+			if (calculatorOnly)
+				return persistGuestRecovery({
+					sectionDisclosureState:
+						normalizeMixSectionDisclosureState(disclosure),
+				});
+			const context = await createAccountRequestContext(accountRequestOwner);
+			return context
+				? saveCloudMixSectionDisclosureState(disclosure, context)
+				: false;
+		},
 	});
 	const mixDraftPersistence =
 		createMixDraftPersistenceController<MixStateSnapshot>({
-			persistDraft: (mixState) => saveCloudMixPreferences({ mixState }),
+			persistDraft: async (mixState) => {
+				if (!isCurrentOwner()) return false;
+				if (calculatorOnly) {
+					persistGuestRecovery({ mixState });
+					return true;
+				}
+				const context = await createAccountRequestContext(accountRequestOwner);
+				return context ? saveCloudMixPreferences({ mixState }, context) : false;
+			},
 		});
 	const activeMixRouteHref = $derived(
 		getActiveMixRouteHref(page.url, page.state.mixRouteHref),
@@ -177,7 +269,7 @@
 					: null,
 	);
 	const saveDialogOpen = $derived(
-		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.save,
+		mixStateReady && mixRouteState.overlay === MIX_ROUTE_OVERLAYS.save,
 	);
 	const optionsSheetOpen = $derived(
 		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.options,
@@ -235,7 +327,7 @@
 		const saved = await sectionPreferences.saveOrder(
 			sectionPreferences.state.order,
 		);
-		if (saved) closeMixOverlay();
+		if (saved && isCurrentOwner()) closeMixOverlay();
 	};
 
 	const openWarningRoute = (warningId: string) => {
@@ -254,6 +346,13 @@
 
 	const assignMixState = (state: MixStateSnapshot) => {
 		goalConfiguration.replaceTrackedNutrients(state.selected, state.options);
+		recipeFoods = (
+			state.foods ??
+			mergeMixRecipeFoods(recipeFoods, fridgeItems, shoppingItems)
+		).filter((food) => state.selectedFoodIds.includes(food.fdcId));
+		hiddenSections = state.hiddenSections ?? [];
+		servingCount = state.servingCount ?? 1;
+		nutritionView = state.nutritionView ?? "per_mix";
 		selectedFoodIds = state.selectedFoodIds;
 		servingGrams = state.servingGrams;
 		servingQuantities = state.servingQuantities;
@@ -262,6 +361,10 @@
 
 	const getCurrentMixState = () => {
 		return getMixStateSnapshot({
+			foods: recipeFoods.filter((food) => selectedFoodIds.includes(food.fdcId)),
+			hiddenSections,
+			servingCount,
+			nutritionView,
 			selected: goalConfiguration.state.selectedNutrientIds,
 			options: goalConfiguration.state.nutrientOptions,
 			selectedFoodIds,
@@ -269,6 +372,43 @@
 			servingQuantities,
 			servingUnits,
 		});
+	};
+
+	const persistGuestRecovery = (
+		overrides: Partial<GuestMixDraftInput> = {},
+	) => {
+		if (!isCurrentOwner()) return false;
+		const saved = writeGuestMixDraft(
+			{
+				mixState: getCurrentMixState(),
+				recipeName,
+				sectionOrder: sectionPreferences.state.order,
+				sectionDisclosureState: sectionPreferences.state.disclosureState,
+				pendingSave: pendingGuestSave,
+				...(importingGuestDraft && importedAnonymousExpiry !== null
+					? { sourceGuestExpiresAt: importedAnonymousExpiry }
+					: {}),
+				...overrides,
+			},
+			undefined,
+			Date.now(),
+			importingGuestDraft ? page.data.authUser?.id : undefined,
+		);
+		guestRecoveryError = saved
+			? ""
+			: "Temporary recovery is unavailable in this browser. Keep this page open so you do not lose your Mix.";
+		return saved;
+	};
+	const clearCurrentGuestRecovery = () => {
+		clearGuestMixDraft(
+			undefined,
+			importingGuestDraft ? page.data.authUser?.id : undefined,
+		);
+		if (
+			importingGuestDraft &&
+			readGuestMixDraft()?.expiresAt === importedAnonymousExpiry
+		)
+			clearGuestMixDraft();
 	};
 
 	const getServingQuantity = (food: FoodItem) => {
@@ -289,16 +429,21 @@
 			return nutrient ? [nutrient] : [];
 		}),
 	);
-	const allIngredientItems = $derived([...fridgeItems, ...shoppingItems]);
+	const allIngredientItems = $derived(
+		mergeMixRecipeFoods(recipeFoods, fridgeItems, shoppingItems),
+	);
 	const hasAvailableIngredients = $derived(allIngredientItems.length > 0);
-	const displayedSectionOrder = $derived(
-		getMixSectionOrderForIngredientAvailability(
-			sectionPreferences.state.order,
-			hasAvailableIngredients,
-		),
+	const guideSection = $derived<MixSectionId | null>(
+		firstMixProgress?.state.active
+			? firstMixProgress.state.step === "amounts"
+				? "selected-ingredients"
+				: firstMixProgress.state.step === "nutrition"
+					? "nutrient-shape"
+					: null
+			: null,
 	);
 	const selectedFoods = $derived(
-		allIngredientItems.filter((item) => selectedFoodIds.includes(item.fdcId)),
+		recipeFoods.filter((item) => selectedFoodIds.includes(item.fdcId)),
 	);
 	const servingConversions = $derived(
 		getServingConversionsFromState(
@@ -308,11 +453,31 @@
 		),
 	);
 	const summaryRows = $derived(
-		getMixSummaryRows(selectedFoods, selectedNutrients, servingConversions),
+		getMixSummaryRows(
+			selectedFoods,
+			selectedNutrients,
+			servingConversions,
+			nutritionView === "per_serving" ? servingCount : 1,
+		),
 	);
+	const goalNutrients = $derived(
+		Object.keys(goalConfiguration.state.goals).flatMap((id) => {
+			const nutrient = getNutrientMeta(id, [defaultMixFields, nutrientCatalog]);
+			return nutrient ? [nutrient] : [];
+		}),
+	);
+	const hasConfiguredGoals = $derived(goalNutrients.length > 0);
 	let recipeSavedDelightMessage = $state<string | null>(null);
 	const handleRecipeSaved = () => {
+		if (!isCurrentOwner()) return;
 		firstMixProgress?.recipeSaved();
+		if (importingGuestDraft) {
+			clearCurrentGuestRecovery();
+			importingGuestDraft = false;
+			savedRecipeController.restore();
+			void goto("/saved");
+			return;
+		}
 		recipeSavedDelightMessage =
 			mixAnalysis.warnings.length === 0
 				? resolveDelightMessage(
@@ -328,6 +493,9 @@
 		closeMixOverlay();
 	};
 	const savedRecipeController = createSavedRecipeController({
+		requestOwner: accountRequestOwner,
+		isCurrent: isCurrentOwner,
+		shouldPersistLoadedRecipe: () => !calculatorOnly,
 		buildSavedRecipeInput: (name): SavedRecipeInput => ({
 			name,
 			foods: selectedFoods,
@@ -338,6 +506,7 @@
 			servingGrams,
 			servingQuantities,
 			servingUnits,
+			servingCount,
 		}),
 		onRecipeSaved: handleRecipeSaved,
 	});
@@ -355,13 +524,14 @@
 			(!loadedSavedRecipe || loadedSavedRecipe.isDirty),
 	);
 	const hasCustomGoals = $derived.by(() => {
-		return !areMixGoalsEqual(
-			goalConfiguration.state.goals,
-			defaultNutrientGoals,
+		return (
+			!calculatorOnly &&
+			hasConfiguredGoals &&
+			!areMixGoalsEqual(goalConfiguration.state.goals, defaultNutrientGoals)
 		);
 	});
 	const hasCustomNutrientSelection = $derived.by(() => {
-		const defaultIds = defaultMixFields.map((nutrient) => String(nutrient.id));
+		const defaultIds = initialDefaultMixState.selected.map(String);
 		return (
 			goalConfiguration.state.selectedNutrientIds.length !==
 				defaultIds.length ||
@@ -375,12 +545,27 @@
 	);
 	const mixAnalysis = $derived(
 		getMixAnalysis({
-			nutrients: selectedNutrients,
+			nutrients: goalNutrients,
+			contributionNutrients: selectedNutrients,
 			foods: selectedFoods,
 			goals: goalConfiguration.state.goals,
 			servingGrams,
 			servingConversions,
 		}),
+	);
+	const displayedSectionOrder = $derived(
+		getMixSectionOrderForIngredientAvailability(
+			sectionPreferences.state.order,
+			hasAvailableIngredients,
+		).filter(
+			(id) =>
+				!hiddenSections.includes(id) ||
+				guideSection === id ||
+				(id === "warnings" &&
+					mixAnalysis.warnings.some(
+						(warning) => warning.severity === "danger",
+					)),
+		),
 	);
 	const mixDelightMessage = $derived(
 		resolveMixDelightMessage({
@@ -404,21 +589,19 @@
 	};
 
 	const loadCloudBackedIngredientLists = async () => {
-		const loadedFridge = fridgeItems;
-		const loadedShoppingList = shoppingItems;
+		if (isGuest) return true;
+		if (!isCurrentOwner()) return false;
 
 		try {
+			const context = await createAccountRequestContext(accountRequestOwner);
+			if (!context) return false;
 			const [nextFridge, nextShoppingList] = await Promise.all([
-				readIngredientList(MIX_STORAGE_KEYS.fridge),
-				readIngredientList(MIX_STORAGE_KEYS.shoppingList),
+				readIngredientList(MIX_STORAGE_KEYS.fridge, undefined, context),
+				readIngredientList(MIX_STORAGE_KEYS.shoppingList, undefined, context),
 			]);
-			const reconciled = reconcileMixIngredientLists(
-				{ fridge: nextFridge, shopping: nextShoppingList },
-				{ fridge: loadedFridge, shopping: loadedShoppingList },
-				selectedFoodIds,
-			);
-			fridgeItems = reconciled.fridge;
-			shoppingItems = reconciled.shopping;
+			if (!isCurrentOwner()) return false;
+			fridgeItems = nextFridge;
+			shoppingItems = nextShoppingList;
 			cloudLoadError = "";
 			return true;
 		} catch {
@@ -431,6 +614,27 @@
 	const loadIngredientLists = () => {
 		void loadCloudBackedIngredientLists();
 	};
+	const saveIngredientToInventory = async (
+		food: FoodItem,
+		destination: "fridge" | "shopping",
+	) => {
+		if (isGuest || !isCurrentOwner()) return false;
+		const saved = await saveMixIngredientToInventory(
+			food,
+			destination === "fridge"
+				? MIX_STORAGE_KEYS.fridge
+				: MIX_STORAGE_KEYS.shoppingList,
+			isCurrentOwner,
+			accountRequestOwner,
+		);
+		if (!isCurrentOwner()) return false;
+		if (!saved) return false;
+		return loadCloudBackedIngredientLists();
+	};
+	const updateGuestBarcodeTrial = (event: Event) => {
+		const available = readGuestBarcodeTrialAvailability(event);
+		if (available !== null) guestBarcodeTrialOverride = available;
+	};
 
 	const loadMixState = () => {
 		suggestedAdjustmentUndo = null;
@@ -441,7 +645,9 @@
 
 	const saveMixState = () => {
 		const mixState = getCurrentMixState();
-		const persistedMixState = writeStoredMixState(mixState);
+		const persistedMixState = calculatorOnly
+			? mixState
+			: writeStoredMixState(mixState);
 		return mixDraftPersistence.save(persistedMixState);
 	};
 
@@ -454,8 +660,14 @@
 			Object.keys(cloudPreferences.mixState).length > 0;
 
 		if (hasCloudMixState) {
-			writeStoredRawMixState(cloudPreferences.mixState ?? {});
-			loadMixState();
+			assignMixState(
+				normalizeMixStateSnapshot(
+					cloudPreferences.mixState,
+					getCurrentMixState(),
+					allIngredientItems,
+				),
+			);
+			writeStoredMixState(getCurrentMixState());
 		}
 
 		sectionPreferences.replace({
@@ -465,44 +677,55 @@
 	};
 
 	const resetGoals = async ({ detachRecipe = true } = {}) => {
+		if (calculatorOnly) return true;
 		const saved = await goalConfiguration.resetToDefaults();
-		if (!saved) return false;
+		if (!saved || !isCurrentOwner()) return false;
 		if (detachRecipe) detachLoadedSavedRecipe();
 		return true;
 	};
 
 	const clearIngredients = async () => {
+		firstMixProgress?.cancelExample();
+		exampleAbortController?.abort();
 		const previousMixState = getCurrentMixState();
 		suggestedAdjustmentUndo = null;
 		selectedFoodIds = [];
+		recipeFoods = [];
 		const emptyServingState = getEmptyServingState();
 		servingGrams = emptyServingState.servingGrams;
 		servingQuantities = emptyServingState.servingQuantities;
 		servingUnits = emptyServingState.servingUnits;
 		const saved = await saveMixState();
+		if (!isCurrentOwner()) return false;
 		if (!saved) {
 			assignMixState(previousMixState);
-			writeStoredMixState(previousMixState);
+			if (!calculatorOnly) writeStoredMixState(previousMixState);
 			return false;
 		}
 		detachLoadedSavedRecipe();
+		recipeName = "";
+		pendingGuestSave = false;
+		untouchedExampleSignature = null;
+		if (calculatorOnly) clearCurrentGuestRecovery();
 		return true;
 	};
 
 	const resetMix = async () => {
 		const previousMixState = getCurrentMixState();
 		const goalsReset = await resetGoals({ detachRecipe: false });
-		if (!goalsReset) return false;
+		if (!goalsReset || !isCurrentOwner()) return false;
 		suggestedAdjustmentUndo = null;
 		assignMixState(getDefaultMixState(prioritizedNutrientIds));
 		const saved = await saveMixState();
+		if (!isCurrentOwner()) return false;
 		if (!saved) {
 			assignMixState(previousMixState);
-			writeStoredMixState(previousMixState);
+			if (!calculatorOnly) writeStoredMixState(previousMixState);
 			markLoadedSavedRecipeDirty();
 			return false;
 		}
 		detachLoadedSavedRecipe();
+		if (calculatorOnly) clearCurrentGuestRecovery();
 		return true;
 	};
 
@@ -539,22 +762,24 @@
 	});
 
 	const confirmReset = async () => {
-		if (!pendingResetAction || resetActionBusy || ingredientAddBusy) return;
+		const action = pendingResetAction;
+		if (!action || resetActionBusy || ingredientAddBusy || !isCurrentOwner())
+			return;
 		const startingNewMix = mixRouteState.overlay === MIX_ROUTE_OVERLAYS.newMix;
 		resetActionBusy = true;
 		resetActionError = "";
 		let completed = false;
 		try {
-			if (pendingResetAction === "goals") completed = await resetGoals();
-			if (pendingResetAction === "ingredients")
-				completed = await clearIngredients();
-			if (pendingResetAction === "all") completed = await resetMix();
+			if (action === "goals") completed = await resetGoals();
+			if (action === "ingredients") completed = await clearIngredients();
+			if (action === "all") completed = await resetMix();
 		} catch {
 			completed = false;
 		} finally {
 			resetActionBusy = false;
 		}
 
+		if (!isCurrentOwner()) return;
 		if (completed) {
 			if (startingNewMix) openIngredientPicker();
 			else closeMixOverlay();
@@ -571,6 +796,54 @@
 
 	const handleRemoveNutrient = (nutrientId: string | number) =>
 		goalConfiguration.removeNutrient(nutrientId);
+
+	const addOverviewNutrient = (id: string | number) => {
+		const nutrient = getNutrientMeta(id, [nutrientCatalog]);
+		if (
+			!nutrient ||
+			goalConfiguration.state.selectedNutrientIds.some(
+				(item) => Number(item) === Number(id),
+			)
+		)
+			return false;
+		goalConfiguration.replaceTrackedNutrients(
+			[...goalConfiguration.state.selectedNutrientIds, id],
+			[
+				...goalConfiguration.state.nutrientOptions,
+				{ id, label: nutrient.label ?? String(id) },
+			],
+		);
+		markLoadedSavedRecipeDirty();
+		void saveMixState();
+		return true;
+	};
+	const removeOverviewNutrient = (id: string | number) => {
+		goalConfiguration.replaceTrackedNutrients(
+			goalConfiguration.state.selectedNutrientIds.filter(
+				(item) => Number(item) !== Number(id),
+			),
+			goalConfiguration.state.nutrientOptions.filter(
+				(item) => Number(item.id) !== Number(id),
+			),
+		);
+		markLoadedSavedRecipeDirty();
+		void saveMixState();
+	};
+	const changeSectionVisibility = (id: MixSectionId, visible: boolean) => {
+		hiddenSections = visible
+			? hiddenSections.filter((item) => item !== id)
+			: [...new Set([...hiddenSections, id])];
+		void saveMixState();
+	};
+	const changeServingCount = (value: number) => {
+		servingCount = value;
+		markLoadedSavedRecipeDirty();
+		void saveMixState();
+	};
+	const changeNutritionView = (value: "per_mix" | "per_serving") => {
+		nutritionView = value;
+		void saveMixState();
+	};
 
 	const previewGoal = goalConfiguration.previewGoal;
 	const updateGoal = goalConfiguration.updateGoal;
@@ -607,11 +880,23 @@
 	const applyGoalTemplate = goalConfiguration.applySelectedTemplate;
 
 	const toggleFood = (foodId: number) => {
+		const requested = [...recipeFoods, ...fridgeItems, ...shoppingItems].find(
+			(food) => food.fdcId === foodId,
+		);
+		if (!requested) return;
+		const selectedEquivalent = selectedFoods.find(
+			(food) => getFoodIdentityKey(food) === getFoodIdentityKey(requested),
+		);
+		if (!selectedEquivalent && selectedFoodIds.length >= MAX_MIX_RECIPE_FOODS)
+			return;
+		const selectedId = selectedEquivalent?.fdcId ?? foodId;
+		if (!selectedEquivalent)
+			recipeFoods = mergeMixRecipeFoods(recipeFoods, [requested]);
 		suggestedAdjustmentUndo = null;
 		assignMixState(
 			getStateWithToggledFood(
 				getCurrentMixState(),
-				foodId,
+				selectedId,
 				allIngredientItems,
 				{
 					preferredServingGrams,
@@ -626,6 +911,14 @@
 	const openIngredientPicker = () =>
 		navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.addIngredients });
 	const changeIngredientPickerMode = (mode: IngredientPickerMode) => {
+		if (mode === "barcode" && isGuest && !guestBarcodeTrialAvailable) {
+			if (guestBarcodeTrialUnavailable) {
+				navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.addIngredients });
+				return;
+			}
+			void goto("/auth?next=%2Fmix%2Fingredients%2Fbarcode-scanner");
+			return;
+		}
 		const overlays = {
 			choose: MIX_ROUTE_OVERLAYS.addIngredients,
 			barcode: MIX_ROUTE_OVERLAYS.scanIngredient,
@@ -642,7 +935,18 @@
 	};
 	const openSaveDialog = () => {
 		savedRecipeController.clearError();
+		recipeName = loadedSavedRecipe?.name ?? recipeName;
 		navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.save });
+	};
+	const confirmRecipeSave = async (name: string, overwrite = false) => {
+		recipeName = name;
+		if (isGuest) {
+			pendingGuestSave = true;
+			if (persistGuestRecovery()) await goto("/auth?next=%2Fmix%2Fsave");
+			return;
+		}
+		if (overwrite) await savedRecipeController.overwrite(name);
+		else await savedRecipeController.saveAsNew(name);
 	};
 	const pickIngredient = async (food: FoodItem) => {
 		if (ingredientAddBusy || resetActionBusy) return false;
@@ -653,10 +957,15 @@
 		try {
 			const existing = await resolveMixIngredient(food, {
 				getItems: () => allIngredientItems,
-				refreshLists: loadCloudBackedIngredientLists,
 				isCurrent: stillOwned,
 			});
 			if (!stillOwned() || !existing) return false;
+			if (
+				selectedFoodIds.length >= MAX_MIX_RECIPE_FOODS &&
+				!selectedFoodIds.includes(existing.fdcId)
+			)
+				return false;
+			recipeFoods = mergeMixRecipeFoods(recipeFoods, [existing]);
 			if (!selectedFoodIds.includes(existing.fdcId)) toggleFood(existing.fdcId);
 			return true;
 		} finally {
@@ -697,15 +1006,6 @@
 		return getServingConversion(food).warning;
 	};
 
-	const guideSection = $derived<MixSectionId | null>(
-		firstMixProgress?.state.active
-			? firstMixProgress.state.step === "amounts"
-				? "selected-ingredients"
-				: firstMixProgress.state.step === "nutrition"
-					? "nutrient-shape"
-					: null
-			: null,
-	);
 	$effect(() => {
 		if (mixStateReady)
 			firstMixProgress?.updateIngredients(selectedFoods.length);
@@ -720,7 +1020,9 @@
 			const owner =
 				section === "selected-ingredients"
 					? ".selected-ingredients-panel"
-					: ".nutrient-shape-panel";
+					: hasConfiguredGoals
+						? ".nutrient-shape-panel"
+						: ".mix-summary--compact";
 			const disclosure = mixScrollContainer?.querySelector<HTMLDetailsElement>(
 				`${owner} > details`,
 			);
@@ -732,11 +1034,18 @@
 				);
 			}
 			if (cancelled) return;
-			const target = mixScrollContainer?.querySelector<HTMLElement>(
-				section === "selected-ingredients"
-					? `#ingredient-${selectedFoods[0]?.fdcId}-quantity`
-					: `${owner} summary`,
-			);
+			const target =
+				section === "nutrient-shape" && !hasConfiguredGoals
+					? Array.from(
+							mixScrollContainer
+								?.closest(".mix-workspace")
+								?.querySelectorAll<HTMLElement>(".mix-summary") ?? [],
+						).find((summary) => summary.getClientRects().length > 0)
+					: mixScrollContainer?.querySelector<HTMLElement>(
+							section === "selected-ingredients"
+								? `#ingredient-${selectedFoods[0]?.fdcId}-quantity`
+								: `${owner} summary`,
+						);
 			target?.focus({ preventScroll: true });
 			target?.scrollIntoView({
 				block: section === "nutrient-shape" ? "start" : "nearest",
@@ -778,21 +1087,169 @@
 		saveMixState();
 	};
 
+	const loadExample = async (mode: FirstMixExampleMode) => {
+		if (!firstMixProgress?.state.active) return false;
+		const currentSignature = JSON.stringify(getCurrentMixState());
+		if (
+			selectedFoods.length > 0 &&
+			!(mode === "complete" && currentSignature === untouchedExampleSignature)
+		)
+			return false;
+		const requestId = firstMixProgress.state.exampleRequestId;
+		const userId = page.data.authUser?.id;
+		exampleAbortController?.abort();
+		const abort = new AbortController();
+		exampleAbortController = abort;
+		const ingredients = getFirstMixExampleIngredients(mode);
+		const resolved: { food: FoodItem; grams: number }[] = [];
+		// Bound example reads; source lookup and provenance still belong to the ordinary search API.
+		for (let index = 0; index < ingredients.length; index += 2) {
+			if (
+				!isCurrentOwner() ||
+				abort.signal.aborted ||
+				!firstMixProgress.state.active ||
+				requestId !== firstMixProgress.state.exampleRequestId
+			)
+				return false;
+			const pageResults = await Promise.all(
+				ingredients.slice(index, index + 2).map(async (ingredient) => {
+					const result = await searchFoodPage(ingredient.query, {
+						offset: 0,
+						limit: 30,
+						signal: abort.signal,
+					});
+					const food = selectFirstMixExampleFood(ingredient, result.foods);
+					if (!food) throw new Error("Example ingredient unavailable");
+					return { food, grams: ingredient.grams };
+				}),
+			);
+			resolved.push(...pageResults);
+		}
+		if (
+			!componentActive ||
+			abort.signal.aborted ||
+			!firstMixProgress.state.active ||
+			requestId !== firstMixProgress.state.exampleRequestId ||
+			userId !== page.data.authUser?.id ||
+			JSON.stringify(getCurrentMixState()) !== currentSignature
+		)
+			return false;
+		if (
+			new Set(resolved.map(({ food }) => food.fdcId)).size !==
+			ingredients.length
+		)
+			return false;
+		const previous = getCurrentMixState();
+		const previousName = recipeName;
+		const next: MixStateSnapshot = {
+			...previous,
+			foods: resolved.map(({ food }) => food),
+			selectedFoodIds: resolved.map(({ food }) => food.fdcId),
+			servingGrams: Object.fromEntries(
+				resolved.map(({ food, grams }) => [food.fdcId, grams]),
+			),
+			servingQuantities: Object.fromEntries(
+				resolved.map(({ food, grams }) => [food.fdcId, grams]),
+			),
+			servingUnits: Object.fromEntries(
+				resolved.map(({ food }) => [food.fdcId, "g" as const]),
+			),
+		};
+		assignMixState(next);
+		recipeName = FIRST_MIX_EXAMPLE_NAME;
+		const appliedSignature = JSON.stringify(getCurrentMixState());
+		const saved = await saveMixState();
+		if (!isCurrentOwner()) return false;
+		if (!saved) {
+			if (JSON.stringify(getCurrentMixState()) === appliedSignature) {
+				assignMixState(previous);
+				if (recipeName === FIRST_MIX_EXAMPLE_NAME) recipeName = previousName;
+			}
+			return false;
+		}
+		untouchedExampleSignature = appliedSignature;
+		return true;
+	};
+	const tryExample = async () => {
+		if (exampleLaunchBusy || !firstMixProgress) return;
+		exampleLaunchBusy = true;
+		autoExampleAttempted = true;
+		try {
+			if (await firstMixProgress.requestHelp())
+				await firstMixProgress.loadExample("complete");
+		} finally {
+			exampleLaunchBusy = false;
+		}
+	};
+
 	onMount(() => {
-		savedRecipeController.restore();
-		loadMixState();
-		loadCloudBackedMixPreferences();
+		if (!isGuest) {
+			savedRecipeController.restore();
+			loadMixState();
+			loadCloudBackedMixPreferences();
+		}
+		const anonymousDraft = readGuestMixDraft();
+		const accountHandoff = !isGuest
+			? readGuestMixDraft(undefined, Date.now(), page.data.authUser?.id)
+			: null;
+		const guestDraft = isGuest
+			? anonymousDraft
+			: accountHandoff?.pendingSave
+				? accountHandoff
+				: mixRouteState.overlay === MIX_ROUTE_OVERLAYS.save &&
+					  anonymousDraft?.pendingSave
+					? anonymousDraft
+					: null;
+		if (guestDraft && (isGuest || guestDraft.pendingSave)) {
+			importingGuestDraft = !isGuest;
+			importedAnonymousExpiry =
+				guestDraft.sourceGuestExpiresAt ??
+				(guestDraft === anonymousDraft ? anonymousDraft.expiresAt : null);
+			if (importingGuestDraft) savedRecipeController.detach();
+			assignMixState(guestDraft.mixState);
+			recipeName = guestDraft.recipeName;
+			pendingGuestSave = guestDraft.pendingSave;
+			sectionPreferences.replace({
+				order: guestDraft.sectionOrder,
+				disclosureState: guestDraft.sectionDisclosureState,
+			});
+			if (importingGuestDraft) goalConfiguration.state.goals = {};
+			if (importingGuestDraft) persistGuestRecovery();
+		}
+		const unregisterExample =
+			firstMixProgress?.registerExampleLoader(loadExample);
 		mixStateReady = true;
 		window.addEventListener(
-			INGREDIENT_LISTS_CHANGED_EVENT,
-			loadIngredientLists,
+			GUEST_BARCODE_TRIAL_CHANGED_EVENT,
+			updateGuestBarcodeTrial,
 		);
+		if (!isGuest)
+			window.addEventListener(
+				INGREDIENT_LISTS_CHANGED_EVENT,
+				loadIngredientLists,
+			);
 		return () => {
+			window.removeEventListener(
+				GUEST_BARCODE_TRIAL_CHANGED_EVENT,
+				updateGuestBarcodeTrial,
+			);
+			unregisterExample?.();
 			window.removeEventListener(
 				INGREDIENT_LISTS_CHANGED_EVENT,
 				loadIngredientLists,
 			);
 		};
+	});
+
+	$effect(() => {
+		if (
+			!mixStateReady ||
+			autoExampleAttempted ||
+			!firstMixProgress?.state.active
+		)
+			return;
+		autoExampleAttempted = true;
+		if (selectedFoods.length === 0) void firstMixProgress.loadExample("base");
 	});
 
 	$effect(() => {
@@ -862,19 +1319,6 @@
 		/>
 	</ViewTop>
 
-	<LazyIngredientPicker
-		open={ingredientPickerOpen}
-		mode={ingredientPickerMode}
-		{fridgeItems}
-		{shoppingItems}
-		{selectedFoodIds}
-		onPick={pickIngredient}
-		onToggleFood={toggleFood}
-		onRefreshLists={loadCloudBackedIngredientLists}
-		onModeChange={changeIngredientPickerMode}
-		onClose={closeMixOverlay}
-	/>
-
 	<MixOptionsSheet
 		open={optionsSheetOpen}
 		canResetGoals={hasCustomGoals}
@@ -894,22 +1338,32 @@
 	<TextInputDialog
 		open={saveDialogOpen}
 		title="Review & Save Mix"
-		description="Before saving, confirm these totals are close enough to your goals."
+		description={isGuest
+			? "An account keeps your recipes and ingredients. Sign in or create an account, then return here to finish saving this Mix."
+			: hasConfiguredGoals
+				? "Review your nutrition totals and name this recipe."
+				: "Give this recipe a name so you can make it again."}
 		label="Mix name"
 		placeholder="Post-workout, Low sugar, High fiber…"
-		initialValue={loadedSavedRecipe?.name ?? ""}
-		error={savedRecipeController.state.error}
+		initialValue={recipeName || loadedSavedRecipe?.name || ""}
+		error={savedRecipeController.state.error || guestRecoveryError}
 		busy={savedRecipeController.state.busy}
-		confirmLabel={loadedSavedRecipe ? "Overwrite Existing" : "Save Recipe"}
+		confirmLabel={isGuest
+			? "Sign in to save"
+			: loadedSavedRecipe
+				? "Overwrite existing"
+				: "Save recipe"}
 		secondaryConfirmLabel={loadedSavedRecipe ? "Save as New" : ""}
 		cancelLabel="Cancel"
-		onConfirm={loadedSavedRecipe
-			? savedRecipeController.overwrite
-			: savedRecipeController.saveAsNew}
+		onConfirm={(name) => confirmRecipeSave(name, Boolean(loadedSavedRecipe))}
 		onSecondaryConfirm={loadedSavedRecipe
-			? savedRecipeController.saveAsNew
+			? (name) => confirmRecipeSave(name)
 			: undefined}
-		onValueChange={savedRecipeController.clearError}
+		onValueChange={(name) => {
+			recipeName = name;
+			savedRecipeController.clearError();
+			if (calculatorOnly) persistGuestRecovery();
+		}}
 		onCancel={() => {
 			savedRecipeController.clearError();
 			closeMixOverlay();
@@ -936,7 +1390,10 @@
 	/>
 
 	<ViewBody>
-		<div class="mix-workspace">
+		<div
+			class="mix-workspace"
+			class:mix-workspace--picking={ingredientPickerOpen}
+		>
 			<div
 				class="mix-page"
 				bind:this={mixScrollContainer}
@@ -947,6 +1404,31 @@
 						{cloudLoadError}
 					</StatusMessage>
 				{/if}
+				{#if isGuest}
+					<StatusMessage tone="info" title="Your temporary Mix">
+						Try foods and explore their nutrition. This draft is kept in this
+						browser for up to 24 hours after your last change. Sign in to save
+						recipes and organize ingredients.
+						<RoundedActionButton
+							variant="quiet"
+							disabled={selectedFoodIds.length === 0}
+							onclick={() =>
+								navigateMixRoute({
+									overlay: MIX_ROUTE_OVERLAYS.clearIngredients,
+								})}>Clear Mix</RoundedActionButton
+						>
+					</StatusMessage>
+				{:else if importingGuestDraft}
+					<StatusMessage tone="info" title="Your guest Mix is ready to save">
+						Your previous account draft is still kept. Save this recipe when
+						you’re ready; your ingredient lists will stay as you left them.
+					</StatusMessage>
+				{/if}
+				{#if guestRecoveryError}<StatusMessage
+						tone="warning"
+						title="Temporary recovery unavailable"
+						>{guestRecoveryError}</StatusMessage
+					>{/if}
 				{#if mixDraftPersistence.state.error}
 					<StatusMessage tone="warning" title="Latest Mix changes not saved">
 						{mixDraftPersistence.state.error}
@@ -961,6 +1443,8 @@
 				{#if reorganizeMode}
 					<MixSectionOrganizer
 						order={sectionPreferences.state.order}
+						{hiddenSections}
+						onVisibilityChange={changeSectionVisibility}
 						busy={sectionPreferences.state.orderSaveBusy}
 						error={sectionPreferences.state.orderSaveError}
 						onOrderChange={sectionPreferences.setOrder}
@@ -982,14 +1466,54 @@
 								disabled={ingredientAddBusy}
 								onclick={startNewMix}>Start new Mix</RoundedActionButton
 							>
-							<RoundedActionLink
-								href="/saved?next=add-ingredients"
-								variant="soft">Open saved recipe</RoundedActionLink
-							>
+							{#if !isGuest}<RoundedActionLink
+									href="/saved?next=add-ingredients"
+									variant="soft">Open saved recipe</RoundedActionLink
+								>{/if}
 						</div>
+						{#if selectedFoods.length === 0}
+							<div class="mix-empty-guidance">
+								<p>
+									Choose foods, adjust their amounts, and see what your recipe
+									provides.
+								</p>
+								<RoundedActionButton
+									variant="quiet"
+									busy={exampleLaunchBusy ||
+										firstMixProgress?.state.exampleBusy}
+									onclick={() => void tryExample()}
+									>Try the example</RoundedActionButton
+								>
+							</div>
+						{/if}
+						<MixSummary
+							compact
+							idPrefix="mix-overview"
+							name={recipeName || loadedSavedRecipe?.name}
+							ingredientCount={selectedFoods.length}
+							rows={summaryRows}
+							canSave={canSaveCurrentMix}
+							onSave={openSaveDialog}
+							{servingCount}
+							{nutritionView}
+							onServingCountChange={changeServingCount}
+							onNutritionViewChange={changeNutritionView}
+							selectedNutrientIds={goalConfiguration.state.selectedNutrientIds}
+							onAddNutrient={addOverviewNutrient}
+							onRemoveNutrient={removeOverviewNutrient}
+						/>
+						{#if !calculatorOnly && !hasConfiguredGoals && !showGoalSetup}
+							<RoundedActionButton
+								variant="quiet"
+								onclick={() => {
+									showGoalSetup = true;
+									sectionPreferences.setDisclosure("goals", true);
+								}}>Set optional nutrition goals</RoundedActionButton
+							>
+						{/if}
 						<div class="mix-builder">
 							{#each displayedSectionOrder as sectionId (sectionId)}
-								{#if sectionId === "nutrient-shape"}
+								{#if sectionId === "nutrient-shape" && hasConfiguredGoals && !calculatorOnly}
 									<NutrientShapePanel
 										nutrientAxisCount={mixAnalysis.nutrientLabels.length}
 										actualGoalRatios={mixAnalysis.chartValues}
@@ -1006,9 +1530,9 @@
 										onOpenChange={(open) =>
 											sectionPreferences.setDisclosure(sectionId, open)}
 									/>
-								{:else if sectionId === "goals"}
+								{:else if sectionId === "goals" && !calculatorOnly && (hasConfiguredGoals || showGoalSetup)}
 									<GoalTargets
-										{selectedNutrients}
+										selectedNutrients={goalNutrients}
 										nutrientGoals={goalConfiguration.state.goals}
 										goalTemplates={goalConfiguration.templates}
 										selectedGoalTemplateId={goalConfiguration.state
@@ -1041,6 +1565,10 @@
 									<SelectedIngredientsPanel
 										{selectedFoods}
 										{fridgeItems}
+										{shoppingItems}
+										onSaveIngredient={isGuest
+											? undefined
+											: saveIngredientToInventory}
 										{selectedNutrients}
 										{servingGrams}
 										{getServingQuantity}
@@ -1069,12 +1597,10 @@
 											sectionPreferences.setDisclosure(sectionId, open)}
 									>
 										<p>
-											Choose from your ingredients, search for food, or scan a
-											barcode.
+											Choose foods, adjust their amounts, and see what your
+											recipe provides. Saving ingredients to Fridge or Shopping
+											is optional.
 										</p>
-										<RoundedActionButton onclick={openIngredientPicker}
-											>Add ingredient</RoundedActionButton
-										>
 									</MixPanelSection>
 								{:else if sectionId === "warnings"}
 									<MixWarnings
@@ -1087,7 +1613,7 @@
 										onOpenChange={(open) =>
 											sectionPreferences.setDisclosure(sectionId, open)}
 									/>
-								{:else if sectionId === "suggested-adjustments"}
+								{:else if sectionId === "suggested-adjustments" && hasConfiguredGoals && !calculatorOnly}
 									<NutrientAdjustmentSuggestions
 										suggestions={mixAnalysis.adjustmentSuggestions}
 										lastAppliedFoodDescription={suggestedAdjustmentUndo?.foodDescription}
@@ -1114,20 +1640,46 @@
 				<AppAdvertising
 					pathname={activeMixRouteHref}
 					hasContent={selectedFoods.length > 0}
-					busy={mixRouteState.overlay !== null ||
+					busy={isGuest ||
+						importingGuestDraft ||
+						mixRouteState.overlay !== null ||
 						resetActionBusy ||
 						savedRecipeController.state.busy ||
 						!mixStateReady ||
 						!!cloudLoadError}
 				/>
 			</div>
-			<MixSummary
-				name={loadedSavedRecipe?.name}
-				ingredientCount={selectedFoods.length}
-				rows={summaryRows}
-				canSave={canSaveCurrentMix}
-				onSave={openSaveDialog}
+			<LazyIngredientPicker
+				open={ingredientPickerOpen}
+				mode={ingredientPickerMode}
+				{fridgeItems}
+				{shoppingItems}
+				{selectedFoodIds}
+				recipeFoods={selectedFoods}
+				{isGuest}
+				canScan={!isGuest || guestBarcodeTrialAvailable}
+				scannerUnavailable={isGuest && guestBarcodeTrialUnavailable}
+				onPick={pickIngredient}
+				onToggleFood={toggleFood}
+				onModeChange={changeIngredientPickerMode}
+				onClose={closeMixOverlay}
 			/>
+			{#if !ingredientPickerOpen}
+				<MixSummary
+					name={recipeName || loadedSavedRecipe?.name}
+					ingredientCount={selectedFoods.length}
+					rows={summaryRows}
+					canSave={canSaveCurrentMix}
+					onSave={openSaveDialog}
+					{servingCount}
+					{nutritionView}
+					onServingCountChange={changeServingCount}
+					onNutritionViewChange={changeNutritionView}
+					selectedNutrientIds={goalConfiguration.state.selectedNutrientIds}
+					onAddNutrient={addOverviewNutrient}
+					onRemoveNutrient={removeOverviewNutrient}
+				/>
+			{/if}
 		</div>
 	</ViewBody>
 </ViewFrame>

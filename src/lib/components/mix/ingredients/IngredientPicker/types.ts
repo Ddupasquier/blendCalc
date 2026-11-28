@@ -9,9 +9,12 @@ export type IngredientPickerProps = {
 	fridgeItems: FoodItem[];
 	shoppingItems: FoodItem[];
 	selectedFoodIds: number[];
+	recipeFoods?: FoodItem[];
+	isGuest?: boolean;
+	canScan?: boolean;
+	scannerUnavailable?: boolean;
 	onPick: (food: FoodItem) => Promise<boolean>;
 	onToggleFood: (foodId: number) => void;
-	onRefreshLists: () => Promise<boolean>;
 	onModeChange: (mode: IngredientPickerMode) => void;
 	onClose: () => void;
 };

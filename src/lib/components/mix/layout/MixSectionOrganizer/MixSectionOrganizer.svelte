@@ -5,6 +5,7 @@
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
+	import CheckboxField from "$lib/components/common/forms/CheckboxField/CheckboxField.svelte";
 	import {
 		getMotionSafeDuration,
 		MOTION_DURATION_MS,
@@ -26,6 +27,8 @@
 
 	let {
 		order,
+		hiddenSections = [],
+		onVisibilityChange,
 		busy = false,
 		error = "",
 		onOrderChange,
@@ -127,11 +130,10 @@
 
 		for (const item of items) {
 			const sectionId = item.dataset.mixSectionId;
-			if (!isMixSectionId(sectionId) || sectionId === draggedSectionId) continue;
+			if (!isMixSectionId(sectionId) || sectionId === draggedSectionId)
+				continue;
 			const bounds = item.getBoundingClientRect();
-			const distance = Math.abs(
-				dragCenterY - (bounds.top + bounds.height / 2),
-			);
+			const distance = Math.abs(dragCenterY - (bounds.top + bounds.height / 2));
 
 			if (closestTarget === null || distance < closestTarget.distance) {
 				closestTarget = { sectionId, bounds, distance };
@@ -170,7 +172,8 @@
 	};
 
 	const finishPointerDrag = (event: PointerEvent) => {
-		if (draggedSectionId === null || event.pointerId !== activePointerId) return;
+		if (draggedSectionId === null || event.pointerId !== activePointerId)
+			return;
 		const pointerId = activePointerId;
 		draggedSectionId = null;
 		activePointerId = null;
@@ -197,10 +200,10 @@
 			<h2 id="mix-section-organizer-title">Reorganize sections</h2>
 			<p id="mix-section-organizer-instructions">
 				Drag the headers into place, or use the arrow controls. Your Mix will
-				follow this order.
+				follow this order. Important safety warnings stay visible.
 			</p>
 		</div>
-		<RoundedActionButton busy={busy} onclick={onDone}>Done</RoundedActionButton>
+		<RoundedActionButton {busy} onclick={onDone}>Done</RoundedActionButton>
 	</div>
 
 	{#if error}
@@ -217,9 +220,10 @@
 		{#each draftOrder as sectionId, index (sectionId)}
 			<li
 				class="mix-section-organizer__slot"
-				class:mix-section-organizer__slot--dragging={draggedSectionId === sectionId}
-				class:mix-section-organizer__slot--displacing={draggedSectionId !== null &&
-					draggedSectionId !== sectionId}
+				class:mix-section-organizer__slot--dragging={draggedSectionId ===
+					sectionId}
+				class:mix-section-organizer__slot--displacing={draggedSectionId !==
+					null && draggedSectionId !== sectionId}
 				data-mix-section-id={sectionId}
 				style:height={draggedSectionId === sectionId && dragPosition
 					? `${dragPosition.height}px`
@@ -249,6 +253,15 @@
 						{getMixSectionLabel(sectionId)}
 					</span>
 					<div class="mix-section-organizer__actions">
+						{#if onVisibilityChange}
+							<CheckboxField
+								checked={!hiddenSections.includes(sectionId)}
+								disabled={busy}
+								onchange={(event) =>
+									onVisibilityChange?.(sectionId, event.currentTarget.checked)}
+								>Show {getMixSectionLabel(sectionId)}</CheckboxField
+							>
+						{/if}
 						<CircleIconButton
 							label={`Move ${getMixSectionLabel(sectionId)} up`}
 							variant="ghost"

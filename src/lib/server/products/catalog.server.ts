@@ -63,6 +63,7 @@ import { getProductReferenceCatalog } from "./productReferenceCatalog.server";
 import { barcodeDraftUsesOnlyCanonicalSources } from "$lib/utils/products/catalogSourcePolicy";
 
 type ProductSubmissionContext = {
+	guestActorId?: string;
 	reviewFlags?: string[];
 	frontImageCrop?: FoodImagePlacementValues | null;
 	intent?: CatalogSubmissionIntent;
@@ -70,7 +71,8 @@ type ProductSubmissionContext = {
 
 type PendingProductSubmission = {
 	id: string;
-	submitted_by: string;
+	submitted_by: string | null;
+	guest_actor_id: string | null;
 	barcode: string;
 	product_name: string;
 	brand_owner: string | null;
@@ -173,13 +175,37 @@ export const assertCanSubmitSharedProduct = async (userId: string) => {
 	}
 };
 
+export const assertCanSubmitGuestProduct = async (guestActorId: string) => {
+	const { data, error } = await getSupabaseAdminClient()
+		.from("guest_product_actors")
+		.select("sharing_suspended_until, moderator_rejection_count")
+		.eq("id", guestActorId)
+		.single();
+	if (error || !data)
+		throw new Error("Guest contribution eligibility could not be verified.");
+	if (
+		data.sharing_suspended_until &&
+		Date.parse(data.sharing_suspended_until) > Date.now()
+	) {
+		throw new ProductSubmissionBlockedError({
+			sharing_suspended_until: data.sharing_suspended_until,
+			moderator_rejection_count: data.moderator_rejection_count,
+		});
+	}
+};
+
 export const submitProductForCatalog = async (
-	userId: string,
+	userId: string | null,
 	food: FoodItem,
 	evidencePaths: ProductEvidencePaths = {},
 	context: ProductSubmissionContext = {},
 ): Promise<SharedProductSubmissionResult> => {
-	await assertCanSubmitSharedProduct(userId);
+	if (userId && context.guestActorId)
+		throw new Error("A contribution must have exactly one actor.");
+	if (userId) await assertCanSubmitSharedProduct(userId);
+	else if (context.guestActorId)
+		await assertCanSubmitGuestProduct(context.guestActorId);
+	else throw new Error("A contribution actor is required.");
 
 	const admin = getSupabaseAdminClient();
 	const validation = await assertSharedProductFoodCanBePublished(admin, food);
@@ -233,6 +259,7 @@ export const submitProductForCatalog = async (
 	const existingSubmission = await findPendingCatalogSubmission(admin, {
 		barcode: validation.barcode,
 		userId,
+		...(context.guestActorId ? { guestActorId: context.guestActorId } : {}),
 		updateTarget: catalogUpdateTarget,
 	});
 	if (existingSubmission) {
@@ -300,7 +327,7 @@ export const submitProductForCatalog = async (
 	if (identityValidation.disposition === "reject") {
 		return {
 			status: "source-mismatch",
-			message: `This barcode belongs to “${identityValidation.blockingRecord?.productName ?? "another product"}”. Your ingredient was saved privately, but it was not shared.`,
+			message: `This barcode belongs to “${identityValidation.blockingRecord?.productName ?? "another product"}”. It was not shared. You can keep working on your Mix.`,
 			evidenceAccepted: false,
 		};
 	}
@@ -343,6 +370,7 @@ export const submitProductForCatalog = async (
 
 	const submissionId = await createCatalogSubmission(admin, {
 		userId,
+		...(context.guestActorId ? { guestActorId: context.guestActorId } : {}),
 		barcode: validation.barcode,
 		categoryOptionId: canonicalCategory.categoryOptionId,
 		food: canonicalSubmissionFood,
@@ -425,10 +453,10 @@ export const submitProductForCatalog = async (
 	return {
 		status: "pending",
 		message: hasSourceMatchedImageEvidence
-			? "The ingredient was saved privately. The product image is waiting for moderator review before it can be shared."
+			? "The product image is waiting for moderator review before it can be shared."
 			: needsSourceComparisonReview
-				? "The product is saved privately and is waiting for a source comparison review."
-				: "The product is saved privately and is waiting for a label review.",
+				? "The product is waiting for a source comparison review."
+				: "The product is waiting for a label review.",
 		evidenceAccepted: true,
 	};
 };
@@ -438,7 +466,7 @@ export const listPendingProductSubmissions = async () => {
 	const { data, error } = await admin
 		.from("shared_product_submissions")
 		.select(
-			"id, submitted_by, barcode, product_name, brand_owner, category_option_id, food, matched_source, matched_reference, validation_report, evidence_paths, evidence_complete, submission_kind, target_shared_product_id, base_revision_id, change_summary, submission_intent, label_observed_at, created_at",
+			"id, submitted_by, guest_actor_id, barcode, product_name, brand_owner, category_option_id, food, matched_source, matched_reference, validation_report, evidence_paths, evidence_complete, submission_kind, target_shared_product_id, base_revision_id, change_summary, submission_intent, label_observed_at, created_at",
 		)
 		.eq("status", "pending")
 		.order("created_at", { ascending: true })

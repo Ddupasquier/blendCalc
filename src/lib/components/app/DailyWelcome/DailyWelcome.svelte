@@ -7,10 +7,7 @@
 
 	const WELCOME_DURATION_MS = 4_000;
 
-	let {
-		userId,
-		name,
-	}: DailyWelcomeProps = $props();
+	let { userId, name }: DailyWelcomeProps = $props();
 
 	let visible = $state(false);
 	let dismissTimer: ReturnType<typeof setTimeout> | null = null;
@@ -25,7 +22,13 @@
 	};
 
 	onMount(() => {
-		if (!shouldShowDailyWelcome(window.localStorage, userId)) return;
+		let showWelcome = true;
+		try {
+			showWelcome = shouldShowDailyWelcome(window.localStorage, userId);
+		} catch {
+			// Accessing the storage object can itself fail in restricted browsers.
+		}
+		if (!showWelcome) return;
 
 		visible = true;
 		dismissTimer = setTimeout(dismiss, WELCOME_DURATION_MS);

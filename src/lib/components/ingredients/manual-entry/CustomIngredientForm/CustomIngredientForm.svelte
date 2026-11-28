@@ -61,6 +61,9 @@
 
 	let {
 		onCreate,
+		onUseFood,
+		isGuest = false,
+		canScan = !isGuest,
 		onClose,
 		closeManualSignal = 0,
 		scanSignal = 0,
@@ -127,6 +130,7 @@
 	const outcome = createManualEntryOutcomeController({
 		onCreate: (food, context) => onCreate(food, context),
 		onError: setSubmissionError,
+		getUseFood: () => onUseFood,
 	});
 	const barcode = createManualEntryBarcodeController({
 		form,
@@ -135,18 +139,31 @@
 		onScannerClose: () => onScannerClose?.(),
 		onLookupStateChange: (lookingUp) => onLookupStateChange(lookingUp),
 		onError: setSubmissionError,
-		getAllowAutofill: () => allowBarcodeAutofill,
+		getAllowAutofill: () => allowBarcodeAutofill && !isGuest,
+		getAllowAutomaticSharing: () => !onUseFood,
+		getIsGuest: () => isGuest,
+		getCanScan: () => canScan,
 		waitForReferenceData: referenceData.waitUntilLoaded,
 	});
 	const destinationAction = $derived(
-		getManualEntryDestinationAction({
-			identityState: listIdentityState,
-			listIndex: ingredientListIndex,
-			destination: outcome.state.saveDestination,
-		}),
+		onUseFood
+			? {
+					kind: "add" as const,
+					label: "Add to Mix",
+					disabled: false,
+					message:
+						"Adding to this Mix does not put this food in Fridge or Shopping.",
+					messageTone: "info" as const,
+				}
+			: getManualEntryDestinationAction({
+					identityState: listIdentityState,
+					listIndex: ingredientListIndex,
+					destination: outcome.state.saveDestination,
+				}),
 	);
 	const displayedDestinationAction = $derived(
-		barcode.reviewedUpdateSelected &&
+		!onUseFood &&
+			barcode.reviewedUpdateSelected &&
 			(destinationAction.kind === "duplicate" ||
 				destinationAction.kind === "move")
 			? {
@@ -228,6 +245,7 @@
 		getCatalogSubmissionOnly: () => catalogSubmissionOnly,
 		getCatalogCorrectionEvidenceRoles: () => catalogCorrectionEvidenceRoles,
 		getDestinationAction: () => destinationAction,
+		getTemporaryUse: () => Boolean(onUseFood),
 	});
 
 	const handleDestinationSubmit = async () => {
@@ -481,6 +499,9 @@
 		checkingBarcodeReference: barcode.barcodeReferenceLookupPending,
 		barcodeSuggestion: barcode.barcodeSuggestion,
 		allowBarcodeAutofill,
+		barcodeAutofillHelp: isGuest
+			? "Barcode lookups use the scanner trial. A barcode entered here identifies your product for review; it does not start another lookup."
+			: undefined,
 		onNameChange: barcode.setManualName,
 		onBrandChange: handleBrandChange,
 		onCategoryChange: handleCategoryChange,
@@ -536,8 +557,12 @@
 		validationItems: validation.getAttemptedValidationItems(
 			validation.validationItems.filter((item) => item.step === "macros"),
 		),
-		labelOcrMappings: referenceData.state.nutritionLabelOcrMappings,
-		labelOcrMappingError: referenceData.state.nutritionLabelOcrMappingError,
+		labelOcrMappings: isGuest
+			? undefined
+			: referenceData.state.nutritionLabelOcrMappings,
+		labelOcrMappingError: isGuest
+			? undefined
+			: referenceData.state.nutritionLabelOcrMappingError,
 		nutritionPhoto: form.data.nutritionPhoto,
 		onNutritionPhotoChange: (file) => {
 			form.clearAutomaticCatalogSharing();
@@ -622,6 +647,8 @@
 		saving: submission.state.saving,
 		evidenceProgress: submission.state.evidenceProgress,
 		catalogSubmissionOnly,
+		temporaryUse: Boolean(onUseFood),
+		isGuest,
 		onShareChange: barcode.handleShareChange,
 		onApplyVerifiedBarcode: barcode.applyVerifiedBarcodeForSharing,
 		onDetachBarcodeForPrivateSave:
@@ -672,7 +699,7 @@
 		const activeStep = form.data.activeStep;
 		const name = form.data.name;
 		const barcodeValue = form.data.barcode;
-		if (activeStep !== "share" || catalogSubmissionOnly) {
+		if (activeStep !== "share" || catalogSubmissionOnly || onUseFood) {
 			listIdentityRequestId += 1;
 			listIdentityState = { status: "idle" };
 			return;
@@ -736,12 +763,12 @@
 	$effect(() => {
 		if (lastScanSignal === null) {
 			lastScanSignal = scanSignal;
-			if (scanSignal > 0) barcode.state.scannerOpen = true;
+			if (scanSignal > 0 && canScan) barcode.state.scannerOpen = true;
 			return;
 		}
 		if (scanSignal === lastScanSignal) return;
 		lastScanSignal = scanSignal;
-		barcode.state.scannerOpen = scanSignal > 0;
+		barcode.state.scannerOpen = scanSignal > 0 && canScan;
 	});
 
 	$effect(() => {

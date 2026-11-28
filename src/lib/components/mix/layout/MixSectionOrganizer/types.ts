@@ -2,6 +2,8 @@ import type { MixSectionId } from "$lib/utils/mix/ui/mixSectionOrder";
 
 export type MixSectionOrganizerProps = {
 	order: MixSectionId[];
+	hiddenSections?: MixSectionId[];
+	onVisibilityChange?: (sectionId: MixSectionId, visible: boolean) => void;
 	busy?: boolean;
 	error?: string;
 	onOrderChange: (order: MixSectionId[]) => void;

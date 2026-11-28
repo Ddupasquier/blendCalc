@@ -48,6 +48,124 @@ describe("manual entry catalog submission", () => {
 		mocks.submitSharedProduct.mockResolvedValue({ message: "Submitted" });
 	});
 
+	it("uses a temporary label without any private food or catalog write", async () => {
+		const useIngredient = vi.fn().mockResolvedValue(true);
+		const result = await saveManualEntryCustomFood({
+			food,
+			name: food.description,
+			normalizedBarcode: food.barcode ?? null,
+			shareWithCatalog: false,
+			photos,
+			reviewFlags: [],
+			useIngredient,
+			temporaryUse: true,
+		});
+		expect(result.status).toBe("complete");
+		expect(useIngredient).toHaveBeenCalledWith(food);
+		expect(mocks.saveCustomFood).not.toHaveBeenCalled();
+		expect(mocks.findCustomFoodByName).not.toHaveBeenCalled();
+		expect(mocks.findCustomFoodByBarcode).not.toHaveBeenCalled();
+		expect(mocks.submitSharedProduct).not.toHaveBeenCalled();
+		expect(mocks.notifyIngredientListsChanged).not.toHaveBeenCalled();
+	});
+
+	it("submits explicitly shared temporary facts without saving private inventory", async () => {
+		const useIngredient = vi.fn().mockResolvedValue(true);
+		const result = await saveManualEntryCustomFood({
+			food,
+			name: food.description,
+			normalizedBarcode: food.barcode ?? null,
+			shareWithCatalog: true,
+			photos,
+			reviewFlags: [],
+			useIngredient,
+			temporaryUse: true,
+		});
+		expect(result).toMatchObject({
+			status: "complete",
+			catalogMessage: "Submitted",
+		});
+		expect(mocks.submitSharedProduct).toHaveBeenCalledWith(food, photos, {
+			consentToShare: true,
+			reviewFlags: [],
+			intent: "catalog_share",
+		});
+		expect(useIngredient).toHaveBeenCalledWith(food);
+		expect(mocks.saveCustomFood).not.toHaveBeenCalled();
+		expect(mocks.notifyIngredientListsChanged).not.toHaveBeenCalled();
+	});
+
+	it("keeps temporary input recoverable when product review fails, then permits use without sharing", async () => {
+		mocks.submitSharedProduct.mockRejectedValueOnce(
+			new Error("Review unavailable"),
+		);
+		const useIngredient = vi.fn().mockResolvedValue(true);
+		const options = {
+			food,
+			name: food.description,
+			normalizedBarcode: food.barcode ?? null,
+			shareWithCatalog: true,
+			photos,
+			reviewFlags: [],
+			useIngredient,
+			temporaryUse: true,
+		};
+		expect((await saveManualEntryCustomFood(options)).status).toBe("error");
+		expect(useIngredient).not.toHaveBeenCalled();
+		expect(
+			(await saveManualEntryCustomFood({ ...options, shareWithCatalog: false }))
+				.status,
+		).toBe("complete");
+		expect(useIngredient).toHaveBeenCalledOnce();
+		expect(mocks.submitSharedProduct).toHaveBeenCalledOnce();
+		expect(mocks.saveCustomFood).not.toHaveBeenCalled();
+	});
+
+	it("retains temporary label input when qualification finds a different product identity", async () => {
+		mocks.submitSharedProduct.mockResolvedValueOnce({
+			status: "source-mismatch",
+			message: "This barcode identifies a different product.",
+		});
+		const useIngredient = vi.fn();
+		const result = await saveManualEntryCustomFood({
+			food,
+			name: food.description,
+			normalizedBarcode: food.barcode ?? null,
+			shareWithCatalog: true,
+			photos,
+			reviewFlags: [],
+			useIngredient,
+			temporaryUse: true,
+		});
+		expect(result).toMatchObject({
+			status: "error",
+			error: expect.stringContaining("remove it to use your own label"),
+		});
+		expect(useIngredient).not.toHaveBeenCalled();
+		expect(mocks.saveCustomFood).not.toHaveBeenCalled();
+	});
+
+	it("does not submit a temporary label without a valid barcode or claim a cancelled add succeeded", async () => {
+		const useIngredient = vi.fn().mockResolvedValue(false);
+		const options = {
+			food,
+			name: food.description,
+			normalizedBarcode: null,
+			shareWithCatalog: true,
+			photos,
+			reviewFlags: [],
+			useIngredient,
+			temporaryUse: true,
+		};
+		expect((await saveManualEntryCustomFood(options)).status).toBe("error");
+		expect(useIngredient).not.toHaveBeenCalled();
+		expect(
+			await saveManualEntryCustomFood({ ...options, shareWithCatalog: false }),
+		).toEqual({ status: "cancelled" });
+		expect(mocks.submitSharedProduct).not.toHaveBeenCalled();
+		expect(mocks.saveCustomFood).not.toHaveBeenCalled();
+	});
+
 	it("keeps an Open Food Facts import private without explicit sharing", async () => {
 		const useIngredient = vi.fn().mockResolvedValue(true);
 		const result = await saveManualEntryCustomFood({

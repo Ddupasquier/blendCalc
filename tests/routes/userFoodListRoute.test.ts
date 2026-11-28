@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EXPECTED_ACCOUNT_ID_HEADER } from "$lib/utils/auth/accountRequestIdentity";
 
 const mocks = vi.hoisted(() => ({
 	adminClient: { source: "trusted-server" },
@@ -34,6 +35,7 @@ import {
 } from "../../src/routes/api/user-food-lists/[list]/+server";
 
 const createEvent = (list = "fridge", userId: string | null = "user-id") => ({
+	request: new Request(`http://localhost:5173/api/user-food-lists/${list}`),
 	locals: {
 		getVerifiedUser: vi.fn().mockResolvedValue(userId ? { id: userId } : null),
 		supabase: { source: "test" },
@@ -84,6 +86,7 @@ const createDeleteEvent = (
 		},
 		params: { list },
 		url,
+		request: new Request(url, { method: "DELETE" }),
 		rpc,
 	};
 };
@@ -135,12 +138,59 @@ describe("user food list route", () => {
 		});
 	});
 
+	it("rejects a list read if the initiating account differs from the verified session", async () => {
+		const event = createEvent("fridge", "account-b");
+		event.request.headers.set(EXPECTED_ACCOUNT_ID_HEADER, "account-a");
+		await expect(GET(event as never)).rejects.toMatchObject({ status: 403 });
+		expect(mocks.readCloudIngredientListPage).not.toHaveBeenCalled();
+		expect(mocks.readCloudIngredientList).not.toHaveBeenCalled();
+	});
+
+	it("rejects a stale account placement before reading or writing the private food", async () => {
+		const event = createPostEvent(
+			{
+				food: {
+					fdcId: -1,
+					description: "Private account A label",
+					foodNutrients: [],
+				},
+			},
+			"fridge",
+			"account-b",
+		);
+		event.request.headers.set(EXPECTED_ACCOUNT_ID_HEADER, "account-a");
+		const response = await POST(event as never);
+		expect(response.status).toBe(403);
+		expect(event.request.bodyUsed).toBe(false);
+		expect(mocks.enrichFoodForListPlacement).not.toHaveBeenCalled();
+		expect(event.rpc).not.toHaveBeenCalled();
+	});
+
+	it("accepts an explicit account assertion only when the verified session matches", async () => {
+		const event = createPostEvent({
+			food: { fdcId: 1, description: "Rice", foodNutrients: [] },
+		});
+		event.request.headers.set(EXPECTED_ACCOUNT_ID_HEADER, "user-id");
+		const response = await POST(event as never);
+		expect(response.status).toBe(200);
+		expect(event.rpc).toHaveBeenCalledOnce();
+	});
+
+	it("rejects a stale account removal before changing inventory", async () => {
+		const event = createDeleteEvent("1", "fridge", "account-b");
+		event.request.headers.set(EXPECTED_ACCOUNT_ID_HEADER, "account-a");
+		const response = await DELETE(event as never);
+		expect(response.status).toBe(403);
+		expect(event.rpc).not.toHaveBeenCalled();
+	});
+
 	it("returns only server-annotated list foods", async () => {
 		const event = createEvent();
 		const response = await GET(event as never);
 		if (!response) throw new Error("Expected a food list response.");
 
 		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toBe("private, no-store");
 		expect(await response.json()).toEqual({
 			foods: [
 				{

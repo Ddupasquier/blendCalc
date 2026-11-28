@@ -25,6 +25,7 @@ type ManualEntrySubmissionControllerOptions = {
 	getCatalogSubmissionOnly?: () => boolean;
 	getCatalogCorrectionEvidenceRoles?: () => ProductEvidenceRole[] | undefined;
 	getDestinationAction?: () => ManualEntryDestinationAction;
+	getTemporaryUse?: () => boolean;
 };
 
 export const createManualEntrySubmissionController = ({
@@ -36,6 +37,7 @@ export const createManualEntrySubmissionController = ({
 	onReset,
 	getCatalogSubmissionOnly = () => false,
 	getCatalogCorrectionEvidenceRoles = () => undefined,
+	getTemporaryUse = () => false,
 	getDestinationAction = () => ({
 		kind: "add",
 		label: "Add Ingredient",
@@ -71,7 +73,8 @@ export const createManualEntrySubmissionController = ({
 		outcome.resetBeforeSubmit();
 		const catalogSubmissionOnly = getCatalogSubmissionOnly();
 		const catalogCorrectionEvidenceRoles = getCatalogCorrectionEvidenceRoles();
-		const reviewedUpdate = barcode.reviewedUpdateSelected;
+		const temporaryUse = getTemporaryUse();
+		const reviewedUpdate = !temporaryUse && barcode.reviewedUpdateSelected;
 		const destinationAction = catalogSubmissionOnly
 			? null
 			: getDestinationAction();
@@ -215,6 +218,7 @@ export const createManualEntrySubmissionController = ({
 					? "catalog_correction"
 					: form.data.submissionIntent,
 				catalogSubmissionOnly: catalogSubmissionOnly || reviewedUpdate,
+				temporaryUse,
 				onCatalogProgress: (progress) => {
 					state.evidenceProgress = progress;
 				},

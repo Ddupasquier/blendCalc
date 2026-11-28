@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { completeServerBackgroundTask } from "$lib/server/runtime/backgroundTask.server";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import type { Database } from "$lib/types/database.types";
-import { toJson } from "$lib/utils/storage/supabase/shared";
+import { toJson, toRequiredJson } from "$lib/utils/storage/supabase/shared";
 import type { BarcodeProductDraft } from "$lib/utils/barcode/productLookup";
 import type { ProductReferenceCatalog } from "$lib/utils/food/reference/productReferenceCatalog";
 import { normalizeFoodForStorage } from "$lib/utils/food/records/foodRecords";
@@ -118,7 +118,7 @@ export const persistLegallyStorableExactProductObservation = async (input: {
 					source: input.providerKey,
 					source_reference: sourceReference,
 					source_license: canonicalLicenseName,
-					raw_payload: toJson({
+					raw_payload: toRequiredJson({
 						providerKey: input.providerKey,
 						sourceReference,
 						draft: input.draft,

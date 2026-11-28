@@ -1356,7 +1356,7 @@
 	<ViewTop compactHidden={compactTopHidden}>
 		<ViewHeader
 			title="Ingredients"
-			subtitle="Keep the foods you use here, then add them to a Mix."
+			subtitle="Fridge is what you have. Shopping is what you need. Reuse foods to see what your recipes provide."
 		/>
 
 		<IngredientsSearchPanel

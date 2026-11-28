@@ -1,3 +1,4 @@
+import type { CloudDataContext } from "$lib/utils/storage/supabase/shared";
 import {
 	DEFAULT_MILLILITERS_PER_VOLUME_MEASURE,
 	SERVING_MEASURE_OPTIONS,
@@ -465,9 +466,13 @@ export const findCustomFoodByName = async (name: string) => {
 
 export const saveCustomFood = async (
 	food: FoodItem,
+	context?: CloudDataContext,
 ): Promise<CustomFoodSaveResult> => {
 	const foodRecord = normalizeFoodForStorage(food);
-	const cloudResult = await saveCloudCustomFood(foodRecord);
+	const cloudResult = context
+		? await saveCloudCustomFood(foodRecord, context)
+		: await saveCloudCustomFood(foodRecord);
+	if (context?.isCurrent && !context.isCurrent()) return "error";
 	if (cloudResult !== "saved") return cloudResult;
 
 	dispatchCustomFoodsChanged();

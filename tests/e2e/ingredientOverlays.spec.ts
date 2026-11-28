@@ -1,4 +1,7 @@
-import { openManualIngredientEntry } from "./support/ingredientEntry";
+import {
+	openIngredientSearch,
+	openManualIngredientEntry,
+} from "./support/ingredientEntry";
 import {
 	expect,
 	expectFocusOutlineInsideBoundary,
@@ -275,6 +278,7 @@ const expectIngredientSearchEntersFromRight = async (
 		exact: true,
 	});
 	await expect(searchDialog).toBeVisible();
+	await openIngredientSearch(page);
 	await expect(page).toHaveURL(new RegExp(`${listRoute}/search$`));
 	const panel = searchDialog.locator(".sheet-base__panel--right");
 	const entryAnimation = await readCapturedEntryAnimation(page);
@@ -588,6 +592,7 @@ test("ingredient search enters from the right in both saved-list contexts", asyn
 	] as const) {
 		await page.goto(`${listRoute}/search`);
 		await waitForAppReady(page);
+		await openIngredientSearch(page);
 		await expect(
 			page.getByRole("dialog", { name: "Add ingredient", exact: true }),
 		).toBeVisible();
@@ -621,6 +626,7 @@ test("search scanner and saved-list sort return to the active search context", a
 	for (const { listRoute, query, resultName } of contexts) {
 		await page.goto(`${listRoute}/search`);
 		await waitForAppReady(page);
+		await openIngredientSearch(page);
 
 		const searchDialog = page.getByRole("dialog", {
 			name: "Add ingredient",
@@ -695,6 +701,7 @@ test(
 	async ({ page }) => {
 		await page.goto("/ingredients/fridge/search");
 		await waitForAppReady(page);
+		await openIngredientSearch(page);
 		await expect(page).toHaveTitle("Search Ingredients · blendCalc");
 
 		const searchDialog = page.getByRole("dialog", {
@@ -767,6 +774,7 @@ test("partial ingredient words combine every eligible source and remain selectab
 }) => {
 	await page.goto("/ingredients/fridge/search");
 	await waitForAppReady(page);
+	await openIngredientSearch(page);
 
 	const searchDialog = page.getByRole("dialog", {
 		name: "Add ingredient",
@@ -953,6 +961,7 @@ test(
 
 		await page.goto("/ingredients/fridge/search");
 		await waitForAppReady(page);
+		await openIngredientSearch(page);
 
 		const searchDialog = page.getByRole("dialog", {
 			name: "Add ingredient",
@@ -1310,6 +1319,7 @@ test("right-sheet view frames keep edge focus outlines inside their clipping bou
 	}
 	await page.goto("/ingredients/fridge/search");
 	await waitForAppReady(page);
+	await openIngredientSearch(page);
 	const ingredientSearchView = page.locator(".ingredient-search-view");
 	await expectFocusOutlineInsideBoundary(
 		ingredientSearchView.getByRole("button", { name: "Back to ingredients" }),
@@ -1697,7 +1707,7 @@ test("catalog review stays in Food passport, not saved cards or Nutrition Facts 
 				},
 			});
 		});
-		await page.getByRole("button", { name: "Add ingredient" }).click();
+		await openIngredientSearch(page);
 		await page
 			.getByPlaceholder("Search ingredients...")
 			.fill("QA Citrus Extract");
@@ -1709,7 +1719,7 @@ test("catalog review stays in Food passport, not saved cards or Nutrition Facts 
 		await page.unroute(searchPattern);
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
-		await page.getByRole("button", { name: "Add ingredient" }).click();
+		await openIngredientSearch(page);
 		await page.getByPlaceholder("Search ingredients...").fill("Greek Yogurt");
 		await expect(
 			page
@@ -1851,6 +1861,7 @@ test("nutrition details preserve the complete source-backed food record", async 
 	const searchAndOpenNutrition = async (query: string, resultName: RegExp) => {
 		await page.goto("/ingredients/fridge/search");
 		await waitForAppReady(page);
+		await openIngredientSearch(page);
 		const searchDialog = page.getByRole("dialog", {
 			name: "Add ingredient",
 			exact: true,

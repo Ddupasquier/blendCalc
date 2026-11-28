@@ -349,8 +349,10 @@ zoom. Content must remain reachable without horizontal page scrolling. Fixed con
 dialogs, sheets, popovers, and notifications preserve safe areas and never cover their
 own required actions.
 
-Every authenticated primary view—Ingredients, Mix, Saved Recipes, and Profile—uses the
-shared `ViewFrame`, `ViewTop`, and `ViewBody` shell contract. On compact layouts, only
+Every account primary view—Ingredients, Mix, Saved Recipes, and Profile—uses the
+shared `ViewFrame`, `ViewTop`, and `ViewBody` shell contract. The guest Mix uses the
+same calculator frame and header/navigation dimensions, with Calculator, Help and
+Sign in replacing private destinations. On compact layouts, only
 that view's main content scroller controls header direction: deliberate downward movement
 retracts its complete top region, and a short upward movement reveals it before returning
 to the top. Ingredients retracts its title, search toolbar, and manual-entry launcher;
@@ -369,7 +371,12 @@ inset without changing the summary target or introducing a second panel shell.
 
 Ingredients leads with a green Add ingredient action and adjacent saved-list filter.
 Its right-side view groups search, Scan barcode and Enter from a label, with complete
-accessible labels. Mix opens its picker directly and reuses the same search/form owners.
+accessible labels. Mix opens its picker directly and reuses the same search/form owners. Its desktop
+picker shares the working canvas with the recipe and a compact live nutrition summary;
+compact layouts retain the accessible sheet. Search and label entry stay available
+to guests, while barcode entry clearly communicates the one-successful-lookup trial
+and subsequent sign-in requirement. Cancellation, denied camera access and failed
+lookups must not look like successful trial use.
 The compact Fridge/Shopping List segmented control uses
 shorter visual pills, smaller labels, and tighter count badges. The outer track uses
 the same pill radius as its child tabs. Its outer padding and expanded hit area keep
@@ -464,7 +471,7 @@ Check the existing primitive before writing markup or SCSS.
 | List filter/sort sheet                | `ListSortSheet`                    | Route-backed bottom sheet; may combine optional `Show` filters with sorting                                                                                                                                      |
 | Confirmation modal                    | `ConfirmationDialog`               | Destructive or consequential decisions requiring explicit confirmation                                                                                                                                           |
 | Text-entry modal                      | `TextInputDialog`                  | Focused rename/edit prompt with shared validation and action layout                                                                                                                                              |
-| Guided feature tour                   | `TutorialOverlay`                  | Inline hands-on guidance using real Mix controls                                                                                                                                                                 |
+| Guided feature tour                   | `TutorialOverlay`                  | Compact checklist and recoverable contextual Help using real Mix controls; see [First-Mix Guidance](#first-mix-guidance)                                                                                         |
 | Signed-out entry surface              | `GuestAccessPageShell`             | Shared floating-food background, responsive guest card, safe-area spacing, and light/dark surfaces                                                                                                               |
 | Public policy reading                 | `LegalNoticeShell`                 | Shared readable privacy/terms content inside the existing guest shell; token-based heading, link, focus and section spacing                                                                                      |
 | Authenticated security surface        | `AccountSecurityPageShell`         | Shared responsive card and heading hierarchy for MFA, recovery, and password-security routes                                                                                                                     |
@@ -545,12 +552,8 @@ Overlay rules:
   and height to the viewport and scroll internally instead of rendering off-screen.
 - Backdrops use the shared sheet/dialog treatment; do not add shadows or feature-local
   opacity systems.
-- The first-Mix guide is a short inline panel above the real workspace. Keep its
-  actions reachable and leave the underlying app interactive. It uses the normal picker,
-  amount inputs, nutrition chart and save form; no spotlight or modal tutorial shell.
-- Guide-only section reveals do not persist over the account's disclosure preferences.
-  Route changes focus/scroll the relevant real control. Short windows can scroll both
-  the bounded guide and workspace without covering required actions.
+- Guided recipe help uses the inline presentation in
+  [First-Mix Guidance](#first-mix-guidance), keeping the underlying workspace interactive.
 
 ### Loading, Empty, And Disabled States
 
@@ -797,6 +800,26 @@ photo` actions. Only the camera action carries the rear-camera hint; cancelling 
   the personal editor offers moderators only a small Review image link.
 - Full product imagery and attribution may appear in detail; compact thumbnails may omit
   attribution only when the detailed view exposes it.
+
+## First-Mix Guidance
+
+The first-Mix guide is a compact inline region above the real working recipe. Its
+four-step checklist communicates Add foods, Adjust amounts, Review nutrition and Save.
+Use the shared typography, buttons, information icon controls, status messages and
+loading indicator. Keep supporting explanations behind accessible information actions;
+the current short instruction remains visible. The checklist wraps safely rather than
+crowding the instruction or creating horizontal scrolling.
+
+The header keeps its established height with either a profile control or guest sign-in
+action. Navigation and information controls retain visible focus and useful touch
+targets. At short heights the guide has a bounded internal scroller, and the recipe
+stays reachable through the shared main scroll surface. Loading and failure messages
+use the existing feedback components and their semantic tones.
+
+[The app-shell behavior contract](ui-functionality/app-shell-and-authentication.md#guided-tutorial)
+owns example facts, progress, identity, cancellation, recovery and completion. The
+public calculation guide's illustrative arithmetic remains clearly distinguished from
+the actual editable salad example in Mix.
 
 ## Feedback And User-Facing Messages
 

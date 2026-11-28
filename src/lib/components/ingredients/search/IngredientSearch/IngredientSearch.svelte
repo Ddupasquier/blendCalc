@@ -168,7 +168,10 @@
 	onMount(() => {
 		searchRequest.activate();
 		if (autofocus) {
-			void tick().then(() => searchInputElement?.focus());
+			void tick().then(() => {
+				if (autofocus && searchInputElement?.isConnected)
+					searchInputElement.focus();
+			});
 		}
 
 		const refreshCustomResults = () => {
