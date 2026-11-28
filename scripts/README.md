@@ -326,6 +326,9 @@ Check.
 `operations/database/push_supabase_db.mjs` protects all real migration delivery. A live
 push refreshes `origin/main` and compares every local migration byte for byte with the
 reviewed remote source before credentials are loaded or Supabase is called.
+The launcher passes the resolved password only through the child process's
+`SUPABASE_DB_PASSWORD` environment variable, never through command arguments or npm
+command notices. Existing privileged-file and Keychain credential sources are unchanged.
 
 | Command                | Behavior                                                    |
 | ---------------------- | ----------------------------------------------------------- |
@@ -342,7 +345,9 @@ local stack. Hosted
 delivery uses the dedicated `npm run blendCalcAPI:db:push -- --dry-run`,
 `npm run blendCalcAPI:db:push`, and `npm run blendCalcAPI:db:push -- --yes` promotion guard,
 which verifies the isolated link and exact
-remote-main migration source before reading credentials or writing. Generate the local
+remote-main migration source before reading credentials or writing. It passes its own
+resolved password through the same child-only environment variable, preserving the
+separate application and publication credential sources. Generate the local
 isolated contract with `npm run blendCalcAPI:db:types`; never repoint the root
 application link.
 

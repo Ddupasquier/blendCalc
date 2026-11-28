@@ -96,6 +96,12 @@ Durable writes use narrowly scoped Supabase functions. The database function:
 
 Client checks may provide faster feedback, but they are never the final authority.
 
+The storage serialization helpers distinguish nullable JSON from required database
+values. `toJson` preserves JSON null; `toRequiredJson` rejects a value that serializes
+to null before writing a non-nullable JSON column. Required product documents, source
+observations and provider-cache payloads use that boundary without replacing missing
+information with an empty object.
+
 Privileged dataset-import evidence follows the same boundary. The focused application
 route calls AAL2 permission-checked database functions. Preview records the exact
 release snapshot and proposed missing fields without editing canonical data. Apply

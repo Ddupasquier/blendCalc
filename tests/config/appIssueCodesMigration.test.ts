@@ -26,25 +26,25 @@ const publicationConcernMigration = readFileSync(
 	"supabase/migrations/20260812110000_api_publication_corrections_and_holds.sql",
 	"utf8",
 );
-const retiredIssueCodes = [
-	"FOOD_IDENTITY_CONFIRMED",
-	"FOOD_IDENTITY_POSSIBLE",
-];
+const guestProductIssueCodesMigration = readFileSync(
+	"supabase/migrations/20261128182000_guest_product_issue_codes.sql",
+	"utf8",
+);
+const retiredIssueCodes = ["FOOD_IDENTITY_CONFIRMED", "FOOD_IDENTITY_POSSIBLE"];
 
 describe("application issue code migration", () => {
 	it("keeps the database registry synchronized with the application catalog", () => {
 		const migrationCodes = new Set(
-			[...migration.matchAll(/\('([A-Z][A-Z0-9_]*)', '(?:error|warning)'/g)]
-				.map((match) => match[1]),
+			[
+				...migration.matchAll(/\('([A-Z][A-Z0-9_]*)', '(?:error|warning)'/g),
+			].map((match) => match[1]),
 		);
 
 		for (const retiredCode of retiredIssueCodes) {
 			migrationCodes.delete(retiredCode);
 			expect(correctiveMigration).toContain(`'${retiredCode}'`);
 		}
-		expect(genericFoodMetadataMigration).toContain(
-			"'FOOD_INTRINSIC_ALLERGEN'",
-		);
+		expect(genericFoodMetadataMigration).toContain("'FOOD_INTRINSIC_ALLERGEN'");
 		migrationCodes.add("FOOD_INTRINSIC_ALLERGEN");
 		for (const match of securityMigration.matchAll(
 			/'([A-Z][A-Z0-9_]*)',\s*'error',\s*'request'/g,
@@ -59,6 +59,11 @@ describe("application issue code migration", () => {
 		]) {
 			expect(publicationConcernMigration).toContain(`'${code}'`);
 			migrationCodes.add(code);
+		}
+		for (const match of guestProductIssueCodesMigration.matchAll(
+			/\('([A-Z][A-Z0-9_]*)', '(?:error|warning)'/g,
+		)) {
+			migrationCodes.add(match[1]);
 		}
 
 		expect([...migrationCodes].sort()).toEqual([...APP_ISSUE_CODES].sort());
