@@ -49,11 +49,11 @@ const expectRightSheetOwnsVisibleContentArea = async (page: Page) => {
 		const verticalCenter = sheetBounds.top + sheetBounds.height / 2;
 		const edgeInset = 4;
 		const samplePoints = [
-			[edgeInset, sheetBounds.top + edgeInset],
+			[sheetBounds.left + edgeInset, sheetBounds.top + edgeInset],
 			[window.innerWidth - edgeInset, sheetBounds.top + edgeInset],
-			[edgeInset, verticalCenter],
+			[sheetBounds.left + edgeInset, verticalCenter],
 			[window.innerWidth - edgeInset, verticalCenter],
-			[edgeInset, sheetBounds.bottom - edgeInset],
+			[sheetBounds.left + edgeInset, sheetBounds.bottom - edgeInset],
 			[window.innerWidth - edgeInset, sheetBounds.bottom - edgeInset],
 		];
 
@@ -62,7 +62,8 @@ const expectRightSheetOwnsVisibleContentArea = async (page: Page) => {
 			contentHeight: contentBounds.height,
 			contentTop: contentBounds.top,
 			headerBottom: headerBounds.bottom,
-			navigationTop: navigationBounds.top,
+			navigationTop: innerWidth >= 1024 ? innerHeight : navigationBounds.top,
+			navigationRight: innerWidth >= 1024 ? navigationBounds.right : 0,
 			panelBottom: panelBounds.bottom,
 			panelHeight: panelBounds.height,
 			panelTop: panelBounds.top,
@@ -89,7 +90,7 @@ const expectRightSheetOwnsVisibleContentArea = async (page: Page) => {
 	expect(
 		Math.abs(geometry!.sheetBottom - geometry!.navigationTop),
 	).toBeLessThanOrEqual(2);
-	expect(geometry!.sheetLeft).toBeCloseTo(0, 0);
+	expect(geometry!.sheetLeft).toBeCloseTo(geometry!.navigationRight, 0);
 	expect(geometry!.sheetRight).toBeCloseTo(
 		await page.evaluate(() => innerWidth),
 		0,
@@ -144,12 +145,12 @@ test("ingredient search fills the app content area and closes with Escape", asyn
 			.toBeGreaterThan(0);
 
 		const searchTrigger = page.getByRole("button", {
-			name: "Open ingredient search",
+			name: "Add ingredient",
 		});
 		await searchTrigger.click();
 		await expect(page).toHaveURL(/\/ingredients\/fridge\/search$/);
 		await expect(
-			page.getByRole("dialog", { name: "Ingredients" }),
+			page.getByRole("dialog", { name: "Add ingredient", exact: true }),
 		).toBeVisible();
 		await waitForRightSheetToSettle(page);
 		await expectRightSheetOwnsVisibleContentArea(page);
@@ -157,7 +158,7 @@ test("ingredient search fills the app content area and closes with Escape", asyn
 		await page.keyboard.press("Escape");
 		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 		await expect(
-			page.getByRole("dialog", { name: "Ingredients" }),
+			page.getByRole("dialog", { name: "Add ingredient", exact: true }),
 		).toBeHidden();
 		await expect(searchTrigger).toBeFocused();
 	}

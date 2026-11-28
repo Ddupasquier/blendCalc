@@ -9,6 +9,10 @@ export type IngredientSearchProps = {
 	onAdd?: (food: FoodItem) => void | Promise<void>;
 	addingFoodId?: number | null;
 	destinationListKey?: IngredientListKey;
+	destinationLabel?: string;
+	selectionActionLabel?: string;
+	clearOnSelect?: boolean;
+	keyboardSelectionHint?: string;
 	destinationListFoodIdentityKeys?: ReadonlySet<string>;
 	otherListFoodIdentityKeys?: ReadonlySet<string>;
 	onSearchFocus?: () => void;

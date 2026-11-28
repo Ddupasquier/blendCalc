@@ -187,7 +187,11 @@
 					"This recipe could not be loaded because its missing ingredients could not be added to your shopping list.";
 				return;
 			}
-			await goto("/mix");
+			await goto(
+				page.url.searchParams.get("next") === "add-ingredients"
+					? "/mix/ingredients/add"
+					: "/mix",
+			);
 		} catch {
 			loadError = "We couldn't open that mix. Please try again.";
 		} finally {
@@ -340,7 +344,9 @@
 	>
 		<ViewHeader
 			title="Saved Recipes"
-			subtitle="Revisit combinations you’ve saved and load them back into Mix whenever you need them."
+			subtitle={page.url.searchParams.get("next") === "add-ingredients"
+				? "Choose a recipe, then add ingredients to make it yours."
+				: "Revisit combinations you’ve saved and load them back into Mix whenever you need them."}
 		/>
 
 		{#if recipes.length > 0}

@@ -17,6 +17,7 @@ export type IngredientSearchViewProps = {
 	trustFilter?: string;
 	safetyFilter?: FoodSafetyFilter;
 	onScan: (event?: MouseEvent) => void;
+	onManualEntry?: () => void;
 	onFilter: () => void;
 	onClose: () => void;
 };

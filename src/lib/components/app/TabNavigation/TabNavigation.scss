@@ -64,13 +64,72 @@
 	}
 }
 
+.tab-btn--desktop,
+.tab-nav__guide {
+	display: none;
+}
+
+@media (min-width: $app-breakpoint-desktop) {
+	.tab-nav {
+		top: $app-shell-header-height;
+		bottom: 0;
+		width: $app-desktop-nav-width;
+		min-height: 0;
+		border-top: 0;
+		border-right: 1px solid $app-shell-border-subtle;
+		overflow-y: auto;
+	}
+
+	.tab-nav__inner {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: $app-gap-sm;
+		width: 100%;
+		min-height: 100%;
+		padding: $app-gap-lg $app-gap-md;
+	}
+
+	.tab-btn {
+		display: flex;
+		align-items: center;
+		justify-content: flex-start;
+		gap: $app-gap-md;
+		min-height: $app-shell-control-height;
+		padding: $app-gap-md;
+		border-radius: $app-shell-radius-control;
+		text-align: left;
+
+		&.active {
+			background: $app-shell-accent-soft;
+			transform: none;
+		}
+	}
+
+	.tab-nav__guide {
+		display: block;
+		margin-top: auto;
+		padding: $app-gap-md;
+		color: $app-shell-text-muted;
+		font-size: $app-font-size-sm;
+		line-height: $app-line-height-ui;
+		text-underline-offset: 0.2em;
+
+		&:focus-visible {
+			outline: $app-focus-outline;
+			outline-offset: $app-focus-outline-offset;
+		}
+	}
+}
+
 @media (min-width: $app-breakpoint-md) {
 	.tab-nav__inner {
 		padding-inline: $app-shell-padding-x;
 	}
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.tab-nav,
 	.tab-nav__inner {
 		min-height: $app-shell-nav-height-compact;
@@ -90,5 +149,16 @@
 			width: $app-font-size-xl;
 			height: $app-font-size-xl;
 		}
+	}
+}
+
+@media (min-width: $app-breakpoint-desktop) and (max-height: $app-breakpoint-height-compact) {
+	.tab-nav {
+		top: $app-shell-header-height-compact;
+		min-height: 0;
+	}
+
+	.tab-nav__inner {
+		min-height: 100%;
 	}
 }

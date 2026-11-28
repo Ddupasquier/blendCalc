@@ -1,384 +1,383 @@
-import type { Page } from "@playwright/test";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Tables } from "$lib/types/database.types";
+import type { Tables } from "$lib/types/database.types";
 import { CURRENT_TUTORIAL_VERSION } from "$lib/utils/tutorial/tutorial";
-import { tutorialSteps } from "$lib/utils/tutorial/steps";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import {
-	captureLocalQaMixSectionPreferences,
-	getAuthenticatedLocalQaDatabaseClient,
-	restoreLocalQaMixSectionPreferences,
+	captureAndClearLocalQaIngredientLists,
+	restoreLocalQaIngredientLists,
+	saveLocalQaMixState,
+	captureLocalQaMixGoalConfiguration,
+	restoreLocalQaMixGoalConfiguration,
 	saveLocalQaMixSectionPreferences,
+	captureLocalQaMixSectionPreferences,
+	restoreLocalQaMixSectionPreferences,
+	deleteLocalQaSavedRecipesByNamePrefix,
+	getAuthenticatedLocalQaDatabaseClient,
 } from "./support/localQaDatabase";
 
-type TutorialPreference = Tables<"user_tutorial_preferences">;
-
-const readTutorialPreference = async (
-	databaseClient: SupabaseClient<Database>,
-	userId: string,
-) => {
-	const { data, error } = await databaseClient
-		.from("user_tutorial_preferences")
-		.select("*")
-		.eq("user_id", userId)
-		.maybeSingle();
-	if (error) throw error;
-	return data;
-};
-
-const writeTutorialPreference = async (
-	databaseClient: SupabaseClient<Database>,
-	preference: TutorialPreference,
-) => {
-	const { error } = await databaseClient
-		.from("user_tutorial_preferences")
-		.upsert(preference, { onConflict: "user_id" });
-	if (error) throw error;
-};
-
-const getTutorialDatabaseFixture = async (parallelWorkerIndex: number) => {
-	const databaseClient =
-		await getAuthenticatedLocalQaDatabaseClient(parallelWorkerIndex);
-	const { data, error } = await databaseClient.auth.getUser();
-	if (error || !data.user) {
-		throw (
-			error ?? new Error("The tutorial QA account could not be authenticated.")
-		);
-	}
-	const originalPreference = await readTutorialPreference(
-		databaseClient,
-		data.user.id,
-	);
-	if (!originalPreference) {
-		throw new Error(
-			"The tutorial QA account is missing its seeded preference.",
-		);
-	}
-
-	return {
-		databaseClient,
-		originalPreference,
-		userId: data.user.id,
+const tutorialFixture = async (worker: number) => {
+	const database = await getAuthenticatedLocalQaDatabaseClient(worker);
+	const {
+		data: { user },
+		error,
+	} = await database.auth.getUser();
+	if (error || !user) throw error ?? new Error("Missing local QA user");
+	const read = async () => {
+		const { data, error } = await database
+			.from("user_tutorial_preferences")
+			.select("*")
+			.eq("user_id", user.id)
+			.single();
+		if (error) throw error;
+		return data;
 	};
+	const write = async (preference: Tables<"user_tutorial_preferences">) => {
+		const { error } = await database
+			.from("user_tutorial_preferences")
+			.upsert(preference, { onConflict: "user_id" });
+		if (error) throw error;
+	};
+	return { read, write, original: await read() };
 };
 
-const expectSpotlightAroundDirectTarget = async (page: Page) => {
-	const activeTarget = page.locator("[data-tutorial-active='true']");
-	const spotlight = page.locator(".tutorial-spotlight");
-	await expect(activeTarget).toHaveCount(1);
-	await expect(spotlight).toBeVisible();
-	const [targetBounds, spotlightBounds] = await Promise.all([
-		activeTarget.boundingBox(),
-		spotlight.boundingBox(),
-	]);
-	expect(targetBounds).not.toBeNull();
-	expect(spotlightBounds).not.toBeNull();
-	expect(targetBounds!.width).toBeGreaterThan(0);
-	expect(targetBounds!.height).toBeGreaterThan(0);
-	expect(spotlightBounds!.width).toBeGreaterThan(0);
-	expect(spotlightBounds!.height).toBeGreaterThan(0);
-};
-
-test("onboarding can be dismissed permanently without scheduling a reminder", async ({
+test("first-Mix onboarding can be skipped with a durable preference", async ({
 	page,
-}, testInfo) => {
+}, info) => {
 	test.skip(
-		testInfo.project.name !== "desktop-chromium",
-		"The database-backed onboarding write is verified once; shared tutorial controls have cross-engine component coverage.",
+		info.project.name !== "desktop-chromium",
+		"One isolated worker owns preference writes.",
 	);
-
-	const fixture = await getTutorialDatabaseFixture(testInfo.parallelIndex);
+	const fixture = await tutorialFixture(info.parallelIndex);
 	try {
-		await writeTutorialPreference(fixture.databaseClient, {
-			...fixture.originalPreference,
-			tutorial_version: CURRENT_TUTORIAL_VERSION - 1,
+		await fixture.write({
+			...fixture.original,
+			tutorial_version: CURRENT_TUTORIAL_VERSION,
 			do_not_show_again: false,
 			remind_after: null,
 			completed_at: null,
 		});
-
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
-		const dialog = page.getByRole("dialog");
-		await expect(dialog).toBeVisible();
-		await expect(
-			page.getByRole("heading", { name: "Find the foods you use" }),
-		).toBeVisible();
-		await expectSpotlightAroundDirectTarget(page);
-		await expect(page.locator(".app-main")).toHaveAttribute("inert", "");
-		await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
-		await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
-		await expect(
-			dialog.getByRole("button", { name: "Remind me in 7 days" }),
-		).toHaveCount(0);
+		const guide = page.getByRole("region", {
+			name: "Let’s make your first Mix",
+		});
+		await expect(guide).toBeVisible();
+		await expect(page.locator(".app-main")).not.toHaveAttribute("inert", "");
+		await guide.getByRole("button", { name: "Skip for now" }).click();
+		await expect(guide).toBeHidden();
+		await expect
+			.poll(async () => Boolean((await fixture.read()).completed_at))
+			.toBe(true);
+		await page.reload();
+		await waitForAppReady(page);
+		await expect(page.locator(".first-mix-guide")).toHaveCount(0);
+	} finally {
+		await fixture.write(fixture.original);
+	}
+});
 
-		const [targetBounds, spotlightBounds, viewFrameBounds] = await Promise.all([
-			page.locator("[data-tutorial-active='true']").boundingBox(),
-			page.locator(".tutorial-spotlight").boundingBox(),
-			page.locator(".view-frame").boundingBox(),
-		]);
-		expect(targetBounds).not.toBeNull();
-		expect(spotlightBounds).not.toBeNull();
-		expect(viewFrameBounds).not.toBeNull();
-		expect(targetBounds!.x - spotlightBounds!.x).toBeGreaterThanOrEqual(8);
-		expect(targetBounds!.y - spotlightBounds!.y).toBeGreaterThanOrEqual(8);
-		expect(spotlightBounds!.x).toBeGreaterThanOrEqual(viewFrameBounds!.x);
-		expect(spotlightBounds!.x + spotlightBounds!.width).toBeLessThanOrEqual(
-			viewFrameBounds!.x + viewFrameBounds!.width,
+test("replay builds and saves a real Mix with usable desktop and phone layouts", async ({
+	page,
+}, info) => {
+	test.skip(
+		info.project.name !== "desktop-chromium",
+		"One isolated worker owns this recipe lifecycle.",
+	);
+	const fixture = await tutorialFixture(info.parallelIndex);
+	const originalMix = await captureLocalQaMixGoalConfiguration(
+		info.parallelIndex,
+	);
+	const originalSections = await captureLocalQaMixSectionPreferences(
+		info.parallelIndex,
+	);
+	const prefix = "QA First Mix Guide";
+	const guideSections = {
+		order: [...originalSections.order].reverse(),
+		disclosureState: Object.fromEntries(
+			originalSections.order.map((id) => [id, false]),
+		),
+	};
+	try {
+		await deleteLocalQaSavedRecipesByNamePrefix(info.parallelIndex, prefix);
+		await saveLocalQaMixSectionPreferences(info.parallelIndex, guideSections);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto("/profile");
+		await waitForAppReady(page);
+		await page
+			.getByRole("link", { name: "Make a Mix together", exact: true })
+			.click();
+		await page
+			.getByRole("button", { name: "Choose ingredients", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
+		const picker = page.getByRole("dialog", {
+			name: "Add ingredients",
+			exact: true,
+		});
+		// A slow cloud write must not discard the live draft on the next guide step.
+		await page.route("**/rest/v1/rpc/save_mix_preferences", async (route) => {
+			await new Promise((resolve) => setTimeout(resolve, 1000));
+			await route.continue();
+		});
+		await picker
+			.getByRole("button", { name: /^Add .+ to this mix/ })
+			.first()
+			.click();
+		await picker.getByRole("button", { name: /^Done ·/ }).click();
+		await page.getByRole("button", { name: "Use these ingredients" }).click();
+		const quantity = page
+			.getByRole("spinbutton", { name: /^Quantity for/ })
+			.first();
+		await expect(quantity).toBeFocused();
+		await quantity.fill("123");
+		await quantity.blur();
+		await page.getByRole("button", { name: "Review nutrition" }).click();
+		await expect(
+			page.locator(".nutrient-shape-panel > details > summary"),
+		).toBeFocused();
+		await expect(page.locator(".nutrient-shape-panel")).toBeVisible();
+		await expect(
+			page.getByRole("complementary", { name: "Recipe summary" }),
+		).toBeVisible();
+		await page.screenshot({
+			path: info.outputPath("desktop-mix.png"),
+			animations: "disabled",
+		});
+		for (const viewport of [
+			{ width: 390, height: 844 },
+			{ width: 320, height: 568 },
+			{ width: 1440, height: 500 },
+		]) {
+			await page.setViewportSize(viewport);
+			await expect
+				.poll(() =>
+					page.evaluate(
+						() => document.documentElement.scrollWidth <= innerWidth + 1,
+					),
+				)
+				.toBe(true);
+			await expect(
+				page.getByRole("button", { name: "Name and save Mix" }),
+			).toBeVisible();
+			await page.screenshot({
+				path: info.outputPath(`mix-${viewport.width}-${viewport.height}.png`),
+				animations: "disabled",
+			});
+		}
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.getByRole("button", { name: "Name and save Mix" }).click();
+		const save = page.getByRole("dialog", { name: "Review & Save Mix" });
+		await save.getByLabel("Mix name").fill(`${prefix} recipe`);
+		await save
+			.getByRole("button", { name: "Save Recipe", exact: true })
+			.click();
+		await expect(save).toBeHidden();
+		await expect(
+			page.getByRole("heading", { name: "Your Mix is ready to make again" }),
+		).toBeVisible();
+		await page.getByRole("button", { name: "Finish", exact: true }).click();
+		await expect(page).toHaveURL(/\/profile$/);
+		expect(await fixture.read()).toEqual(fixture.original);
+		expect(
+			await captureLocalQaMixSectionPreferences(info.parallelIndex),
+		).toEqual(guideSections);
+		await page.goto("/saved");
+		await waitForAppReady(page);
+		await expect(
+			page.getByText(`${prefix} recipe`, { exact: true }),
+		).toBeVisible();
+		await page.getByRole("link", { name: "Mix", exact: true }).click();
+		await page
+			.getByRole("link", { name: "Open saved recipe", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/saved\?next=add-ingredients$/);
+		const card = page
+			.locator(".saved-recipe-card")
+			.filter({ has: page.getByText(`${prefix} recipe`, { exact: true }) });
+		await card.locator("summary").first().click();
+		await card
+			.getByRole("button", { name: `Load ${prefix} recipe`, exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
+		await page.getByRole("button", { name: /^Done ·/ }).click();
+		await page
+			.getByRole("button", { name: "Start new Mix", exact: true })
+			.click();
+		const confirmation = page.getByRole("alertdialog", {
+			name: "Start a new Mix?",
+			exact: true,
+		});
+		await expect(
+			confirmation.getByRole("button", { name: "Cancel", exact: true }),
+		).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(confirmation).toBeHidden();
+		await expect(page.locator(".mix-header")).toContainText(`${prefix} recipe`);
+		await page
+			.getByRole("button", { name: "Start new Mix", exact: true })
+			.click();
+		await confirmation
+			.getByRole("button", { name: "Start new Mix", exact: true })
+			.click();
+		await expect(
+			page.getByRole("button", { name: "Done · 0 ingredients", exact: true }),
+		).toBeVisible();
+	} finally {
+		await page.unrouteAll({ behavior: "wait" });
+		await deleteLocalQaSavedRecipesByNamePrefix(info.parallelIndex, prefix);
+		await restoreLocalQaMixGoalConfiguration(info.parallelIndex, originalMix);
+		await restoreLocalQaMixSectionPreferences(
+			info.parallelIndex,
+			originalSections,
 		);
+		await fixture.write(fixture.original);
+	}
+});
+
+test("Mix finds a new catalog food, recovers a failed add and retains it through scanner/manual cancellation", async ({
+	page,
+	unexpectedBrowserErrors,
+}, info) => {
+	test.skip(
+		info.project.name !== "desktop-chromium",
+		"One local worker owns this list and draft fixture.",
+	);
+	const originalMix = await captureLocalQaMixGoalConfiguration(
+		info.parallelIndex,
+	);
+	const originalLists = await captureAndClearLocalQaIngredientLists(
+		info.parallelIndex,
+	);
+	const database = await getAuthenticatedLocalQaDatabaseClient(
+		info.parallelIndex,
+	);
+	try {
+		const state =
+			originalMix.mixState &&
+			typeof originalMix.mixState === "object" &&
+			!Array.isArray(originalMix.mixState)
+				? originalMix.mixState
+				: {};
+		await saveLocalQaMixState(info.parallelIndex, {
+			...state,
+			selectedFoodIds: [],
+			servingGrams: {},
+			servingQuantities: {},
+			servingUnits: {},
+		});
+		await page.goto("/mix/ingredients/add");
+		await waitForAppReady(page);
+		const picker = page.getByRole("dialog", {
+			name: "Add ingredients",
+			exact: true,
+		});
+		await picker
+			.getByRole("combobox", { name: "Search ingredients" })
+			.fill("banana");
+		const result = picker
+			.getByRole("row")
+			.filter({
+				has: page.getByRole("button", { name: /^Add to Mix:.*banana/i }),
+			})
+			.first();
+		const add = result.getByRole("button", { name: /^Add to Mix:/ });
+		await expect(add).toBeVisible();
+		const foodName = (
+			await result.locator("strong").first().innerText()
+		).trim();
+		let refused = false;
+		await page.route("**/api/user-food-lists/fridge", async (route) => {
+			if (route.request().method() === "POST" && !refused) {
+				refused = true;
+				await route.fulfill({
+					status: 503,
+					contentType: "application/json",
+					body: JSON.stringify({ error: "Temporary QA failure" }),
+				});
+			} else await route.continue();
+		});
+		await add.click();
+		await expect(
+			picker.getByText(
+				"This ingredient could not be added. Your Mix is still here. Try again.",
+			),
+		).toBeVisible();
+		await expect(
+			picker.getByRole("button", { name: "Done · 0 ingredients", exact: true }),
+		).toBeVisible();
+		// Account for this one injected failure; all other browser errors stay fatal.
+		const expectedResponse = `response.503: POST ${new URL("/api/user-food-lists/fridge", page.url()).href}`;
+		const responseIndex = unexpectedBrowserErrors.indexOf(expectedResponse);
+		expect(responseIndex).toBeGreaterThanOrEqual(0);
+		unexpectedBrowserErrors.splice(responseIndex, 1);
+		const consoleIndex = unexpectedBrowserErrors.indexOf(
+			"console.error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+		);
+		if (consoleIndex >= 0) unexpectedBrowserErrors.splice(consoleIndex, 1);
+		await add.click();
+		await expect(
+			picker.getByText(`${foodName} is in your Mix.`, { exact: true }),
+		).toBeVisible();
+		await expect(
+			picker.getByRole("button", { name: "Done · 1 ingredient", exact: true }),
+		).toBeVisible();
 		await expect
 			.poll(async () => {
-				const [currentSpotlightBounds, dialogBounds] = await Promise.all([
-					page.locator(".tutorial-spotlight").boundingBox(),
-					dialog.boundingBox(),
-				]);
-				if (!currentSpotlightBounds || !dialogBounds) return false;
-				return (
-					dialogBounds.x + dialogBounds.width <= currentSpotlightBounds.x ||
-					dialogBounds.x >=
-						currentSpotlightBounds.x + currentSpotlightBounds.width ||
-					dialogBounds.y + dialogBounds.height <= currentSpotlightBounds.y ||
-					dialogBounds.y >=
-						currentSpotlightBounds.y + currentSpotlightBounds.height
-				);
+				const { data, error } = await database
+					.from("user_food_list_items")
+					.select("fdc_id,list_type");
+				if (error) throw error;
+				return data?.length;
 			})
-			.toBe(true);
-
-		await page.keyboard.press("Tab");
-		expect(
-			await dialog.evaluate((element) =>
-				element.contains(document.activeElement),
-			),
-		).toBe(true);
-
-		await dialog.getByRole("button", { name: "Don’t show again" }).click();
-		await expect(dialog).toHaveCount(0);
-		await expect(page.locator(".app-main")).not.toHaveAttribute("inert", "");
+			.toBe(1);
+		const { data: foods, error } = await database
+			.from("user_food_list_items")
+			.select("fdc_id,list_type")
+			.single();
+		if (error) throw error;
+		expect(foods.list_type).toBe("fridge");
 		await expect
-			.poll(async () =>
-				readTutorialPreference(fixture.databaseClient, fixture.userId),
-			)
-			.toMatchObject({
-				tutorial_version: CURRENT_TUTORIAL_VERSION,
-				do_not_show_again: true,
-				remind_after: null,
-			});
-		const savedPreference = await readTutorialPreference(
-			fixture.databaseClient,
-			fixture.userId,
-		);
-		expect(savedPreference?.completed_at).not.toBeNull();
-
-		await page.reload();
-		await waitForAppReady(page);
-		await expect(page.getByRole("dialog")).toHaveCount(0);
-	} finally {
-		await writeTutorialPreference(
-			fixture.databaseClient,
-			fixture.originalPreference,
-		);
-	}
-});
-
-test("Profile replay visits every direct tutorial target without changing completion", async ({
-	page,
-}, testInfo) => {
-	test.skip(
-		testInfo.project.name !== "desktop-chromium",
-		"The complete route-aware tour is deterministic in one browser; shared controls are covered cross-engine elsewhere.",
-	);
-
-	const fixture = await getTutorialDatabaseFixture(testInfo.parallelIndex);
-	try {
-		await page.goto("/profile");
-		await waitForAppReady(page);
-		await page.getByRole("link", { name: "Open guided tutorial" }).click();
-
-		const dialog = page.getByRole("dialog");
-		await expect(dialog).toBeVisible();
+			.poll(async () => {
+				const { data, error } = await database
+					.from("mix_preferences")
+					.select("mix_state")
+					.single();
+				if (error) throw error;
+				return (data.mix_state as { selectedFoodIds?: number[] })
+					.selectedFoodIds;
+			})
+			.toEqual([foods.fdc_id]);
+		await picker
+			.getByRole("button", { name: "Scan barcode", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/mix\/ingredients\/barcode-scanner$/);
 		await expect(
-			dialog.getByRole("button", { name: "Remind me in 7 days" }),
-		).toHaveCount(0);
-
-		for (let index = 0; index < tutorialSteps.length; index += 1) {
-			const step = tutorialSteps[index];
-			await expect(page).toHaveURL(new RegExp(`${step.route}$`));
-			await expect(
-				page.getByRole("heading", { name: step.title }),
-			).toBeVisible();
-			await expectSpotlightAroundDirectTarget(page);
-			await expect(page.locator(".app-main")).toHaveAttribute("inert", "");
-			if (index < tutorialSteps.length - 1) {
-				await dialog.getByRole("button", { name: "Next" }).click();
-			}
-		}
-
-		await dialog.getByRole("button", { name: "Previous" }).click();
-		await expect(page).toHaveURL(/\/saved$/);
-		await expect(
-			page.getByRole("heading", { name: "Reopen a saved combination" }),
+			page.getByRole("dialog", { name: "Scan Barcode", exact: true }),
 		).toBeVisible();
-		await expectSpotlightAroundDirectTarget(page);
-		await dialog.getByRole("button", { name: "Next" }).click();
-		await expect(page).toHaveURL(/\/profile\/food-preferences$/);
-
-		await dialog.getByRole("button", { name: "Exit tour" }).click();
-		await expect(page).toHaveURL(/\/profile$/);
-		await expect(page.getByRole("dialog")).toHaveCount(0);
-		await expect(page.locator(".app-main")).not.toHaveAttribute("inert", "");
-		expect(
-			await readTutorialPreference(fixture.databaseClient, fixture.userId),
-		).toEqual(fixture.originalPreference);
-	} finally {
-		await writeTutorialPreference(
-			fixture.databaseClient,
-			fixture.originalPreference,
-		);
-	}
-});
-
-test("tutorial reveals reordered Mix targets without saving disclosure changes", async ({
-	page,
-}, testInfo) => {
-	test.skip(
-		testInfo.project.name !== "desktop-chromium",
-		"One isolated database-backed browser owns the temporary Mix preference mutation.",
-	);
-
-	const originalPreferences = await captureLocalQaMixSectionPreferences(
-		testInfo.parallelIndex,
-	);
-	const reorderedSections = [
-		"add-ingredients",
-		"selected-ingredients",
-		"warnings",
-		"goals",
-		"suggested-adjustments",
-		"nutrient-contributions",
-		"nutrient-shape",
-	];
-	const closedDisclosures = Object.fromEntries(
-		reorderedSections.map((sectionId) => [sectionId, false]),
-	);
-
-	try {
-		await saveLocalQaMixSectionPreferences(testInfo.parallelIndex, {
-			order: reorderedSections,
-			disclosureState: closedDisclosures,
-		});
-		await page.emulateMedia({ reducedMotion: "reduce" });
-		await page.goto("/profile");
-		await waitForAppReady(page);
-		await page.getByRole("link", { name: "Open guided tutorial" }).click();
-		const dialog = page.getByRole("dialog");
-
-		for (let step = 0; step < 4; step += 1) {
-			await dialog.getByRole("button", { name: "Next" }).click();
-		}
-
-		await expect(page).toHaveURL(/\/mix$/);
-		const addIngredients = page.locator(
-			"details[data-tutorial-reveal='mix-add-ingredients']",
-		);
-		const goals = page.locator("details[data-tutorial-reveal='mix-goals']");
-		const nutrientShape = page.locator(
-			"details[data-tutorial-reveal='mix-nutrient-shape']",
-		);
-		expect(
-			await page
-				.locator("details[data-tutorial-reveal]")
-				.evaluateAll((elements) =>
-					elements.map((element) =>
-						element.getAttribute("data-tutorial-reveal"),
-					),
-				),
-		).toEqual(["mix-add-ingredients", "mix-goals", "mix-nutrient-shape"]);
-		await expect(addIngredients).toHaveAttribute("data-expanded", "true");
+		await page
+			.getByRole("button", { name: "Close barcode scanner", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/mix\/ingredients\/manual-entry$/);
+		await expect(page.locator(".barcode-scanner-backdrop")).toHaveCount(0);
 		await expect(
-			page.locator("[data-tutorial-target='mix-ingredient-option']"),
-		).toHaveAttribute("data-tutorial-active", "true");
-		await expectSpotlightAroundDirectTarget(page);
-		expect(
-			(await captureLocalQaMixSectionPreferences(testInfo.parallelIndex))
-				.disclosureState,
-		).toEqual(closedDisclosures);
-
-		await dialog.getByRole("button", { name: "Next" }).click();
-		await expect(addIngredients).toHaveAttribute("data-expanded", "false");
-		await expect(goals).toHaveAttribute("data-expanded", "true");
-		await expect(
-			page.locator("[data-tutorial-target='mix-goal-input']"),
-		).toHaveAttribute("data-tutorial-active", "true");
-		await expectSpotlightAroundDirectTarget(page);
-
-		await dialog.getByRole("button", { name: "Next" }).click();
-		await expect(goals).toHaveAttribute("data-expanded", "false");
-		await expect(nutrientShape).toHaveAttribute("data-expanded", "true");
-		await expectSpotlightAroundDirectTarget(page);
-
-		await page.setViewportSize({ width: 360, height: 740 });
-		await expectSpotlightAroundDirectTarget(page);
-		await dialog.getByRole("button", { name: "Previous" }).click();
-		await expect(nutrientShape).toHaveAttribute("data-expanded", "false");
-		await expect(goals).toHaveAttribute("data-expanded", "true");
-		await expectSpotlightAroundDirectTarget(page);
-		await dialog.getByRole("button", { name: "Exit tour" }).click();
-
-		await page.goto("/mix");
-		await waitForAppReady(page);
+			page.getByRole("textbox", { name: "Food name", exact: true }),
+		).toBeVisible();
+		await page
+			.getByRole("button", { name: "Close sheet", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
+		await picker
+			.getByRole("button", { name: "Done · 1 ingredient", exact: true })
+			.click();
 		await page.reload();
 		await waitForAppReady(page);
 		await expect(
-			page.locator("details[data-tutorial-reveal='mix-add-ingredients']"),
-		).toHaveAttribute("data-expanded", "false");
-		await expect(
-			page.locator("details[data-tutorial-reveal='mix-goals']"),
-		).toHaveAttribute("data-expanded", "false");
-		await expect(
-			page.locator("details[data-tutorial-reveal='mix-nutrient-shape']"),
-		).toHaveAttribute("data-expanded", "false");
-		expect(
-			(await captureLocalQaMixSectionPreferences(testInfo.parallelIndex))
-				.disclosureState,
-		).toEqual(closedDisclosures);
+			page
+				.locator(".selected-ingredients-panel")
+				.getByText(foodName, { exact: true }),
+		).toBeVisible();
 	} finally {
-		await restoreLocalQaMixSectionPreferences(
-			testInfo.parallelIndex,
-			originalPreferences,
-		);
-	}
-});
-
-test("legacy reminder rows stay closed and signed-out completion writes are rejected", async ({
-	page,
-}, testInfo) => {
-	test.skip(
-		testInfo.project.name !== "desktop-chromium",
-		"The legacy-state and authentication boundaries are browser-independent server behavior.",
-	);
-
-	const fixture = await getTutorialDatabaseFixture(testInfo.parallelIndex);
-	try {
-		await writeTutorialPreference(fixture.databaseClient, {
-			...fixture.originalPreference,
-			tutorial_version: CURRENT_TUTORIAL_VERSION,
-			do_not_show_again: false,
-			remind_after: "2026-07-01T00:00:00.000Z",
-			completed_at: null,
-		});
-		await page.goto("/ingredients/fridge");
-		await waitForAppReady(page);
-		await expect(page.getByRole("dialog")).toHaveCount(0);
-
-		await page.context().clearCookies();
-		const response = await page.request.post("/api/tutorial-preference", {
-			data: { choice: "complete" },
-		});
-		expect(response.status()).toBe(401);
-	} finally {
-		await writeTutorialPreference(
-			fixture.databaseClient,
-			fixture.originalPreference,
-		);
+		await captureAndClearLocalQaIngredientLists(info.parallelIndex);
+		await restoreLocalQaIngredientLists(info.parallelIndex, originalLists);
+		await restoreLocalQaMixGoalConfiguration(info.parallelIndex, originalMix);
 	}
 });

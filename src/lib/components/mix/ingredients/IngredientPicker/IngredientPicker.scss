@@ -1,0 +1,58 @@
+@use "../../../../../styles/variables" as *;
+
+.ingredient-picker__heading {
+	display: flex;
+	align-items: start;
+	gap: $app-gap-sm;
+
+	h2 {
+		font-family: $app-font-family-display;
+		font-size: $app-font-size-2xl;
+	}
+
+	p {
+		margin-top: $app-gap-xs;
+		color: $app-shell-text-muted;
+		font-size: $app-font-size-sm;
+	}
+}
+
+.ingredient-picker__methods {
+	display: flex;
+	flex-wrap: wrap;
+	gap: $app-gap-sm;
+
+	> :global(*) {
+		flex: 1 1 9rem;
+	}
+}
+
+.ingredient-picker__hint,
+.ingredient-picker__notice {
+	padding-block: $app-gap-sm;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	line-height: $app-line-height-ui;
+}
+
+.ingredient-picker__notice {
+	color: $app-shell-accent-primary;
+}
+
+.ingredient-picker__collection {
+	min-height: 0;
+	overflow-y: auto;
+	padding-bottom: $app-gap-md;
+}
+
+:global(.ingredient-picker .search-wrap) {
+	display: grid;
+	grid-template-rows: auto auto auto minmax(0, 1fr);
+	min-height: 0;
+	height: 100%;
+}
+
+:global(.ingredient-picker .results-panel) {
+	min-height: 0;
+	overflow-y: auto;
+}

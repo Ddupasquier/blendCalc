@@ -133,6 +133,9 @@ describe("script runtime environments", () => {
 		});
 		expect(environment).not.toHaveProperty("BLENDCALC_DISABLE_VITE_ENV_FILES");
 		expect(environment).not.toHaveProperty("FDC_API_KEY");
+		expect(environment.BLENDCALC_LOCAL_QA_AUTHENTICATOR_CACHE_DIRECTORY).toBe(
+			join(process.cwd(), ".cache", "local-qa-authenticators"),
+		);
 	});
 
 	it("does not allow caller additions to replace its local runtime boundary", () => {
@@ -142,6 +145,7 @@ describe("script runtime environments", () => {
 			applicationSupabase,
 			blendCalcAPISupabase,
 			additionalEnvironment: {
+				BLENDCALC_LOCAL_QA_AUTHENTICATOR_CACHE_DIRECTORY: "/foreign/cache",
 				BLENDCALC_RUNTIME_ENVIRONMENT: "production",
 				PUBLIC_SUPABASE_URL: "https://example.supabase.co",
 				BLENDCALC_API_READ_MODE: "source",
@@ -152,6 +156,9 @@ describe("script runtime environments", () => {
 			PUBLIC_SUPABASE_URL: applicationSupabase.apiUrl,
 			BLENDCALC_API_READ_MODE: "isolated",
 		});
+		expect(environment.BLENDCALC_LOCAL_QA_AUTHENTICATOR_CACHE_DIRECTORY).toBe(
+			join(process.cwd(), ".cache", "local-qa-authenticators"),
+		);
 	});
 
 	it("rejects hosted targets and side-effect credentials", () => {

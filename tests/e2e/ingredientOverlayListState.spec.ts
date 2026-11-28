@@ -1,3 +1,4 @@
+import { openManualIngredientEntry } from "./support/ingredientEntry";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import type { Page, Request } from "@playwright/test";
 
@@ -168,9 +169,7 @@ test("Manual Entry preserves loaded Shopping List cards, selection, and scroll p
 	expect(expectedSnapshot.scrollTop).toBeGreaterThan(0);
 
 	const listRequests = recordIngredientListRequests(page);
-	await page
-		.getByRole("button", { name: "Enter a custom ingredient manually" })
-		.click();
+	await openManualIngredientEntry(page);
 	await expect(page).toHaveURL(/\/ingredients\/shopping\/manual-entry$/);
 	await expect(
 		page.getByRole("dialog", { name: "Enter Manually" }),

@@ -31,6 +31,16 @@
 	min-width: 0;
 }
 
+@media (min-width: $app-breakpoint-desktop) {
+	.saved-page__list {
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, $app-desktop-card-min-width), 1fr)
+		);
+		gap: $app-gap-lg;
+	}
+}
+
 .saved-page__loading {
 	display: grid;
 	place-items: center;
@@ -40,7 +50,8 @@
 	text-align: center;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.saved-page__content,
 	.saved-page__list {
 		gap: $app-gap-sm;

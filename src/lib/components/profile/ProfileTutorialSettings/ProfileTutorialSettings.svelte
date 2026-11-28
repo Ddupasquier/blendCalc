@@ -5,11 +5,11 @@
 
 <ProfileSettingsSection
 	title="Help &amp; tutorial"
-	description="Replay the guided tour whenever you want a refresher."
+	description="Make a Mix with a short, hands-on guide."
 >
 	<div class="profile-tutorial-settings__action">
 		<RoundedActionLink href="/profile/tutorial"
-			>Open guided tutorial</RoundedActionLink
+			>Make a Mix together</RoundedActionLink
 		>
 	</div>
 </ProfileSettingsSection>

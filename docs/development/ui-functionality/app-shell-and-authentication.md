@@ -234,36 +234,23 @@ requires a separate privacy, consent and account-eligibility integration.
 
 ## Guided Tutorial
 
-- Show the current tutorial version automatically for first-time users.
-- Move through Ingredients, Mix, Saved, and Profile on the real route for each feature.
-- Dim the rest of the page and spotlight one direct control, card, input, chart, or
-  disclosure at a time. Match the target's corner shape and keep at least `0.5rem` of
-  clear space around it.
-- Keep the tutorial card beside the spotlight without covering the target when space
-  allows.
-- Teach search, barcode scanning, manual entry, Fridge and Shopping List, one Mix
-  ingredient and amount, per-100g scaling, nutrient-goal meaning, Saved Recipe drafts,
-  and the limits of food-warning evidence.
-- Keep copy short and task-focused. Explain that a goal percentage is not a health
-  score and that available warning data can be incomplete.
-- `Previous` and `Next` navigate and focus the correct route target automatically.
-- Identify every step target by a stable semantic tutorial ID, not by its DOM position,
-  visible label, descendant order, or screen coordinates. A step may also name one
-  semantic disclosure prerequisite.
-- Before measuring a target inside a closed disclosure, open its named owner without
-  invoking the owner's persistence callback, wait for layout and disclosure motion to
-  settle, then scroll and measure the direct target. Restore the owner's prior state
-  when the step or tutorial closes; tutorial-driven reveals never overwrite saved
-  layout preferences.
-- While open, trap keyboard focus in the tutorial and prevent interaction or scrolling
-  in the underlying application.
-- Support `Don't show again` and completion. Either choice stops automatic prompts for
-  the current tutorial version; users can replay the tour from Profile whenever needed.
-- Do not reopen legacy reminder rows or offer a scheduled reminder action.
-- Let Profile reopen the tutorial without changing the stored onboarding choice.
-- Keep actions visible while long tutorial copy scrolls internally.
-- Preserve the tour across its own route changes. If a target is unavailable, show a
-  centered readable step instead of blocking the app.
-- Recalculate the spotlight from live target geometry after route changes, disclosure
-  motion, responsive resizing, and reordered content.
-- Honor reduced motion without changing the route, focus, or completion behavior.
+- First-time users receive a short, hands-on first-Mix guide above the real workspace.
+  Keep the existing completion version; completed users are not automatically prompted again.
+- Use the ordinary Mix picker, amount controls, nutrition chart and save form. Choosing
+  foods, changing an amount and successfully saving a recipe drive progress. Opening a
+  save form alone never counts as a completed recipe.
+- Explain Fridge reuse, live nutrition, missing data and warning limits in short steps.
+- Keep the page interactive. The guide is an inline region, without a backdrop, focus
+  trap or inert application. Its navigation brings the relevant amount/chart control
+  into view without replacing the current draft or saved recipes.
+- Amount and nutrition steps may reveal their existing Mix section temporarily. These
+  reveals never persist over the user's section preferences.
+- Offer Skip for now at every unfinished stage. Skip and Finish persist the existing
+  completion preference; failures keep the guide available with a retryable error.
+- Replay from Profile or desktop navigation without changing the stored preference.
+  An existing draft remains available; replay does not clear or replace it automatically.
+- Keep progress scoped to the active layout/account. Preserve it through guide route
+  changes and reset it on an account change or a new replay. Guide steps within Mix
+  use its shallow routes so a pending cloud write cannot replace the live draft.
+- Short windows keep the guide internally scrollable and the workspace reachable.
+  Use ordinary keyboard, focus and reduced-motion behavior from the shared controls.

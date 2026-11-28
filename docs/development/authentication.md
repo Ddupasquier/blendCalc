@@ -302,6 +302,11 @@ Verification failures stop the quick login instead of allowing an AAL1 session i
 protected tools. The normal credential flow still uses the manual MFA screens.
 Production-connected 5173 and Rehearsal 5175 retain ordinary MFA enforcement.
 
+The maintained TEST launcher supplies the absolute cache location through
+`BLENDCALC_LOCAL_QA_AUTHENTICATOR_CACHE_DIRECTORY`. Missing or relative locations fail
+closed for privileged Quick QA login. This is runtime state and must not be traced into
+deployment artifacts; the server does not discover it from the build's working directory.
+
 The isolated Rehearsal app at `http://localhost:5175` uses ordinary Google and
 email/password sign-in directly. It has no generated-account picker or quick-login
 toggle, even if TEST account variables are accidentally inherited. The Quick QA

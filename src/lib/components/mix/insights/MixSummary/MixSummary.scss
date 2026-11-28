@@ -1,0 +1,69 @@
+@use "../../../../../styles/variables" as *;
+
+.mix-summary {
+	display: none;
+}
+
+@media (min-width: $app-breakpoint-workspace-split) {
+	.mix-summary {
+		display: grid;
+		align-content: start;
+		gap: $app-gap-lg;
+		min-height: 0;
+		padding: $app-gap-lg;
+		overflow-y: auto;
+		background: $app-shell-surface-panel;
+		border: 1px solid $app-shell-border-subtle;
+		border-radius: $app-shell-radius-card;
+	}
+}
+
+.mix-summary__heading {
+	display: grid;
+	gap: $app-gap-sm;
+
+	h2 {
+		font-family: $app-font-family-display;
+		font-size: $app-font-size-2xl;
+		overflow-wrap: anywhere;
+	}
+}
+
+.mix-summary__eyebrow {
+	color: $app-shell-accent-primary;
+	font-size: $app-font-size-xs;
+	font-weight: $app-font-weight-bold;
+	letter-spacing: $app-letter-spacing-wide;
+}
+
+.mix-summary__nutrients {
+	display: grid;
+	margin-top: $app-gap-md;
+
+	> div {
+		display: flex;
+		justify-content: space-between;
+		gap: $app-gap-md;
+		padding-block: $app-gap-md;
+		border-bottom: 1px solid $app-shell-border-subtle;
+	}
+
+	dt {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	dd {
+		flex-shrink: 0;
+		font-weight: $app-font-weight-bold;
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+.mix-summary__note,
+.mix-summary__empty,
+.mix-summary__heading > p:last-child {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	line-height: $app-line-height-body;
+}

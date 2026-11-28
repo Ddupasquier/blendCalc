@@ -14,14 +14,11 @@
 		trapDialogFocus,
 	} from "$lib/utils/accessibility/dialogFocus";
 
-	let {
-		open,
-		onDetected,
-		onClose,
-	}: BarcodeScannerDialogProps = $props();
+	let { open, onDetected, onClose }: BarcodeScannerDialogProps = $props();
 
 	let video = $state<HTMLVideoElement>();
 	let dialogElement = $state<HTMLDivElement | null>(null);
+	let backdropElement = $state<HTMLDivElement | null>(null);
 	let stopScanner: BarcodeScannerStop | null = null;
 	let error = $state("");
 	let starting = $state(true);
@@ -44,6 +41,9 @@
 
 	onMount(() => {
 		if (!open) return;
+		// Full-screen capture must escape the stacking context of a routed sheet.
+		const backdrop = backdropElement;
+		if (backdrop) backdrop.ownerDocument.body.appendChild(backdrop);
 		let cancelled = false;
 		const stopFocusManagement = dialogElement
 			? manageDialogFocus(dialogElement)
@@ -51,7 +51,9 @@
 
 		const start = async () => {
 			try {
-				if (await isNativeBarcodePlatform()) {
+				const nativePlatform = await isNativeBarcodePlatform();
+				if (cancelled) return;
+				if (nativePlatform) {
 					const result = await scanNativeBarcode();
 					if (!cancelled && result) onDetected(result);
 					else if (!cancelled) close();
@@ -59,14 +61,16 @@
 				}
 				if (!video) throw new Error("Camera preview is unavailable.");
 
-				stopScanner = await startWebBarcodeScanner(video, {
+				const stop = await startWebBarcodeScanner(video, {
 					onDetected: (result) => {
 						if (!cancelled) onDetected(result);
 					},
 					onError: (message) => {
-						error = message;
+						if (!cancelled) error = message;
 					},
 				});
+				if (cancelled) stop();
+				else stopScanner = stop;
 			} catch {
 				error =
 					"Barcode scanning could not start. Enter the barcode manually instead.";
@@ -80,12 +84,14 @@
 			cancelled = true;
 			stopScanner?.();
 			stopFocusManagement();
+			backdrop?.remove();
 		};
 	});
 </script>
 
 {#if open}
 	<div
+		bind:this={backdropElement}
 		class="barcode-scanner-backdrop"
 		role="presentation"
 		onclick={(event) => {
@@ -126,9 +132,7 @@
 				></video>
 				<div class="barcode-scanner__target" aria-hidden="true"></div>
 				{#if starting}
-					<p class="barcode-scanner__status" role="status">
-						Starting camera…
-					</p>
+					<p class="barcode-scanner__status" role="status">Starting camera…</p>
 				{:else if !error}
 					<p class="barcode-scanner__hint">
 						Align barcode or product QR within the frame

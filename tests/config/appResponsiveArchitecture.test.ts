@@ -41,19 +41,15 @@ describe("app-wide responsive architecture", () => {
 		const popover = readStyles(
 			"src/lib/components/common/display/Popover/Popover.scss",
 		);
-		const tutorial = readStyles(
-			"src/lib/components/app/TutorialOverlay/TutorialOverlay.scss",
-		);
 		const scanner = readStyles(
 			"src/lib/components/ingredients/barcode/BarcodeScannerDialog/BarcodeScannerDialog.scss",
 		);
 
-		for (const styles of [confirmation, popover, tutorial, scanner]) {
+		for (const styles of [confirmation, popover, scanner]) {
 			expect(styles).toContain("100dvh");
 		}
 		expect(confirmation).toContain("grid-template-columns: 1fr");
 		expect(popover).toContain("overflow-y: auto");
-		expect(tutorial).toContain("$app-breakpoint-height-compact");
 		expect(scanner).toContain("env(safe-area-inset-bottom)");
 		expect(
 			readStyles("src/lib/components/common/sheets/SheetBase/SheetBase.scss"),
