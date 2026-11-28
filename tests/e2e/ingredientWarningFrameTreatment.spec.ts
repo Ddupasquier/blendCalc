@@ -38,6 +38,19 @@ const findPicturedWarningCard = async (page: Page, ingredientList: Locator) => {
 };
 
 const openMixSection = async (page: Page, selector: string) => {
+	if (selector === ".ingredient-chooser") {
+		const picker = page.locator(".ingredient-picker");
+		if (!(await picker.isVisible())) {
+			await page
+				.locator(".mix-entry-actions")
+				.getByRole("button", { name: "Add ingredient", exact: true })
+				.click();
+		}
+		await expect(picker).toBeVisible();
+		await picker
+			.getByRole("tab", { name: "Your ingredients", exact: true })
+			.click();
+	}
 	const section = page.locator(selector);
 	const details = section.locator(":scope > details");
 	if ((await details.getAttribute("open")) === null) {
