@@ -177,6 +177,7 @@ describe("SCSS architecture", () => {
 		expect(readdirSync("src/styles").sort()).toEqual([
 			"_themes.scss",
 			"_variables.scss",
+			"_workspace.scss",
 		]);
 	});
 

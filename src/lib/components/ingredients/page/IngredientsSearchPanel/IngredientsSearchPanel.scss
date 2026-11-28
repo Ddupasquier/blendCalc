@@ -14,10 +14,8 @@
 
 .search-toolbar {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) $app-shell-control-height;
-	grid-template-areas:
-		"search search barcode"
-		"manual manual filter";
+	grid-template-columns: minmax(0, 1fr) $app-shell-control-height;
+	grid-template-areas: "search filter";
 	align-items: center;
 	gap: $app-gap-md;
 }
@@ -25,17 +23,6 @@
 .search-toolbar__input {
 	grid-area: search;
 	min-width: 0;
-}
-
-.search-toolbar :global(.manual-entry-launcher) {
-	grid-area: manual;
-}
-
-.search-toolbar :global(.barcode-scan-button--compact) {
-	grid-area: barcode;
-	width: $app-shell-control-height;
-	height: $app-shell-control-height;
-	min-height: $app-shell-control-height;
 }
 
 .search-toolbar :global(.filter-button) {
@@ -56,18 +43,12 @@
 	}
 
 	.search-toolbar {
-		grid-template-columns:
-			minmax(0, 1fr)
-			$app-shell-control-height-narrow
-			$app-shell-control-height-narrow
-			$app-shell-control-height-narrow;
-		grid-template-areas: "search barcode manual filter";
+		grid-template-columns: minmax(0, 1fr) $app-shell-control-height-narrow;
+		grid-template-areas: "search filter";
 		gap: $app-gap-sm;
 	}
 
-	.search-toolbar :global(.barcode-scan-button--compact),
-	.search-toolbar :global(.filter-button),
-	.search-toolbar :global(.manual-entry-launcher) {
+	.search-toolbar :global(.filter-button) {
 		width: $app-shell-control-height-narrow;
 		height: $app-shell-control-height-narrow;
 		min-height: $app-shell-control-height-narrow;

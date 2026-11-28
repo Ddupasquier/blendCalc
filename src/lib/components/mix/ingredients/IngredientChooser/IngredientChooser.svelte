@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ListControls from "$lib/components/common/lists/ListControls/ListControls.svelte";
-	import RoundedActionLink from "$lib/components/common/buttons/RoundedActionLink/RoundedActionLink.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import ListSortSheet from "$lib/components/common/lists/ListSortSheet/ListSortSheet.svelte";
 	import PaginatedListControls from "$lib/components/common/navigation/PaginatedListControls/PaginatedListControls.svelte";
 	import SegmentedControl from "$lib/components/common/buttons/SegmentedControl/SegmentedControl.svelte";
@@ -27,6 +27,7 @@
 		shoppingItems,
 		selectedFoodIds,
 		onToggleFood,
+		onFindFoods = () => {},
 		open = true,
 		onOpenChange,
 		filtersOpen = false,
@@ -147,7 +148,7 @@
 	class="ingredient-chooser"
 	ariaLabel="Add ingredients"
 	title="Add ingredients"
-	titleId="add-ingredients-title"
+	titleId="ingredient-picker-collection-title"
 	{open}
 	{onOpenChange}
 >
@@ -155,15 +156,15 @@
 		{#if !hasAnyAvailableIngredients}
 			<div class="ingredient-chooser__empty-guidance">
 				<div>
-					<strong>Find ingredients first</strong>
+					<strong>Find your first ingredient</strong>
 					<p>
-						Add food to your Fridge or Shopping List, then return here to build
-						your Mix.
+						Find a food for this Mix. New foods are kept in your Fridge for next
+						time.
 					</p>
 				</div>
-				<RoundedActionLink href="/ingredients/fridge" variant="neutral">
-					Go to Ingredients
-				</RoundedActionLink>
+				<RoundedActionButton variant="primary" onclick={onFindFoods}>
+					Find foods
+				</RoundedActionButton>
 			</div>
 		{:else}
 			<SegmentedControl

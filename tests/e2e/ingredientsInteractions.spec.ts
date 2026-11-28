@@ -429,43 +429,28 @@ test("the saved-list segmented control supports pointer and keyboard navigation"
 	await expect(fridgeTab).toHaveAttribute("aria-selected", "true");
 });
 
-test("Ingredients exposes one page-level manual-entry action without a duplicate floating add button", async ({
+test("Add ingredient groups search, barcode and manual entry in one routed view", async ({
 	page,
 }) => {
 	await page.goto("/ingredients/fridge");
 	await waitForAppReady(page);
-
-	const manualEntryAction = page.getByRole("button", {
-		name: "Enter a custom ingredient manually",
-	});
-	await expect(manualEntryAction).toHaveCount(1);
-	await expect(manualEntryAction).toBeVisible();
-	await expect(
-		page.getByRole("button", { name: "Add ingredient manually" }),
-	).toHaveCount(0);
-	await expect(
-		page.locator(".search-toolbar").getByRole("button", {
-			name: "Enter a custom ingredient manually",
-		}),
-	).toHaveCount(1);
-	const filterAction = page.getByRole("button", {
-		name: "Filter and sort saved ingredients",
+	const add = page.getByRole("button", { name: "Add ingredient", exact: true });
+	await expect(add).toHaveCount(1);
+	await expect(add).toBeVisible();
+	await add.click();
+	const entry = page.getByRole("dialog", {
+		name: "Add ingredient",
 		exact: true,
 	});
-	const manualEntryBounds = await manualEntryAction.boundingBox();
-	const filterBounds = await filterAction.boundingBox();
-	expect(manualEntryBounds).not.toBeNull();
-	expect(filterBounds).not.toBeNull();
-	expect(
-		Math.abs(
-			manualEntryBounds!.y +
-				manualEntryBounds!.height / 2 -
-				(filterBounds!.y + filterBounds!.height / 2),
-		),
-	).toBeLessThanOrEqual(1);
-	expect(manualEntryBounds!.x).toBeLessThan(filterBounds!.x);
-
-	await manualEntryAction.click();
+	await expect(
+		entry.getByRole("combobox", { name: "Search ingredients" }),
+	).toBeVisible();
+	await expect(
+		entry.getByRole("button", { name: "Scan barcode" }),
+	).toBeVisible();
+	await entry
+		.getByRole("button", { name: "Enter from a label", exact: true })
+		.click();
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 });
 
@@ -585,7 +570,7 @@ test(
 	},
 );
 
-test("Ingredients keeps Filters level with Manual Entry across the compact breakpoint", async ({
+test("Ingredients keeps Filters level with Add ingredient across the compact breakpoint", async ({
 	page,
 }, testInfo) => {
 	test.skip(
@@ -603,7 +588,7 @@ test("Ingredients keeps Filters level with Manual Entry across the compact break
 		await waitForAppReady(page);
 
 		const manualEntryBounds = await page
-			.getByRole("button", { name: "Enter a custom ingredient manually" })
+			.getByRole("button", { name: "Add ingredient" })
 			.boundingBox();
 		const filterBounds = await page
 			.getByRole("button", {
@@ -1195,7 +1180,7 @@ test("ingredient search uses keyboard selection without turning the add action i
 }) => {
 	await page.goto("/ingredients/fridge");
 	await waitForAppReady(page);
-	await page.getByRole("button", { name: "Open ingredient search" }).click();
+	await page.getByRole("button", { name: "Add ingredient" }).click();
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/search$/);
 
 	const search = page.getByRole("combobox", { name: "Search ingredients" });
@@ -1227,9 +1212,7 @@ test("ingredient search places results in the list named by the current route @s
 		await page.goto("/ingredients/shopping/search");
 		await waitForAppReady(page);
 		await expect(
-			page.getByText(
-				"Search foods and place them directly in your Shopping List.",
-			),
+			page.getByText("Find food for your Shopping List."),
 		).toBeVisible();
 
 		const search = page.getByRole("combobox", { name: "Search ingredients" });
@@ -1450,11 +1433,12 @@ test(
 		);
 		expect(documentWidth).toBeLessThanOrEqual(viewportWidth);
 
-		await expect(page.getByLabel("Open ingredient search")).toBeVisible();
+		await expect(page.getByLabel("Add ingredient")).toBeVisible();
+		await page
+			.getByRole("button", { name: "Add ingredient", exact: true })
+			.click();
 		await expect(
-			page.getByRole("button", {
-				name: "Enter a custom ingredient manually",
-			}),
+			page.getByRole("button", { name: "Enter from a label", exact: true }),
 		).toBeVisible();
 	},
 );

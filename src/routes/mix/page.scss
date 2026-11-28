@@ -1,17 +1,61 @@
 @use "../../styles/variables" as *;
 
+.mix-workspace {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	min-width: 0;
+}
+
 .mix-page {
-	--mix-chart-success-fill: color-mix(in srgb, #{$app-shell-accent-primary} 34%, transparent);
-	--mix-chart-success-stroke: color-mix(in srgb, #{$app-shell-accent-primary} 95%, #{$app-shell-text-primary});
-	--mix-chart-caution-fill: color-mix(in srgb, #{$app-highlight} 38%, transparent);
-	--mix-chart-caution-stroke: color-mix(in srgb, #{$app-highlight-hover} 95%, #{$app-shell-text-primary});
-	--mix-chart-warning-fill: color-mix(in srgb, #{$app-warning-bg} 55%, transparent);
+	--mix-chart-success-fill: color-mix(
+		in srgb,
+		#{$app-shell-accent-primary} 34%,
+		transparent
+	);
+	--mix-chart-success-stroke: color-mix(
+		in srgb,
+		#{$app-shell-accent-primary} 95%,
+		#{$app-shell-text-primary}
+	);
+	--mix-chart-caution-fill: color-mix(
+		in srgb,
+		#{$app-highlight} 38%,
+		transparent
+	);
+	--mix-chart-caution-stroke: color-mix(
+		in srgb,
+		#{$app-highlight-hover} 95%,
+		#{$app-shell-text-primary}
+	);
+	--mix-chart-warning-fill: color-mix(
+		in srgb,
+		#{$app-warning-bg} 55%,
+		transparent
+	);
 	--mix-chart-warning-stroke: #{$app-warning-strong};
-	--mix-chart-danger-fill: color-mix(in srgb, #{$app-shell-accent-danger} 38%, transparent);
+	--mix-chart-danger-fill: color-mix(
+		in srgb,
+		#{$app-shell-accent-danger} 38%,
+		transparent
+	);
 	--mix-chart-danger-stroke: #{$app-shell-accent-danger};
-	--mix-chart-grid: color-mix(in srgb, #{$app-shell-text-muted} 22%, transparent);
-	--mix-chart-reference-boundary: color-mix(in srgb, #{$app-shell-text-muted} 52%, transparent);
-	--mix-chart-goal: color-mix(in srgb, #{$app-accent} 72%, #{$app-shell-text-muted});
+	--mix-chart-grid: color-mix(
+		in srgb,
+		#{$app-shell-text-muted} 22%,
+		transparent
+	);
+	--mix-chart-reference-boundary: color-mix(
+		in srgb,
+		#{$app-shell-text-muted} 52%,
+		transparent
+	);
+	--mix-chart-goal: color-mix(
+		in srgb,
+		#{$app-accent} 72%,
+		#{$app-shell-text-muted}
+	);
 	display: grid;
 	flex: 1 1 auto;
 	align-content: start;
@@ -36,7 +80,23 @@
 	min-width: 0;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (min-width: $app-breakpoint-desktop) {
+	.mix-page {
+		width: 100%;
+	}
+}
+
+@media (min-width: $app-breakpoint-workspace-split) {
+	.mix-workspace {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) $app-desktop-summary-width;
+		gap: $app-gap-lg;
+		padding-bottom: $app-gap-lg;
+	}
+}
+
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.mix-page,
 	.mix-panel,
 	.mix-builder {
@@ -46,4 +106,10 @@
 	.mix-page {
 		padding-top: 0;
 	}
+}
+
+.mix-entry-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: $app-gap-sm;
 }

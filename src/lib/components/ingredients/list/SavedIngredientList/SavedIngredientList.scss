@@ -41,6 +41,20 @@
 	min-width: 0;
 }
 
+@media (min-width: $app-breakpoint-desktop) {
+	.saved-ingredient-list__cards {
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, $app-desktop-card-min-width), 1fr)
+		);
+		gap: $app-gap-lg;
+	}
+
+	.saved-ingredient-list__cards > :global(:not([data-food-id])) {
+		grid-column: 1 / -1;
+	}
+}
+
 .saved-ingredient-list__card--moving {
 	pointer-events: none;
 }
@@ -59,7 +73,8 @@
 	text-align: center;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.saved-ingredient-list--with-actions .saved-ingredient-list__body {
 		padding-top: $app-gap-sm;
 	}

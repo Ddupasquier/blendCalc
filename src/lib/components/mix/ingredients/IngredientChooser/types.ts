@@ -6,6 +6,7 @@ export type IngredientChooserProps = MixSectionDisclosureProps & {
 	shoppingItems: FoodItem[];
 	selectedFoodIds: number[];
 	onToggleFood: (foodId: number) => void;
+	onFindFoods?: () => void;
 	filtersOpen?: boolean;
 	onOpenFilters?: () => void;
 	onCloseFilters?: () => void;

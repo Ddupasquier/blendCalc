@@ -107,6 +107,23 @@ describe("automatic local QA MFA", () => {
 		).toBe(0o600);
 	});
 
+	it.each(["", "relative-qa-cache"])(
+		"fails closed before account or file access for an unconfigured cache path %j",
+		async (cacheDirectory) => {
+			const client = makeClient();
+			await expect(
+				completeAutomaticLocalQaMfa({
+					supabase: client.supabase,
+					accountKey: "developer",
+					runtime,
+					cacheDirectory,
+				}),
+			).rejects.toThrow("Automatic local verification failed");
+			expect(client.auth.getUser).not.toHaveBeenCalled();
+			expect(client.auth.mfa.enroll).not.toHaveBeenCalled();
+		},
+	);
+
 	it.each([
 		["5173", { appUrl: new URL("http://localhost:5173/auth") }],
 		[

@@ -47,6 +47,20 @@ const openMixSection = async (
 	page: import("@playwright/test").Page,
 	selector: string,
 ) => {
+	if (
+		selector === ".ingredient-chooser" &&
+		!(await page.locator(".ingredient-picker").isVisible())
+	) {
+		await page
+			.locator(".mix-entry-actions")
+			.getByRole("button", { name: "Add ingredient", exact: true })
+			.click();
+	} else if (
+		selector !== ".ingredient-chooser" &&
+		(await page.locator(".ingredient-picker").isVisible())
+	) {
+		await page.getByRole("button", { name: /^Done ·/ }).click();
+	}
 	const section = page.locator(selector);
 	const details = section.locator(":scope > details");
 	if ((await details.getAttribute("open")) === null) {
@@ -783,6 +797,7 @@ test("Mix preference warnings preserve evidence and clear independently", async 
 	const completeCorpus = [...conflictCorpus, negativeControl];
 
 	const getSelectionAction = async (name: string, query: string) => {
+		await openMixSection(page, ".ingredient-chooser");
 		await search.fill(query);
 		const action = chooser.getByRole("button", {
 			name: new RegExp(
@@ -918,15 +933,16 @@ test("an empty Mix leads with one open Add ingredients path", async ({
 			firstBuilderSection.locator(":scope > details"),
 		).toHaveAttribute("open", "");
 		await expect(page.getByText("No ingredients selected")).toHaveCount(0);
-		const ingredientsLink = firstBuilderSection.getByRole("link", {
-			name: "Go to Ingredients",
-		});
-		await expect(ingredientsLink).toHaveAttribute(
-			"href",
-			"/ingredients/fridge",
-		);
-		await ingredientsLink.click();
-		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
+		await firstBuilderSection
+			.getByRole("button", { name: "Add ingredient", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
+		await expect(
+			page.getByRole("tab", { name: "Find foods", exact: true }),
+		).toHaveAttribute("aria-selected", "true");
+		await expect(
+			page.getByRole("combobox", { name: "Search ingredients" }),
+		).toBeVisible();
 	} finally {
 		await Promise.all([
 			restoreLocalQaMixGoalConfiguration(
@@ -941,7 +957,7 @@ test("an empty Mix leads with one open Add ingredients path", async ({
 	}
 });
 
-test("bounded Mix ingredient lists hand continued scrolling to the main page", async ({
+test("selected lists hand scrolling to Mix while the picker preserves the builder position", async ({
 	page,
 }, testInfo) => {
 	test.skip(
@@ -963,12 +979,21 @@ test("bounded Mix ingredient lists hand continued scrolling to the main page", a
 	});
 
 	const chooser = await openMixSection(page, ".ingredient-chooser");
-	await expectInnerListScrollPassesToMixPage({
-		page,
-		list: chooser.locator(".ingredient-chooser__list"),
-		itemSelector: ".mix-ingredient-option",
-		loadMoreLabel: "Load more ingredients",
+	const originalScroll = await page
+		.locator(".mix-page")
+		.evaluate((element) => element.scrollTop);
+	const loadMore = chooser.getByRole("button", {
+		name: "Load more ingredients",
 	});
+	const before = await chooser.locator(".mix-ingredient-option").count();
+	await loadMore.click();
+	await expect
+		.poll(() => chooser.locator(".mix-ingredient-option").count())
+		.toBeGreaterThan(before);
+	await page.getByRole("button", { name: /^Done ·/ }).click();
+	expect(
+		await page.locator(".mix-page").evaluate((element) => element.scrollTop),
+	).toBe(originalScroll);
 });
 
 test("selected ingredients progressively load and can be filtered", async ({
@@ -1036,16 +1061,14 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 	await page.goto("/mix");
 	await waitForAppReady(page);
 	const chooser = page.locator(".ingredient-chooser");
-	const chooserDetails = chooser.locator(":scope > details");
-	if ((await chooserDetails.getAttribute("open")) === null) {
-		await chooserDetails.locator(":scope > summary").click();
-	}
+
 	const selectedSection = page.locator(".selected-ingredients-panel");
 	const selectedDetails = selectedSection.locator(":scope > details");
 	if ((await selectedDetails.getAttribute("open")) === null) {
 		await selectedDetails.locator(":scope > summary").click();
 	}
 
+	await openMixSection(page, ".ingredient-chooser");
 	const chooserSearch = chooser.getByRole("searchbox", {
 		name: "Find ingredients",
 	});
@@ -1074,12 +1097,15 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 				"aria-pressed",
 				String(selected),
 			);
+			await page.getByRole("button", { name: /^Done ·/ }).click();
 			await selectedSearch.fill(name);
 			await expect(
 				selectedSection.getByRole("spinbutton", {
 					name: `Quantity for ${name}`,
 				}),
 			).toHaveCount(selected ? 1 : 0);
+			await openMixSection(page, ".ingredient-chooser");
+			await chooserSearch.fill(query);
 		};
 
 		await card.scrollIntoViewIfNeeded();
@@ -1117,7 +1143,9 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 		await selectionAction.click();
 		await expectSynchronizedSelection(originalSelected);
 	}
+	await page.getByRole("button", { name: /^Done ·/ }).click();
 	await selectedSearch.fill("");
+	await openMixSection(page, ".ingredient-chooser");
 	await chooserSearch.fill("");
 
 	const originalSelectedCount = Number.parseInt(
@@ -1143,7 +1171,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 	await filterSheet.getByRole("button", { name: "Selected only" }).click();
 	await filterSheet.getByRole("button", { name: "A → Z" }).click();
 	await filterSheet.getByRole("button", { name: "Apply" }).click();
-	await expect(page).toHaveURL(/\/mix$/);
+	await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
 	const visibleSelectedCardCount = await chooser
 		.locator(".mix-ingredient-option")
 		.count();
@@ -1167,7 +1195,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 	await filterSheet.getByRole("button", { name: "All ingredients" }).click();
 	await filterSheet.getByRole("button", { name: "A → Z" }).click();
 	await filterSheet.getByRole("button", { name: "Apply" }).click();
-	await expect(page).toHaveURL(/\/mix$/);
+	await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
 
 	const chooserCards = chooser.locator(".mix-ingredient-option");
 	const firstPageNames = await chooserCards
@@ -1249,7 +1277,7 @@ test(
 
 		await page.goto("/mix");
 		await waitForAppReady(page);
-		const chooser = page.locator(".ingredient-chooser");
+		const chooser = await openMixSection(page, ".ingredient-chooser");
 		const details = chooser.locator(":scope > details");
 		if ((await details.getAttribute("open")) === null) {
 			await details.locator(":scope > summary").click();

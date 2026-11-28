@@ -38,6 +38,10 @@ than silently changing the food a user previously saved.
 Camera access requires HTTPS outside local development. Users can always type the
 barcode and nutrition label manually.
 
+The full-screen scan dialog mounts at document level so its camera controls stay above
+the app header and nested ingredient sheets. Closing or unmounting it stops capture,
+removes the overlay, and restores focus through the shared dialog lifecycle.
+
 ## Data And Accuracy
 
 - Barcode and custom-food name uniqueness are enforced per user, not globally.

@@ -18,8 +18,21 @@
 	box-sizing: border-box;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.profile-page {
 		gap: $app-gap-sm;
+	}
+}
+
+@media (min-width: $app-breakpoint-desktop) {
+	.profile-page {
+		width: 100%;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+		gap: $app-gap-lg;
+		> :global(:first-child) {
+			grid-column: 1 / -1;
+		}
 	}
 }

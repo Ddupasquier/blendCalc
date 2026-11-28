@@ -3,6 +3,7 @@
 	import Bolt from "$lib/assets/icons/Bolt/Bolt.svelte";
 	import Bookmark from "$lib/assets/icons/Bookmark/Bookmark.svelte";
 	import Leaf from "$lib/assets/icons/Leaf/Leaf.svelte";
+	import User from "$lib/assets/icons/User/User.svelte";
 
 	const tabData = [
 		{
@@ -23,6 +24,12 @@
 			section: "/saved",
 			icon: "bookmark",
 		},
+		{
+			label: "Profile",
+			href: "/profile",
+			section: "/profile",
+			icon: "user",
+		},
 	];
 
 	const isActive = (section: string) =>
@@ -36,6 +43,7 @@
 			<a
 				class="tab-btn"
 				class:active={isActive(tab.section)}
+				class:tab-btn--desktop={tab.icon === "user"}
 				aria-current={isActive(tab.section) ? "page" : undefined}
 				href={tab.href}
 			>
@@ -43,12 +51,15 @@
 					<Leaf class="tab-btn__icon" />
 				{:else if tab.icon === "bolt"}
 					<Bolt class="tab-btn__icon" />
-				{:else}
+				{:else if tab.icon === "bookmark"}
 					<Bookmark class="tab-btn__icon" />
+				{:else}
+					<User class="tab-btn__icon" />
 				{/if}
 				<span>{tab.label}</span>
 			</a>
 		{/each}
+		<a class="tab-nav__guide" href="/profile/tutorial">Make your first Mix</a>
 	</div>
 </nav>
 

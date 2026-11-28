@@ -8,7 +8,7 @@ import { createCurrentAuthenticatorVerificationCode } from "./authenticatorVerif
 import { constants } from "node:fs";
 import { lstat, mkdir, open, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
-import { resolve } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 
 const FACTOR_NAME = "BlendCalc automatic local QA";
@@ -81,7 +81,7 @@ const verifyAccount = async (
 	) {
 		throw new Error("Unsafe local authenticator directory.");
 	}
-	const path = resolve(cacheDirectory, `${userId}.json`);
+	const path = join(cacheDirectory, `${userId}.json`);
 	let authenticator = await readAuthenticator(path);
 	const { data, error } = await supabase.auth.getUser();
 	if (error || data.user?.id !== userId)
@@ -149,7 +149,8 @@ export const completeAutomaticLocalQaMfa = async ({
 	supabase,
 	accountKey,
 	runtime,
-	cacheDirectory = resolve(".cache/local-qa-authenticators"),
+	cacheDirectory = process.env
+		.BLENDCALC_LOCAL_QA_AUTHENTICATOR_CACHE_DIRECTORY ?? "",
 }: {
 	supabase: SupabaseClient<Database>;
 	accountKey: string;
@@ -159,6 +160,8 @@ export const completeAutomaticLocalQaMfa = async ({
 	const account = getAutomaticLocalQaMfaAccount(accountKey, runtime);
 	if (!account) return;
 	try {
+		if (!isAbsolute(cacheDirectory))
+			throw new Error("Unsafe local authenticator directory.");
 		const { data, error } = await supabase.auth.getUser();
 		const user = data.user;
 		if (error || !user || !UUID.test(user.id) || user.email !== account.email) {

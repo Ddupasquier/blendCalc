@@ -13,6 +13,8 @@
 		loadingMore = false,
 		contentVersion = 0,
 		destinationListKey = MIX_STORAGE_KEYS.fridge,
+		destinationLabel,
+		selectionActionLabel,
 		destinationListFoodIdentityKeys = new Set<string>(),
 		otherListFoodIdentityKeys = new Set<string>(),
 		provenanceOptions = [],
@@ -50,6 +52,8 @@
 					active={activeResultIndex === index}
 					adding={addingFoodId === food.fdcId}
 					{destinationListKey}
+					{destinationLabel}
+					{selectionActionLabel}
 					alreadyInDestinationList={destinationListFoodIdentityKeys.has(
 						foodIdentityKey,
 					)}

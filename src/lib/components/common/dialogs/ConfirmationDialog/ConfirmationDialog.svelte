@@ -2,6 +2,12 @@
 	import ActionButton from "$lib/components/common/buttons/ActionButton/ActionButton.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import type { ConfirmationDialogProps } from "./types";
+	import {
+		manageDialogFocus,
+		trapDialogFocus,
+	} from "$lib/utils/accessibility/dialogFocus";
+	const dialogId = $props.id();
+	let dialogElement = $state<HTMLDivElement | null>(null);
 
 	let {
 		open,
@@ -15,6 +21,18 @@
 		onConfirm,
 		onCancel,
 	}: ConfirmationDialogProps = $props();
+	$effect(() => {
+		if (open && dialogElement) return manageDialogFocus(dialogElement);
+	});
+	const handleKeydown = (event: KeyboardEvent) => {
+		if (event.key === "Escape") {
+			event.preventDefault();
+			event.stopPropagation();
+			if (!busy) onCancel();
+			return;
+		}
+		if (dialogElement) trapDialogFocus(event, dialogElement);
+	};
 </script>
 
 {#if open}
@@ -26,16 +44,18 @@
 		}}
 	>
 		<div
+			bind:this={dialogElement}
 			class="confirmation-dialog"
 			role="alertdialog"
 			tabindex="-1"
 			aria-modal="true"
-			aria-labelledby="confirmation-dialog-title"
-			aria-describedby="confirmation-dialog-description"
+			aria-labelledby={`${dialogId}-title`}
+			aria-describedby={`${dialogId}-description`}
+			onkeydown={handleKeydown}
 		>
 			<div>
-				<h2 id="confirmation-dialog-title">{title}</h2>
-				<p id="confirmation-dialog-description">{description}</p>
+				<h2 id={`${dialogId}-title`}>{title}</h2>
+				<p id={`${dialogId}-description`}>{description}</p>
 			</div>
 			{#if error}
 				<StatusMessage tone="danger" message={error} />
@@ -46,7 +66,7 @@
 				</ActionButton>
 				<ActionButton
 					variant={danger ? "danger" : "primary"}
-					busy={busy}
+					{busy}
 					onclick={onConfirm}
 				>
 					{confirmLabel}

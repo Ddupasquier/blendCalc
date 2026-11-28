@@ -1,10 +1,20 @@
 @use "./styles/variables" as *;
 @use "./lib/utils/animation/motion" as motion;
 @use "./styles/themes";
+@use "./styles/workspace" as workspace;
 
 /* ============================================================
-   Global styles — mobile-first, single-column layout
+   Global styles and responsive application workspace
    ============================================================ */
+
+:root {
+	--app-desktop-nav-width: #{workspace.$workspace-nav-width};
+	--app-desktop-content-max-width: #{workspace.$workspace-content-max-width};
+	--app-desktop-summary-width: #{workspace.$workspace-summary-width};
+	--app-desktop-sheet-width: #{workspace.$workspace-sheet-width};
+	--app-desktop-form-width: #{workspace.$workspace-form-width};
+	--app-desktop-card-min-width: #{workspace.$workspace-card-min-width};
+}
 
 *,
 *::before,
@@ -86,6 +96,20 @@ p {
 .app-main--guest {
 	max-width: none;
 	padding: 0;
+}
+
+@media (min-width: $app-breakpoint-desktop) {
+	.app-main--authed {
+		width: calc(100% - #{$app-desktop-nav-width});
+		max-width: none;
+		margin-inline-start: $app-desktop-nav-width;
+		margin-inline-end: 0;
+		padding-bottom: $app-shell-padding-y;
+	}
+
+	.app-main--view-shell {
+		padding: 0;
+	}
 }
 
 @media (max-width: $app-breakpoint-xs),
@@ -178,5 +202,39 @@ a {
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
+	}
+}
+
+.app-main.app-main--guided {
+	display: flex;
+	flex-direction: column;
+	height: calc(
+		100dvh - #{$app-shell-header-height} -
+			#{$app-shell-nav-height} - env(safe-area-inset-bottom)
+	);
+	overflow-y: auto;
+	> .view-frame--app-shell {
+		flex: 1 0 16rem;
+		height: auto;
+		min-height: 16rem;
+	}
+}
+@media (min-width: $app-breakpoint-desktop) {
+	.app-main.app-main--guided {
+		height: calc(100dvh - #{$app-shell-header-height});
+	}
+}
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
+	.app-main.app-main--guided {
+		height: calc(
+			100dvh - #{$app-shell-header-height-compact} -
+				#{$app-shell-nav-height-compact} - env(safe-area-inset-bottom)
+		);
+	}
+}
+@media (min-width: $app-breakpoint-desktop) and (max-height: $app-breakpoint-height-compact) {
+	.app-main.app-main--guided {
+		height: calc(100dvh - #{$app-shell-header-height-compact});
 	}
 }

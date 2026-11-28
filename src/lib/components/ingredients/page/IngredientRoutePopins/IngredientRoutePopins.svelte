@@ -42,6 +42,7 @@
 		sortOptions,
 		canAdjustImagePlacement,
 		onAddSearchResult,
+		onOpenManualEntry,
 		onApplyFilters,
 		onCloseActionSheet,
 		onCloseImagePlacement,
@@ -108,6 +109,12 @@
 />
 
 <ManualEntrySheet
+	returnFocusTarget={() =>
+		selectedFood !== null || searchViewOpen
+			? null
+			: document.querySelector<HTMLElement>(
+					'[data-tutorial-target="ingredient-search"]',
+				)}
 	open={activeSheet === "manual-entry"}
 	{scanSignal}
 	onClose={onCloseIngredientSheet}
@@ -155,6 +162,7 @@
 		scanning={barcodeLookupBusy}
 		filtersActive={activeSheet === "filters" || listSafetyFilter !== "all"}
 		onSelect={onSearchSelect}
+		onManualEntry={onOpenManualEntry}
 		onAdd={onAddSearchResult}
 		addingFoodId={searchAddFoodId}
 		{destinationListKey}
