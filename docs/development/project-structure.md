@@ -96,7 +96,8 @@ src/
 ├── routes/                  URL routes, loading, and high-level orchestration
 └── styles/
     ├── _themes.scss         Runtime light/dark semantic color values
-    └── _variables.scss      App-wide SCSS design-token roles only
+    ├── _variables.scss      App-wide SCSS design-token roles only
+    └── _workspace.scss      Shared desktop dimensions and breakpoints
 ```
 
 SvelteKit owns every application and API route. Do not add a top-level Vercel `api/`

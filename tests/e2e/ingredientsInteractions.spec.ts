@@ -1212,9 +1212,7 @@ test("ingredient search places results in the list named by the current route @s
 		await page.goto("/ingredients/shopping/search");
 		await waitForAppReady(page);
 		await expect(
-			page.getByText(
-				"Search foods and place them directly in your Shopping List.",
-			),
+			page.getByText("Find food for your Shopping List."),
 		).toBeVisible();
 
 		const search = page.getByRole("combobox", { name: "Search ingredients" });
