@@ -3,19 +3,19 @@ import type { Database } from "$lib/types/database.types";
 import type { Json } from "$lib/types/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
-  MixGoalBasis,
-  MixGoalMap,
-  MixGoalTemplate,
+	MixGoalBasis,
+	MixGoalMap,
+	MixGoalTemplate,
 } from "$lib/utils/mix/goals/types";
 
 export type CloudMixPreferences = {
-  nutrientGoals?: MixGoalMap;
-  hasGoalConfiguration?: boolean;
-  goalBasis?: MixGoalBasis;
-  sourceGoalTemplateVersionId?: string | null;
-  sourceUserGoalTemplateId?: string | null;
-  goalTemplateCustomized?: boolean;
-  userGoalTemplates?: MixGoalTemplate[];
+	nutrientGoals?: MixGoalMap;
+	hasGoalConfiguration?: boolean;
+	goalBasis?: MixGoalBasis;
+	sourceGoalTemplateVersionId?: string | null;
+	sourceUserGoalTemplateId?: string | null;
+	goalTemplateCustomized?: boolean;
+	userGoalTemplates?: MixGoalTemplate[];
 	mixState?: Record<string, unknown>;
 	sectionOrder?: string[];
 	sectionDisclosureState?: Record<string, boolean>;
@@ -79,6 +79,12 @@ export const resolveCloudClient = (
 
 export const toJson = (value: unknown): Json => {
 	return JSON.parse(JSON.stringify(value)) as Json;
+};
+
+export const toRequiredJson = (value: unknown): NonNullable<Json> => {
+	const json = toJson(value);
+	if (json === null) throw new Error("A required JSON value cannot be null.");
+	return json;
 };
 
 export const getObjectRecord = (value: Json): Record<string, unknown> => {

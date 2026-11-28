@@ -7,11 +7,6 @@ export type Json =
 	| Json[];
 
 export type Database = {
-	// Allows to automatically instantiate createClient with right options
-	// instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-	__InternalSupabase: {
-		PostgrestVersion: "14.5";
-	};
 	graphql_public: {
 		Tables: {
 			[_ in never]: never;
@@ -39,171 +34,6 @@ export type Database = {
 	};
 	public: {
 		Tables: {
-			food_image_placement_contributors: {
-				Row: {
-					restricted: boolean;
-					reviewed_by: string | null;
-					trusted: boolean;
-					updated_at: string;
-					user_id: string;
-				};
-				Insert: {
-					restricted?: boolean;
-					reviewed_by?: string | null;
-					trusted?: boolean;
-					updated_at?: string;
-					user_id: string;
-				};
-				Update: {
-					restricted?: boolean;
-					reviewed_by?: string | null;
-					trusted?: boolean;
-					updated_at?: string;
-					user_id?: string;
-				};
-				Relationships: [];
-			};
-			food_image_placement_history: {
-				Row: {
-					actor_id: string | null;
-					created_at: string;
-					id: string;
-					image_id: string;
-					image_url: string;
-					next_placement: Json;
-					previous_placement: Json;
-					revision: number;
-				};
-				Insert: {
-					actor_id?: string | null;
-					created_at?: string;
-					id?: string;
-					image_id: string;
-					image_url: string;
-					next_placement: Json;
-					previous_placement: Json;
-					revision: number;
-				};
-				Update: {
-					actor_id?: string | null;
-					created_at?: string;
-					id?: string;
-					image_id?: string;
-					image_url?: string;
-					next_placement?: Json;
-					previous_placement?: Json;
-					revision?: number;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "food_image_placement_history_image_id_fkey";
-						columns: ["image_id"];
-						isOneToOne: false;
-						referencedRelation: "food_image_assets";
-						referencedColumns: ["id"];
-					},
-				];
-			};
-			food_image_placement_policy: {
-				Row: {
-					automation_enabled: boolean;
-					singleton: boolean;
-					updated_at: string;
-					updated_by: string | null;
-				};
-				Insert: {
-					automation_enabled?: boolean;
-					singleton?: boolean;
-					updated_at?: string;
-					updated_by?: string | null;
-				};
-				Update: {
-					automation_enabled?: boolean;
-					singleton?: boolean;
-					updated_at?: string;
-					updated_by?: string | null;
-				};
-				Relationships: [];
-			};
-			food_image_placement_preferences: {
-				Row: {
-					image_id: string;
-					image_url: string;
-					placement: Json;
-					updated_at: string;
-					user_id: string;
-				};
-				Insert: {
-					image_id: string;
-					image_url: string;
-					placement: Json;
-					updated_at?: string;
-					user_id: string;
-				};
-				Update: {
-					image_id?: string;
-					image_url?: string;
-					placement?: Json;
-					updated_at?: string;
-					user_id?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "food_image_placement_preferences_image_id_fkey";
-						columns: ["image_id"];
-						isOneToOne: false;
-						referencedRelation: "food_image_assets";
-						referencedColumns: ["id"];
-					},
-				];
-			};
-			food_image_placement_suggestions: {
-				Row: {
-					base_revision: number;
-					created_at: string;
-					id: string;
-					image_id: string;
-					placement: Json;
-					review_note: string | null;
-					reviewed_at: string | null;
-					reviewed_by: string | null;
-					status: string;
-					user_id: string;
-				};
-				Insert: {
-					base_revision: number;
-					created_at?: string;
-					id?: string;
-					image_id: string;
-					placement: Json;
-					review_note?: string | null;
-					reviewed_at?: string | null;
-					reviewed_by?: string | null;
-					status?: string;
-					user_id: string;
-				};
-				Update: {
-					base_revision?: number;
-					created_at?: string;
-					id?: string;
-					image_id?: string;
-					placement?: Json;
-					review_note?: string | null;
-					reviewed_at?: string | null;
-					reviewed_by?: string | null;
-					status?: string;
-					user_id?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "food_image_placement_suggestions_image_id_fkey";
-						columns: ["image_id"];
-						isOneToOne: false;
-						referencedRelation: "food_image_assets";
-						referencedColumns: ["id"];
-					},
-				];
-			};
 			account_moderation: {
 				Row: {
 					created_at: string;
@@ -1051,7 +881,7 @@ export type Database = {
 					food_compatibility_feedback_id: string | null;
 					id: string;
 					origin_type: string;
-					prefilled_food: Json;
+					prefilled_food: NonNullable<Json>;
 					provider_change_review_id: string | null;
 					resolution_note: string | null;
 					resolved_at: string | null;
@@ -1069,7 +899,7 @@ export type Database = {
 					food_compatibility_feedback_id?: string | null;
 					id?: string;
 					origin_type: string;
-					prefilled_food: Json;
+					prefilled_food: NonNullable<Json>;
 					provider_change_review_id?: string | null;
 					resolution_note?: string | null;
 					resolved_at?: string | null;
@@ -1087,7 +917,7 @@ export type Database = {
 					food_compatibility_feedback_id?: string | null;
 					id?: string;
 					origin_type?: string;
-					prefilled_food?: Json;
+					prefilled_food?: NonNullable<Json>;
 					provider_change_review_id?: string | null;
 					resolution_note?: string | null;
 					resolved_at?: string | null;
@@ -1352,7 +1182,7 @@ export type Database = {
 					id: string;
 					issue_count: number;
 					issue_fingerprint: string;
-					issue_snapshot: Json;
+					issue_snapshot: NonNullable<Json>;
 					outcome: string;
 					review_note: string;
 					reviewed_at: string;
@@ -1363,7 +1193,7 @@ export type Database = {
 					id?: string;
 					issue_count: number;
 					issue_fingerprint: string;
-					issue_snapshot: Json;
+					issue_snapshot: NonNullable<Json>;
 					outcome: string;
 					review_note: string;
 					reviewed_at?: string;
@@ -1374,7 +1204,7 @@ export type Database = {
 					id?: string;
 					issue_count?: number;
 					issue_fingerprint?: string;
-					issue_snapshot?: Json;
+					issue_snapshot?: NonNullable<Json>;
 					outcome?: string;
 					review_note?: string;
 					reviewed_at?: string;
@@ -1421,9 +1251,10 @@ export type Database = {
 			};
 			catalog_intake_requests: {
 				Row: {
-					actor_user_id: string;
+					actor_user_id: string | null;
 					completed_at: string | null;
 					created_at: string;
+					guest_actor_id: string | null;
 					id: string;
 					idempotency_key: string;
 					request_fingerprint: string;
@@ -1433,9 +1264,10 @@ export type Database = {
 					updated_at: string;
 				};
 				Insert: {
-					actor_user_id: string;
+					actor_user_id?: string | null;
 					completed_at?: string | null;
 					created_at?: string;
+					guest_actor_id?: string | null;
 					id?: string;
 					idempotency_key: string;
 					request_fingerprint: string;
@@ -1445,9 +1277,10 @@ export type Database = {
 					updated_at?: string;
 				};
 				Update: {
-					actor_user_id?: string;
+					actor_user_id?: string | null;
 					completed_at?: string | null;
 					created_at?: string;
+					guest_actor_id?: string | null;
 					id?: string;
 					idempotency_key?: string;
 					request_fingerprint?: string;
@@ -1456,12 +1289,20 @@ export type Database = {
 					status?: string;
 					updated_at?: string;
 				};
-				Relationships: [];
+				Relationships: [
+					{
+						foreignKeyName: "catalog_intake_requests_guest_actor_id_fkey";
+						columns: ["guest_actor_id"];
+						isOneToOne: false;
+						referencedRelation: "guest_product_actors";
+						referencedColumns: ["id"];
+					},
+				];
 			};
 			catalog_monitor_runs: {
 				Row: {
 					created_at: string;
-					error_summary: Json;
+					error_summary: NonNullable<Json>;
 					finished_at: string | null;
 					id: string;
 					invocation_source: string;
@@ -1477,7 +1318,7 @@ export type Database = {
 				};
 				Insert: {
 					created_at?: string;
-					error_summary?: Json;
+					error_summary?: NonNullable<Json>;
 					finished_at?: string | null;
 					id?: string;
 					invocation_source: string;
@@ -1493,7 +1334,7 @@ export type Database = {
 				};
 				Update: {
 					created_at?: string;
-					error_summary?: Json;
+					error_summary?: NonNullable<Json>;
 					finished_at?: string | null;
 					id?: string;
 					invocation_source?: string;
@@ -1551,7 +1392,7 @@ export type Database = {
 			catalog_product_purge_audit: {
 				Row: {
 					completed_at: string;
-					deletion_summary: Json;
+					deletion_summary: NonNullable<Json>;
 					id: string;
 					reason: string;
 					request_source: string;
@@ -1559,7 +1400,7 @@ export type Database = {
 				};
 				Insert: {
 					completed_at?: string;
-					deletion_summary: Json;
+					deletion_summary: NonNullable<Json>;
 					id?: string;
 					reason: string;
 					request_source: string;
@@ -1567,7 +1408,7 @@ export type Database = {
 				};
 				Update: {
 					completed_at?: string;
-					deletion_summary?: Json;
+					deletion_summary?: NonNullable<Json>;
 					id?: string;
 					reason?: string;
 					request_source?: string;
@@ -1578,7 +1419,7 @@ export type Database = {
 			catalog_provider_change_reviews: {
 				Row: {
 					accepted_revision_id: string | null;
-					change_summary: Json;
+					change_summary: NonNullable<Json>;
 					created_at: string;
 					id: string;
 					material_field_paths: string[];
@@ -1593,7 +1434,7 @@ export type Database = {
 				};
 				Insert: {
 					accepted_revision_id?: string | null;
-					change_summary: Json;
+					change_summary: NonNullable<Json>;
 					created_at?: string;
 					id?: string;
 					material_field_paths: string[];
@@ -1608,7 +1449,7 @@ export type Database = {
 				};
 				Update: {
 					accepted_revision_id?: string | null;
-					change_summary?: Json;
+					change_summary?: NonNullable<Json>;
 					created_at?: string;
 					id?: string;
 					material_field_paths?: string[];
@@ -1706,7 +1547,7 @@ export type Database = {
 					content_hash: string;
 					created_at: string;
 					id: string;
-					normalized_snapshot: Json;
+					normalized_snapshot: NonNullable<Json>;
 					observation_id: string;
 					observed_at: string;
 					provider_key: string;
@@ -1719,7 +1560,7 @@ export type Database = {
 					content_hash: string;
 					created_at?: string;
 					id?: string;
-					normalized_snapshot: Json;
+					normalized_snapshot: NonNullable<Json>;
 					observation_id: string;
 					observed_at: string;
 					provider_key: string;
@@ -1732,7 +1573,7 @@ export type Database = {
 					content_hash?: string;
 					created_at?: string;
 					id?: string;
-					normalized_snapshot?: Json;
+					normalized_snapshot?: NonNullable<Json>;
 					observation_id?: string;
 					observed_at?: string;
 					provider_key?: string;
@@ -1917,7 +1758,7 @@ export type Database = {
 					claimed_by_run_id: string | null;
 					consecutive_failures: number;
 					created_at: string;
-					cursor_value: Json;
+					cursor_value: NonNullable<Json>;
 					last_error_code: string | null;
 					last_source_updated_at: string | null;
 					last_successful_at: string | null;
@@ -1933,7 +1774,7 @@ export type Database = {
 					claimed_by_run_id?: string | null;
 					consecutive_failures?: number;
 					created_at?: string;
-					cursor_value?: Json;
+					cursor_value?: NonNullable<Json>;
 					last_error_code?: string | null;
 					last_source_updated_at?: string | null;
 					last_successful_at?: string | null;
@@ -1949,7 +1790,7 @@ export type Database = {
 					claimed_by_run_id?: string | null;
 					consecutive_failures?: number;
 					created_at?: string;
-					cursor_value?: Json;
+					cursor_value?: NonNullable<Json>;
 					last_error_code?: string | null;
 					last_source_updated_at?: string | null;
 					last_successful_at?: string | null;
@@ -2077,7 +1918,7 @@ export type Database = {
 					query: string;
 					source: string;
 					source_field: string;
-					source_payload: Json;
+					source_payload: NonNullable<Json>;
 					source_reference: string | null;
 					source_value: string;
 					updated_at: string;
@@ -2094,7 +1935,7 @@ export type Database = {
 					query: string;
 					source: string;
 					source_field: string;
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_reference?: string | null;
 					source_value: string;
 					updated_at?: string;
@@ -2111,7 +1952,7 @@ export type Database = {
 					query?: string;
 					source?: string;
 					source_field?: string;
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_reference?: string | null;
 					source_value?: string;
 					updated_at?: string;
@@ -2180,7 +2021,7 @@ export type Database = {
 					category_option_id: string | null;
 					created_at: string;
 					fdc_id: number;
-					food: Json;
+					food: NonNullable<Json>;
 					id: string;
 					name_key: string | null;
 					search_text: string;
@@ -2194,12 +2035,12 @@ export type Database = {
 					category_option_id?: string | null;
 					created_at?: string;
 					fdc_id: number;
-					food: Json;
+					food: NonNullable<Json>;
 					id?: string;
 					name_key?: string | null;
 					search_text?: string;
-					source_key?: string | null;
-					trust_status?: string | null;
+					source_key?: never;
+					trust_status?: never;
 					updated_at?: string;
 					user_id: string;
 				};
@@ -2208,12 +2049,12 @@ export type Database = {
 					category_option_id?: string | null;
 					created_at?: string;
 					fdc_id?: number;
-					food?: Json;
+					food?: NonNullable<Json>;
 					id?: string;
 					name_key?: string | null;
 					search_text?: string;
-					source_key?: string | null;
-					trust_status?: string | null;
+					source_key?: never;
+					trust_status?: never;
 					updated_at?: string;
 					user_id?: string;
 				};
@@ -2390,17 +2231,17 @@ export type Database = {
 				Row: {
 					barcode: string | null;
 					created_at: string;
-					decision_metadata: Json;
+					decision_metadata: NonNullable<Json>;
 					decision_method: string | null;
 					evidence_path: string | null;
 					evidence_sha256: string | null;
-					fact_snapshot: Json;
+					fact_snapshot: NonNullable<Json>;
 					feedback_type: string;
 					follow_up_status: string;
 					food_description: string;
 					id: string;
 					issue_code: string | null;
-					issue_params: Json;
+					issue_params: NonNullable<Json>;
 					observed_label_date: string | null;
 					policy_version_id: string;
 					preference_tag_id: string | null;
@@ -2425,17 +2266,17 @@ export type Database = {
 				Insert: {
 					barcode?: string | null;
 					created_at?: string;
-					decision_metadata?: Json;
+					decision_metadata?: NonNullable<Json>;
 					decision_method?: string | null;
 					evidence_path?: string | null;
 					evidence_sha256?: string | null;
-					fact_snapshot?: Json;
+					fact_snapshot?: NonNullable<Json>;
 					feedback_type?: string;
 					follow_up_status?: string;
 					food_description: string;
 					id?: string;
 					issue_code?: string | null;
-					issue_params?: Json;
+					issue_params?: NonNullable<Json>;
 					observed_label_date?: string | null;
 					policy_version_id?: string;
 					preference_tag_id?: string | null;
@@ -2460,17 +2301,17 @@ export type Database = {
 				Update: {
 					barcode?: string | null;
 					created_at?: string;
-					decision_metadata?: Json;
+					decision_metadata?: NonNullable<Json>;
 					decision_method?: string | null;
 					evidence_path?: string | null;
 					evidence_sha256?: string | null;
-					fact_snapshot?: Json;
+					fact_snapshot?: NonNullable<Json>;
 					feedback_type?: string;
 					follow_up_status?: string;
 					food_description?: string;
 					id?: string;
 					issue_code?: string | null;
-					issue_params?: Json;
+					issue_params?: NonNullable<Json>;
 					observed_label_date?: string | null;
 					policy_version_id?: string;
 					preference_tag_id?: string | null;
@@ -2673,7 +2514,7 @@ export type Database = {
 					parent_term_id: string | null;
 					policy_version_id: string;
 					processing_state: string | null;
-					product_context: Json;
+					product_context: NonNullable<Json>;
 					reviewed_at: string;
 					source_reference: string;
 					threshold_unit: string | null;
@@ -2691,7 +2532,7 @@ export type Database = {
 					parent_term_id?: string | null;
 					policy_version_id: string;
 					processing_state?: string | null;
-					product_context?: Json;
+					product_context?: NonNullable<Json>;
 					reviewed_at: string;
 					source_reference: string;
 					threshold_unit?: string | null;
@@ -2709,7 +2550,7 @@ export type Database = {
 					parent_term_id?: string | null;
 					policy_version_id?: string;
 					processing_state?: string | null;
-					product_context?: Json;
+					product_context?: NonNullable<Json>;
 					reviewed_at?: string;
 					source_reference?: string;
 					threshold_unit?: string | null;
@@ -2779,7 +2620,7 @@ export type Database = {
 					id?: string;
 					ingredient_term_id: string;
 					language_code?: string | null;
-					normalized_alias?: string | null;
+					normalized_alias?: never;
 					policy_version_id: string;
 					review_status?: string;
 					reviewed_at?: string | null;
@@ -2795,7 +2636,7 @@ export type Database = {
 					id?: string;
 					ingredient_term_id?: string;
 					language_code?: string | null;
-					normalized_alias?: string | null;
+					normalized_alias?: never;
 					policy_version_id?: string;
 					review_status?: string;
 					reviewed_at?: string | null;
@@ -3054,58 +2895,58 @@ export type Database = {
 			};
 			food_compatibility_policy_versions: {
 				Row: {
-					alias_snapshot: Json;
+					alias_snapshot: NonNullable<Json>;
 					bundle_content_hash: string | null;
 					change_summary: string;
-					conflict_rule_snapshot: Json;
+					conflict_rule_snapshot: NonNullable<Json>;
 					created_at: string;
 					effective_at: string;
-					exemption_snapshot: Json;
+					exemption_snapshot: NonNullable<Json>;
 					id: string;
-					match_rule_snapshot: Json;
-					preference_mapping_snapshot: Json;
-					regional_profile_snapshot: Json;
-					relationship_snapshot: Json;
+					match_rule_snapshot: NonNullable<Json>;
+					preference_mapping_snapshot: NonNullable<Json>;
+					regional_profile_snapshot: NonNullable<Json>;
+					relationship_snapshot: NonNullable<Json>;
 					reviewed_at: string;
-					source_references: Json;
+					source_references: NonNullable<Json>;
 					status: string;
 					updated_at: string;
 					version_number: number;
 				};
 				Insert: {
-					alias_snapshot?: Json;
+					alias_snapshot?: NonNullable<Json>;
 					bundle_content_hash?: string | null;
 					change_summary: string;
-					conflict_rule_snapshot?: Json;
+					conflict_rule_snapshot?: NonNullable<Json>;
 					created_at?: string;
 					effective_at: string;
-					exemption_snapshot?: Json;
+					exemption_snapshot?: NonNullable<Json>;
 					id?: string;
-					match_rule_snapshot?: Json;
-					preference_mapping_snapshot?: Json;
-					regional_profile_snapshot?: Json;
-					relationship_snapshot?: Json;
+					match_rule_snapshot?: NonNullable<Json>;
+					preference_mapping_snapshot?: NonNullable<Json>;
+					regional_profile_snapshot?: NonNullable<Json>;
+					relationship_snapshot?: NonNullable<Json>;
 					reviewed_at: string;
-					source_references?: Json;
+					source_references?: NonNullable<Json>;
 					status: string;
 					updated_at?: string;
 					version_number: number;
 				};
 				Update: {
-					alias_snapshot?: Json;
+					alias_snapshot?: NonNullable<Json>;
 					bundle_content_hash?: string | null;
 					change_summary?: string;
-					conflict_rule_snapshot?: Json;
+					conflict_rule_snapshot?: NonNullable<Json>;
 					created_at?: string;
 					effective_at?: string;
-					exemption_snapshot?: Json;
+					exemption_snapshot?: NonNullable<Json>;
 					id?: string;
-					match_rule_snapshot?: Json;
-					preference_mapping_snapshot?: Json;
-					regional_profile_snapshot?: Json;
-					relationship_snapshot?: Json;
+					match_rule_snapshot?: NonNullable<Json>;
+					preference_mapping_snapshot?: NonNullable<Json>;
+					regional_profile_snapshot?: NonNullable<Json>;
+					relationship_snapshot?: NonNullable<Json>;
 					reviewed_at?: string;
-					source_references?: Json;
+					source_references?: NonNullable<Json>;
 					status?: string;
 					updated_at?: string;
 					version_number?: number;
@@ -3264,6 +3105,171 @@ export type Database = {
 						columns: ["shared_product_id"];
 						isOneToOne: false;
 						referencedRelation: "shared_products";
+						referencedColumns: ["id"];
+					},
+				];
+			};
+			food_image_placement_contributors: {
+				Row: {
+					restricted: boolean;
+					reviewed_by: string | null;
+					trusted: boolean;
+					updated_at: string;
+					user_id: string;
+				};
+				Insert: {
+					restricted?: boolean;
+					reviewed_by?: string | null;
+					trusted?: boolean;
+					updated_at?: string;
+					user_id: string;
+				};
+				Update: {
+					restricted?: boolean;
+					reviewed_by?: string | null;
+					trusted?: boolean;
+					updated_at?: string;
+					user_id?: string;
+				};
+				Relationships: [];
+			};
+			food_image_placement_history: {
+				Row: {
+					actor_id: string | null;
+					created_at: string;
+					id: string;
+					image_id: string;
+					image_url: string;
+					next_placement: NonNullable<Json>;
+					previous_placement: NonNullable<Json>;
+					revision: number;
+				};
+				Insert: {
+					actor_id?: string | null;
+					created_at?: string;
+					id?: string;
+					image_id: string;
+					image_url: string;
+					next_placement: NonNullable<Json>;
+					previous_placement: NonNullable<Json>;
+					revision: number;
+				};
+				Update: {
+					actor_id?: string | null;
+					created_at?: string;
+					id?: string;
+					image_id?: string;
+					image_url?: string;
+					next_placement?: NonNullable<Json>;
+					previous_placement?: NonNullable<Json>;
+					revision?: number;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "food_image_placement_history_image_id_fkey";
+						columns: ["image_id"];
+						isOneToOne: false;
+						referencedRelation: "food_image_assets";
+						referencedColumns: ["id"];
+					},
+				];
+			};
+			food_image_placement_policy: {
+				Row: {
+					automation_enabled: boolean;
+					singleton: boolean;
+					updated_at: string;
+					updated_by: string | null;
+				};
+				Insert: {
+					automation_enabled?: boolean;
+					singleton?: boolean;
+					updated_at?: string;
+					updated_by?: string | null;
+				};
+				Update: {
+					automation_enabled?: boolean;
+					singleton?: boolean;
+					updated_at?: string;
+					updated_by?: string | null;
+				};
+				Relationships: [];
+			};
+			food_image_placement_preferences: {
+				Row: {
+					image_id: string;
+					image_url: string;
+					placement: NonNullable<Json>;
+					updated_at: string;
+					user_id: string;
+				};
+				Insert: {
+					image_id: string;
+					image_url: string;
+					placement: NonNullable<Json>;
+					updated_at?: string;
+					user_id: string;
+				};
+				Update: {
+					image_id?: string;
+					image_url?: string;
+					placement?: NonNullable<Json>;
+					updated_at?: string;
+					user_id?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "food_image_placement_preferences_image_id_fkey";
+						columns: ["image_id"];
+						isOneToOne: false;
+						referencedRelation: "food_image_assets";
+						referencedColumns: ["id"];
+					},
+				];
+			};
+			food_image_placement_suggestions: {
+				Row: {
+					base_revision: number;
+					created_at: string;
+					id: string;
+					image_id: string;
+					placement: NonNullable<Json>;
+					review_note: string | null;
+					reviewed_at: string | null;
+					reviewed_by: string | null;
+					status: string;
+					user_id: string;
+				};
+				Insert: {
+					base_revision: number;
+					created_at?: string;
+					id?: string;
+					image_id: string;
+					placement: NonNullable<Json>;
+					review_note?: string | null;
+					reviewed_at?: string | null;
+					reviewed_by?: string | null;
+					status?: string;
+					user_id: string;
+				};
+				Update: {
+					base_revision?: number;
+					created_at?: string;
+					id?: string;
+					image_id?: string;
+					placement?: NonNullable<Json>;
+					review_note?: string | null;
+					reviewed_at?: string | null;
+					reviewed_by?: string | null;
+					status?: string;
+					user_id?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "food_image_placement_suggestions_image_id_fkey";
+						columns: ["image_id"];
+						isOneToOne: false;
+						referencedRelation: "food_image_assets";
 						referencedColumns: ["id"];
 					},
 				];
@@ -3882,7 +3888,7 @@ export type Database = {
 					query: string;
 					source: string;
 					source_field: string;
-					source_payload: Json;
+					source_payload: NonNullable<Json>;
 					source_reference: string | null;
 					source_value: string;
 				};
@@ -3900,7 +3906,7 @@ export type Database = {
 					query: string;
 					source: string;
 					source_field: string;
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_reference?: string | null;
 					source_value: string;
 				};
@@ -3918,7 +3924,7 @@ export type Database = {
 					query?: string;
 					source?: string;
 					source_field?: string;
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_reference?: string | null;
 					source_value?: string;
 				};
@@ -4528,7 +4534,7 @@ export type Database = {
 				Row: {
 					created_at: string;
 					dataset_key: string;
-					payload: Json;
+					payload: NonNullable<Json>;
 					reference_type: string;
 					source_key: string;
 					updated_at: string;
@@ -4536,7 +4542,7 @@ export type Database = {
 				Insert: {
 					created_at?: string;
 					dataset_key: string;
-					payload: Json;
+					payload: NonNullable<Json>;
 					reference_type: string;
 					source_key: string;
 					updated_at?: string;
@@ -4544,7 +4550,7 @@ export type Database = {
 				Update: {
 					created_at?: string;
 					dataset_key?: string;
-					payload?: Json;
+					payload?: NonNullable<Json>;
 					reference_type?: string;
 					source_key?: string;
 					updated_at?: string;
@@ -4574,7 +4580,7 @@ export type Database = {
 					license_review_status: string;
 					license_url: string;
 					measure_count: number;
-					metadata: Json;
+					metadata: NonNullable<Json>;
 					nutrient_value_count: number;
 					region_code: string;
 					source_file_sha256: string | null;
@@ -4597,7 +4603,7 @@ export type Database = {
 					license_review_status: string;
 					license_url: string;
 					measure_count?: number;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					nutrient_value_count?: number;
 					region_code: string;
 					source_file_sha256?: string | null;
@@ -4620,7 +4626,7 @@ export type Database = {
 					license_review_status?: string;
 					license_url?: string;
 					measure_count?: number;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					nutrient_value_count?: number;
 					region_code?: string;
 					source_file_sha256?: string | null;
@@ -4647,7 +4653,7 @@ export type Database = {
 					gram_weight: number;
 					is_household_measure: boolean;
 					measure_type: string;
-					metadata: Json;
+					metadata: NonNullable<Json>;
 					source_food_key: string;
 					source_measure_key: string;
 					source_updated_at: string | null;
@@ -4660,7 +4666,7 @@ export type Database = {
 					gram_weight: number;
 					is_household_measure?: boolean;
 					measure_type: string;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					source_food_key: string;
 					source_measure_key: string;
 					source_updated_at?: string | null;
@@ -4673,7 +4679,7 @@ export type Database = {
 					gram_weight?: number;
 					is_household_measure?: boolean;
 					measure_type?: string;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					source_food_key?: string;
 					source_measure_key?: string;
 					source_updated_at?: string | null;
@@ -4695,7 +4701,7 @@ export type Database = {
 					created_at: string;
 					dataset_key: string;
 					mapping_status: string;
-					metadata: Json;
+					metadata: NonNullable<Json>;
 					nutrient_id: number | null;
 					nutrient_source_code: string | null;
 					observation_count: number | null;
@@ -4713,7 +4719,7 @@ export type Database = {
 					created_at?: string;
 					dataset_key: string;
 					mapping_status: string;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					nutrient_id?: number | null;
 					nutrient_source_code?: string | null;
 					observation_count?: number | null;
@@ -4731,7 +4737,7 @@ export type Database = {
 					created_at?: string;
 					dataset_key?: string;
 					mapping_status?: string;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					nutrient_id?: number | null;
 					nutrient_source_code?: string | null;
 					observation_count?: number | null;
@@ -4772,7 +4778,7 @@ export type Database = {
 					food_group_key: string | null;
 					food_group_name: string | null;
 					measurement_basis: string;
-					metadata: Json;
+					metadata: NonNullable<Json>;
 					preparation: string | null;
 					scientific_name: string | null;
 					search_text: string;
@@ -4784,7 +4790,7 @@ export type Database = {
 				};
 				Insert: {
 					alternate_description?: string | null;
-					application_food_id?: number | null;
+					application_food_id?: never;
 					created_at?: string;
 					dataset_key: string;
 					description: string;
@@ -4792,11 +4798,11 @@ export type Database = {
 					food_group_key?: string | null;
 					food_group_name?: string | null;
 					measurement_basis?: string;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					preparation?: string | null;
 					scientific_name?: string | null;
 					search_text: string;
-					search_vector?: unknown;
+					search_vector?: never;
 					source_food_code?: string | null;
 					source_food_key: string;
 					source_updated_at?: string | null;
@@ -4804,7 +4810,7 @@ export type Database = {
 				};
 				Update: {
 					alternate_description?: string | null;
-					application_food_id?: number | null;
+					application_food_id?: never;
 					created_at?: string;
 					dataset_key?: string;
 					description?: string;
@@ -4812,11 +4818,11 @@ export type Database = {
 					food_group_key?: string | null;
 					food_group_name?: string | null;
 					measurement_basis?: string;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					preparation?: string | null;
 					scientific_name?: string | null;
 					search_text?: string;
-					search_vector?: unknown;
+					search_vector?: never;
 					source_food_code?: string | null;
 					source_food_key?: string;
 					source_updated_at?: string | null;
@@ -4838,7 +4844,7 @@ export type Database = {
 					dataset_key: string;
 					identifier_type: string;
 					identifier_value: string;
-					metadata: Json;
+					metadata: NonNullable<Json>;
 					source_field: string;
 					source_food_key: string;
 					source_key: string;
@@ -4850,7 +4856,7 @@ export type Database = {
 					dataset_key: string;
 					identifier_type: string;
 					identifier_value: string;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					source_field: string;
 					source_food_key: string;
 					source_key: string;
@@ -4862,7 +4868,7 @@ export type Database = {
 					dataset_key?: string;
 					identifier_type?: string;
 					identifier_value?: string;
-					metadata?: Json;
+					metadata?: NonNullable<Json>;
 					source_field?: string;
 					source_food_key?: string;
 					source_key?: string;
@@ -4885,6 +4891,36 @@ export type Database = {
 						referencedColumns: ["key"];
 					},
 				];
+			};
+			guest_product_actors: {
+				Row: {
+					barcode_trial_claim_expires_at: string | null;
+					barcode_trial_claim_token: string | null;
+					barcode_trial_used_at: string | null;
+					created_at: string;
+					id: string;
+					moderator_rejection_count: number;
+					sharing_suspended_until: string | null;
+				};
+				Insert: {
+					barcode_trial_claim_expires_at?: string | null;
+					barcode_trial_claim_token?: string | null;
+					barcode_trial_used_at?: string | null;
+					created_at?: string;
+					id: string;
+					moderator_rejection_count?: number;
+					sharing_suspended_until?: string | null;
+				};
+				Update: {
+					barcode_trial_claim_expires_at?: string | null;
+					barcode_trial_claim_token?: string | null;
+					barcode_trial_used_at?: string | null;
+					created_at?: string;
+					id?: string;
+					moderator_rejection_count?: number;
+					sharing_suspended_until?: string | null;
+				};
+				Relationships: [];
 			};
 			ingredient_provenance_options: {
 				Row: {
@@ -5220,8 +5256,8 @@ export type Database = {
 					goal_basis: string;
 					goal_configuration_initialized: boolean;
 					goal_template_customized: boolean;
-					mix_state: Json;
-					section_disclosure_state: Json;
+					mix_state: NonNullable<Json>;
+					section_disclosure_state: NonNullable<Json>;
 					section_order: string[];
 					source_goal_template_version_id: string | null;
 					source_user_goal_template_id: string | null;
@@ -5233,8 +5269,8 @@ export type Database = {
 					goal_basis?: string;
 					goal_configuration_initialized?: boolean;
 					goal_template_customized?: boolean;
-					mix_state?: Json;
-					section_disclosure_state?: Json;
+					mix_state?: NonNullable<Json>;
+					section_disclosure_state?: NonNullable<Json>;
 					section_order?: string[];
 					source_goal_template_version_id?: string | null;
 					source_user_goal_template_id?: string | null;
@@ -5246,8 +5282,8 @@ export type Database = {
 					goal_basis?: string;
 					goal_configuration_initialized?: boolean;
 					goal_template_customized?: boolean;
-					mix_state?: Json;
-					section_disclosure_state?: Json;
+					mix_state?: NonNullable<Json>;
+					section_disclosure_state?: NonNullable<Json>;
 					section_order?: string[];
 					source_goal_template_version_id?: string | null;
 					source_user_goal_template_id?: string | null;
@@ -5279,7 +5315,7 @@ export type Database = {
 					source_key: string;
 					source_reference: string;
 					updated_at: string;
-					value: Json;
+					value: NonNullable<Json>;
 					version: number;
 				};
 				Insert: {
@@ -5289,7 +5325,7 @@ export type Database = {
 					source_key: string;
 					source_reference: string;
 					updated_at?: string;
-					value: Json;
+					value: NonNullable<Json>;
 					version: number;
 				};
 				Update: {
@@ -5299,7 +5335,7 @@ export type Database = {
 					source_key?: string;
 					source_reference?: string;
 					updated_at?: string;
-					value?: Json;
+					value?: NonNullable<Json>;
 					version?: number;
 				};
 				Relationships: [
@@ -5652,7 +5688,7 @@ export type Database = {
 					{
 						foreignKeyName: "nutrient_manual_entry_fields_nutrient_id_fkey";
 						columns: ["nutrient_id"];
-						isOneToOne: true;
+						isOneToOne: false;
 						referencedRelation: "nutrient_definitions";
 						referencedColumns: ["nutrient_id"];
 					},
@@ -5735,7 +5771,7 @@ export type Database = {
 					source: string;
 					source_data_type: string | null;
 					source_food_name: string | null;
-					source_payload: Json;
+					source_payload: NonNullable<Json>;
 					source_reference: string;
 					unit_name: string;
 					updated_at: string;
@@ -5761,7 +5797,7 @@ export type Database = {
 					source: string;
 					source_data_type?: string | null;
 					source_food_name?: string | null;
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_reference: string;
 					unit_name: string;
 					updated_at?: string;
@@ -5787,7 +5823,7 @@ export type Database = {
 					source?: string;
 					source_data_type?: string | null;
 					source_food_name?: string | null;
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_reference?: string;
 					unit_name?: string;
 					updated_at?: string;
@@ -5817,7 +5853,7 @@ export type Database = {
 					group_id: string;
 					nutrient_id: number;
 					observation_count: number;
-					provenance: Json;
+					provenance: NonNullable<Json>;
 					reason: string;
 					requirement_key: string;
 					source: string;
@@ -5832,7 +5868,7 @@ export type Database = {
 					group_id: string;
 					nutrient_id: number;
 					observation_count?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					reason: string;
 					requirement_key: string;
 					source: string;
@@ -5847,7 +5883,7 @@ export type Database = {
 					group_id?: string;
 					nutrient_id?: number;
 					observation_count?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					reason?: string;
 					requirement_key?: string;
 					source?: string;
@@ -5974,7 +6010,7 @@ export type Database = {
 					evidence_reference: string;
 					id: string;
 					nutrient_id: number;
-					provenance: Json;
+					provenance: NonNullable<Json>;
 					review_note: string;
 					review_reference: string;
 					rule_version: number;
@@ -5991,7 +6027,7 @@ export type Database = {
 					evidence_reference: string;
 					id?: string;
 					nutrient_id: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					review_note: string;
 					review_reference: string;
 					rule_version: number;
@@ -6008,7 +6044,7 @@ export type Database = {
 					evidence_reference?: string;
 					id?: string;
 					nutrient_id?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					review_note?: string;
 					review_reference?: string;
 					rule_version?: number;
@@ -6127,7 +6163,7 @@ export type Database = {
 					issue_code: string;
 					observation_count: number;
 					parent_nutrient_id: number;
-					provenance: Json;
+					provenance: NonNullable<Json>;
 					relationship: string;
 					requires_parent: boolean;
 					severity: string;
@@ -6146,7 +6182,7 @@ export type Database = {
 					issue_code: string;
 					observation_count?: number;
 					parent_nutrient_id: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					relationship: string;
 					requires_parent?: boolean;
 					severity?: string;
@@ -6165,7 +6201,7 @@ export type Database = {
 					issue_code?: string;
 					observation_count?: number;
 					parent_nutrient_id?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					relationship?: string;
 					requires_parent?: boolean;
 					severity?: string;
@@ -6256,7 +6292,7 @@ export type Database = {
 					nutrient_id: number;
 					observation_count: number;
 					priority: number;
-					provenance: Json;
+					provenance: NonNullable<Json>;
 					review_reference: string | null;
 					review_status: string;
 					reviewed_at: string | null;
@@ -6277,7 +6313,7 @@ export type Database = {
 					nutrient_id: number;
 					observation_count?: number;
 					priority?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					review_reference?: string | null;
 					review_status?: string;
 					reviewed_at?: string | null;
@@ -6298,7 +6334,7 @@ export type Database = {
 					nutrient_id?: number;
 					observation_count?: number;
 					priority?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					review_reference?: string | null;
 					review_status?: string;
 					reviewed_at?: string | null;
@@ -6334,7 +6370,7 @@ export type Database = {
 					multiplier: number;
 					nutrient_id: number;
 					observation_count: number;
-					provenance: Json;
+					provenance: NonNullable<Json>;
 					source_key: string;
 					to_unit_name: string;
 					updated_at: string;
@@ -6347,7 +6383,7 @@ export type Database = {
 					multiplier: number;
 					nutrient_id: number;
 					observation_count?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					source_key: string;
 					to_unit_name: string;
 					updated_at?: string;
@@ -6360,7 +6396,7 @@ export type Database = {
 					multiplier?: number;
 					nutrient_id?: number;
 					observation_count?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					source_key?: string;
 					to_unit_name?: string;
 					updated_at?: string;
@@ -6612,7 +6648,7 @@ export type Database = {
 					created_at: string;
 					detected_at: string;
 					id: string;
-					match_evidence: Json;
+					match_evidence: NonNullable<Json>;
 					match_type: string;
 					requires_package_check: boolean;
 					review_note: string | null;
@@ -6627,7 +6663,7 @@ export type Database = {
 					created_at?: string;
 					detected_at?: string;
 					id?: string;
-					match_evidence?: Json;
+					match_evidence?: NonNullable<Json>;
 					match_type: string;
 					requires_package_check?: boolean;
 					review_note?: string | null;
@@ -6642,7 +6678,7 @@ export type Database = {
 					created_at?: string;
 					detected_at?: string;
 					id?: string;
-					match_evidence?: Json;
+					match_evidence?: NonNullable<Json>;
 					match_type?: string;
 					requires_package_check?: boolean;
 					review_note?: string | null;
@@ -6703,27 +6739,27 @@ export type Database = {
 					content_hash: string;
 					created_at: string;
 					id: string;
-					normalized_payload: Json;
+					normalized_payload: NonNullable<Json>;
 					observed_at: string;
-					raw_payload: Json;
+					raw_payload: NonNullable<Json>;
 				};
 				Insert: {
 					alert_id: string;
 					content_hash: string;
 					created_at?: string;
 					id?: string;
-					normalized_payload: Json;
+					normalized_payload: NonNullable<Json>;
 					observed_at: string;
-					raw_payload: Json;
+					raw_payload: NonNullable<Json>;
 				};
 				Update: {
 					alert_id?: string;
 					content_hash?: string;
 					created_at?: string;
 					id?: string;
-					normalized_payload?: Json;
+					normalized_payload?: NonNullable<Json>;
 					observed_at?: string;
-					raw_payload?: Json;
+					raw_payload?: NonNullable<Json>;
 				};
 				Relationships: [
 					{
@@ -6831,7 +6867,7 @@ export type Database = {
 				Row: {
 					created_at: string;
 					evidence_fingerprint: string;
-					evidence_snapshot: Json;
+					evidence_snapshot: NonNullable<Json>;
 					id: string;
 					outcome: string;
 					queue_name: string;
@@ -6842,7 +6878,7 @@ export type Database = {
 				Insert: {
 					created_at?: string;
 					evidence_fingerprint: string;
-					evidence_snapshot: Json;
+					evidence_snapshot: NonNullable<Json>;
 					id?: string;
 					outcome: string;
 					queue_name: string;
@@ -6853,7 +6889,7 @@ export type Database = {
 				Update: {
 					created_at?: string;
 					evidence_fingerprint?: string;
-					evidence_snapshot?: Json;
+					evidence_snapshot?: NonNullable<Json>;
 					id?: string;
 					outcome?: string;
 					queue_name?: string;
@@ -6871,7 +6907,7 @@ export type Database = {
 					fetched_at: string;
 					provider: string;
 					request_kind: string;
-					response: Json;
+					response: NonNullable<Json>;
 					status_code: number;
 				};
 				Insert: {
@@ -6881,7 +6917,7 @@ export type Database = {
 					fetched_at?: string;
 					provider: string;
 					request_kind: string;
-					response: Json;
+					response: NonNullable<Json>;
 					status_code: number;
 				};
 				Update: {
@@ -6891,7 +6927,7 @@ export type Database = {
 					fetched_at?: string;
 					provider?: string;
 					request_kind?: string;
-					response?: Json;
+					response?: NonNullable<Json>;
 					status_code?: number;
 				};
 				Relationships: [];
@@ -7093,7 +7129,7 @@ export type Database = {
 					key: string;
 					last_observed_at: string | null;
 					observation_count: number;
-					provenance: Json;
+					provenance: NonNullable<Json>;
 					source_type: string;
 					terms_url: string | null;
 					updated_at: string;
@@ -7114,7 +7150,7 @@ export type Database = {
 					key: string;
 					last_observed_at?: string | null;
 					observation_count?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					source_type: string;
 					terms_url?: string | null;
 					updated_at?: string;
@@ -7135,7 +7171,7 @@ export type Database = {
 					key?: string;
 					last_observed_at?: string | null;
 					observation_count?: number;
-					provenance?: Json;
+					provenance?: NonNullable<Json>;
 					source_type?: string;
 					terms_url?: string | null;
 					updated_at?: string;
@@ -7159,7 +7195,7 @@ export type Database = {
 					source_component_id: string | null;
 					source_order: number;
 					source_path: number[];
-					source_payload: Json;
+					source_payload: NonNullable<Json>;
 					source_text: string;
 					statement_id: string;
 					updated_at: string;
@@ -7172,7 +7208,7 @@ export type Database = {
 					id?: string;
 					ingredient_term_id?: string | null;
 					language_code?: string | null;
-					normalized_text?: string | null;
+					normalized_text?: never;
 					parent_component_id?: string | null;
 					percent_estimate?: number | null;
 					percent_exact?: number | null;
@@ -7182,7 +7218,7 @@ export type Database = {
 					source_component_id?: string | null;
 					source_order: number;
 					source_path: number[];
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_text: string;
 					statement_id: string;
 					updated_at?: string;
@@ -7195,7 +7231,7 @@ export type Database = {
 					id?: string;
 					ingredient_term_id?: string | null;
 					language_code?: string | null;
-					normalized_text?: string | null;
+					normalized_text?: never;
 					parent_component_id?: string | null;
 					percent_estimate?: number | null;
 					percent_exact?: number | null;
@@ -7205,7 +7241,7 @@ export type Database = {
 					source_component_id?: string | null;
 					source_order?: number;
 					source_path?: number[];
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_text?: string;
 					statement_id?: string;
 					updated_at?: string;
@@ -7250,7 +7286,7 @@ export type Database = {
 					source_field: string;
 					source_key: string | null;
 					source_observation_id: string | null;
-					source_value: Json;
+					source_value: NonNullable<Json>;
 					updated_at: string;
 				};
 				Insert: {
@@ -7266,7 +7302,7 @@ export type Database = {
 					source_field: string;
 					source_key?: string | null;
 					source_observation_id?: string | null;
-					source_value: Json;
+					source_value: NonNullable<Json>;
 					updated_at?: string;
 				};
 				Update: {
@@ -7282,7 +7318,7 @@ export type Database = {
 					source_field?: string;
 					source_key?: string | null;
 					source_observation_id?: string | null;
-					source_value?: Json;
+					source_value?: NonNullable<Json>;
 					updated_at?: string;
 				};
 				Relationships: [
@@ -7359,7 +7395,7 @@ export type Database = {
 					source_field: string;
 					source_key: string | null;
 					source_observation_id: string | null;
-					source_payload: Json;
+					source_payload: NonNullable<Json>;
 					source_reference: string | null;
 					statement_text: string;
 					statement_type: string;
@@ -7379,7 +7415,7 @@ export type Database = {
 					source_field: string;
 					source_key?: string | null;
 					source_observation_id?: string | null;
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_reference?: string | null;
 					statement_text: string;
 					statement_type: string;
@@ -7399,7 +7435,7 @@ export type Database = {
 					source_field?: string;
 					source_key?: string | null;
 					source_observation_id?: string | null;
-					source_payload?: Json;
+					source_payload?: NonNullable<Json>;
 					source_reference?: string | null;
 					statement_text?: string;
 					statement_type?: string;
@@ -7904,7 +7940,7 @@ export type Database = {
 				Row: {
 					created_at: string;
 					decision: string;
-					details: Json;
+					details: NonNullable<Json>;
 					evaluated_at: string;
 					evaluation_kind: string;
 					evidence_url: string | null;
@@ -7918,7 +7954,7 @@ export type Database = {
 				Insert: {
 					created_at?: string;
 					decision: string;
-					details?: Json;
+					details?: NonNullable<Json>;
 					evaluated_at?: string;
 					evaluation_kind: string;
 					evidence_url?: string | null;
@@ -7932,7 +7968,7 @@ export type Database = {
 				Update: {
 					created_at?: string;
 					decision?: string;
-					details?: Json;
+					details?: NonNullable<Json>;
 					evaluated_at?: string;
 					evaluation_kind?: string;
 					evidence_url?: string | null;
@@ -8215,7 +8251,7 @@ export type Database = {
 					avatar_path: string;
 					file_sha256: string;
 					id: string;
-					policy_items: Json;
+					policy_items: NonNullable<Json>;
 					policy_version: string;
 					user_id: string;
 				};
@@ -8224,7 +8260,7 @@ export type Database = {
 					avatar_path: string;
 					file_sha256: string;
 					id?: string;
-					policy_items: Json;
+					policy_items: NonNullable<Json>;
 					policy_version: string;
 					user_id: string;
 				};
@@ -8233,7 +8269,7 @@ export type Database = {
 					avatar_path?: string;
 					file_sha256?: string;
 					id?: string;
-					policy_items?: Json;
+					policy_items?: NonNullable<Json>;
 					policy_version?: string;
 					user_id?: string;
 				};
@@ -8364,7 +8400,7 @@ export type Database = {
 			saved_drinks: {
 				Row: {
 					created_at: string;
-					drink: Json;
+					drink: NonNullable<Json>;
 					id: string;
 					name: string;
 					updated_at: string;
@@ -8372,7 +8408,7 @@ export type Database = {
 				};
 				Insert: {
 					created_at?: string;
-					drink: Json;
+					drink: NonNullable<Json>;
 					id?: string;
 					name: string;
 					updated_at?: string;
@@ -8380,7 +8416,7 @@ export type Database = {
 				};
 				Update: {
 					created_at?: string;
-					drink?: Json;
+					drink?: NonNullable<Json>;
 					id?: string;
 					name?: string;
 					updated_at?: string;
@@ -8507,7 +8543,7 @@ export type Database = {
 					created_at: string;
 					field_path: string;
 					id: string;
-					observed_values: Json;
+					observed_values: NonNullable<Json>;
 					resolution_note: string | null;
 					resolved_at: string | null;
 					resolved_by: string | null;
@@ -8520,7 +8556,7 @@ export type Database = {
 					created_at?: string;
 					field_path: string;
 					id?: string;
-					observed_values: Json;
+					observed_values: NonNullable<Json>;
 					resolution_note?: string | null;
 					resolved_at?: string | null;
 					resolved_by?: string | null;
@@ -8533,7 +8569,7 @@ export type Database = {
 					created_at?: string;
 					field_path?: string;
 					id?: string;
-					observed_values?: Json;
+					observed_values?: NonNullable<Json>;
 					resolution_note?: string | null;
 					resolved_at?: string | null;
 					resolved_by?: string | null;
@@ -8585,11 +8621,11 @@ export type Database = {
 					created_at: string;
 					field_path: string;
 					id: string;
-					normalized_value: Json;
+					normalized_value: NonNullable<Json>;
 					observation_id: string;
 					selected: boolean;
 					shared_product_id: string;
-					source_value: Json;
+					source_value: NonNullable<Json>;
 					verification_method: string;
 				};
 				Insert: {
@@ -8597,11 +8633,11 @@ export type Database = {
 					created_at?: string;
 					field_path: string;
 					id?: string;
-					normalized_value: Json;
+					normalized_value: NonNullable<Json>;
 					observation_id: string;
 					selected?: boolean;
 					shared_product_id: string;
-					source_value: Json;
+					source_value: NonNullable<Json>;
 					verification_method: string;
 				};
 				Update: {
@@ -8609,11 +8645,11 @@ export type Database = {
 					created_at?: string;
 					field_path?: string;
 					id?: string;
-					normalized_value?: Json;
+					normalized_value?: NonNullable<Json>;
 					observation_id?: string;
 					selected?: boolean;
 					shared_product_id?: string;
-					source_value?: Json;
+					source_value?: NonNullable<Json>;
 					verification_method?: string;
 				};
 				Relationships: [
@@ -8755,7 +8791,7 @@ export type Database = {
 					id: string;
 					normalized_food: Json | null;
 					observed_at: string;
-					raw_payload: Json;
+					raw_payload: NonNullable<Json>;
 					source: string;
 					source_license: string;
 					source_reference: string | null;
@@ -8770,7 +8806,7 @@ export type Database = {
 					id?: string;
 					normalized_food?: Json | null;
 					observed_at?: string;
-					raw_payload: Json;
+					raw_payload: NonNullable<Json>;
 					source: string;
 					source_license: string;
 					source_reference?: string | null;
@@ -8785,7 +8821,7 @@ export type Database = {
 					id?: string;
 					normalized_food?: Json | null;
 					observed_at?: string;
-					raw_payload?: Json;
+					raw_payload?: NonNullable<Json>;
 					source?: string;
 					source_license?: string;
 					source_reference?: string | null;
@@ -8870,10 +8906,10 @@ export type Database = {
 			shared_product_revisions: {
 				Row: {
 					category_option_id: string | null;
-					change_summary: Json;
+					change_summary: NonNullable<Json>;
 					created_at: string;
 					created_by: string | null;
-					food: Json;
+					food: NonNullable<Json>;
 					id: string;
 					label_observed_at: string;
 					revision_number: number;
@@ -8885,10 +8921,10 @@ export type Database = {
 				};
 				Insert: {
 					category_option_id?: string | null;
-					change_summary?: Json;
+					change_summary?: NonNullable<Json>;
 					created_at?: string;
 					created_by?: string | null;
-					food: Json;
+					food: NonNullable<Json>;
 					id?: string;
 					label_observed_at?: string;
 					revision_number: number;
@@ -8900,10 +8936,10 @@ export type Database = {
 				};
 				Update: {
 					category_option_id?: string | null;
-					change_summary?: Json;
+					change_summary?: NonNullable<Json>;
 					created_at?: string;
 					created_by?: string | null;
-					food?: Json;
+					food?: NonNullable<Json>;
 					id?: string;
 					label_observed_at?: string;
 					revision_number?: number;
@@ -9002,7 +9038,7 @@ export type Database = {
 					field_path: string;
 					id: string;
 					observed_at: string;
-					proposed_value: Json;
+					proposed_value: NonNullable<Json>;
 					source_observation_id: string;
 					submission_id: string;
 					unit: string | null;
@@ -9015,7 +9051,7 @@ export type Database = {
 					field_path: string;
 					id?: string;
 					observed_at: string;
-					proposed_value: Json;
+					proposed_value: NonNullable<Json>;
 					source_observation_id: string;
 					submission_id: string;
 					unit?: string | null;
@@ -9028,7 +9064,7 @@ export type Database = {
 					field_path?: string;
 					id?: string;
 					observed_at?: string;
-					proposed_value?: Json;
+					proposed_value?: NonNullable<Json>;
 					source_observation_id?: string;
 					submission_id?: string;
 					unit?: string | null;
@@ -9056,12 +9092,13 @@ export type Database = {
 					base_revision_id: string | null;
 					brand_owner: string | null;
 					category_option_id: string | null;
-					change_summary: Json;
+					change_summary: NonNullable<Json>;
 					consent_to_share: boolean;
 					created_at: string;
 					evidence_complete: boolean;
-					evidence_paths: Json;
-					food: Json;
+					evidence_paths: NonNullable<Json>;
+					food: NonNullable<Json>;
+					guest_actor_id: string | null;
 					id: string;
 					label_observed_at: string;
 					matched_reference: string | null;
@@ -9074,10 +9111,10 @@ export type Database = {
 					status: string;
 					submission_intent: string;
 					submission_kind: string;
-					submitted_by: string;
+					submitted_by: string | null;
 					target_shared_product_id: string | null;
 					updated_at: string;
-					validation_report: Json;
+					validation_report: NonNullable<Json>;
 					verification_status: string;
 				};
 				Insert: {
@@ -9085,12 +9122,13 @@ export type Database = {
 					base_revision_id?: string | null;
 					brand_owner?: string | null;
 					category_option_id?: string | null;
-					change_summary?: Json;
+					change_summary?: NonNullable<Json>;
 					consent_to_share: boolean;
 					created_at?: string;
 					evidence_complete?: boolean;
-					evidence_paths?: Json;
-					food: Json;
+					evidence_paths?: NonNullable<Json>;
+					food: NonNullable<Json>;
+					guest_actor_id?: string | null;
 					id?: string;
 					label_observed_at?: string;
 					matched_reference?: string | null;
@@ -9103,10 +9141,10 @@ export type Database = {
 					status?: string;
 					submission_intent?: string;
 					submission_kind?: string;
-					submitted_by: string;
+					submitted_by?: string | null;
 					target_shared_product_id?: string | null;
 					updated_at?: string;
-					validation_report?: Json;
+					validation_report?: NonNullable<Json>;
 					verification_status?: string;
 				};
 				Update: {
@@ -9114,12 +9152,13 @@ export type Database = {
 					base_revision_id?: string | null;
 					brand_owner?: string | null;
 					category_option_id?: string | null;
-					change_summary?: Json;
+					change_summary?: NonNullable<Json>;
 					consent_to_share?: boolean;
 					created_at?: string;
 					evidence_complete?: boolean;
-					evidence_paths?: Json;
-					food?: Json;
+					evidence_paths?: NonNullable<Json>;
+					food?: NonNullable<Json>;
+					guest_actor_id?: string | null;
 					id?: string;
 					label_observed_at?: string;
 					matched_reference?: string | null;
@@ -9132,10 +9171,10 @@ export type Database = {
 					status?: string;
 					submission_intent?: string;
 					submission_kind?: string;
-					submitted_by?: string;
+					submitted_by?: string | null;
 					target_shared_product_id?: string | null;
 					updated_at?: string;
-					validation_report?: Json;
+					validation_report?: NonNullable<Json>;
 					verification_status?: string;
 				};
 				Relationships: [
@@ -9172,6 +9211,13 @@ export type Database = {
 						columns: ["category_option_id"];
 						isOneToOne: false;
 						referencedRelation: "custom_food_category_options";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "shared_product_submissions_guest_actor_id_fkey";
+						columns: ["guest_actor_id"];
+						isOneToOne: false;
+						referencedRelation: "guest_product_actors";
 						referencedColumns: ["id"];
 					},
 					{
@@ -9217,12 +9263,12 @@ export type Database = {
 					approved_submission_id: string | null;
 					barcode: string;
 					brand_owner: string | null;
-					canonical_provenance: Json;
+					canonical_provenance: NonNullable<Json>;
 					category_option_id: string | null;
-					compatibility_summary: Json;
+					compatibility_summary: NonNullable<Json>;
 					confidence: string;
 					created_at: string;
-					food: Json;
+					food: NonNullable<Json>;
 					id: string;
 					last_verified_at: string | null;
 					product_name: string;
@@ -9237,12 +9283,12 @@ export type Database = {
 					approved_submission_id?: string | null;
 					barcode: string;
 					brand_owner?: string | null;
-					canonical_provenance?: Json;
+					canonical_provenance?: NonNullable<Json>;
 					category_option_id?: string | null;
-					compatibility_summary?: Json;
+					compatibility_summary?: NonNullable<Json>;
 					confidence: string;
 					created_at?: string;
-					food: Json;
+					food: NonNullable<Json>;
 					id?: string;
 					last_verified_at?: string | null;
 					product_name: string;
@@ -9257,12 +9303,12 @@ export type Database = {
 					approved_submission_id?: string | null;
 					barcode?: string;
 					brand_owner?: string | null;
-					canonical_provenance?: Json;
+					canonical_provenance?: NonNullable<Json>;
 					category_option_id?: string | null;
-					compatibility_summary?: Json;
+					compatibility_summary?: NonNullable<Json>;
 					confidence?: string;
 					created_at?: string;
-					food?: Json;
+					food?: NonNullable<Json>;
 					id?: string;
 					last_verified_at?: string | null;
 					product_name?: string;
@@ -9288,6 +9334,30 @@ export type Database = {
 						referencedColumns: ["id"];
 					},
 				];
+			};
+			user_ad_free_access: {
+				Row: {
+					created_at: string;
+					expires_at: string;
+					revoked_at: string | null;
+					updated_at: string;
+					user_id: string;
+				};
+				Insert: {
+					created_at?: string;
+					expires_at: string;
+					revoked_at?: string | null;
+					updated_at?: string;
+					user_id: string;
+				};
+				Update: {
+					created_at?: string;
+					expires_at?: string;
+					revoked_at?: string | null;
+					updated_at?: string;
+					user_id?: string;
+				};
+				Relationships: [];
 			};
 			user_catalog_submission_enforcement: {
 				Row: {
@@ -9477,7 +9547,7 @@ export type Database = {
 				Row: {
 					created_at: string;
 					fdc_id: number;
-					food: Json;
+					food: NonNullable<Json>;
 					food_identity_key: string | null;
 					id: string;
 					list_type: string;
@@ -9491,8 +9561,8 @@ export type Database = {
 				Insert: {
 					created_at?: string;
 					fdc_id: number;
-					food: Json;
-					food_identity_key?: string | null;
+					food: NonNullable<Json>;
+					food_identity_key?: never;
 					id?: string;
 					list_type: string;
 					shared_product_id?: string | null;
@@ -9505,8 +9575,8 @@ export type Database = {
 				Update: {
 					created_at?: string;
 					fdc_id?: number;
-					food?: Json;
-					food_identity_key?: string | null;
+					food?: NonNullable<Json>;
+					food_identity_key?: never;
 					id?: string;
 					list_type?: string;
 					shared_product_id?: string | null;
@@ -9825,31 +9895,6 @@ export type Database = {
 						referencedColumns: ["id"];
 					},
 				];
-			};
-			user_ad_free_access: {
-				Row: {
-					created_at: string;
-					expires_at: string;
-					revoked_at: string | null;
-					updated_at: string;
-					user_id: string;
-				};
-				ComputedFields: never;
-				Insert: {
-					created_at?: string;
-					expires_at: string;
-					revoked_at?: string | null;
-					updated_at?: string;
-					user_id: string;
-				};
-				Update: {
-					created_at?: string;
-					expires_at?: string;
-					revoked_at?: string | null;
-					updated_at?: string;
-					user_id?: string;
-				};
-				Relationships: [];
 			};
 			user_saved_recipe_favorites: {
 				Row: {
@@ -10691,59 +10736,12 @@ export type Database = {
 			};
 		};
 		Functions: {
-			publish_food_image_placement: {
-				Args: {
-					p_image_id: string;
-					p_image_url: string;
-					p_placement: Json;
-					p_revision: number;
-				};
-				Returns: undefined;
-			};
-			get_food_image_placement_workspace: {
-				Args: { p_image_id?: string };
-				Returns: Json;
-			};
-			read_food_image_placement_preferences: {
-				Args: { p_image_ids: string[] };
-				Returns: {
-					image_id: string;
-					image_url: string;
-					placement: Json;
-				}[];
-			};
-			review_food_image_placement: {
-				Args: {
-					p_action: string;
-					p_enabled?: boolean;
-					p_image_id?: string;
-					p_note?: string;
-					p_revision?: number;
-					p_suggestion_id?: string;
-					p_user_id?: string;
-				};
-				Returns: undefined;
-			};
-			save_food_image_placement: {
-				Args: {
-					p_action: string;
-					p_base_revision?: number;
-					p_image_id: string;
-					p_image_url: string;
-					p_placement?: Json;
-				};
-				Returns: Json;
-			};
-			read_current_user_advertising_access: {
-				Args: Record<PropertyKey, never>;
-				Returns: string;
-			};
 			activate_food_compatibility_policy_version: {
 				Args: { p_policy_version_id: string };
 				Returns: number;
 			};
 			active_food_compatibility_policy_version_id: {
-				Args: never;
+				Args: Record<PropertyKey, never>;
 				Returns: string;
 			};
 			apply_catalog_queue_admission: {
@@ -10816,6 +10814,19 @@ export type Database = {
 			begin_catalog_intake_request: {
 				Args: {
 					p_actor_user_id: string;
+					p_idempotency_key: string;
+					p_request_fingerprint: string;
+				};
+				Returns: {
+					outcome: string;
+					request_id: string;
+					response_body: Json;
+					response_status: number;
+				}[];
+			};
+			begin_guest_catalog_intake_request: {
+				Args: {
+					p_guest_actor_id: string;
 					p_idempotency_key: string;
 					p_request_fingerprint: string;
 				};
@@ -10909,6 +10920,10 @@ export type Database = {
 				};
 				Returns: Json;
 			};
+			claim_guest_barcode_trial: {
+				Args: { p_claim_token: string; p_guest_actor_id: string };
+				Returns: string;
+			};
 			claim_nutrition_label_ocr_job: {
 				Args: { p_claim_token: string; p_job_id: string };
 				Returns: {
@@ -10992,6 +11007,17 @@ export type Database = {
 					p_result: string;
 				};
 				Returns: undefined;
+			};
+			complete_guest_catalog_intake_request: {
+				Args: {
+					p_guest_actor_id: string;
+					p_outcome: string;
+					p_request_fingerprint: string;
+					p_request_id: string;
+					p_response_body: Json;
+					p_response_status: number;
+				};
+				Returns: boolean;
 			};
 			complete_nutrition_label_ocr_job: {
 				Args: { p_claim_token: string; p_job_id: string; p_result: Json };
@@ -11085,6 +11111,14 @@ export type Database = {
 				Args: { p_review_note: string; p_shared_product_id: string };
 				Returns: Json;
 			};
+			finish_guest_barcode_trial: {
+				Args: {
+					p_claim_token: string;
+					p_guest_actor_id: string;
+					p_success: boolean;
+				};
+				Returns: boolean;
+			};
 			food_alcohol_disclosure_is_valid: {
 				Args: { p_food: Json };
 				Returns: boolean;
@@ -11169,7 +11203,7 @@ export type Database = {
 				Returns: Json;
 			};
 			get_current_user_marketing_email_preferences: {
-				Args: never;
+				Args: Record<PropertyKey, never>;
 				Returns: {
 					description: string;
 					is_subscribed: boolean;
@@ -11182,6 +11216,10 @@ export type Database = {
 				Args: { p_dataset_key: string };
 				Returns: Json;
 			};
+			get_food_image_placement_workspace: {
+				Args: { p_image_id?: string };
+				Returns: Json;
+			};
 			get_moderator_data_health: {
 				Args: { p_days?: number; p_issue_limit?: number };
 				Returns: Json;
@@ -11190,9 +11228,18 @@ export type Database = {
 				Args: { p_mapping_id: string };
 				Returns: Json;
 			};
-			get_pending_profile_image_review_count: { Args: never; Returns: number };
-			get_privileged_tool_action_summary: { Args: never; Returns: Json };
-			get_product_api_cache_health: { Args: never; Returns: Json };
+			get_pending_profile_image_review_count: {
+				Args: Record<PropertyKey, never>;
+				Returns: number;
+			};
+			get_privileged_tool_action_summary: {
+				Args: Record<PropertyKey, never>;
+				Returns: Json;
+			};
+			get_product_api_cache_health: {
+				Args: Record<PropertyKey, never>;
+				Returns: Json;
+			};
 			is_valid_gtin: { Args: { p_value: string }; Returns: boolean };
 			jsonb_text_array_search_text: {
 				Args: { p_value: Json };
@@ -11241,6 +11288,15 @@ export type Database = {
 				};
 				Returns: Json;
 			};
+			publish_food_image_placement: {
+				Args: {
+					p_image_id: string;
+					p_image_url: string;
+					p_placement: Json;
+					p_revision: number;
+				};
+				Returns: undefined;
+			};
 			publish_shared_product_submission: {
 				Args: {
 					p_approved_by?: string;
@@ -11265,6 +11321,18 @@ export type Database = {
 				};
 				Returns: Json;
 			};
+			read_current_user_advertising_access: {
+				Args: Record<PropertyKey, never>;
+				Returns: string;
+			};
+			read_food_image_placement_preferences: {
+				Args: { p_image_ids: string[] };
+				Returns: {
+					image_id: string;
+					image_url: string;
+					placement: Json;
+				}[];
+			};
 			read_user_favorite_food_page: {
 				Args: {
 					p_limit?: number;
@@ -11278,9 +11346,12 @@ export type Database = {
 				Args: { p_food_ids: number[] };
 				Returns: Json;
 			};
-			rebuild_custom_food_category_options: { Args: never; Returns: undefined };
+			rebuild_custom_food_category_options: {
+				Args: Record<PropertyKey, never>;
+				Returns: undefined;
+			};
 			rebuild_food_preference_option_catalog: {
-				Args: never;
+				Args: Record<PropertyKey, never>;
 				Returns: undefined;
 			};
 			rebuild_shared_product_compatibility_summary: {
@@ -11360,7 +11431,7 @@ export type Database = {
 				Returns: undefined;
 			};
 			refresh_nutrient_manual_entry_required_flags: {
-				Args: never;
+				Args: Record<PropertyKey, never>;
 				Returns: undefined;
 			};
 			refresh_shared_product_compatibility_match_facts: {
@@ -11420,7 +11491,10 @@ export type Database = {
 				};
 				Returns: undefined;
 			};
-			request_catalog_monitor_run: { Args: never; Returns: number };
+			request_catalog_monitor_run: {
+				Args: Record<PropertyKey, never>;
+				Returns: number;
+			};
 			resolve_catalog_conflict_without_correction: {
 				Args: {
 					p_conflict_id: string;
@@ -11498,6 +11572,18 @@ export type Database = {
 				};
 				Returns: Json;
 			};
+			review_food_image_placement: {
+				Args: {
+					p_action: string;
+					p_enabled?: boolean;
+					p_image_id?: string;
+					p_note?: string;
+					p_revision?: number;
+					p_suggestion_id?: string;
+					p_user_id?: string;
+				};
+				Returns: undefined;
+			};
 			review_nutrient_source_mapping: {
 				Args: {
 					p_evidence_reference?: string;
@@ -11567,6 +11653,16 @@ export type Database = {
 			save_custom_food: {
 				Args: { p_fdc_id: number; p_food: Json };
 				Returns: string;
+			};
+			save_food_image_placement: {
+				Args: {
+					p_action: string;
+					p_base_revision?: number;
+					p_image_id: string;
+					p_image_url: string;
+					p_placement?: Json;
+				};
+				Returns: Json;
 			};
 			save_mix_goal_configuration: {
 				Args: {
@@ -11701,9 +11797,12 @@ export type Database = {
 				Args: { p_shared_product_id: string };
 				Returns: boolean;
 			};
-			show_limit: { Args: never; Returns: number };
+			show_limit: { Args: Record<PropertyKey, never>; Returns: number };
 			show_trgm: { Args: { "": string }; Returns: string[] };
-			sync_nutrient_manual_entry_fields: { Args: never; Returns: undefined };
+			sync_nutrient_manual_entry_fields: {
+				Args: Record<PropertyKey, never>;
+				Returns: undefined;
+			};
 			sync_product_ingredient_evidence: {
 				Args: {
 					p_food?: Json;

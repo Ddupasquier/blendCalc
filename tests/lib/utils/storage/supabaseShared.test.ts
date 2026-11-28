@@ -2,7 +2,21 @@ import { describe, expect, it } from "vitest";
 import {
 	CLOUD_CURSOR_PAGE_SIZE,
 	readAllCursorPages,
+	toRequiredJson,
 } from "$lib/utils/storage/supabase/shared";
+
+describe("required database JSON values", () => {
+	it.each([false, 0, "", [], { value: null }])(
+		"preserves non-null JSON: %j",
+		(value) => expect(toRequiredJson(value)).toEqual(value),
+	);
+	it("rejects null after serialization, including a custom serializer", () => {
+		expect(() => toRequiredJson(null)).toThrow("cannot be null");
+		expect(() => toRequiredJson({ toJSON: () => null })).toThrow(
+			"cannot be null",
+		);
+	});
+});
 
 describe("Supabase cursor pagination", () => {
 	it("reads successive pages without dropping rows", async () => {
@@ -27,7 +41,10 @@ describe("Supabase cursor pagination", () => {
 
 	it("throws when a page fails instead of returning partial local-looking data", async () => {
 		await expect(
-			readAllCursorPages(async () => ({ data: null, error: new Error("failed") })),
+			readAllCursorPages(async () => ({
+				data: null,
+				error: new Error("failed"),
+			})),
 		).rejects.toThrow("failed");
 	});
 });
