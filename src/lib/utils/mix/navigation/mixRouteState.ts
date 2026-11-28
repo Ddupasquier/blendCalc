@@ -3,6 +3,11 @@ import { getActiveShallowRouteHref } from "$lib/utils/navigation/shallowRouteSta
 
 export const MIX_ROUTE_OVERLAYS = {
 	options: "options",
+	newMix: "new",
+	addIngredients: "add-ingredients",
+	scanIngredient: "scan-ingredient",
+	manualIngredient: "manual-ingredient",
+	manualIngredientMove: "manual-ingredient-move",
 	reorganize: "reorganize",
 	ingredientFilters: "ingredient-filters",
 	save: "save",
@@ -28,6 +33,11 @@ export type MixRouteState = {
 export type MixRouteTarget =
 	| { overlay: null }
 	| { overlay: typeof MIX_ROUTE_OVERLAYS.options }
+	| { overlay: typeof MIX_ROUTE_OVERLAYS.newMix }
+	| { overlay: typeof MIX_ROUTE_OVERLAYS.addIngredients }
+	| { overlay: typeof MIX_ROUTE_OVERLAYS.scanIngredient }
+	| { overlay: typeof MIX_ROUTE_OVERLAYS.manualIngredient }
+	| { overlay: typeof MIX_ROUTE_OVERLAYS.manualIngredientMove }
 	| { overlay: typeof MIX_ROUTE_OVERLAYS.reorganize }
 	| { overlay: typeof MIX_ROUTE_OVERLAYS.ingredientFilters }
 	| { overlay: typeof MIX_ROUTE_OVERLAYS.save }
@@ -85,6 +95,32 @@ export const getMixRouteState = (url: ReadonlyURL): MixRouteState => {
 	const [root, first, second, third, fourth] = segments;
 	if (root !== "mix") return EMPTY_MIX_ROUTE_STATE;
 	if (first === undefined) return EMPTY_MIX_ROUTE_STATE;
+	if (first === "new" && second === undefined) {
+		return { ...EMPTY_MIX_ROUTE_STATE, overlay: MIX_ROUTE_OVERLAYS.newMix };
+	}
+	if (
+		first === "ingredients" &&
+		second === "manual-entry" &&
+		third === "move" &&
+		fourth === undefined
+	) {
+		return {
+			...EMPTY_MIX_ROUTE_STATE,
+			overlay: MIX_ROUTE_OVERLAYS.manualIngredientMove,
+		};
+	}
+	if (first === "ingredients" && third === undefined) {
+		const pickerOverlay =
+			second === "add"
+				? MIX_ROUTE_OVERLAYS.addIngredients
+				: second === "barcode-scanner"
+					? MIX_ROUTE_OVERLAYS.scanIngredient
+					: second === "manual-entry"
+						? MIX_ROUTE_OVERLAYS.manualIngredient
+						: null;
+		if (pickerOverlay)
+			return { ...EMPTY_MIX_ROUTE_STATE, overlay: pickerOverlay };
+	}
 	if (first === MIX_ROUTE_OVERLAYS.options && second === undefined) {
 		return { ...EMPTY_MIX_ROUTE_STATE, overlay: MIX_ROUTE_OVERLAYS.options };
 	}
@@ -179,6 +215,7 @@ export const buildMixRouteHref = (url: ReadonlyURL, target: MixRouteTarget) => {
 			nextUrl.pathname = "/mix";
 			break;
 		case MIX_ROUTE_OVERLAYS.options:
+		case MIX_ROUTE_OVERLAYS.newMix:
 		case MIX_ROUTE_OVERLAYS.reorganize:
 		case MIX_ROUTE_OVERLAYS.save:
 		case MIX_ROUTE_OVERLAYS.resetGoals:
@@ -188,6 +225,18 @@ export const buildMixRouteHref = (url: ReadonlyURL, target: MixRouteTarget) => {
 			break;
 		case MIX_ROUTE_OVERLAYS.ingredientFilters:
 			nextUrl.pathname = "/mix/ingredients/filters";
+			break;
+		case MIX_ROUTE_OVERLAYS.addIngredients:
+			nextUrl.pathname = "/mix/ingredients/add";
+			break;
+		case MIX_ROUTE_OVERLAYS.scanIngredient:
+			nextUrl.pathname = "/mix/ingredients/barcode-scanner";
+			break;
+		case MIX_ROUTE_OVERLAYS.manualIngredientMove:
+			nextUrl.pathname = "/mix/ingredients/manual-entry/move";
+			break;
+		case MIX_ROUTE_OVERLAYS.manualIngredient:
+			nextUrl.pathname = "/mix/ingredients/manual-entry";
 			break;
 		case MIX_ROUTE_OVERLAYS.warningDetails:
 			nextUrl.pathname = `/mix/warnings/${encodeURIComponent(target.warningId)}`;
@@ -210,6 +259,15 @@ export const buildMixRouteHref = (url: ReadonlyURL, target: MixRouteTarget) => {
 export const getMixRouteTitle = (url: ReadonlyURL) => {
 	const state = getMixRouteState(url);
 	switch (state.overlay) {
+		case MIX_ROUTE_OVERLAYS.newMix:
+			return "Start New Mix";
+		case MIX_ROUTE_OVERLAYS.addIngredients:
+			return "Add Mix Ingredients";
+		case MIX_ROUTE_OVERLAYS.scanIngredient:
+			return "Scan Mix Ingredient";
+		case MIX_ROUTE_OVERLAYS.manualIngredientMove:
+		case MIX_ROUTE_OVERLAYS.manualIngredient:
+			return "Enter Mix Ingredient";
 		case MIX_ROUTE_OVERLAYS.options:
 			return "Mix Options";
 		case MIX_ROUTE_OVERLAYS.reorganize:

@@ -10,6 +10,8 @@ export type SearchDropdownProps = {
 	loadingMore?: boolean;
 	contentVersion?: string | number;
 	destinationListKey?: IngredientListKey;
+	destinationLabel?: string;
+	selectionActionLabel?: string;
 	destinationListFoodIdentityKeys?: ReadonlySet<string>;
 	otherListFoodIdentityKeys?: ReadonlySet<string>;
 	provenanceOptions?: readonly IngredientProvenanceOption[];

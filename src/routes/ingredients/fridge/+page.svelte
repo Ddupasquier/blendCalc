@@ -1356,18 +1356,15 @@
 	<ViewTop compactHidden={compactTopHidden}>
 		<ViewHeader
 			title="Ingredients"
-			subtitle="Find foods, organize what you have, and review nutrition, recalls, allergens, and dietary details."
+			subtitle="Keep the foods you use here, then add them to a Mix."
 		/>
 
 		<IngredientsSearchPanel
-			{barcodeLookupBusy}
 			filtersActive={activeSheet === "filters" ||
 				listFavoritesOnly ||
 				listSafetyFilter !== FOOD_SAFETY_FILTER_VALUES.all}
 			onOpenSearch={openSearchView}
-			onScan={startBarcodeScan}
 			onToggleFilters={toggleFilters}
-			onOpenManualEntry={openManualEntry}
 		/>
 	</ViewTop>
 
@@ -1441,6 +1438,7 @@
 </ViewFrame>
 
 <LazyIngredientRoutePopins
+	onOpenManualEntry={openManualEntry}
 	{activeSheet}
 	{actionSheetItem}
 	{barcodeLookupBusy}

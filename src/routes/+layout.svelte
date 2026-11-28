@@ -6,7 +6,7 @@
 	import { browser, dev } from "$app/env";
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
-	import { onMount, setContext } from "svelte";
+	import { onMount, setContext, tick } from "svelte";
 	import "../app.scss";
 	import AppHeader from "$lib/components/app/AppHeader/AppHeader.svelte";
 	import DailyWelcome from "$lib/components/app/DailyWelcome/DailyWelcome.svelte";
@@ -33,7 +33,13 @@
 		clearObsoleteAppStorage,
 		setActiveStorageUserId,
 	} from "$lib/utils/storage/client/storageScope";
+	import {
+		FIRST_MIX_CONTEXT,
+		createFirstMixProgress,
+	} from "$lib/utils/tutorial/firstMixProgress.svelte";
 	import { saveTutorialCompletion } from "$lib/utils/tutorial/tutorialClient";
+	import { navigateShallowRoute } from "$lib/utils/navigation/shallowRouteNavigation";
+	import { SHALLOW_ROUTE_PAGE_STATE_KEYS } from "$lib/utils/navigation/shallowRouteState";
 	import { configureServingMeasureCatalog } from "$lib/utils/serving/servingMeasureCatalog";
 	import { configureNutritionCompletenessCatalog } from "$lib/utils/food/quality/nutritionCompletenessCatalog";
 	import { configureAppReferenceCatalog } from "$lib/utils/food/reference/appReferenceCatalog";
@@ -50,6 +56,9 @@
 	});
 
 	let { children, data }: AppLayoutProps = $props();
+	let mainElement = $state<HTMLElement | null>(null);
+	const firstMixProgress = createFirstMixProgress();
+	setContext(FIRST_MIX_CONTEXT, firstMixProgress);
 	const advertisingSession = createAdvertisingSession();
 	setContext(ADVERTISING_SESSION_CONTEXT, advertisingSession);
 	onMount(() => advertisingSession.mount());
@@ -83,7 +92,14 @@
 				page.url.pathname.startsWith("/profile/")),
 	);
 	const tutorialRouteOpen = $derived(page.url.pathname === "/profile/tutorial");
-	const tutorialVisible = $derived(tutorialOpen || tutorialRouteOpen);
+	const tutorialVisible = $derived(
+		Boolean(data.authUser) &&
+			appViewShellRoute &&
+			(tutorialOpen || tutorialRouteOpen),
+	);
+	$effect(() => {
+		firstMixProgress.state.active = tutorialVisible;
+	});
 	const documentTitle = $derived(
 		getAppDocumentTitle(page.url, null, page.status),
 	);
@@ -104,6 +120,19 @@
 	});
 
 	const navigateTutorial = async (href: string) => {
+		if (
+			(page.url.pathname === "/mix" || page.url.pathname.startsWith("/mix/")) &&
+			(href === "/mix" || href.startsWith("/mix/"))
+		) {
+			// Keep the live draft while cloud persistence is still in flight.
+			navigateShallowRoute({
+				href,
+				pageState: page.state,
+				routeStateKey: SHALLOW_ROUTE_PAGE_STATE_KEYS.mix,
+				replace: true,
+			});
+			return;
+		}
 		await goto(href, {
 			replace: true,
 			reset: false,
@@ -122,14 +151,17 @@
 		const saved = await saveTutorialCompletion();
 		if (!saved) return false;
 		tutorialOpen = false;
+		await tick();
+		mainElement?.focus({ preventScroll: true });
 		return true;
 	};
 
-	$effect(() => {
+	$effect.pre(() => {
 		const nextUserId = data.authUser?.id ?? null;
 		if (nextUserId === tutorialUserId) return;
 
 		tutorialUserId = nextUserId;
+		firstMixProgress.reset();
 		if (tutorialRouteOpen) {
 			tutorialMode = "replay";
 			tutorialReplayActive = true;
@@ -143,6 +175,7 @@
 	$effect(() => {
 		if (tutorialRouteOpen && !tutorialReplayActive) {
 			tutorialReplayActive = true;
+			firstMixProgress.reset();
 			tutorialMode = "replay";
 			tutorialOpen = true;
 		} else if (!tutorialRouteOpen && !tutorialOpen) {
@@ -207,20 +240,23 @@
 	{#if !tutorialVisible}
 		<DailyWelcome userId={data.authUser.id} name={data.authUser.welcomeName} />
 	{/if}
-	<TutorialOverlay
-		open={tutorialVisible}
-		mode={tutorialMode}
-		pathname={page.url.pathname}
-		onNavigate={navigateTutorial}
-		onFinish={finishTutorial}
-	/>
 {/if}
 
 <main
+	bind:this={mainElement}
+	tabindex="-1"
 	class="app-main"
 	class:app-main--guest={!data.authUser}
 	class:app-main--authed={data.authUser}
 	class:app-main--view-shell={appViewShellRoute}
+	class:app-main--guided={tutorialVisible}
 >
+	<TutorialOverlay
+		open={tutorialVisible}
+		mode={tutorialMode}
+		progress={firstMixProgress}
+		onNavigate={navigateTutorial}
+		onFinish={finishTutorial}
+	/>
 	{@render children()}
 </main>

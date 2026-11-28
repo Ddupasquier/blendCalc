@@ -9,7 +9,10 @@ import {
 	createCleanProcessEnvironment,
 } from "@rehearsal-db/core/process-environment";
 import { fileURLToPath } from "node:url";
-import { createLocalArtifactEnvironment } from "../../../config/runtimeArtifactPaths.js";
+import {
+	createLocalArtifactEnvironment,
+	localArtifactCacheDirectory,
+} from "../../../config/runtimeArtifactPaths.js";
 
 const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -104,6 +107,13 @@ export const createSafeLocalApplicationEnvironment = ({
 			...additionalEnvironment,
 			...createLocalArtifactEnvironment(repositoryRoot, {}),
 			BLENDCALC_RUNTIME_ENVIRONMENT: runtimeEnvironment,
+			BLENDCALC_LOCAL_QA_AUTHENTICATOR_CACHE_DIRECTORY:
+				runtimeEnvironment === "test"
+					? localArtifactCacheDirectory(
+							repositoryRoot,
+							"local-qa-authenticators",
+						)
+					: "",
 			PUBLIC_SITE_URL: applicationUrl,
 			PUBLIC_SUPABASE_URL: applicationSupabase.apiUrl,
 			PUBLIC_SUPABASE_PUBLISHABLE_KEY: applicationSupabase.publishableKey,

@@ -41,7 +41,9 @@ The expanded body shows:
 
 Loading a recipe restores its selected nutrients, goals, foods, serving amounts, and
 units, routes missing Fridge items to Shopping List when possible, and then navigates to
-Mix. Loading or deleting shows focused pending and error states. Delete uses the shared
+Mix. When opened from Mix with `?next=add-ingredients`, successful loading opens the
+Mix ingredient picker immediately. Only that exact modifier is accepted; it never becomes
+an arbitrary redirect. Loading or deleting shows focused pending and error states. Delete uses the shared
 two-step confirmation.
 
 ## Sharing And Copying

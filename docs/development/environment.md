@@ -120,6 +120,9 @@ compile cache uses `.cache/node-compile`, and browser installation/verification 
 reject symlinked cache directories; a missing checkout has no fallback location.
 Nutrition imports and recovery drills use the same temporary-directory owner.
 Vite excludes `.cache` from watching so generated artifacts do not trigger reloads.
+TEST launchers also supply `BLENDCALC_LOCAL_QA_AUTHENTICATOR_CACHE_DIRECTORY` for the
+[private Quick QA authenticator state](authentication.md#local-qa-and-rehearsal-sign-in).
+The server receives this runtime path without tracing cached records into its bundle.
 Hosted CI retains its existing workflow-owned browser installation paths.
 
 These are process-local settings, not machine-wide environment changes or VS Code

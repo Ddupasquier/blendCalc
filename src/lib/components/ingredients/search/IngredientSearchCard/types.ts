@@ -8,6 +8,8 @@ export type IngredientSearchCardProps = {
 	active?: boolean;
 	adding?: boolean;
 	destinationListKey?: IngredientListKey;
+	destinationLabel?: string;
+	selectionActionLabel?: string;
 	alreadyInDestinationList?: boolean;
 	alreadyInOtherList?: boolean;
 	provenanceOptions?: readonly IngredientProvenanceOption[];

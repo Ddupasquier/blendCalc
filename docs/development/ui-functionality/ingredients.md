@@ -18,22 +18,14 @@ the baseline for other views.
 
 ## Page Controls
 
-- Keep the page title, short helper text, search, barcode action, filter action, and
-  manual-entry action easy to find.
-- Barcode scanning is the fastest packaged-food path and must not look secondary.
-- On compact phones and short screens, deliberate downward list scrolling retracts the
-  title and search/entry controls. A short upward scroll reveals them before the list
-  reaches the top.
-- At the compact tier, manual entry is a pencil-only rounded icon control in the same
-  row as Search, Barcode, and Filters. The visual and keyboard order is Search, Barcode,
-  Manual Entry, then Filters, and its accessible name remains complete.
-- Above the compact width tier, Filters remains beside the complete Manual Entry action
-  and stretches to the same rendered height so the second toolbar row stays level.
-- The toolbar manual-entry control is the only page-level manual-entry action. Do not
-  duplicate it with a floating add button.
-- Keep Fridge/Shopping List tabs available. Compact visual pills still provide at least
-  a `44px` combined target.
-- Wider layouts keep the complete page controls visible.
+- Explain that saved ingredients are reusable foods for Mix.
+- Lead with one prominent Add ingredient button beside the saved-list filter action.
+  The opened view offers food search, Scan barcode and Enter from a label together.
+  Preserve the route's Fridge/Shopping destination for all methods.
+- Keep Fridge/Shopping List tabs available, including their counts and at least a
+  `44px` combined target. Do not add a competing floating creation button.
+- Compact list scrolling retracts the title and controls; upward scrolling reveals them.
+  Wider layouts keep them visible and arrange saved cards in a responsive grid.
 
 ## Food Search
 

@@ -12,12 +12,18 @@
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
 	import GoalTargets from "$lib/components/mix/controls/GoalTargets/GoalTargets.svelte";
-	import IngredientChooser from "$lib/components/mix/ingredients/IngredientChooser/IngredientChooser.svelte";
+	import LazyIngredientPicker from "$lib/components/mix/ingredients/LazyIngredientPicker/LazyIngredientPicker.svelte";
+	import type { IngredientPickerMode } from "$lib/components/mix/ingredients/IngredientPicker/types";
+	import MixPanelSection from "$lib/components/mix/layout/MixPanelSection/MixPanelSection.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
+	import RoundedActionLink from "$lib/components/common/buttons/RoundedActionLink/RoundedActionLink.svelte";
 	import SelectedIngredientsPanel from "$lib/components/mix/ingredients/SelectedIngredientsPanel/SelectedIngredientsPanel.svelte";
 	import IngredientContributionBreakdown from "$lib/components/mix/insights/IngredientContributionBreakdown/IngredientContributionBreakdown.svelte";
 	import NutrientAdjustmentSuggestions from "$lib/components/mix/insights/NutrientAdjustmentSuggestions/NutrientAdjustmentSuggestions.svelte";
 	import NutrientShapePanel from "$lib/components/mix/insights/NutrientShapePanel/NutrientShapePanel.svelte";
 	import MixWarnings from "$lib/components/mix/insights/MixWarnings/MixWarnings.svelte";
+	import MixSummary from "$lib/components/mix/insights/MixSummary/MixSummary.svelte";
+	import { getMixSummaryRows } from "$lib/utils/mix/ui/mixSummary";
 	import MixHeader from "$lib/components/mix/layout/MixHeader/MixHeader.svelte";
 	import MixOptionsSheet from "$lib/components/mix/layout/MixOptionsSheet/MixOptionsSheet.svelte";
 	import MixSectionOrganizer from "$lib/components/mix/layout/MixSectionOrganizer/MixSectionOrganizer.svelte";
@@ -47,6 +53,10 @@
 	import { createScrollAwareHeaderVisibilityController } from "$lib/utils/navigation/scrollAwareHeaderVisibilityController.svelte";
 	import { navigateShallowRoute } from "$lib/utils/navigation/shallowRouteNavigation";
 	import { SHALLOW_ROUTE_PAGE_STATE_KEYS } from "$lib/utils/navigation/shallowRouteState";
+	import {
+		reconcileMixIngredientLists,
+		resolveMixIngredient,
+	} from "$lib/utils/mix/state/mixIngredientSelection";
 	import { createMixSectionPreferencesController } from "$lib/utils/mix/state/mixSectionPreferencesController.svelte";
 	import { createMixDraftPersistenceController } from "$lib/utils/mix/state/mixDraftPersistenceController.svelte";
 	import { createMixGoalConfigurationController } from "$lib/utils/mix/state/mixGoalConfigurationController.svelte";
@@ -68,17 +78,23 @@
 		type MixStateSnapshot,
 	} from "$lib/utils/mix/state/mixState";
 	import { getNutrientMeta } from "$lib/utils/mix/ui/mixUi";
+	import type { MixSectionId } from "$lib/utils/mix/ui/mixSectionOrder";
 	import { getMixSectionOrderForIngredientAvailability } from "$lib/utils/mix/ui/mixSectionOrder";
 	import type { ServingMeasureUnit } from "$lib/utils/serving/servingMeasureCatalog";
 	import type { SavedRecipeInput } from "$lib/utils/storage/client/savedRecipes";
-	import {
-		preserveSelectedListItems,
-		INGREDIENT_LISTS_CHANGED_EVENT,
-	} from "$lib/utils/storage/client/ingredientLists";
+	import { INGREDIENT_LISTS_CHANGED_EVENT } from "$lib/utils/storage/client/ingredientLists";
 	import { saveCloudMixPreferences } from "$lib/utils/storage/supabase";
 	import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 
-	import { onMount } from "svelte";
+	import { getContext, onDestroy, onMount, tick } from "svelte";
+	import { setAnimatedDetailsOpen } from "$lib/utils/animation/animatedDetails";
+	import {
+		FIRST_MIX_CONTEXT,
+		type FirstMixProgress,
+	} from "$lib/utils/tutorial/firstMixProgress.svelte";
+	const firstMixProgress = getContext<FirstMixProgress | undefined>(
+		FIRST_MIX_CONTEXT,
+	);
 	import type { MixResetAction } from "./types";
 
 	const allowPlayfulMessages = $derived(
@@ -105,6 +121,11 @@
 	let servingGrams = $state<Record<number, number>>({});
 	let servingQuantities = $state<Record<number, number>>({});
 	let servingUnits = $state<Record<number, ServingMeasureUnit>>({});
+	let componentActive = true;
+	onDestroy(() => {
+		componentActive = false;
+	});
+	let ingredientAddBusy = $state(false);
 	let resetActionBusy = $state(false);
 	let resetActionError = $state("");
 	let suggestedAdjustmentUndo = $state<{
@@ -148,7 +169,8 @@
 	const pendingResetAction = $derived<MixResetAction | null>(
 		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.resetGoals
 			? "goals"
-			: mixRouteState.overlay === MIX_ROUTE_OVERLAYS.clearIngredients
+			: mixRouteState.overlay === MIX_ROUTE_OVERLAYS.clearIngredients ||
+				  mixRouteState.overlay === MIX_ROUTE_OVERLAYS.newMix
 				? "ingredients"
 				: mixRouteState.overlay === MIX_ROUTE_OVERLAYS.resetAll
 					? "all"
@@ -163,8 +185,25 @@
 	const reorganizeMode = $derived(
 		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.reorganize,
 	);
-	const ingredientFiltersOpen = $derived(
-		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.ingredientFilters,
+	const ingredientPickerOpen = $derived(
+		[
+			MIX_ROUTE_OVERLAYS.addIngredients,
+			MIX_ROUTE_OVERLAYS.scanIngredient,
+			MIX_ROUTE_OVERLAYS.manualIngredient,
+			MIX_ROUTE_OVERLAYS.manualIngredientMove,
+			MIX_ROUTE_OVERLAYS.ingredientFilters,
+		].some((overlay) => overlay === mixRouteState.overlay),
+	);
+	const ingredientPickerMode = $derived<IngredientPickerMode>(
+		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.scanIngredient
+			? "barcode"
+			: mixRouteState.overlay === MIX_ROUTE_OVERLAYS.manualIngredientMove
+				? "manual-move"
+				: mixRouteState.overlay === MIX_ROUTE_OVERLAYS.manualIngredient
+					? "manual"
+					: mixRouteState.overlay === MIX_ROUTE_OVERLAYS.ingredientFilters
+						? "filters"
+						: "choose",
 	);
 	const saveGoalPresetDialogOpen = $derived(
 		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.saveGoalPreset,
@@ -268,8 +307,12 @@
 			servingUnits,
 		),
 	);
+	const summaryRows = $derived(
+		getMixSummaryRows(selectedFoods, selectedNutrients, servingConversions),
+	);
 	let recipeSavedDelightMessage = $state<string | null>(null);
 	const handleRecipeSaved = () => {
+		firstMixProgress?.recipeSaved();
 		recipeSavedDelightMessage =
 			mixAnalysis.warnings.length === 0
 				? resolveDelightMessage(
@@ -369,23 +412,19 @@
 				readIngredientList(MIX_STORAGE_KEYS.fridge),
 				readIngredientList(MIX_STORAGE_KEYS.shoppingList),
 			]);
-			const preservedFridge = preserveSelectedListItems(
-				nextFridge,
-				loadedFridge,
+			const reconciled = reconcileMixIngredientLists(
+				{ fridge: nextFridge, shopping: nextShoppingList },
+				{ fridge: loadedFridge, shopping: loadedShoppingList },
 				selectedFoodIds,
 			);
-			const preservedShoppingList = preserveSelectedListItems(
-				nextShoppingList,
-				loadedShoppingList,
-				selectedFoodIds,
-			);
-
-			fridgeItems = preservedFridge;
-			shoppingItems = preservedShoppingList;
+			fridgeItems = reconciled.fridge;
+			shoppingItems = reconciled.shopping;
 			cloudLoadError = "";
+			return true;
 		} catch {
 			cloudLoadError =
 				"Your saved ingredient lists could not be loaded. Try again.";
+			return false;
 		}
 	};
 
@@ -468,6 +507,14 @@
 	};
 
 	const resetDialogContent = $derived.by(() => {
+		if (mixRouteState.overlay === MIX_ROUTE_OVERLAYS.newMix) {
+			return {
+				title: "Start a new Mix?",
+				description:
+					"Replace this draft’s ingredients and amounts? Saved recipes and your nutrition goals will stay available.",
+				confirmLabel: "Start new Mix",
+			};
+		}
 		if (pendingResetAction === "goals") {
 			return {
 				title: "Reset nutrition goals?",
@@ -492,7 +539,8 @@
 	});
 
 	const confirmReset = async () => {
-		if (!pendingResetAction || resetActionBusy) return;
+		if (!pendingResetAction || resetActionBusy || ingredientAddBusy) return;
+		const startingNewMix = mixRouteState.overlay === MIX_ROUTE_OVERLAYS.newMix;
 		resetActionBusy = true;
 		resetActionError = "";
 		let completed = false;
@@ -508,7 +556,8 @@
 		}
 
 		if (completed) {
-			closeMixOverlay();
+			if (startingNewMix) openIngredientPicker();
+			else closeMixOverlay();
 			return;
 		}
 		resetActionError =
@@ -574,6 +623,47 @@
 		saveMixState();
 	};
 
+	const openIngredientPicker = () =>
+		navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.addIngredients });
+	const changeIngredientPickerMode = (mode: IngredientPickerMode) => {
+		const overlays = {
+			choose: MIX_ROUTE_OVERLAYS.addIngredients,
+			barcode: MIX_ROUTE_OVERLAYS.scanIngredient,
+			manual: MIX_ROUTE_OVERLAYS.manualIngredient,
+			"manual-move": MIX_ROUTE_OVERLAYS.manualIngredientMove,
+			filters: MIX_ROUTE_OVERLAYS.ingredientFilters,
+		};
+		navigateMixRoute({ overlay: overlays[mode] });
+	};
+	const startNewMix = () => {
+		if (selectedFoodIds.length > 0 || loadedSavedRecipe)
+			navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.newMix });
+		else openIngredientPicker();
+	};
+	const openSaveDialog = () => {
+		savedRecipeController.clearError();
+		navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.save });
+	};
+	const pickIngredient = async (food: FoodItem) => {
+		if (ingredientAddBusy || resetActionBusy) return false;
+		ingredientAddBusy = true;
+		const userId = page.data.authUser?.id;
+		const stillOwned = () =>
+			componentActive && userId === page.data.authUser?.id;
+		try {
+			const existing = await resolveMixIngredient(food, {
+				getItems: () => allIngredientItems,
+				refreshLists: loadCloudBackedIngredientLists,
+				isCurrent: stillOwned,
+			});
+			if (!stillOwned() || !existing) return false;
+			if (!selectedFoodIds.includes(existing.fdcId)) toggleFood(existing.fdcId);
+			return true;
+		} finally {
+			ingredientAddBusy = false;
+		}
+	};
+
 	const applySuggestedAdjustment = (
 		foodId: number,
 		nextServingGrams: number,
@@ -607,6 +697,57 @@
 		return getServingConversion(food).warning;
 	};
 
+	const guideSection = $derived<MixSectionId | null>(
+		firstMixProgress?.state.active
+			? firstMixProgress.state.step === "amounts"
+				? "selected-ingredients"
+				: firstMixProgress.state.step === "nutrition"
+					? "nutrient-shape"
+					: null
+			: null,
+	);
+	$effect(() => {
+		if (mixStateReady)
+			firstMixProgress?.updateIngredients(selectedFoods.length);
+	});
+	$effect(() => {
+		const request = firstMixProgress?.state.focusRequest;
+		const section = guideSection;
+		if (!request || !section || !mixScrollContainer) return;
+		let cancelled = false;
+		void tick().then(async () => {
+			if (cancelled) return;
+			const owner =
+				section === "selected-ingredients"
+					? ".selected-ingredients-panel"
+					: ".nutrient-shape-panel";
+			const disclosure = mixScrollContainer?.querySelector<HTMLDetailsElement>(
+				`${owner} > details`,
+			);
+			if (disclosure) {
+				setAnimatedDetailsOpen(disclosure, true);
+				await tick();
+				await Promise.allSettled(
+					disclosure.getAnimations().map((animation) => animation.finished),
+				);
+			}
+			if (cancelled) return;
+			const target = mixScrollContainer?.querySelector<HTMLElement>(
+				section === "selected-ingredients"
+					? `#ingredient-${selectedFoods[0]?.fdcId}-quantity`
+					: `${owner} summary`,
+			);
+			target?.focus({ preventScroll: true });
+			target?.scrollIntoView({
+				block: section === "nutrient-shape" ? "start" : "nearest",
+				behavior: "instant",
+			});
+		});
+		return () => {
+			cancelled = true;
+		};
+	});
+
 	const openWarningId = $derived(
 		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.warningDetails
 			? mixRouteState.warningId
@@ -624,6 +765,7 @@
 		unit: ServingMeasureUnit,
 	) => {
 		suggestedAdjustmentUndo = null;
+		firstMixProgress?.amountChanged();
 		assignMixState(
 			getStateWithServingAmount(
 				getCurrentMixState(),
@@ -688,7 +830,7 @@
 		title={resetDialogContent.title}
 		description={resetDialogContent.description}
 		confirmLabel={resetDialogContent.confirmLabel}
-		busy={resetActionBusy}
+		busy={resetActionBusy || ingredientAddBusy}
 		error={resetActionError}
 		danger
 		onConfirm={confirmReset}
@@ -714,14 +856,24 @@
 			isDirty={loadedSavedRecipe?.isDirty ?? selectedFoodIds.length > 0}
 			canSave={canSaveCurrentMix}
 			optionsOpen={optionsSheetOpen}
-			onSave={() => {
-				savedRecipeController.clearError();
-				navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.save });
-			}}
+			onSave={openSaveDialog}
 			onOpenOptions={() =>
 				navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.options })}
 		/>
 	</ViewTop>
+
+	<LazyIngredientPicker
+		open={ingredientPickerOpen}
+		mode={ingredientPickerMode}
+		{fridgeItems}
+		{shoppingItems}
+		{selectedFoodIds}
+		onPick={pickIngredient}
+		onToggleFood={toggleFood}
+		onRefreshLists={loadCloudBackedIngredientLists}
+		onModeChange={changeIngredientPickerMode}
+		onClose={closeMixOverlay}
+	/>
 
 	<MixOptionsSheet
 		open={optionsSheetOpen}
@@ -784,167 +936,197 @@
 	/>
 
 	<ViewBody>
-		<div
-			class="mix-page"
-			bind:this={mixScrollContainer}
-			onscroll={headerVisibility.handleScroll}
-		>
-			{#if cloudLoadError}
-				<StatusMessage tone="danger" title="Database lists unavailable">
-					{cloudLoadError}
-				</StatusMessage>
-			{/if}
-			{#if mixDraftPersistence.state.error}
-				<StatusMessage tone="warning" title="Latest Mix changes not saved">
-					{mixDraftPersistence.state.error}
-				</StatusMessage>
-			{/if}
-			{#if sectionPreferences.state.disclosureSaveError}
-				<StatusMessage tone="warning" title="Section layout not saved">
-					{sectionPreferences.state.disclosureSaveError}
-				</StatusMessage>
-			{/if}
+		<div class="mix-workspace">
+			<div
+				class="mix-page"
+				bind:this={mixScrollContainer}
+				onscroll={headerVisibility.handleScroll}
+			>
+				{#if cloudLoadError}
+					<StatusMessage tone="danger" title="Database lists unavailable">
+						{cloudLoadError}
+					</StatusMessage>
+				{/if}
+				{#if mixDraftPersistence.state.error}
+					<StatusMessage tone="warning" title="Latest Mix changes not saved">
+						{mixDraftPersistence.state.error}
+					</StatusMessage>
+				{/if}
+				{#if sectionPreferences.state.disclosureSaveError}
+					<StatusMessage tone="warning" title="Section layout not saved">
+						{sectionPreferences.state.disclosureSaveError}
+					</StatusMessage>
+				{/if}
 
-			{#if reorganizeMode}
-				<MixSectionOrganizer
-					order={sectionPreferences.state.order}
-					busy={sectionPreferences.state.orderSaveBusy}
-					error={sectionPreferences.state.orderSaveError}
-					onOrderChange={sectionPreferences.setOrder}
-					onOrderCommit={(nextOrder) => {
-						void sectionPreferences.saveOrder(nextOrder);
-					}}
-					onDone={() => {
-						void finishReorganizing();
-					}}
+				{#if reorganizeMode}
+					<MixSectionOrganizer
+						order={sectionPreferences.state.order}
+						busy={sectionPreferences.state.orderSaveBusy}
+						error={sectionPreferences.state.orderSaveError}
+						onOrderChange={sectionPreferences.setOrder}
+						onOrderCommit={(nextOrder) => {
+							void sectionPreferences.saveOrder(nextOrder);
+						}}
+						onDone={() => {
+							void finishReorganizing();
+						}}
+					/>
+				{:else}
+					<section class="mix-panel" aria-label="Mix builder">
+						<div class="mix-entry-actions" aria-label="Recipe actions">
+							<RoundedActionButton onclick={openIngredientPicker}
+								>Add ingredient</RoundedActionButton
+							>
+							<RoundedActionButton
+								variant="outline"
+								disabled={ingredientAddBusy}
+								onclick={startNewMix}>Start new Mix</RoundedActionButton
+							>
+							<RoundedActionLink
+								href="/saved?next=add-ingredients"
+								variant="soft">Open saved recipe</RoundedActionLink
+							>
+						</div>
+						<div class="mix-builder">
+							{#each displayedSectionOrder as sectionId (sectionId)}
+								{#if sectionId === "nutrient-shape"}
+									<NutrientShapePanel
+										nutrientAxisCount={mixAnalysis.nutrientLabels.length}
+										actualGoalRatios={mixAnalysis.chartValues}
+										targetGoalRatios={mixAnalysis.goalValues}
+										nutrientLabels={mixAnalysis.nutrientLabels}
+										nutrientValueLabels={mixAnalysis.nutrientValueLabels}
+										nutrientAxisColors={mixAnalysis.axisColors}
+										actualFillColor={mixAnalysis.chartColors.fill}
+										actualStrokeColor={mixAnalysis.chartColors.stroke}
+										nutrientGoalDifferences={mixAnalysis.diffs}
+										delightMessage={mixDelightMessage}
+										open={guideSection === sectionId ||
+											sectionPreferences.state.disclosureState[sectionId]}
+										onOpenChange={(open) =>
+											sectionPreferences.setDisclosure(sectionId, open)}
+									/>
+								{:else if sectionId === "goals"}
+									<GoalTargets
+										{selectedNutrients}
+										nutrientGoals={goalConfiguration.state.goals}
+										goalTemplates={goalConfiguration.templates}
+										selectedGoalTemplateId={goalConfiguration.state
+											.selectedTemplateId}
+										templateCustomized={goalConfiguration.state
+											.templateCustomized}
+										keepExtraGoals={goalConfiguration.state.keepExtraGoals}
+										busy={goalConfiguration.state.busy}
+										error={goalConfiguration.state.error}
+										onTemplateChange={updateGoalTemplateSelection}
+										onKeepExtraGoalsChange={goalConfiguration.setKeepExtraGoals}
+										onApplyTemplate={applyGoalTemplate}
+										onSaveCurrentTemplate={openSaveGoalPresetDialog}
+										onDeleteTemplate={openDeleteGoalPresetDialog}
+										onPreviewGoal={previewGoal}
+										onPreviewUpperGoal={previewUpperGoal}
+										onUpdateGoal={updateGoal}
+										onUpdateUpperGoal={updateUpperGoal}
+										onUpdateGoalType={updateGoalType}
+										onAddNutrient={handleAddNutrient}
+										onRemoveNutrient={handleRemoveNutrient}
+										getGoal={getDefaultNutrientGoal}
+										getTotal={getNutrientTotal}
+										open={guideSection === sectionId ||
+											sectionPreferences.state.disclosureState[sectionId]}
+										onOpenChange={(open) =>
+											sectionPreferences.setDisclosure(sectionId, open)}
+									/>
+								{:else if sectionId === "selected-ingredients"}
+									<SelectedIngredientsPanel
+										{selectedFoods}
+										{fridgeItems}
+										{selectedNutrients}
+										{servingGrams}
+										{getServingQuantity}
+										{getServingUnit}
+										{getServingConversion}
+										{getServingConversionWarning}
+										{conversionDetailsFoodId}
+										onOpenConversionDetails={openConversionDetailsRoute}
+										onCloseConversionDetails={closeMixOverlay}
+										onRemove={toggleFood}
+										onServingChange={updateServingAmount}
+										open={guideSection === sectionId ||
+											sectionPreferences.state.disclosureState[sectionId]}
+										onOpenChange={(open) =>
+											sectionPreferences.setDisclosure(sectionId, open)}
+									/>
+								{:else if sectionId === "add-ingredients"}
+									<MixPanelSection
+										title="Add ingredients"
+										titleId="mix-add-ingredients-title"
+										ariaLabel="Add ingredients"
+										open={hasAvailableIngredients
+											? sectionPreferences.state.disclosureState[sectionId]
+											: true}
+										onOpenChange={(open) =>
+											sectionPreferences.setDisclosure(sectionId, open)}
+									>
+										<p>
+											Choose from your ingredients, search for food, or scan a
+											barcode.
+										</p>
+										<RoundedActionButton onclick={openIngredientPicker}
+											>Add ingredient</RoundedActionButton
+										>
+									</MixPanelSection>
+								{:else if sectionId === "warnings"}
+									<MixWarnings
+										warnings={mixAnalysis.warnings}
+										{openWarningId}
+										onOpenWarning={openWarningRoute}
+										onCloseWarning={closeMixOverlay}
+										open={guideSection === sectionId ||
+											sectionPreferences.state.disclosureState[sectionId]}
+										onOpenChange={(open) =>
+											sectionPreferences.setDisclosure(sectionId, open)}
+									/>
+								{:else if sectionId === "suggested-adjustments"}
+									<NutrientAdjustmentSuggestions
+										suggestions={mixAnalysis.adjustmentSuggestions}
+										lastAppliedFoodDescription={suggestedAdjustmentUndo?.foodDescription}
+										onApply={applySuggestedAdjustment}
+										onUndo={undoSuggestedAdjustment}
+										open={guideSection === sectionId ||
+											sectionPreferences.state.disclosureState[sectionId]}
+										onOpenChange={(open) =>
+											sectionPreferences.setDisclosure(sectionId, open)}
+									/>
+								{:else if sectionId === "nutrient-contributions"}
+									<IngredientContributionBreakdown
+										breakdowns={mixAnalysis.contributionBreakdowns}
+										open={guideSection === sectionId ||
+											sectionPreferences.state.disclosureState[sectionId]}
+										onOpenChange={(open) =>
+											sectionPreferences.setDisclosure(sectionId, open)}
+									/>
+								{/if}
+							{/each}
+						</div>
+					</section>
+				{/if}
+				<AppAdvertising
+					pathname={activeMixRouteHref}
+					hasContent={selectedFoods.length > 0}
+					busy={mixRouteState.overlay !== null ||
+						resetActionBusy ||
+						savedRecipeController.state.busy ||
+						!mixStateReady ||
+						!!cloudLoadError}
 				/>
-			{:else}
-				<section class="mix-panel" aria-label="Mix builder">
-					<div class="mix-builder">
-						{#each displayedSectionOrder as sectionId (sectionId)}
-							{#if sectionId === "nutrient-shape"}
-								<NutrientShapePanel
-									nutrientAxisCount={mixAnalysis.nutrientLabels.length}
-									actualGoalRatios={mixAnalysis.chartValues}
-									targetGoalRatios={mixAnalysis.goalValues}
-									nutrientLabels={mixAnalysis.nutrientLabels}
-									nutrientValueLabels={mixAnalysis.nutrientValueLabels}
-									nutrientAxisColors={mixAnalysis.axisColors}
-									actualFillColor={mixAnalysis.chartColors.fill}
-									actualStrokeColor={mixAnalysis.chartColors.stroke}
-									nutrientGoalDifferences={mixAnalysis.diffs}
-									delightMessage={mixDelightMessage}
-									open={sectionPreferences.state.disclosureState[sectionId]}
-									onOpenChange={(open) =>
-										sectionPreferences.setDisclosure(sectionId, open)}
-								/>
-							{:else if sectionId === "goals"}
-								<GoalTargets
-									{selectedNutrients}
-									nutrientGoals={goalConfiguration.state.goals}
-									goalTemplates={goalConfiguration.templates}
-									selectedGoalTemplateId={goalConfiguration.state
-										.selectedTemplateId}
-									templateCustomized={goalConfiguration.state
-										.templateCustomized}
-									keepExtraGoals={goalConfiguration.state.keepExtraGoals}
-									busy={goalConfiguration.state.busy}
-									error={goalConfiguration.state.error}
-									onTemplateChange={updateGoalTemplateSelection}
-									onKeepExtraGoalsChange={goalConfiguration.setKeepExtraGoals}
-									onApplyTemplate={applyGoalTemplate}
-									onSaveCurrentTemplate={openSaveGoalPresetDialog}
-									onDeleteTemplate={openDeleteGoalPresetDialog}
-									onPreviewGoal={previewGoal}
-									onPreviewUpperGoal={previewUpperGoal}
-									onUpdateGoal={updateGoal}
-									onUpdateUpperGoal={updateUpperGoal}
-									onUpdateGoalType={updateGoalType}
-									onAddNutrient={handleAddNutrient}
-									onRemoveNutrient={handleRemoveNutrient}
-									getGoal={getDefaultNutrientGoal}
-									getTotal={getNutrientTotal}
-									open={sectionPreferences.state.disclosureState[sectionId]}
-									onOpenChange={(open) =>
-										sectionPreferences.setDisclosure(sectionId, open)}
-								/>
-							{:else if sectionId === "selected-ingredients"}
-								<SelectedIngredientsPanel
-									{selectedFoods}
-									{fridgeItems}
-									{selectedNutrients}
-									{servingGrams}
-									{getServingQuantity}
-									{getServingUnit}
-									{getServingConversion}
-									{getServingConversionWarning}
-									{conversionDetailsFoodId}
-									onOpenConversionDetails={openConversionDetailsRoute}
-									onCloseConversionDetails={closeMixOverlay}
-									onRemove={toggleFood}
-									onServingChange={updateServingAmount}
-									open={sectionPreferences.state.disclosureState[sectionId]}
-									onOpenChange={(open) =>
-										sectionPreferences.setDisclosure(sectionId, open)}
-								/>
-							{:else if sectionId === "add-ingredients"}
-								<IngredientChooser
-									{fridgeItems}
-									{shoppingItems}
-									{selectedFoodIds}
-									onToggleFood={toggleFood}
-									filtersOpen={ingredientFiltersOpen}
-									onOpenFilters={() =>
-										navigateMixRoute({
-											overlay: MIX_ROUTE_OVERLAYS.ingredientFilters,
-										})}
-									onCloseFilters={closeMixOverlay}
-									open={hasAvailableIngredients
-										? sectionPreferences.state.disclosureState[sectionId]
-										: true}
-									onOpenChange={(open) =>
-										sectionPreferences.setDisclosure(sectionId, open)}
-								/>
-							{:else if sectionId === "warnings"}
-								<MixWarnings
-									warnings={mixAnalysis.warnings}
-									{openWarningId}
-									onOpenWarning={openWarningRoute}
-									onCloseWarning={closeMixOverlay}
-									open={sectionPreferences.state.disclosureState[sectionId]}
-									onOpenChange={(open) =>
-										sectionPreferences.setDisclosure(sectionId, open)}
-								/>
-							{:else if sectionId === "suggested-adjustments"}
-								<NutrientAdjustmentSuggestions
-									suggestions={mixAnalysis.adjustmentSuggestions}
-									lastAppliedFoodDescription={suggestedAdjustmentUndo?.foodDescription}
-									onApply={applySuggestedAdjustment}
-									onUndo={undoSuggestedAdjustment}
-									open={sectionPreferences.state.disclosureState[sectionId]}
-									onOpenChange={(open) =>
-										sectionPreferences.setDisclosure(sectionId, open)}
-								/>
-							{:else if sectionId === "nutrient-contributions"}
-								<IngredientContributionBreakdown
-									breakdowns={mixAnalysis.contributionBreakdowns}
-									open={sectionPreferences.state.disclosureState[sectionId]}
-									onOpenChange={(open) =>
-										sectionPreferences.setDisclosure(sectionId, open)}
-								/>
-							{/if}
-						{/each}
-					</div>
-				</section>
-			{/if}
-			<AppAdvertising
-				pathname={activeMixRouteHref}
-				hasContent={selectedFoods.length > 0}
-				busy={mixRouteState.overlay !== null ||
-					resetActionBusy ||
-					savedRecipeController.state.busy ||
-					!mixStateReady ||
-					!!cloudLoadError}
+			</div>
+			<MixSummary
+				name={loadedSavedRecipe?.name}
+				ingredientCount={selectedFoods.length}
+				rows={summaryRows}
+				canSave={canSaveCurrentMix}
+				onSave={openSaveDialog}
 			/>
 		</div>
 	</ViewBody>

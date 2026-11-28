@@ -23,6 +23,8 @@
 		active = false,
 		adding = false,
 		destinationListKey = MIX_STORAGE_KEYS.fridge,
+		destinationLabel: destinationLabelOverride,
+		selectionActionLabel = "View nutrition for",
 		alreadyInDestinationList = false,
 		alreadyInOtherList = false,
 		provenanceOptions = [],
@@ -35,7 +37,7 @@
 	const warning = $derived(getPrimaryFoodWarning(food));
 	const warningFrameTone = $derived(getFoodWarningFrameTone(food));
 	const destinationListLabel = $derived(
-		getIngredientListLabel(destinationListKey),
+		destinationLabelOverride ?? getIngredientListLabel(destinationListKey),
 	);
 	const otherListLabel = $derived(
 		getIngredientListLabel(getOppositeIngredientListKey(destinationListKey)),
@@ -75,7 +77,7 @@
 		<button
 			class="ingredient-search-card__main"
 			type="button"
-			aria-label={`View nutrition for ${food.description}${listMembershipDescription ? `, ${listMembershipDescription}` : ""}${warning ? `. Warning: ${warning}` : ""}`}
+			aria-label={`${selectionActionLabel} ${food.description}${listMembershipDescription ? `, ${listMembershipDescription}` : ""}${warning ? `. Warning: ${warning}` : ""}`}
 			onfocus={() => onActivate(index)}
 			onclick={() => onSelect(food)}
 		></button>

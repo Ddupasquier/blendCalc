@@ -1,3 +1,6 @@
+@forward "workspace" show $app-breakpoint-desktop,
+	$app-breakpoint-workspace-split;
+
 // App-wide design tokens
 // -----------------------------------------------------------------------------
 // This file contains values reused across the application. Component-only values
@@ -76,6 +79,9 @@ $app-padding: 1.5rem;
 // -----------------------------------------------------------------------------
 $app-max-width: 600px;
 $app-shell-content-max-width: 520px;
+$app-desktop-nav-width: var(--app-desktop-nav-width);
+$app-desktop-content-max-width: var(--app-desktop-content-max-width);
+$app-desktop-summary-width: var(--app-desktop-summary-width);
 $app-shell-header-height: 4rem;
 $app-shell-header-height-compact: 3.5rem;
 $app-shell-nav-height: 4.85rem;
@@ -199,3 +205,8 @@ $app-status-icon-badge-icon-size: 0.9rem;
 $app-btn-bg: var(--app-btn-bg);
 $app-btn-bg-hover: var(--app-btn-bg-hover);
 $app-btn-text: var(--app-btn-text);
+
+$app-desktop-sheet-width: var(--app-desktop-sheet-width);
+$app-desktop-form-width: var(--app-desktop-form-width);
+
+$app-desktop-card-min-width: var(--app-desktop-card-min-width);

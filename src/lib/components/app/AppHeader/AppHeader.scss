@@ -104,9 +104,15 @@
 	}
 }
 
-@media (max-width: $app-breakpoint-xs),
-(max-height: $app-breakpoint-height-compact) {
+@media (min-width: $app-breakpoint-desktop) {
+	.app-header__inner {
+		width: 100%;
+		padding-inline: $app-gap-lg;
+	}
+}
 
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.app-header,
 	.app-header__inner {
 		min-height: $app-shell-header-height-compact;
@@ -115,12 +121,11 @@
 	.app-header__inner {
 		gap: $app-gap-sm;
 		padding-block: calc(
-			(
-				$app-shell-header-height-compact -
-					$app-shell-leading-icon-size-narrow
-			) / 2
+			($app-shell-header-height-compact - $app-shell-leading-icon-size-narrow) /
+				2
 		);
-		padding-inline: max($app-gap-md, env(safe-area-inset-right)) max($app-gap-md, env(safe-area-inset-left));
+		padding-inline: max($app-gap-md, env(safe-area-inset-right))
+			max($app-gap-md, env(safe-area-inset-left));
 	}
 
 	.app-header__brand {

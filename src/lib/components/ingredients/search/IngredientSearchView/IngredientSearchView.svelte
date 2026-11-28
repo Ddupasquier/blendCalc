@@ -7,6 +7,7 @@
 	import ViewHeader from "$lib/components/common/view/ViewHeader/ViewHeader.svelte";
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
 	import BarcodeScanButton from "$lib/components/ingredients/barcode/BarcodeScanButton/BarcodeScanButton.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import type { IngredientSearchViewProps } from "./types";
 	import { getIngredientListLabel } from "$lib/utils/ingredients/ingredientListUi";
 	import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
@@ -26,6 +27,7 @@
 		trustFilter = "any",
 		safetyFilter = "all",
 		onScan,
+		onManualEntry,
 		onFilter,
 		onClose,
 	}: IngredientSearchViewProps = $props();
@@ -46,10 +48,21 @@
 				onclick={onClose}
 			/>
 			<ViewHeader
-				title="Ingredients"
+				title="Add ingredient"
 				titleId="ingredient-search-view-title"
-				subtitle={`Search foods and place them directly in your ${destinationListLabel}.`}
+				subtitle={`Find food for your ${destinationListLabel}.`}
 			/>
+		</div>
+		<div
+			class="ingredient-search-view__methods"
+			aria-label="Ways to add an ingredient"
+		>
+			<BarcodeScanButton {scanning} onclick={onScan} />
+			{#if onManualEntry}
+				<RoundedActionButton variant="outline" onclick={onManualEntry}
+					>Enter from a label</RoundedActionButton
+				>
+			{/if}
 		</div>
 	</ViewTop>
 
@@ -69,7 +82,6 @@
 			onSearchFocus={() => {}}
 		>
 			{#snippet actions()}
-				<BarcodeScanButton {scanning} compact onclick={onScan} />
 				<IconControlButton
 					class="ingredient-search-view__filter"
 					label="Filter and sort ingredients"

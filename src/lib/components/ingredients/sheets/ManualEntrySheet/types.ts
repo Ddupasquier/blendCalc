@@ -4,8 +4,11 @@ import type { CatalogSubmissionIntent } from "$lib/utils/products/catalog";
 import type { ProductEvidenceRole } from "$lib/utils/products/productEvidenceRequirements";
 import type { CloudIngredientListIndex } from "$lib/utils/storage/supabase/lists";
 
+import type { DialogReturnFocusTarget } from "$lib/utils/accessibility/dialogFocus";
+
 export type ManualEntrySheetProps = {
 	open: boolean;
+	returnFocusTarget?: DialogReturnFocusTarget;
 	scanSignal?: number;
 	onClose: () => void;
 	onScannerClose?: () => void;

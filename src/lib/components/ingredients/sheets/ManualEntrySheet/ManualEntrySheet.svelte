@@ -8,6 +8,7 @@
 
 	let {
 		open,
+		returnFocusTarget,
 		scanSignal = 0,
 		onClose,
 		onScannerClose,
@@ -57,6 +58,7 @@
 		? "Submit corrected product information for review"
 		: "Enter a custom ingredient manually"}
 	fill
+	{returnFocusTarget}
 	onClose={handleClose}
 >
 	{#if returnHref}
