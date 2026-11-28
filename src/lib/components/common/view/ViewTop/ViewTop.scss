@@ -17,7 +17,8 @@ $view-top-motion-duration: motion.$duration-layout;
 	min-height: 0;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.view-top {
 		opacity: 1;
 		visibility: visible;
@@ -54,5 +55,18 @@ $view-top-motion-duration: motion.$duration-layout;
 	.view-top,
 	.view-top__content {
 		transition: none;
+	}
+}
+
+@media (min-width: $app-breakpoint-desktop) {
+	.view-top--compact-hidden {
+		grid-template-rows: 1fr;
+		opacity: 1;
+		visibility: visible;
+		pointer-events: auto;
+		transition: none;
+		.view-top__content {
+			transform: none;
+		}
 	}
 }

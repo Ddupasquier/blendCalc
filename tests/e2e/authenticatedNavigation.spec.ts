@@ -1,3 +1,4 @@
+import { openManualIngredientEntry } from "./support/ingredientEntry";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 
 test(
@@ -14,11 +15,11 @@ test(
 			return identity;
 		});
 
-		await page.getByRole("link", { name: "Mix" }).click();
+		await page.getByRole("link", { name: "Mix", exact: true }).click();
 		await expect(page).toHaveURL(/\/mix(?:[/?#]|$)/);
 		await expect(page.getByRole("heading", { name: "Mix." })).toBeVisible();
 
-		await page.getByRole("link", { name: "Saved" }).click();
+		await page.getByRole("link", { name: "Saved", exact: true }).click();
 		await expect(page).toHaveURL(/\/saved(?:[/?#]|$)/);
 		await expect(
 			page.getByRole("heading", { name: "Saved Recipes" }),
@@ -39,9 +40,7 @@ test(
 	async ({ context, page }) => {
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
-		await page
-			.getByRole("button", { name: "Enter a custom ingredient manually" })
-			.click();
+		await openManualIngredientEntry(page);
 		await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 
 		const foodNameInput = page.getByLabel("Food name");
@@ -58,7 +57,7 @@ test(
 		await page.keyboard.press("Escape");
 		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 		await expect(
-			page.getByRole("button", { name: "Enter a custom ingredient manually" }),
+			page.getByRole("button", { name: "Add ingredient" }),
 		).toBeFocused();
 		await backgroundPage.close();
 	},

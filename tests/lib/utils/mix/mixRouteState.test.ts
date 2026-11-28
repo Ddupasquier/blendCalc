@@ -11,6 +11,25 @@ import {
 const url = (path: string) => new URL(path, "https://blendcalc.test");
 
 describe("mix route state", () => {
+	it.each([
+		["/mix/new", MIX_ROUTE_OVERLAYS.newMix],
+		["/mix/ingredients/add", MIX_ROUTE_OVERLAYS.addIngredients],
+		["/mix/ingredients/barcode-scanner", MIX_ROUTE_OVERLAYS.scanIngredient],
+		["/mix/ingredients/manual-entry", MIX_ROUTE_OVERLAYS.manualIngredient],
+		[
+			"/mix/ingredients/manual-entry/move",
+			MIX_ROUTE_OVERLAYS.manualIngredientMove,
+		],
+	])(
+		"round trips %s through direct and shallow navigation",
+		(path, overlay) => {
+			expect(getMixRouteState(url(path)).overlay).toBe(overlay);
+			expect(
+				buildMixRouteHref(url("/mix?view=chart#recipe"), { overlay }),
+			).toBe(`${path}?view=chart#recipe`);
+			expect(getActiveMixRouteState(url("/mix"), path).overlay).toBe(overlay);
+		},
+	);
 	it("parses every URL-backed overlay", () => {
 		expect(getMixRouteState(url("/mix/options")).overlay).toBe(
 			MIX_ROUTE_OVERLAYS.options,
@@ -43,17 +62,17 @@ describe("mix route state", () => {
 			overlay: MIX_ROUTE_OVERLAYS.conversionDetails,
 			foodId: 42,
 		});
-    expect(getMixRouteState(url("/mix/goals/presets/save"))).toMatchObject({
-      overlay: MIX_ROUTE_OVERLAYS.saveGoalPreset,
-    });
-    expect(
-      getMixRouteState(
-        url("/mix/goals/presets/00000000-0000-4000-8000-000000000001/delete"),
-      ),
-    ).toMatchObject({
-      overlay: MIX_ROUTE_OVERLAYS.deleteGoalPreset,
-      goalTemplateId: "00000000-0000-4000-8000-000000000001",
-    });
+		expect(getMixRouteState(url("/mix/goals/presets/save"))).toMatchObject({
+			overlay: MIX_ROUTE_OVERLAYS.saveGoalPreset,
+		});
+		expect(
+			getMixRouteState(
+				url("/mix/goals/presets/00000000-0000-4000-8000-000000000001/delete"),
+			),
+		).toMatchObject({
+			overlay: MIX_ROUTE_OVERLAYS.deleteGoalPreset,
+			goalTemplateId: "00000000-0000-4000-8000-000000000001",
+		});
 	});
 
 	it("builds overlay paths without discarding supported query modifiers", () => {
@@ -77,11 +96,11 @@ describe("mix route state", () => {
 				overlay: MIX_ROUTE_OVERLAYS.ingredientFilters,
 			}),
 		).toBe("/mix/ingredients/filters?view=chart");
-    expect(
-      buildMixRouteHref(url("/mix?view=chart"), {
-        overlay: MIX_ROUTE_OVERLAYS.saveGoalPreset,
-      }),
-    ).toBe("/mix/goals/presets/save?view=chart");
+		expect(
+			buildMixRouteHref(url("/mix?view=chart"), {
+				overlay: MIX_ROUTE_OVERLAYS.saveGoalPreset,
+			}),
+		).toBe("/mix/goals/presets/save?view=chart");
 		expect(
 			buildMixRouteHref(url("/mix/reset-all?view=chart"), {
 				overlay: null,
@@ -106,7 +125,7 @@ describe("mix route state", () => {
 			overlay: null,
 			foodId: null,
 			warningId: null,
-      goalTemplateId: null,
+			goalTemplateId: null,
 		});
 	});
 
@@ -121,8 +140,8 @@ describe("mix route state", () => {
 		expect(
 			getMixRouteTitle(url("/mix/ingredients/42/conversion-details")),
 		).toBe("Serving Conversion Details");
-    expect(getMixRouteTitle(url("/mix/goals/presets/save"))).toBe(
-      "Save Goal Preset",
-    );
+		expect(getMixRouteTitle(url("/mix/goals/presets/save"))).toBe(
+			"Save Goal Preset",
+		);
 	});
 });

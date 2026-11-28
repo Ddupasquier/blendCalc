@@ -35,6 +35,16 @@ $view-frame-focus-clearance: $app-gap-2xs;
 	max-width: none;
 }
 
+@media (min-width: $app-breakpoint-desktop) {
+	.view-frame--app-shell {
+		max-width: $app-desktop-content-max-width;
+		height: calc(100vh - #{$app-shell-header-height});
+		height: calc(100dvh - #{$app-shell-header-height});
+		padding: $app-gap-lg clamp(1rem, 2.5vw, 2.5rem) 0;
+		gap: $app-gap-lg;
+	}
+}
+
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
 	.view-frame--app-shell {
@@ -48,5 +58,12 @@ $view-frame-focus-clearance: $app-gap-2xs;
 		);
 		gap: $app-gap-sm;
 		padding: $app-gap-sm $app-gap-sm 0;
+	}
+}
+
+@media (min-width: $app-breakpoint-desktop) and (max-height: $app-breakpoint-height-compact) {
+	.view-frame--app-shell {
+		height: calc(100vh - #{$app-shell-header-height-compact});
+		height: calc(100dvh - #{$app-shell-header-height-compact});
 	}
 }

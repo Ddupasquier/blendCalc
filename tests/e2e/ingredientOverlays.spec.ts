@@ -1,3 +1,4 @@
+import { openManualIngredientEntry } from "./support/ingredientEntry";
 import {
 	expect,
 	expectFocusOutlineInsideBoundary,
@@ -266,10 +267,13 @@ const expectIngredientSearchEntersFromRight = async (
 	await waitForAppReady(page);
 	await installEntryAnimationCapture(page, ".sheet-base__panel--right");
 	await page
-		.getByRole("button", { name: "Open ingredient search" })
+		.getByRole("button", { name: "Add ingredient" })
 		.click({ noWaitAfter: true });
 
-	const searchDialog = page.getByRole("dialog", { name: "Ingredients" });
+	const searchDialog = page.getByRole("dialog", {
+		name: "Add ingredient",
+		exact: true,
+	});
 	await expect(searchDialog).toBeVisible();
 	await expect(page).toHaveURL(new RegExp(`${listRoute}/search$`));
 	const panel = searchDialog.locator(".sheet-base__panel--right");
@@ -330,9 +334,9 @@ test("URL-backed ingredient overlays close through Escape and browser history", 
 	await waitForAppReady(page);
 
 	const manualEntryButton = page.getByRole("button", {
-		name: "Enter a custom ingredient manually",
+		name: "Add ingredient",
 	});
-	await manualEntryButton.click();
+	await openManualIngredientEntry(page);
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 	await expect(
 		page.getByRole("dialog", { name: "Enter Manually" }),
@@ -354,11 +358,13 @@ test("URL-backed ingredient overlays close through Escape and browser history", 
 	await expect(sortButton).toBeFocused();
 
 	const searchButton = page.getByRole("button", {
-		name: "Open ingredient search",
+		name: "Add ingredient",
 	});
 	await searchButton.click();
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/search$/);
-	await expect(page.getByRole("dialog", { name: "Ingredients" })).toBeVisible();
+	await expect(
+		page.getByRole("dialog", { name: "Add ingredient", exact: true }),
+	).toBeVisible();
 	await page.goBack();
 	await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 	await expect(searchButton).toBeFocused();
@@ -371,7 +377,7 @@ test("manual entry closes through every supported sheet control without activati
 	await waitForAppReady(page);
 
 	const manualEntryButton = page.getByRole("button", {
-		name: "Enter a custom ingredient manually",
+		name: "Add ingredient",
 	});
 	const sortButton = page.getByRole("button", {
 		name: "Filter and sort saved ingredients",
@@ -381,7 +387,7 @@ test("manual entry closes through every supported sheet control without activati
 	});
 	const sortDialog = page.getByRole("dialog", { name: "Filter and sort" });
 	const openManualEntry = async () => {
-		await manualEntryButton.click({ noWaitAfter: true });
+		await openManualIngredientEntry(page);
 		await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 		await expect(manualEntryDialog).toBeVisible();
 		await expect(
@@ -518,9 +524,7 @@ test("short and filled bottom sheets honor shared responsive height bounds", asy
 			.evaluate((element) => element.getBoundingClientRect().height);
 		await sortDialog.getByRole("button", { name: "Close sheet" }).click();
 
-		await page
-			.getByRole("button", { name: "Enter a custom ingredient manually" })
-			.click();
+		await openManualIngredientEntry(page);
 		const manualEntryDialog = page.getByRole("dialog", {
 			name: "Enter Manually",
 		});
@@ -585,13 +589,13 @@ test("ingredient search enters from the right in both saved-list contexts", asyn
 		await page.goto(`${listRoute}/search`);
 		await waitForAppReady(page);
 		await expect(
-			page.getByRole("dialog", { name: "Ingredients" }),
+			page.getByRole("dialog", { name: "Add ingredient", exact: true }),
 		).toBeVisible();
 		await page.reload();
 		await waitForAppReady(page);
 		await expect(page).toHaveURL(new RegExp(`${listRoute}/search$`));
 		await expect(
-			page.getByRole("dialog", { name: "Ingredients" }),
+			page.getByRole("dialog", { name: "Add ingredient", exact: true }),
 		).toBeVisible();
 		await page.getByRole("button", { name: "Back to ingredients" }).click();
 		await expect(page).toHaveURL(new RegExp(`${listRoute}$`));
@@ -618,7 +622,10 @@ test("search scanner and saved-list sort return to the active search context", a
 		await page.goto(`${listRoute}/search`);
 		await waitForAppReady(page);
 
-		const searchDialog = page.getByRole("dialog", { name: "Ingredients" });
+		const searchDialog = page.getByRole("dialog", {
+			name: "Add ingredient",
+			exact: true,
+		});
 		const searchInput = searchDialog.getByRole("combobox", {
 			name: "Search ingredients",
 		});
@@ -690,7 +697,10 @@ test(
 		await waitForAppReady(page);
 		await expect(page).toHaveTitle("Search Ingredients · blendCalc");
 
-		const searchDialog = page.getByRole("dialog", { name: "Ingredients" });
+		const searchDialog = page.getByRole("dialog", {
+			name: "Add ingredient",
+			exact: true,
+		});
 		const searchInput = searchDialog.getByRole("combobox", {
 			name: "Search ingredients",
 		});
@@ -758,7 +768,10 @@ test("partial ingredient words combine every eligible source and remain selectab
 	await page.goto("/ingredients/fridge/search");
 	await waitForAppReady(page);
 
-	const searchDialog = page.getByRole("dialog", { name: "Ingredients" });
+	const searchDialog = page.getByRole("dialog", {
+		name: "Add ingredient",
+		exact: true,
+	});
 	const searchInput = searchDialog.getByRole("combobox", {
 		name: "Search ingredients",
 	});
@@ -941,7 +954,10 @@ test(
 		await page.goto("/ingredients/fridge/search");
 		await waitForAppReady(page);
 
-		const searchDialog = page.getByRole("dialog", { name: "Ingredients" });
+		const searchDialog = page.getByRole("dialog", {
+			name: "Add ingredient",
+			exact: true,
+		});
 		const searchInput = searchDialog.getByRole("combobox", {
 			name: "Search ingredients",
 		});
@@ -1127,11 +1143,7 @@ test("shared ingredient bottom sheets enter from below and preserve app chrome b
 		page,
 		page.getByRole("dialog", { name: "Enter Manually" }),
 		async () => {
-			await page
-				.getByRole("button", {
-					name: "Enter a custom ingredient manually",
-				})
-				.click({ noWaitAfter: true });
+			await openManualIngredientEntry(page);
 		},
 	);
 	await page.getByRole("button", { name: "Close sheet" }).click();
@@ -1185,9 +1197,7 @@ test("shared ingredient bottom sheets render identical chrome", async ({
 	await page.goto("/ingredients/fridge");
 	await waitForAppReady(page);
 
-	await page
-		.getByRole("button", { name: "Enter a custom ingredient manually" })
-		.click({ noWaitAfter: true });
+	await openManualIngredientEntry(page);
 	const manualEntryChrome = await readBottomSheetChrome(
 		page.getByRole("dialog", { name: "Enter Manually" }),
 	);
@@ -1687,23 +1697,23 @@ test("catalog review stays in Food passport, not saved cards or Nutrition Facts 
 				},
 			});
 		});
-		await page.getByRole("button", { name: "Open ingredient search" }).click();
+		await page.getByRole("button", { name: "Add ingredient" }).click();
 		await page
 			.getByPlaceholder("Search ingredients...")
 			.fill("QA Citrus Extract");
 		await expect(
 			page
-				.getByRole("dialog", { name: "Ingredients" })
+				.getByRole("dialog", { name: "Add ingredient", exact: true })
 				.getByLabel("Verification status: Pending"),
 		).toBeVisible();
 		await page.unroute(searchPattern);
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
-		await page.getByRole("button", { name: "Open ingredient search" }).click();
+		await page.getByRole("button", { name: "Add ingredient" }).click();
 		await page.getByPlaceholder("Search ingredients...").fill("Greek Yogurt");
 		await expect(
 			page
-				.getByRole("dialog", { name: "Ingredients" })
+				.getByRole("dialog", { name: "Add ingredient", exact: true })
 				.getByRole("img", { name: "Verification status: Verified" })
 				.first(),
 		).toBeVisible();
@@ -1841,7 +1851,10 @@ test("nutrition details preserve the complete source-backed food record", async 
 	const searchAndOpenNutrition = async (query: string, resultName: RegExp) => {
 		await page.goto("/ingredients/fridge/search");
 		await waitForAppReady(page);
-		const searchDialog = page.getByRole("dialog", { name: "Ingredients" });
+		const searchDialog = page.getByRole("dialog", {
+			name: "Add ingredient",
+			exact: true,
+		});
 		const searchInput = searchDialog.getByRole("combobox", {
 			name: "Search ingredients",
 		});

@@ -3,6 +3,9 @@
 </script>
 
 <svelte:head>
-	<title>{formatDocumentTitle("Quick Tutorial")}</title>
-	<meta name="description" content="Replay the blendCalc quick tutorial." />
+	<title>{formatDocumentTitle("Make your first Mix")}</title>
+	<meta
+		name="description"
+		content="Make a real recipe with the blendCalc first-Mix guide."
+	/>
 </svelte:head>

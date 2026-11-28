@@ -383,3 +383,15 @@ If ownership is unclear, the boundary needs to be clarified before adding the fi
 
 The root advertising seller declaration is owned by `static/ads.txt`; keep its public
 publisher account aligned with `src/app.html` and the advertising configuration.
+
+### Desktop and first-Mix owners
+
+`src/styles/_workspace.scss` owns desktop dimensions and breakpoints; `app.scss` exposes
+those settings as shared CSS tokens. Existing shell/navigation/ViewFrame owners consume
+these settings. `mix/insights/MixSummary` and `utils/mix/ui/mixSummary.ts` own the live
+nutrition overview. `mix/ingredients/IngredientPicker` composes existing collection,
+search and manual-entry owners; `LazyIngredientPicker` owns its deferred route shell.
+`utils/mix/state/mixIngredientSelection.ts` owns canonical saved-food resolution and
+list reconciliation for the picker. `utils/tutorial/firstMixProgress.svelte.ts` owns temporary layout/account guide progress;
+`TutorialOverlay` renders the inline guide. Durable recipe and tutorial preferences keep
+their existing server owners. The retired spotlight geometry, steps and icon owner are removed.

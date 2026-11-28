@@ -21,6 +21,11 @@ saving.
 Meaningful overlays and modes use child routes with shallow history so the Mix stays
 mounted:
 
+- `/mix/new`
+- `/mix/ingredients/add`
+- `/mix/ingredients/barcode-scanner`
+- `/mix/ingredients/manual-entry`
+- `/mix/ingredients/manual-entry/move`
 - `/mix/save`
 - `/mix/options`
 - `/mix/reorganize`
@@ -43,6 +48,15 @@ Goal-preset, reset, and recipe actions expose one pending state, reject duplicat
 triggers, preserve recoverable input, and keep their dialog open when the authoritative
 write fails.
 
+## Desktop Workspace
+
+At `64rem`, use the persistent left navigation and wider workspace. At `76rem`, show
+an independently scrollable recipe summary beside the builder. Reuse selected nutrients,
+canonical serving conversions and quantity formatting. Report incomplete source/conversion
+data or inconsistent nutrient units as Incomplete rather than a falsely complete total; reported zero stays zero.
+Save recipe uses the same review/error flow as the header. Smaller widths retain the
+single-column builder and bottom navigation.
+
 ## Header
 
 - Show `Mix`, friendly supporting copy, unsaved/loaded state, one circular options
@@ -63,9 +77,8 @@ stored with stable section identifiers, never visible labels.
 - `Warnings`, `Suggested adjustments`, and `What is driving this shape` default closed.
 - Other established sections default open unless the account has saved another state.
 - Later open/closed choices persist across sessions.
-- Tutorial steps may temporarily reveal a named section so their direct target can be
-  measured after any saved reordering. That reveal restores the prior open state and
-  never saves over the account's section preference.
+- The first-Mix guide temporarily reveals amount/nutrition sections without changing
+  their saved disclosure preferences; ordinary user choices retain their owner.
 - Empty conditional warning, suggestion, and contribution sections stay absent from the
   normal view.
 - A closed section occupies only the shared summary height and boundary. Body padding
@@ -200,6 +213,18 @@ remain in status summaries and accessible text.
 
 ## Add Ingredients
 
+- Add ingredient opens one shared picker in Mix. Choose Your ingredients or Find foods;
+  scanning and label entry reuse the existing forms and provider/validation boundaries.
+- Existing Fridge or Shopping foods are selected without moving them. Newly discovered
+  foods are explicitly saved to Fridge for reuse, then selected by canonical identity.
+  A failed placement/reload leaves the Mix intact and offers retry; do not claim success.
+  Search text and results stay available after selection for retry or adding another food.
+- Start new Mix confirms before clearing an existing draft's foods/amounts, keeps goals
+  and saved recipes, and opens the picker after successful persistence. Open saved recipe
+  opens Saved with `next=add-ingredients`; loading a recipe then opens the same Mix picker.
+- The normal section is a short picker entry, retaining its stable reorder/disclosure ID.
+  The following collection controls live inside the picker:
+
 - Switch between Fridge and Shopping List with the shared animated segmented control.
 - Use one full-width search control and one adjacent filter/sort trigger. The routed
   filter sheet owns Show and Sort choices, including separate views for items with
@@ -214,8 +239,7 @@ remain in status summaries and accessible text.
 - The full card selects. The selection control remains a separate accessible state
   indicator and long text reserves its column.
 - Do not show an edit action in this chooser.
-- If Fridge and Shopping List are both empty, put Add Ingredients first, keep it open,
-  and offer a clear route back to Ingredients.
+- If both lists are empty, lead with Find foods in the picker; stay in Mix.
 
 ## Selected Ingredients
 

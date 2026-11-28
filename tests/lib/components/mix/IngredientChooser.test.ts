@@ -180,20 +180,21 @@ describe("IngredientChooser progressive loading", () => {
 });
 
 describe("IngredientChooser empty guidance", () => {
-	it("replaces unusable list controls with one direct Ingredients route", () => {
+	it("opens food discovery without leaving Mix", async () => {
+		const onFindFoods = vi.fn();
 		render(IngredientChooser, {
 			props: {
 				fridgeItems: [],
 				shoppingItems: [],
+				onFindFoods,
 				selectedFoodIds: [],
 				onToggleFood: vi.fn(),
 			},
 		});
 
-		expect(screen.getByText("Find ingredients first")).toBeInTheDocument();
-		expect(
-			screen.getByRole("link", { name: "Go to Ingredients" }),
-		).toHaveAttribute("href", "/ingredients/fridge");
+		expect(screen.getByText("Find your first ingredient")).toBeInTheDocument();
+		await fireEvent.click(screen.getByRole("button", { name: "Find foods" }));
+		expect(onFindFoods).toHaveBeenCalledTimes(1);
 		expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
 		expect(screen.queryByRole("tab")).not.toBeInTheDocument();
 		expect(

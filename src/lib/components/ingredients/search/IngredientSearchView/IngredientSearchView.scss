@@ -7,6 +7,16 @@
 	gap: $app-gap-sm;
 }
 
+.ingredient-search-view__methods {
+	display: flex;
+	flex-wrap: wrap;
+	gap: $app-gap-sm;
+
+	> :global(*) {
+		flex: 1 1 10rem;
+	}
+}
+
 :global(.ingredient-search-view__back) {
 	margin-top: 0;
 }

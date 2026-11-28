@@ -47,6 +47,7 @@ export type IngredientRoutePopinsProps = {
 	sortOptions: readonly IngredientSortOption[];
 	canAdjustImagePlacement: boolean;
 	onAddSearchResult: (food: FoodItem) => void | Promise<void>;
+	onOpenManualEntry?: () => void;
 	onApplyFilters: (filters: IngredientFilterApplyPayload) => void;
 	onCloseActionSheet: () => void;
 	onCloseImagePlacement: () => void;

@@ -17,6 +17,10 @@
 		onAdd = () => {},
 		addingFoodId = null,
 		destinationListKey = MIX_STORAGE_KEYS.fridge,
+		destinationLabel,
+		selectionActionLabel,
+		clearOnSelect = true,
+		keyboardSelectionHint = "view nutrition",
 		destinationListFoodIdentityKeys = new Set<string>(),
 		otherListFoodIdentityKeys = new Set<string>(),
 		onSearchFocus = () => {},
@@ -91,7 +95,7 @@
 
 	const select = (food: FoodItem) => {
 		onSelect(food);
-		searchRequest.clearSearch();
+		if (clearOnSelect) searchRequest.clearSearch();
 		activeResultIndex = -1;
 	};
 
@@ -189,8 +193,8 @@
 <div bind:this={searchWrapElement} class="search-wrap">
 	<label class="sr-only" for="ingredient-search">Search ingredients</label>
 	<p id="ingredient-search-keyboard-help" class="sr-only">
-		Use the up and down arrow keys to choose a result, then press Enter to view
-		it.
+		Use the up and down arrow keys to choose a result, then press Enter to
+		select it.
 	</p>
 	<div
 		class="search-toolbar"
@@ -259,7 +263,7 @@
 	{#if sortedResults().length > 0}
 		<p class="search-hints" aria-hidden="true">
 			<span>↑↓ choose result</span>
-			<span>↵ view nutrition</span>
+			<span>↵ {keyboardSelectionHint}</span>
 		</p>
 	{/if}
 	{#if searchRequest.state.error}
@@ -279,6 +283,8 @@
 		loadingMore={searchRequest.state.loadingMore}
 		contentVersion={`${searchRequest.state.query.trim()}:${searchRequest.state.results.length}`}
 		{destinationListKey}
+		{destinationLabel}
+		{selectionActionLabel}
 		{destinationListFoodIdentityKeys}
 		{otherListFoodIdentityKeys}
 		{provenanceOptions}

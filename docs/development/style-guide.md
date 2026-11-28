@@ -264,8 +264,8 @@ is semantically tighter or broader—not because a screenshot is a few pixels di
 
 | Decision                       | Token                              | Value                   |
 | ------------------------------ | ---------------------------------- | ----------------------- |
-| Overall max width              | `$app-max-width`                   | `600px`                 |
-| Main content max width         | `$app-shell-content-max-width`     | `520px`                 |
+| Compact overall max width      | `$app-max-width`                   | `600px`                 |
+| Compact content max width      | `$app-shell-content-max-width`     | `520px`                 |
 | Header height                  | `$app-shell-header-height`         | `4rem`                  |
 | Narrow-phone header height     | `$app-shell-header-height-compact` | `3.5rem`                |
 | Bottom navigation height       | `$app-shell-nav-height`            | `4.85rem`               |
@@ -367,13 +367,10 @@ than around the whole collapse. A closed section therefore occupies only the sha
 summary control height and section border; opening it restores the normal tokenized body
 inset without changing the summary target or introducing a second panel shell.
 
-The compact manual-entry action is one `44px` pencil-only button in the same toolbar row
-after Search and Barcode and before Filters. It uses the shared rounded icon-control
-shape and keeps
-the full accessible name `Enter a custom ingredient manually`; the larger launcher row
-is not shown at that tier. The toolbar launcher is the only page-level manual-entry
-action; Ingredients does not repeat it as a floating add button. The compact
-Fridge/Shopping List segmented control uses
+Ingredients leads with a green Add ingredient action and adjacent saved-list filter.
+Its right-side view groups search, Scan barcode and Enter from a label, with complete
+accessible labels. Mix opens its picker directly and reuses the same search/form owners.
+The compact Fridge/Shopping List segmented control uses
 shorter visual pills, smaller labels, and tighter count badges. The outer track uses
 the same pill radius as its child tabs. Its outer padding and expanded hit area keep
 each tab's combined touch target at least `44px`. Switching lists slides one shared
@@ -385,9 +382,12 @@ change immediate.
 
 Treat `360px × 740px` as the reference compact portrait viewport and continue supporting
 `320px × 568px` phones plus short landscape windows. Widths between the shared
-breakpoints remain fluid. At and beyond the `680px` content breakpoint, the Ingredients
-column stays centered at its intentional maximum width rather than stretching cards
-across tablets, desktops, and ultrawide displays. Do not add device-brand breakpoints;
+breakpoints remain fluid. At `64rem`, primary views expand into a desktop workspace with persistent left
+navigation and responsive card grids. At `76rem`, Mix gains a live recipe summary beside
+the builder. Shared settings live in `src/styles/_workspace.scss` and are exposed through
+the CSS token layer in `app.scss`/`_variables.scss`: navigation width, content cap, summary
+width and sheet/form caps. Keep form text readable inside the wider workspace and
+Profile grid cards at their natural height. Do not add device-brand breakpoints;
 add a content or height breakpoint only when the layout actually changes.
 
 ### Controls And Surfaces
@@ -464,7 +464,7 @@ Check the existing primitive before writing markup or SCSS.
 | List filter/sort sheet                | `ListSortSheet`                    | Route-backed bottom sheet; may combine optional `Show` filters with sorting                                                                                                                                      |
 | Confirmation modal                    | `ConfirmationDialog`               | Destructive or consequential decisions requiring explicit confirmation                                                                                                                                           |
 | Text-entry modal                      | `TextInputDialog`                  | Focused rename/edit prompt with shared validation and action layout                                                                                                                                              |
-| Guided feature tour                   | `TutorialOverlay`                  | Route-aware modal guidance with one rounded spotlight and a collision-aware instruction card                                                                                                                     |
+| Guided feature tour                   | `TutorialOverlay`                  | Inline hands-on guidance using real Mix controls                                                                                                                                                                 |
 | Signed-out entry surface              | `GuestAccessPageShell`             | Shared floating-food background, responsive guest card, safe-area spacing, and light/dark surfaces                                                                                                               |
 | Public policy reading                 | `LegalNoticeShell`                 | Shared readable privacy/terms content inside the existing guest shell; token-based heading, link, focus and section spacing                                                                                      |
 | Authenticated security surface        | `AccountSecurityPageShell`         | Shared responsive card and heading hierarchy for MFA, recovery, and password-security routes                                                                                                                     |
@@ -545,26 +545,12 @@ Overlay rules:
   and height to the viewport and scroll internally instead of rendering off-screen.
 - Backdrops use the shared sheet/dialog treatment; do not add shadows or feature-local
   opacity systems.
-- Guided tutorial steps use one rounded cutout in that backdrop plus the shared accent
-  outline. The cutout keeps at least `0.5rem` of clear space around the target, mirrors
-  the target's computed corner geometry, and stays inside the owning view frame. The
-  instruction card is a token-backed panel without shadow, moves above or below the
-  target when space permits, remains usable when a target is unavailable, and never
-  makes the obscured page interactive while the tour is modal.
-- A tutorial target is one direct control, card, input, chart, or disclosure summary.
-  Do not spotlight a full page section when a single representative child can teach
-  the behavior. Use consecutive steps to move from a card into its specific action.
-  Bind that direct element to a stable semantic tutorial ID; never encode its screen
-  position, ordinal position, visible copy, or descendant selector in the step model.
-- A step may name a stable disclosure owner. The tour opens that owner transiently,
-  waits for its layout motion to settle, and restores its prior state afterward without
-  running the disclosure's persistence callback.
-- Tutorial route changes scroll the target into view without resetting route data.
-  Each step marks and visually focuses its current target automatically, while keyboard
-  focus remains inside the tutorial card. The app header, navigation, and route content
-  stay inert, and document scrolling stays locked, until the modal tour closes.
-  Compact-height layouts keep every tutorial action reachable, and reduced-motion
-  preferences remove spotlight/card movement without changing the step sequence.
+- The first-Mix guide is a short inline panel above the real workspace. Keep its
+  actions reachable and leave the underlying app interactive. It uses the normal picker,
+  amount inputs, nutrition chart and save form; no spotlight or modal tutorial shell.
+- Guide-only section reveals do not persist over the account's disclosure preferences.
+  Route changes focus/scroll the relevant real control. Short windows can scroll both
+  the bounded guide and workspace without covering required actions.
 
 ### Loading, Empty, And Disabled States
 

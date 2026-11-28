@@ -188,6 +188,38 @@ describe("IngredientSearch", () => {
 		expect(onSelect).toHaveBeenCalledWith(
 			expect.objectContaining({ fdcId: 102 }),
 		);
+		expect(searchInput).toHaveValue("");
+	});
+
+	it("retains a Mix lookup for retrying and selecting another food", async () => {
+		const onSelect = vi.fn();
+		vi.mocked(searchFoodPage).mockResolvedValueOnce(
+			makePage([makeFood(101, "Apple, raw"), makeFood(102, "Banana, raw")]),
+		);
+		render(IngredientSearch, {
+			props: {
+				onSelect,
+				clearOnSelect: false,
+				selectionActionLabel: "Add to Mix:",
+				keyboardSelectionHint: "add to Mix",
+			},
+		});
+		const searchInput = screen.getByRole("combobox", {
+			name: /search ingredients/i,
+		});
+		await fireEvent.input(searchInput, { target: { value: "raw" } });
+		const apple = await screen.findByRole("button", {
+			name: "Add to Mix: Apple, raw",
+		});
+		await fireEvent.click(apple);
+		expect(searchInput).toHaveValue("raw");
+		expect(apple).toBeInTheDocument();
+		expect(screen.getByText("↵ add to Mix")).toBeInTheDocument();
+		await fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+		await fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+		await fireEvent.keyDown(searchInput, { key: "Enter" });
+		expect(onSelect.mock.calls.map(([food]) => food.fdcId)).toEqual([101, 102]);
+		expect(searchInput).toHaveValue("raw");
 	});
 
 	it("wraps keyboard navigation upward without using old shortcut keys", async () => {
