@@ -1,5 +1,8 @@
 export const APP_ISSUE_CODES = [
 	"AUTH_REQUIRED",
+	"GUEST_BARCODE_TRIAL_USED",
+	"GUEST_BARCODE_TRIAL_BUSY",
+	"GUEST_PRODUCT_SERVICE_UNAVAILABLE",
 	"ACCESS_DENIED",
 	"MFA_REQUIRED",
 	"INVALID_REQUEST",
@@ -31,6 +34,9 @@ export const APP_ISSUE_CODES = [
 	"CATALOG_REVIEW_FLAGS_INVALID",
 	"CATALOG_SUBMISSION_BLOCKED",
 	"CATALOG_SUBMISSION_FAILED",
+	"CATALOG_INTAKE_KEY_INVALID",
+	"CATALOG_INTAKE_CONFLICT",
+	"CATALOG_INTAKE_IN_PROGRESS",
 	"PUBLICATION_CONCERN_INVALID",
 	"PUBLICATION_CONCERN_FAILED",
 	"TUTORIAL_CHOICE_INVALID",
@@ -62,22 +68,13 @@ type AppIssueDefinition = {
 
 const issueCodes = new Set<string>(APP_ISSUE_CODES);
 
-const readString = (
-	params: AppIssueParams,
-	key: string,
-	fallback: string,
-) => {
+const readString = (params: AppIssueParams, key: string, fallback: string) => {
 	const value = params[key];
-	return typeof value === "string" && value.trim()
-		? value.trim()
-		: fallback;
+	return typeof value === "string" && value.trim() ? value.trim() : fallback;
 };
 
-const lowerLabel = (
-	params: AppIssueParams,
-	key: string,
-	fallback: string,
-) => readString(params, key, fallback).toLocaleLowerCase();
+const lowerLabel = (params: AppIssueParams, key: string, fallback: string) =>
+	readString(params, key, fallback).toLocaleLowerCase();
 
 const sentenceLabel = (
 	params: AppIssueParams,
@@ -85,15 +82,15 @@ const sentenceLabel = (
 	fallback: string,
 ) => {
 	const words = readString(params, key, fallback).split(/\s+/);
-	return words.map((word, index) => {
-		if (index === 0) {
-			const lower = word.toLocaleLowerCase();
-			return `${lower.charAt(0).toLocaleUpperCase()}${lower.slice(1)}`;
-		}
-		return /^[A-Z][A-Z0-9]*$/.test(word)
-			? word
-			: word.toLocaleLowerCase();
-	}).join(" ");
+	return words
+		.map((word, index) => {
+			if (index === 0) {
+				const lower = word.toLocaleLowerCase();
+				return `${lower.charAt(0).toLocaleUpperCase()}${lower.slice(1)}`;
+			}
+			return /^[A-Z][A-Z0-9]*$/.test(word) ? word : word.toLocaleLowerCase();
+		})
+		.join(" ");
 };
 
 export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
@@ -101,6 +98,41 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 		kind: "error",
 		title: "Sign in needed",
 		message: "Please sign in and try again.",
+	},
+	GUEST_BARCODE_TRIAL_USED: {
+		kind: "error",
+		title: "Keep scanning with an account",
+		message:
+			"Your free barcode scan is used. Sign in to scan more products. You can still search or enter a label.",
+	},
+	GUEST_BARCODE_TRIAL_BUSY: {
+		kind: "error",
+		title: "Scan already in progress",
+		message:
+			"A barcode lookup is already running in this browser. Let it finish, then try again.",
+	},
+	GUEST_PRODUCT_SERVICE_UNAVAILABLE: {
+		kind: "error",
+		title: "Product service unavailable",
+		message:
+			"The product service could not be reached. Your Mix is still here. Try again shortly.",
+	},
+	CATALOG_INTAKE_KEY_INVALID: {
+		kind: "error",
+		title: "Submission could not start",
+		message: "Reopen the sharing step and try again. Your Mix is still here.",
+	},
+	CATALOG_INTAKE_CONFLICT: {
+		kind: "error",
+		title: "Submission details changed",
+		message:
+			"This submission is already linked to different product details. Start a fresh submission to share the updated details.",
+	},
+	CATALOG_INTAKE_IN_PROGRESS: {
+		kind: "error",
+		title: "Submission is processing",
+		message:
+			"Your earlier submission is still processing. Wait before trying again; your Mix is still here.",
 	},
 	ACCESS_DENIED: {
 		kind: "error",
@@ -110,27 +142,32 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	MFA_REQUIRED: {
 		kind: "error",
 		title: "One more security step",
-		message: "Verify your authenticator code before using this protected action.",
+		message:
+			"Verify your authenticator code before using this protected action.",
 	},
 	INVALID_REQUEST: {
 		kind: "error",
 		title: "Check your information",
-		message: "Something in this request needs attention. Review it and try again.",
+		message:
+			"Something in this request needs attention. Review it and try again.",
 	},
 	REQUEST_TOO_LARGE: {
 		kind: "error",
 		title: "Request is too large",
-		message: "This request includes more information than we can safely process. Reduce its size and try again.",
+		message:
+			"This request includes more information than we can safely process. Reduce its size and try again.",
 	},
 	RATE_LIMITED: {
 		kind: "error",
 		title: "Slow down for a moment",
-		message: "There have been too many requests in a short time. Wait a moment, then try again.",
+		message:
+			"There have been too many requests in a short time. Wait a moment, then try again.",
 	},
 	ROUTE_NOT_FOUND: {
 		kind: "error",
 		title: "Page not found",
-		message: "We couldn’t find that page. It may have moved or no longer be available.",
+		message:
+			"We couldn’t find that page. It may have moved or no longer be available.",
 	},
 	RESOURCE_NOT_FOUND: {
 		kind: "error",
@@ -140,12 +177,14 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	SERVICE_UNAVAILABLE: {
 		kind: "error",
 		title: "Temporarily unavailable",
-		message: "This part of blendCalc is unavailable right now. Please try again shortly.",
+		message:
+			"This part of blendCalc is unavailable right now. Please try again shortly.",
 	},
 	UNEXPECTED_ERROR: {
 		kind: "error",
 		title: "We hit a snag",
-		message: "We couldn’t load this screen. Try again or return to Ingredients.",
+		message:
+			"We couldn’t load this screen. Try again or return to Ingredients.",
 	},
 	MODERATION_DATA_UNAVAILABLE: {
 		kind: "error",
@@ -170,7 +209,8 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	SEARCH_PAGINATION_INVALID: {
 		kind: "error",
 		title: "Search needs a refresh",
-		message: "The search paging options are no longer valid. Refresh and try again.",
+		message:
+			"The search paging options are no longer valid. Refresh and try again.",
 	},
 	SEARCH_QUERY_TOO_LONG: {
 		kind: "error",
@@ -181,7 +221,8 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	SEARCH_FILTER_INVALID: {
 		kind: "error",
 		title: "Filter unavailable",
-		message: "That filter is no longer available. Reset the filters and try again.",
+		message:
+			"That filter is no longer available. Reset the filters and try again.",
 	},
 	FOOD_SEARCH_UNAVAILABLE: {
 		kind: "error",
@@ -212,7 +253,8 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	CATEGORY_REQUIRED: {
 		kind: "warning",
 		title: "Category needed",
-		message: "Choose the category that best fits this ingredient before continuing.",
+		message:
+			"Choose the category that best fits this ingredient before continuing.",
 	},
 	IMAGE_PLACEMENT_INVALID: {
 		kind: "error",
@@ -227,7 +269,8 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	IMAGE_PLACEMENT_SAVE_UNCONFIRMED: {
 		kind: "error",
 		title: "Save not confirmed",
-		message: "We couldn’t confirm the new image placement. Refresh before trying again.",
+		message:
+			"We couldn’t confirm the new image placement. Refresh before trying again.",
 	},
 	CATALOG_VALIDATION_UNAVAILABLE: {
 		kind: "error",
@@ -237,7 +280,8 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	CATALOG_SUBMISSION_INVALID: {
 		kind: "error",
 		title: "Product needs attention",
-		message: "Some product information isn’t valid. Review the entry and try again.",
+		message:
+			"Some product information isn’t valid. Review the entry and try again.",
 	},
 	CATALOG_CONSENT_REQUIRED: {
 		kind: "error",
@@ -247,7 +291,8 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	CATALOG_REVIEW_FLAGS_INVALID: {
 		kind: "error",
 		title: "Review details need attention",
-		message: "The review details couldn’t be read. Refresh the form and try again.",
+		message:
+			"The review details couldn’t be read. Refresh the form and try again.",
 	},
 	CATALOG_SUBMISSION_BLOCKED: {
 		kind: "error",
@@ -258,7 +303,8 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	CATALOG_SUBMISSION_FAILED: {
 		kind: "error",
 		title: "Product wasn’t shared",
-		message: "Your ingredient is still saved to your profile. You can try sharing it again later.",
+		message:
+			"Your ingredient is still saved to your profile. You can try sharing it again later.",
 	},
 	PUBLICATION_CONCERN_INVALID: {
 		kind: "error",
@@ -273,7 +319,8 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	TUTORIAL_CHOICE_INVALID: {
 		kind: "error",
 		title: "Tutorial choice unavailable",
-		message: "That tutorial choice is no longer available. Refresh and try again.",
+		message:
+			"That tutorial choice is no longer available. Refresh and try again.",
 	},
 	TUTORIAL_SAVE_FAILED: {
 		kind: "error",
@@ -314,7 +361,11 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 		kind: "warning",
 		title: "Check this ingredient",
 		message: (params) => {
-			const restriction = lowerLabel(params, "restrictionLabel", "a selected preference");
+			const restriction = lowerLabel(
+				params,
+				"restrictionLabel",
+				"a selected preference",
+			);
 			const fact = lowerLabel(params, "factLabel", "a conflicting ingredient");
 			const evidenceType = readString(params, "evidenceType", "ingredient");
 			if (evidenceType === "contains") {
@@ -338,7 +389,8 @@ export const isAppIssueCode = (value: unknown): value is AppIssueCode =>
 	typeof value === "string" && issueCodes.has(value);
 
 export const normalizeAppIssueParams = (value: unknown): AppIssueParams => {
-	if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
+	if (value === null || typeof value !== "object" || Array.isArray(value))
+		return {};
 
 	const params: AppIssueParams = {};
 	for (const [key, parameter] of Object.entries(value).slice(0, 12)) {

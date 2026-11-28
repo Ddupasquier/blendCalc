@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { fetchWithExternalRequestPolicy } from "$lib/server/http/externalRequest.server";
 import { completeServerBackgroundTask } from "$lib/server/runtime/backgroundTask.server";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
-import { toJson } from "$lib/utils/storage/supabase/shared";
+import { toRequiredJson } from "$lib/utils/storage/supabase/shared";
 import {
 	recordProductSourceApiError,
 	recordProductSourceApiRequest,
@@ -174,7 +174,7 @@ const supabaseProductApiCacheStore: ProductApiCacheStore = {
 				cache_key: input.cacheKey,
 				request_kind: input.requestKind,
 				status_code: input.statusCode,
-				response: toJson(input.response),
+				response: toRequiredJson(input.response),
 				fetched_at: input.fetchedAt,
 				expires_at: input.expiresAt,
 				etag: input.etag,

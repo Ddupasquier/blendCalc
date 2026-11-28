@@ -1,0 +1,30 @@
+begin;
+select plan(20);
+
+insert into public.guest_product_actors(id) values ('14610000-0000-4000-8000-000000000001'),('14610000-0000-4000-8000-000000000002');
+insert into auth.users(id,aud,role,email) values ('14610000-0000-4000-8000-000000000003','authenticated','authenticated','guest-ledger-account@blendcalc.local');
+select ok(has_function_privilege('service_role','public.begin_guest_catalog_intake_request(uuid,text,text)','execute') and not has_function_privilege('anon','public.begin_guest_catalog_intake_request(uuid,text,text)','execute') and not has_function_privilege('authenticated','public.complete_guest_catalog_intake_request(uuid,uuid,text,text,integer,jsonb)','execute'),'guest ledger operations remain trusted-server-only');
+create temporary table guest_first_acquisition as select * from public.begin_guest_catalog_intake_request('14610000-0000-4000-8000-000000000001','same-key',repeat('a',64));
+select is((select outcome from guest_first_acquisition),'acquired','first guest request acquires the key');
+select is((select outcome from public.begin_guest_catalog_intake_request('14610000-0000-4000-8000-000000000001','same-key',repeat('a',64))),'in_progress','concurrent guest request cannot execute downstream writes again');
+update public.catalog_intake_requests set created_at=now()-interval '1 day' where id=(select request_id from guest_first_acquisition);
+select is((select outcome from public.begin_guest_catalog_intake_request('14610000-0000-4000-8000-000000000001','same-key',repeat('a',64))),'in_progress','stale processing requests are not stolen after a timeout');
+select is((select outcome from public.begin_guest_catalog_intake_request('14610000-0000-4000-8000-000000000001','same-key',repeat('b',64))),'conflict','changed product payload cannot reuse the acquired key');
+select is((select outcome from public.begin_guest_catalog_intake_request('14610000-0000-4000-8000-000000000002','same-key',repeat('a',64))),'acquired','different guest actor has an independent request-key scope');
+select is((select outcome from public.begin_catalog_intake_request('14610000-0000-4000-8000-000000000003','same-key',repeat('a',64))),'acquired','original account RPC remains backward-compatible and independently scoped');
+select is(public.complete_guest_catalog_intake_request((select request_id from guest_first_acquisition),'14610000-0000-4000-8000-000000000002',repeat('a',64),'succeeded',201,'{"status":"pending"}'),false,'another guest cannot complete an acquired request');
+select is(public.complete_catalog_intake_request((select request_id from guest_first_acquisition),'14610000-0000-4000-8000-000000000003',repeat('a',64),'succeeded',201,'{"status":"pending"}'),false,'an account cannot complete a guest-owned request');
+select is(public.complete_guest_catalog_intake_request((select request_id from guest_first_acquisition),'14610000-0000-4000-8000-000000000001',repeat('b',64),'succeeded',201,'{"status":"pending"}'),false,'a changed fingerprint cannot complete an acquired request');
+select is(public.complete_guest_catalog_intake_request((select request_id from guest_first_acquisition),'14610000-0000-4000-8000-000000000001',repeat('a',64),'failed',503,'{"code":"SERVICE_UNAVAILABLE","message":"Try again"}'),true,'known terminal failure is recorded exactly once');
+select is((select outcome from public.begin_guest_catalog_intake_request('14610000-0000-4000-8000-000000000001','same-key',repeat('a',64))),'replay','retry replays terminal failure without repeating catalog work');
+select is((select response_status from public.begin_guest_catalog_intake_request('14610000-0000-4000-8000-000000000001','same-key',repeat('a',64))),503,'failure replay preserves its HTTP status');
+select is((select response_body->>'code' from public.begin_guest_catalog_intake_request('14610000-0000-4000-8000-000000000001','same-key',repeat('a',64))),'SERVICE_UNAVAILABLE','failure replay exposes only the stored safe result');
+select is(public.complete_guest_catalog_intake_request((select request_id from guest_first_acquisition),'14610000-0000-4000-8000-000000000001',repeat('a',64),'succeeded',201,'{"status":"pending"}'),false,'terminal failure cannot be overwritten by a stale success');
+select is((select count(*)::integer from public.catalog_intake_requests where idempotency_key='same-key'),3,'guest/account retries retain exactly one ledger row per actor');
+select throws_ok($$insert into public.catalog_intake_requests(idempotency_key,request_fingerprint)values('missing-actor',repeat('a',64))$$,'23514',null,'a ledger request must retain exactly one real actor');
+select ok(has_table_privilege('rehearsal_export_reader','rehearsal_export.guest_product_actors_v1','select') and not has_table_privilege('rehearsal_export_reader','public.guest_product_actors','select'),'restricted exports expose only the reviewed view, not raw guest actor table access');
+select is((select guest_actor_id from rehearsal_export.catalog_intake_requests_v1 where id=(select request_id from guest_first_acquisition)),'14610000-0000-4000-8000-000000000001'::uuid,'exported ledger retains the guest FK required by the restore constraint');
+select is((select count(*)::integer from rehearsal_export.guest_product_actors_v1 where id='14610000-0000-4000-8000-000000000001'),1,'restricted export includes the matching minimal guest actor');
+
+select * from finish();
+rollback;

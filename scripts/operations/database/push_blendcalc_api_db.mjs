@@ -92,11 +92,10 @@ if (!dbPassword) {
 const argumentsList = ["supabase", "db", "push", "--workdir", workdir];
 if (shouldConfirmAutomatically) argumentsList.push("--yes");
 if (isDryRun) argumentsList.push("--dry-run");
-argumentsList.push("--password", dbPassword);
 
 const child = spawn("npx", argumentsList, {
 	stdio: "inherit",
-	env: process.env,
+	env: { ...process.env, SUPABASE_DB_PASSWORD: dbPassword },
 });
 
 child.on("exit", (code, signal) => {
