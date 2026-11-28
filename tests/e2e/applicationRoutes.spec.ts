@@ -6,7 +6,7 @@ const authenticatedRoutes = [
 		heading: "Ingredients",
 		title: /Fridge · blendCalc$/,
 		supportingCopy:
-			"Find foods, organize what you have, and review nutrition, recalls, allergens, and dietary details.",
+			"Fridge is what you have. Shopping is what you need. Reuse foods to see what your recipes provide.",
 	},
 	{
 		path: "/mix",

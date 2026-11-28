@@ -168,7 +168,7 @@ test("one completed save can reach the usage checkpoint without interrupting edi
 		await expect(page.locator(".app-advertising")).toHaveCount(0);
 		await dialog.getByLabel("Mix name", { exact: true }).fill(name);
 		await dialog
-			.getByRole("button", { name: "Save Recipe", exact: true })
+			.getByRole("button", { name: "Save recipe", exact: true })
 			.click();
 		await expect(dialog).toBeHidden();
 		const dismiss = page.getByRole("button", {
