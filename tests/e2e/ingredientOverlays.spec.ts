@@ -153,18 +153,21 @@ const expectBottomSheetPlacement = async (
 			backdropTop: backdropBounds.top,
 			headerBottom: headerBounds.bottom,
 			panelBottom: panelBounds.bottom,
-			navigationTop: navigationBounds.top,
+			workspaceBottom:
+				navigationBounds.width < window.innerWidth - 1
+					? window.innerHeight
+					: navigationBounds.top,
 		};
 	});
 	expect(geometry).not.toBeNull();
 	expect(
-		Math.abs(geometry!.panelBottom - geometry!.navigationTop),
+		Math.abs(geometry!.panelBottom - geometry!.workspaceBottom),
 	).toBeLessThanOrEqual(2);
 	expect(
 		Math.abs(geometry!.backdropTop - geometry!.headerBottom),
 	).toBeLessThanOrEqual(2);
 	expect(
-		Math.abs(geometry!.backdropBottom - geometry!.navigationTop),
+		Math.abs(geometry!.backdropBottom - geometry!.workspaceBottom),
 	).toBeLessThanOrEqual(2);
 	expect(geometry!.backdropBackgroundColor).not.toBe("rgba(0, 0, 0, 0)");
 };
@@ -542,14 +545,17 @@ test("short and filled bottom sheets honor shared responsive height bounds", asy
 			const navigationBounds = navigation.getBoundingClientRect();
 			return {
 				headerBottom: headerBounds.bottom,
-				navigationTop: navigationBounds.top,
+				workspaceBottom:
+					navigationBounds.width < window.innerWidth - 1
+						? window.innerHeight
+						: navigationBounds.top,
 				panelBottom: panelBounds.bottom,
 				panelHeight: panelBounds.height,
 				panelTop: panelBounds.top,
 			};
 		});
 		expect(bounds).not.toBeNull();
-		const availableShellHeight = bounds!.navigationTop - bounds!.headerBottom;
+		const availableShellHeight = bounds!.workspaceBottom - bounds!.headerBottom;
 		const sharedMaximumHeight = Math.min(
 			viewport.height * 0.8,
 			availableShellHeight,
@@ -563,7 +569,7 @@ test("short and filled bottom sheets honor shared responsive height bounds", asy
 		).toBeLessThanOrEqual(2);
 		expect(bounds!.panelTop).toBeGreaterThanOrEqual(bounds!.headerBottom - 1);
 		expect(
-			Math.abs(bounds!.panelBottom - bounds!.navigationTop),
+			Math.abs(bounds!.panelBottom - bounds!.workspaceBottom),
 		).toBeLessThanOrEqual(2);
 		await manualEntryDialog
 			.getByRole("button", { name: "Close sheet" })
