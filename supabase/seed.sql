@@ -2947,13 +2947,16 @@ insert into public.generic_food_datasets (
  license_name, license_url, attribution_text, license_review_status,
  import_enabled, active, imported_at, food_count, nutrient_value_count, measure_count, metadata
 ) values (
- 'qa-first-mix-salad', 'usda', 'Synthetic first-Mix QA fixtures', '1', 'US',
+ 'qa-first-mix-salad', 'health-canada-cnf', 'Synthetic first-Mix QA fixtures', '1', 'US',
  'https://example.invalid/blendcalc-qa', 'https://example.invalid/blendcalc-qa',
  'Synthetic QA fixture', 'https://example.invalid/blendcalc-qa',
  'Synthetic QA values for calculator testing; not nutrition guidance.', 'approved',
  true, true, '2026-11-28T00:00:00Z', 10, 40, 0,
  '{"fixture":true,"synthetic":true,"sourceShape":"usda","purpose":"first-Mix real API browser journey"}'::jsonb
-) on conflict (key) do update set active = excluded.active, import_enabled = excluded.import_enabled;
+) on conflict (key) do update set
+ source_key = excluded.source_key,
+ active = excluded.active,
+ import_enabled = excluded.import_enabled;
 
 with foods (key, description, protein, carbs, fat) as (values
  ('romaine', 'Lettuce, cos or romaine, raw', 1.0::numeric, 3.0::numeric, 0.0::numeric),
