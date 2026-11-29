@@ -1116,6 +1116,7 @@
 					const result = await searchFoodPage(ingredient.query, {
 						offset: 0,
 						limit: 30,
+						sourceFilter: "national-dataset",
 						signal: abort.signal,
 					});
 					const food = selectFirstMixExampleFood(ingredient, result.foods);

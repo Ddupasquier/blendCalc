@@ -10,14 +10,14 @@ export type FirstMixExampleIngredient = {
 // Recipe quantities are an editable example. Food facts come from the catalog;
 // this template never supplies nutrient values or implies product verification.
 const saladBase: readonly FirstMixExampleIngredient[] = [
-	{ key: "romaine", query: "lettuce romaine raw", grams: 100 },
+	{ key: "romaine", query: "lettuce romaine", grams: 100 },
 	{ key: "cucumber", query: "cucumber raw", grams: 100 },
 ];
 const completeSalad: readonly FirstMixExampleIngredient[] = [
 	...saladBase,
-	{ key: "chickpeas", query: "chickpeas cooked", grams: 150 },
+	{ key: "chickpeas", query: "chickpea", grams: 150 },
 	{ key: "tofu", query: "tofu firm", grams: 150 },
-	{ key: "pepper", query: "peppers sweet red raw", grams: 75 },
+	{ key: "pepper", query: "pepper sweet red raw", grams: 75 },
 	{ key: "pumpkin-seeds", query: "pumpkin seed kernels", grams: 20 },
 	{ key: "tahini", query: "tahini", grams: 25 },
 	{ key: "lemon", query: "lemon juice raw", grams: 20 },
