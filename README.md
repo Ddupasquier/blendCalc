@@ -1,33 +1,68 @@
 # blendCalc
 
-blendCalc helps people organize food, understand nutrition, monitor available recall
-information, and surface allergen or dietary concerns that matter to them. It also
-turns saved foods into combinations that can be compared with personal nutrition goals.
+<p align="center">
+  <a href="https://www.blendcalc.food/">
+    <img src="static/social-preview.png" width="1200" alt="blendCalc brand artwork: Know your food. Build with your goals. Organize ingredients, review food information, and save recipes." />
+  </a>
+</p>
 
-The project is a pre-MVP SvelteKit application. Its shared catalog and
-internal API are designed around evidence-backed food data: missing information stays
-missing, source attribution stays attached, and external providers contribute fields
-without becoming blanket authorities.
+<p align="center">
+  <a href="https://www.blendcalc.food/"><img src="https://img.shields.io/badge/Try-blendCalc-57A773?style=for-the-badge&amp;labelColor=1A1A2E" alt="Try blendCalc" /></a>
+  <a href="https://www.instagram.com/blendcalc/"><img src="https://img.shields.io/badge/Instagram-%40blendcalc-CB5C86?style=for-the-badge&amp;logo=instagram&amp;logoColor=white&amp;labelColor=1A1A2E" alt="Follow @blendcalc on Instagram" /></a>
+  <a href="https://buymeacoffee.com/dylandupasquier"><img src="https://img.shields.io/badge/Support-Buy_Me_a_Coffee-F4B942?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=white&amp;labelColor=1A1A2E" alt="Support Dylan on Buy Me a Coffee" /></a>
+</p>
+
+<p align="center">
+  <a href="https://ddupasquier.github.io/blendCalc/">Read the docs</a>
+  &nbsp;·&nbsp;
+  <a href="#start-developing">Start developing</a>
+  &nbsp;·&nbsp;
+  <a href="https://hits.sh/github.com/Ddupasquier/blendCalc/blob/main/README.md/"><img src="https://hits.sh/github.com/Ddupasquier/blendCalc/blob/main/README.md.svg?style=flat-square&amp;label=README%20views&amp;color=57A773&amp;labelColor=1A1A2E" alt="Approximate README views, counted by Hits" title="Approximate badge loads, not unique visitors or app traffic" /></a>
+</p>
+
+**A home for your ingredients, nutrition goals, and recipes.**
+
+blendCalc helps you organize food, understand nutrition, and build combinations around
+your goals—from smoothies and shakes to everyday meals. Search foods, keep track of
+your Fridge and Shopping List, and turn a Mix into a reusable Recipe. Review available
+recall information, allergen disclosures, and dietary details alongside the food data.
+
+> [!NOTE]
+> **In active development · pre-MVP.** Food information depends on the evidence available.
+> Missing information stays missing, source attribution stays attached, and external
+> providers contribute fields without becoming blanket authorities.
 
 ## Quick Navigation
 
-| Goal                               | Start here                                                                  |
-| ---------------------------------- | --------------------------------------------------------------------------- |
-| Understand the product             | [What The App Does](#what-the-app-does) and [Technology](#technology)       |
-| Run the app locally                | [Start Developing](#start-developing)                                       |
-| Find a maintained command          | [Command Guide](#command-guide)                                             |
-| Understand repository ownership    | [Repository Map](#repository-map)                                           |
-| Find rules or domain documentation | [Documentation](#documentation) and the [Documentation Map](docs/README.md) |
+| Goal                               | Start here                                                                                |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| Explore the app                    | [What The App Does](#what-the-app-does) and [See A Mix Take Shape](#see-a-mix-take-shape) |
+| See what it is built with          | [Technology](#technology)                                                                 |
+| Follow or support the project      | [Follow And Support](#follow-and-support)                                                 |
+| Run the app locally                | [Start Developing](#start-developing)                                                     |
+| Find a maintained command          | [Command Guide](#command-guide)                                                           |
+| Understand repository ownership    | [Repository Map](#repository-map)                                                         |
+| Find rules or domain documentation | [Documentation](#documentation) and the [Documentation Map](docs/README.md)               |
 
 ## What The App Does
 
-| Area                   | Capability                                                                                                                                                             |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Find food              | Search generic foods, packaged products, and the approved blendCalc catalog; scan barcodes; and combine complementary source data field by field.                      |
-| Organize food          | Keep account-backed Fridge and Shopping List items mutually exclusive and easy to move.                                                                                |
-| Build and save         | Create a Mix with serving controls, explicit nutrition goals, warnings, and suggestions, then save reusable Recipes without overwriting the original unless requested. |
-| Understand food        | Review nutrition, ingredients, allergens, dietary details, package disclosures, source history, images, and active recall information when that evidence exists.       |
-| Personalize and review | Save profile and food-preference settings, submit image or label evidence, and expose permission-scoped review and operations tools to elevated roles.                 |
+| Area                       | Capability                                                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Find food**              | Search generic foods, packaged products, and the approved blendCalc catalog; scan barcodes; and combine complementary source data field by field.                      |
+| **Organize food**          | Keep account-backed Fridge and Shopping List items mutually exclusive and easy to move.                                                                                |
+| **Build and save**         | Create a Mix with serving controls, explicit nutrition goals, warnings, and suggestions, then save reusable Recipes without overwriting the original unless requested. |
+| **Understand food**        | Review nutrition, ingredients, allergens, dietary details, package disclosures, source history, images, and active recall information when that evidence exists.       |
+| **Personalize and review** | Save profile and food-preference settings, submit image or label evidence, and expose permission-scoped review and operations tools to elevated roles.                 |
+
+### See A Mix Take Shape
+
+Add ingredients, adjust their amounts, and compare the resulting nutrition with your
+goals. The Mix view brings your nutrient chart and recipe totals together.
+
+![The blendCalc Mix view, with a nutrient chart comparing actual nutrition against goals and a recipe summary showing calories, protein, fiber, carbohydrates, and fat.](tests/e2e/applicationVisualRegression.spec.ts-snapshots/mix-desktop-chromium-darwin.png)
+
+_Actual application screenshot with sample data. The nutrient targets shown are an
+example configuration._
 
 ## Technology
 
@@ -93,13 +128,16 @@ manual smoke run. The full table, retry, and enablement contract is documented i
 
 ### 3. Run The App
 
+> [!IMPORTANT]
+> `npm run dev` connects to **real production accounts and data** on port `5173`.
+> Saves, edits, deletions, privileged actions, provider requests, and configured email
+> side effects are real. Use TEST (`5174`) or Rehearsal (`5175`) for isolated work.
+
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). This server uses real production
-accounts and data: saves, edits, deletions, privileged actions, provider requests, and
-configured email side effects are real. The isolated test application uses port `5174`
+Open [http://localhost:5173](http://localhost:5173). The isolated test application uses port `5174`
 and is started with `npm run dev:test`.
 
 Rehearsal uses port `5175`; its active configuration is
@@ -118,6 +156,9 @@ stable commands intended for direct use; npm lifecycle helpers such as `predev` 
 intentionally omitted.
 
 ### Development And Verification
+
+<details>
+<summary><strong>Show development, mobile, and verification commands</strong></summary>
 
 | Command                                                                    | Purpose                                                                                     |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -168,12 +209,21 @@ Use the [Testing Strategy](docs/development/testing.md) to choose a test layer. 
 setup lives in [Browser Testing](docs/development/browser-testing.md); database fixtures
 and personas live in [Database Testing](docs/development/database-testing.md).
 
+</details>
+
 ### Database And QA
 
 Local Supabase commands keep their generated inputs and CLI state in the primary
 checkout's ignored `.cache/local-supabase/<project-id>/`, separate from hosted links.
 Project IDs, ports and persistent volumes stay unchanged; edit config and templates
 in their canonical source, not the generated directory.
+
+> [!WARNING]
+> Never reset a linked or production database. Real migration pushes fail closed unless
+> the exact migration source already exists on remote `main`.
+
+<details>
+<summary><strong>Show Supabase, Rehearsal, and QA commands</strong></summary>
 
 | Command                                                                                                                                        | Purpose                                                                                                             |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -228,10 +278,16 @@ in their canonical source, not the generated directory.
 | `node scripts/operations/environment/run_test_command.mjs -- node scripts/qa/catalog/seed_image_moderation_submission.mjs seed <email> <mode>` | Add disposable local image-review fixtures.                                                                         |
 | `node scripts/operations/environment/run_test_command.mjs -- node scripts/qa/catalog/seed_image_moderation_submission.mjs cleanup <email>`     | Remove those image fixtures.                                                                                        |
 
-Never reset a linked or production database. Real migration pushes fail closed unless
-the exact migration source already exists on remote `main`.
+</details>
 
 ### Data, Catalog, And Operations
+
+Writing commands are deliberately not implied by their preview examples. Read
+[Repository Scripts](scripts/README.md) before running imports, seeds, backfills,
+privileged operations, or direct `node scripts/...` workflows.
+
+<details>
+<summary><strong>Show data, catalog, and operations commands</strong></summary>
 
 | Command                                                                                                     | Purpose                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -252,9 +308,7 @@ the exact migration source already exists on remote `main`.
 | `npm run version:check`                                                                                     | Verify Node, app, build, API, OpenAPI, test, and documentation versions.                                  |
 | `npm run version:bump -- patch\|minor\|major`                                                               | Update application version files without committing or tagging.                                           |
 
-Writing commands are deliberately not implied by their preview examples. Read
-[Repository Scripts](scripts/README.md) before running imports, seeds, backfills,
-privileged operations, or direct `node scripts/...` workflows.
+</details>
 
 ## Repository Map
 
@@ -300,3 +354,18 @@ The internal API overview and OpenAPI entry point are in
 [blendCalcAPI](docs/development/blendCalcAPI/README.md). Application and API releases
 are versioned independently as documented in
 [Versioning](docs/development/versioning.md).
+
+## Follow And Support
+
+blendCalc is an independent project by [Dylan Dupasquier](https://github.com/Ddupasquier).
+
+| Stay connected          | Where to go                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Try the app**         | [Open blendCalc](https://www.blendcalc.food/) and explore your food and recipes.                              |
+| **Follow on Instagram** | [@blendcalc](https://www.instagram.com/blendcalc/) for app walkthroughs, food ideas, and development updates. |
+| **Buy me a coffee**     | [Support Dylan on Buy Me a Coffee](https://buymeacoffee.com/dylandupasquier) to help keep the project going.  |
+| **Share feedback**      | [Report a bug or suggest an improvement](https://github.com/Ddupasquier/blendCalc/issues).                    |
+
+Support is optional. Donations do not purchase ad-free access.
+
+<sub>The README counter measures approximate badge loads through <a href="https://hits.sh/github.com/Ddupasquier/blendCalc/blob/main/README.md/">Hits</a>. It does not measure unique visitors or usage of the blendCalc app.</sub>
