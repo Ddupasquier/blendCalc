@@ -92,7 +92,7 @@ export const registerOrdinaryQuickQaTest = () => {
 			await page.goto("/auth");
 			await waitForAppReady(page);
 			await page.getByRole("button", { name: "Continue as QA User" }).click();
-			await expect(page).toHaveURL(/\/ingredients\/fridge$/);
+			await expect(page).toHaveURL(/\/mix$/);
 			const response = await page.request.get(queuePath);
 			expect(response.status()).toBe(403);
 		},

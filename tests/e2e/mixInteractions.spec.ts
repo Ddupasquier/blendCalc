@@ -47,19 +47,21 @@ const openMixSection = async (
 	page: import("@playwright/test").Page,
 	selector: string,
 ) => {
-	if (
-		selector === ".ingredient-chooser" &&
-		!(await page.locator(".ingredient-picker").isVisible())
-	) {
-		await page
-			.locator(".mix-entry-actions")
-			.getByRole("button", { name: "Add ingredient", exact: true })
+	const picker = page.locator(".ingredient-picker");
+	if (selector === ".ingredient-chooser") {
+		if (!(await picker.isVisible())) {
+			await page
+				.locator(".mix-entry-actions")
+				.getByRole("button", { name: "Add ingredient", exact: true })
+				.click();
+		}
+		await expect(picker).toBeVisible();
+		await picker
+			.getByRole("tab", { name: "Your ingredients", exact: true })
 			.click();
-	} else if (
-		selector !== ".ingredient-chooser" &&
-		(await page.locator(".ingredient-picker").isVisible())
-	) {
+	} else if (await picker.isVisible()) {
 		await page.getByRole("button", { name: /^Done ·/ }).click();
+		await expect(picker).toBeHidden();
 	}
 	const section = page.locator(selector);
 	const details = section.locator(":scope > details");
@@ -1100,6 +1102,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 				String(selected),
 			);
 			await page.getByRole("button", { name: /^Done ·/ }).click();
+			await expect(page.locator(".ingredient-picker")).toBeHidden();
 			await selectedSearch.fill(name);
 			await expect(
 				selectedSection.getByRole("spinbutton", {
