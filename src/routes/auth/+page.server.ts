@@ -118,12 +118,6 @@ const redirectToCanonicalAuthPage = (
 	}
 };
 
-const addNextToCallbackUrl = (callbackUrl: string, next: string) => {
-	const url = new URL(callbackUrl);
-	url.searchParams.set("next", getSafeAuthNextPath(next));
-	return url.toString();
-};
-
 export const load: PageServerLoad = async ({ locals, request, url }) => {
 	const next = getSafeAuthNextPath(url.searchParams.get("next"));
 	redirectToCanonicalAuthPage(request, url, next);
@@ -294,8 +288,9 @@ export const actions: Actions = {
 		}
 
 		const callbackUrl = getAuthCallbackUrl(request, url);
-		const redirectTo = addNextToCallbackUrl(callbackUrl, next);
-		const flowId = storeAuthFlowContext(cookies, next, new URL(redirectTo));
+		const flowId = storeAuthFlowContext(cookies, next, new URL(callbackUrl), {
+			purpose: "email_confirmation",
+		});
 		const { data, error } = await locals.supabase.auth.signUp({
 			email,
 			password,
@@ -305,7 +300,7 @@ export const actions: Actions = {
 					marketing_email_opt_in: marketingEmailOptIn,
 					marketing_email_consent_version: MARKETING_EMAIL_CONSENT_COPY_VERSION,
 				},
-				emailRedirectTo: redirectTo,
+				emailRedirectTo: callbackUrl,
 				...(captchaToken ? { captchaToken } : {}),
 			},
 		});

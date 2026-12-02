@@ -1,0 +1,22 @@
+@use "../../../../../styles/variables" as *;
+
+// This route-owned right sheet becomes the contextual column in Mix only.
+@media (min-width: $app-breakpoint-desktop) {
+	:global(.mix-ingredient-sheet.sheet-base--right) {
+		position: relative;
+		inset: auto;
+		grid-column: 2;
+		grid-row: 1;
+		min-width: 0;
+		min-height: 0;
+		border: 1px solid $app-shell-border-subtle;
+		border-radius: $app-shell-radius-card;
+	}
+	:global(.mix-ingredient-sheet .sheet-base__panel--right) {
+		max-width: none;
+		padding: $app-gap-md;
+	}
+	:global(.mix-ingredient-sheet .right-sheet__content) {
+		min-width: 0;
+	}
+}

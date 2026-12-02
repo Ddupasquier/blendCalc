@@ -1,4 +1,10 @@
 import {
+	captureAccountRequestOwner,
+	createAccountRequestContext,
+	type AccountRequestOwner,
+} from "$lib/utils/storage/client/accountRequestContext";
+import type { CloudDataContext } from "$lib/utils/storage/supabase/shared";
+import {
 	getDefaultNutrientGoal,
 	type NutrientMeta,
 } from "$lib/utils/mix/calculations";
@@ -25,12 +31,14 @@ type MixGoalConfigurationControllerOptions = {
 	initialPreferences?: CloudMixPreferences;
 	initialSelectedNutrientIds: (string | number)[];
 	initialNutrientOptions: NutrientOption[];
+	startWithDefaultGoals?: boolean;
+	isCurrent?: () => boolean;
+	requestOwner?: AccountRequestOwner;
 	defaultGoals: MixGoalMap;
 	defaultTemplate: MixGoalTemplate | null;
 	systemTemplates: MixGoalTemplate[];
 	nutrientCatalog: NutrientMeta[];
 	onGoalConfigurationChanged: () => void;
-	onTrackedNutrientsChanged: () => void;
 };
 
 type SaveGoalConfigurationOptions = {
@@ -65,12 +73,14 @@ export const createMixGoalConfigurationController = ({
 	initialPreferences,
 	initialSelectedNutrientIds,
 	initialNutrientOptions,
+	startWithDefaultGoals = true,
+	isCurrent = () => true,
+	requestOwner = captureAccountRequestOwner(undefined, isCurrent),
 	defaultGoals,
 	defaultTemplate,
 	systemTemplates,
 	nutrientCatalog,
 	onGoalConfigurationChanged,
-	onTrackedNutrientsChanged,
 }: MixGoalConfigurationControllerOptions) => {
 	const hasInitialGoalConfiguration =
 		initialPreferences?.hasGoalConfiguration ?? false;
@@ -78,14 +88,18 @@ export const createMixGoalConfigurationController = ({
 		goals: {
 			...(hasInitialGoalConfiguration
 				? (initialPreferences?.nutrientGoals ?? {})
-				: defaultGoals),
+				: startWithDefaultGoals
+					? defaultGoals
+					: {}),
 		} as MixGoalMap,
 		goalBasis: (hasInitialGoalConfiguration
 			? (initialPreferences?.goalBasis ?? "per_mix")
 			: (defaultTemplate?.goalBasis ?? "per_mix")) as MixGoalBasis,
 		sourceTemplateVersionId: hasInitialGoalConfiguration
 			? (initialPreferences?.sourceGoalTemplateVersionId ?? null)
-			: (defaultTemplate?.versionId ?? null),
+			: startWithDefaultGoals
+				? (defaultTemplate?.versionId ?? null)
+				: null,
 		sourceUserTemplateId: hasInitialGoalConfiguration
 			? (initialPreferences?.sourceUserGoalTemplateId ?? null)
 			: null,
@@ -96,7 +110,7 @@ export const createMixGoalConfigurationController = ({
 		selectedTemplateId: getInitialTemplateSelectionId(
 			initialPreferences,
 			systemTemplates,
-			defaultTemplate,
+			startWithDefaultGoals ? defaultTemplate : null,
 		),
 		keepExtraGoals: false,
 		busy: false,
@@ -114,20 +128,18 @@ export const createMixGoalConfigurationController = ({
 		onGoalConfigurationChanged();
 	};
 
-	const markTrackedNutrientsChanged = () => {
-		onTrackedNutrientsChanged();
-	};
-
 	const replaceTrackedNutrients = (
 		selectedNutrientIds: (string | number)[],
 		nutrientOptions: NutrientOption[],
 	) => {
-		const goalBackedIds = Object.keys(state.goals).map(Number);
-		state.selectedNutrientIds = selectedNutrientIds.filter((id) =>
-			goalBackedIds.includes(Number(id)),
+		const knownIds = new Set(
+			nutrientCatalog.map((nutrient) => Number(nutrient.id)),
+		);
+		state.selectedNutrientIds = [...new Set(selectedNutrientIds)].filter((id) =>
+			knownIds.has(Number(id)),
 		);
 		state.nutrientOptions = nutrientOptions.filter((option) =>
-			goalBackedIds.includes(Number(option.id)),
+			state.selectedNutrientIds.some((id) => Number(id) === Number(option.id)),
 		);
 	};
 
@@ -144,13 +156,19 @@ export const createMixGoalConfigurationController = ({
 		state.error = "";
 		let savedGoals: MixGoalMap | null = null;
 		const saveRequest = saveQueue.then(async () => {
-			savedGoals = await saveCloudMixGoalConfiguration({
-				goals: nextGoals,
-				goalBasis: nextGoalBasis,
-				sourceTemplateVersionId: nextSourceTemplateVersionId,
-				sourceUserTemplateId: nextSourceUserTemplateId,
-				templateCustomized: nextTemplateCustomized,
-			});
+			if (!isCurrent()) return;
+			const context = await createAccountRequestContext(requestOwner);
+			if (!context || !isCurrent()) return;
+			savedGoals = await saveCloudMixGoalConfiguration(
+				{
+					goals: nextGoals,
+					goalBasis: nextGoalBasis,
+					sourceTemplateVersionId: nextSourceTemplateVersionId,
+					sourceUserTemplateId: nextSourceUserTemplateId,
+					templateCustomized: nextTemplateCustomized,
+				},
+				context,
+			);
 		});
 		saveQueue = saveRequest.catch(() => undefined);
 		await saveRequest;
@@ -161,6 +179,7 @@ export const createMixGoalConfigurationController = ({
 			}
 			return false;
 		}
+		if (!isCurrent()) return false;
 		if (requestId !== saveRequestId) return true;
 
 		state.goals = savedGoals;
@@ -171,63 +190,37 @@ export const createMixGoalConfigurationController = ({
 		return true;
 	};
 
-	const synchronizeTrackedNutrientsToGoals = (
-		nextGoals: MixGoalMap,
-		keepExisting: boolean,
-	) => {
-		const goalIds = Object.values(nextGoals)
-			.sort((left, right) => left.sortOrder - right.sortOrder)
-			.map((goal) => goal.nutrientId);
-		const nextSelectedNutrientIds = keepExisting
-			? [...state.selectedNutrientIds.map(Number), ...goalIds].filter(
-					(nutrientId, index, nutrientIds) =>
-						nutrientIds.indexOf(nutrientId) === index,
-				)
-			: goalIds;
-		state.selectedNutrientIds = nextSelectedNutrientIds;
-		state.nutrientOptions = [
-			...state.nutrientOptions.filter((option) =>
-				nextSelectedNutrientIds.includes(Number(option.id)),
-			),
-			...nextSelectedNutrientIds.flatMap((nutrientId) => {
-				if (
-					state.nutrientOptions.some(
-						(option) => Number(option.id) === nutrientId,
-					)
-				) {
-					return [];
-				}
-				const nutrient = nutrientCatalog.find(
-					(item) => Number(item.id) === nutrientId,
-				);
-				return nutrient
-					? [{ id: nutrient.id, label: nutrient.label ?? "" }]
-					: [];
-			}),
-		];
-	};
-
 	const applyTemplate = async (
 		template: MixGoalTemplate,
 		keepExistingGoals: boolean,
+		context?: CloudDataContext,
 	) => {
-		if (state.busy) return false;
+		if (state.busy || !isCurrent()) return false;
 		state.busy = true;
 		state.error = "";
-		let savedGoals: MixGoalMap | null;
+		let savedGoals: MixGoalMap | null = null;
 		try {
-			savedGoals =
-				template.scope === "system" && template.versionId
-					? await applyCloudMixGoalTemplate(
-							template.versionId,
-							keepExistingGoals,
-						)
-					: await applyCloudUserMixGoalTemplate(template.id, keepExistingGoals);
+			const requestContext =
+				context ?? (await createAccountRequestContext(requestOwner));
+			if (requestContext && isCurrent())
+				savedGoals =
+					template.scope === "system" && template.versionId
+						? await applyCloudMixGoalTemplate(
+								template.versionId,
+								keepExistingGoals,
+								requestContext,
+							)
+						: await applyCloudUserMixGoalTemplate(
+								template.id,
+								keepExistingGoals,
+								requestContext,
+							);
 		} catch {
 			savedGoals = null;
 		} finally {
 			state.busy = false;
 		}
+		if (!isCurrent()) return false;
 		if (!savedGoals) {
 			state.error =
 				"That goal preset could not be applied. Check your connection and try again.";
@@ -241,8 +234,7 @@ export const createMixGoalConfigurationController = ({
 		state.sourceUserTemplateId = template.scope === "user" ? template.id : null;
 		state.templateCustomized = keepExistingGoals;
 		state.selectedTemplateId = template.selectionId;
-		synchronizeTrackedNutrientsToGoals(savedGoals, keepExistingGoals);
-		markTrackedNutrientsChanged();
+		markGoalConfigurationChanged();
 		return true;
 	};
 
@@ -266,10 +258,7 @@ export const createMixGoalConfigurationController = ({
 		const nutrient = nutrientCatalog.find(
 			(item) => String(item.id) === String(nutrientId),
 		);
-		if (
-			!nutrient ||
-			state.selectedNutrientIds.some((id) => String(id) === String(nutrient.id))
-		) {
+		if (!nutrient || state.goals[Number(nutrient.id)]) {
 			return false;
 		}
 
@@ -290,17 +279,6 @@ export const createMixGoalConfigurationController = ({
 			});
 		}
 
-		if (
-			!state.nutrientOptions.some(
-				(option) => String(option.id) === String(nutrient.id),
-			)
-		) {
-			state.nutrientOptions = [
-				...state.nutrientOptions,
-				{ id: nutrient.id, label: nutrient.label ?? "" },
-			];
-		}
-		state.selectedNutrientIds = [...state.selectedNutrientIds, nutrient.id];
 		const nextGoals = {
 			...state.goals,
 			[nutrient.id]: {
@@ -310,16 +288,13 @@ export const createMixGoalConfigurationController = ({
 		};
 		state.goals = nextGoals;
 		state.templateCustomized = true;
-		markTrackedNutrientsChanged();
+		markGoalConfigurationChanged();
 		void saveGoals(nextGoals);
 		return true;
 	};
 
 	const removeNutrient = (nutrientId: string | number) => {
 		const numericNutrientId = Number(nutrientId);
-		state.selectedNutrientIds = state.selectedNutrientIds.filter(
-			(id) => String(id) !== String(nutrientId),
-		);
 		const nextGoals = { ...state.goals };
 		delete nextGoals[numericNutrientId];
 		state.goals = Object.fromEntries(
@@ -331,7 +306,7 @@ export const createMixGoalConfigurationController = ({
 				]),
 		);
 		state.templateCustomized = true;
-		markTrackedNutrientsChanged();
+		markGoalConfigurationChanged();
 		void saveGoals(state.goals);
 	};
 
@@ -407,6 +382,7 @@ export const createMixGoalConfigurationController = ({
 	};
 
 	const saveCurrentTemplate = async (displayName: string) => {
+		if (!isCurrent()) return false;
 		const normalizedName = displayName.trim();
 		if (state.dialogBusy) return false;
 		if (!normalizedName) {
@@ -417,19 +393,24 @@ export const createMixGoalConfigurationController = ({
 		state.dialogBusy = true;
 		state.dialogError = "";
 		let templateId: string | null = null;
+		let context: CloudDataContext | null = null;
 		try {
-			templateId = await saveCloudUserMixGoalTemplate({
-				displayName: normalizedName,
-				description: "Your saved nutrition goals.",
-				goalBasis: state.goalBasis,
-				goals: state.goals,
-				sourceTemplateVersionId: state.sourceTemplateVersionId,
-			});
+			context = await createAccountRequestContext(requestOwner);
+			if (context && isCurrent())
+				templateId = await saveCloudUserMixGoalTemplate({
+					context,
+					displayName: normalizedName,
+					description: "Your saved nutrition goals.",
+					goalBasis: state.goalBasis,
+					goals: state.goals,
+					sourceTemplateVersionId: state.sourceTemplateVersionId,
+				});
 		} catch {
 			templateId = null;
 		} finally {
 			state.dialogBusy = false;
 		}
+		if (!isCurrent()) return false;
 		if (!templateId) {
 			state.dialogError =
 				"That goal preset could not be saved. Check your connection and try again.";
@@ -455,21 +436,24 @@ export const createMixGoalConfigurationController = ({
 			template,
 			...state.userTemplates.filter((item) => item.id !== templateId),
 		];
-		return applyTemplate(template, false);
+		return applyTemplate(template, false, context ?? undefined);
 	};
 
 	const deleteTemplate = async (template: MixGoalTemplate | null) => {
-		if (!template || state.dialogBusy) return false;
+		if (!template || state.dialogBusy || !isCurrent()) return false;
 		state.dialogBusy = true;
 		state.dialogError = "";
-		let deleted: boolean;
+		let deleted = false;
 		try {
-			deleted = await deleteCloudUserMixGoalTemplate(template.id);
+			const context = await createAccountRequestContext(requestOwner);
+			if (context && isCurrent())
+				deleted = await deleteCloudUserMixGoalTemplate(template.id, context);
 		} catch {
 			deleted = false;
 		} finally {
 			state.dialogBusy = false;
 		}
+		if (!isCurrent()) return false;
 		if (!deleted) {
 			state.dialogError =
 				"That goal preset could not be deleted. Check your connection and try again.";

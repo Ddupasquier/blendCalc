@@ -13,7 +13,8 @@ export const findPendingCatalogSubmission = async (
 	supabase: SupabaseClient<Database>,
 	input: {
 		barcode: string;
-		userId: string;
+		userId: string | null;
+		guestActorId?: string;
 		updateTarget: CatalogUpdateTarget | null;
 	},
 ) => {
@@ -24,12 +25,14 @@ export const findPendingCatalogSubmission = async (
 		.eq("status", "pending")
 		.order("created_at", { ascending: true })
 		.limit(1);
-	query = input.updateTarget
-		? query
-				.eq("submission_kind", "product_update")
-				.eq("submitted_by", input.userId)
-				.eq("base_revision_id", input.updateTarget.baseRevisionId)
-		: query.eq("submission_kind", "new_product");
+	if (input.updateTarget) {
+		query = query
+			.eq("submission_kind", "product_update")
+			.eq("base_revision_id", input.updateTarget.baseRevisionId);
+		query = input.userId
+			? query.eq("submitted_by", input.userId)
+			: query.eq("guest_actor_id", input.guestActorId ?? "");
+	} else query = query.eq("submission_kind", "new_product");
 	const { data, error } = await query.maybeSingle();
 	if (error) throw error;
 	return data;
@@ -38,7 +41,8 @@ export const findPendingCatalogSubmission = async (
 export const createCatalogSubmission = async (
 	supabase: SupabaseClient<Database>,
 	input: {
-		userId: string;
+		userId: string | null;
+		guestActorId?: string;
 		barcode: string;
 		categoryOptionId: string;
 		food: FoodItem;
@@ -59,6 +63,7 @@ export const createCatalogSubmission = async (
 		.from("shared_product_submissions")
 		.insert({
 			submitted_by: input.userId,
+			...(input.guestActorId ? { guest_actor_id: input.guestActorId } : {}),
 			barcode: input.barcode,
 			category_option_id: input.categoryOptionId,
 			product_name: normalizedFood.description,

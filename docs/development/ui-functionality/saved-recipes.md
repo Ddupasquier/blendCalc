@@ -40,8 +40,10 @@ The expanded body shows:
 - one dominant Load action plus compact Favorite, Share and confirmed Delete actions.
 
 Loading a recipe restores its selected nutrients, goals, foods, serving amounts, and
-units, routes missing Fridge items to Shopping List when possible, and then navigates to
-Mix. When opened from Mix with `?next=add-ingredients`, successful loading opens the
+units from the saved recipe snapshot, then navigates to Mix. It never adds or moves
+Fridge or Shopping items. Legacy recipes may resolve missing snapshots from inventory;
+unavailable foods receive an explanation rather than fabricated nutrition.
+When opened from Mix with `?next=add-ingredients`, successful loading opens the
 Mix ingredient picker immediately. Only that exact modifier is accepted; it never becomes
 an arbitrary redirect. Loading or deleting shows focused pending and error states. Delete uses the shared
 two-step confirmation.

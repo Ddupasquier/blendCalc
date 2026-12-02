@@ -191,16 +191,17 @@ The deterministic preview remains test material under `tests/fixtures/advertisin
 privacy copy, while `AdvertisingPrivacyChoices` owns browser/provider choices. The
 repeated guest/Profile link is `common/navigation/PrivacyPolicyLink`.
 
-The public landing and `/demo` share `components/public/PublicPageShell`; its landing
-variant owns the cream canvas and its default retains the fruit background. The
-landing’s decorative food artwork belongs to `components/public/BreakfastBowlIllustration`
-and has no data or interaction ownership. Sample-only
-fixtures, temporary amounts and calculation orchestration belong to
-`utils/demo/publicDemo.ts`, which reuses the existing per-100g scaling helper. The
-sample module must not read private account/catalog state or write persistence. The
-exact demo admission belongs to the root server layout; `searchDiscovery` owns its
-indexability and sitemap entry. `common/buttons/ActionLink` owns repeated public CTA
-link geometry while preserving native navigation semantics.
+The public landing and `/demo` calculation guide share
+`components/public/PublicPageShell`; its landing variant owns the cream canvas and its
+default retains the fruit background. `components/public/BreakfastBowlIllustration`
+owns decorative landing artwork. `utils/demo/publicDemo.ts` owns only the explicitly
+illustrative sample facts and arithmetic rendered in the landing/guide; it neither
+hydrates actual catalog/account data nor persists drafts. The retired standalone label
+calculator has no remaining component or second calculation state owner. All working
+recipe controls belong to Mix, reached through the shared public calculator links.
+`searchDiscovery` owns the guide's indexability and sitemap entry, while the root
+server layout owns exact public-route admission. `common/buttons/ActionLink` owns
+repeated public CTA geometry and native navigation semantics.
 
 ## Naming
 
@@ -257,6 +258,11 @@ needs multiple test/support files.
 The [Testing Strategy](testing.md) owns the boundary between Vitest, database tests,
 Playwright, and manual QA. Keep each test in the folder for its assigned layer and do
 not duplicate the same assertion across runners.
+
+`tests/e2e/support/localQaRegistration.ts` owns loopback-only captured confirmation
+mail and cleanup for one UI-created QA account. The guest calculator browser spec
+owns the real registration, new-tab confirmation and explicit recipe-save journey;
+the fixture does not generate confirmation links or confirm accounts administratively.
 
 ## Scripts
 
@@ -389,10 +395,28 @@ publisher account aligned with `src/app.html` and the advertising configuration.
 
 `src/styles/_workspace.scss` owns desktop dimensions and breakpoints; `app.scss` exposes
 those settings as shared CSS tokens. Existing shell/navigation/ViewFrame owners consume
-these settings. `mix/insights/MixSummary` and `utils/mix/ui/mixSummary.ts` own the live
-nutrition overview. `mix/ingredients/IngredientPicker` composes existing collection,
-search and manual-entry owners; `LazyIngredientPicker` owns its deferred route shell.
-`utils/mix/state/mixIngredientSelection.ts` owns canonical saved-food resolution and
-list reconciliation for the picker. `utils/tutorial/firstMixProgress.svelte.ts` owns temporary layout/account guide progress;
-`TutorialOverlay` renders the inline guide. Durable recipe and tutorial preferences keep
-their existing server owners. The retired spotlight geometry, steps and icon owner are removed.
+them for account and guest calculator workspaces. Guest header/navigation exposes only
+Calculator, Help and Sign in; authenticated navigation retains private destinations.
+The root client layout selects the current browser storage identity before constructing
+keyed route children. Identity changes destroy the old route instance and cancel its
+pending selections/example work rather than rendering old private state for a new actor.
+`utils/navigation/lastWorkspaceRoute.ts` owns the bounded account-matched primary-route
+hint; the root page server owns its verified return redirect.
+
+`mix/insights/MixSummary` and `utils/mix/ui/mixSummary.ts` own the live nutrition overview.
+`mix/ingredients/IngredientPicker` composes existing collection, search and manual-entry
+owners; `LazyIngredientPicker` owns its deferred contextual desktop/compact sheet shell.
+`utils/mix/state/mixIngredientSelection.ts` and `mixRecipeFoods.ts` own independent recipe
+food resolution and identity. Inventory lists are optional picker sources; choosing or
+loading recipe foods does not implicitly place them in Fridge or Shopping.
+`utils/mix/state/guestMixDraft.ts` owns bounded, versioned temporary browser recovery for 24 hours
+and the explicit guest-to-account save handoff. Account cloud persistence and private
+recipe ownership remain with their existing server services.
+
+`utils/tutorial/firstMixProgress.svelte.ts` owns layout/identity-scoped guide progress,
+cancellable example loading and the Help callback. `firstMixExample.ts` owns editable
+salad search terms/quantities without nutrient literals, while the Mix controller resolves
+actual eligible catalog records and applies an example atomically. `TutorialOverlay`
+renders the compact checklist and contextual instruction; `guestGuidePreference.ts`
+owns temporary guest dismissal. Durable account tutorial preferences retain their server
+owner. The retired spotlight geometry, steps and icon owner remain removed.

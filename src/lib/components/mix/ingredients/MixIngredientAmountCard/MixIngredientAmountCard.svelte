@@ -5,6 +5,7 @@
 	import X from "$lib/assets/icons/X/X.svelte";
 	import AcceleratingStepButton from "$lib/components/common/buttons/AcceleratingStepButton/AcceleratingStepButton.svelte";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import DisclosureChevron from "$lib/components/common/disclosure/DisclosureChevron/DisclosureChevron.svelte";
 	import CardWarningFrame from "$lib/components/common/display/CardWarningFrame/CardWarningFrame.svelte";
 	import Popover from "$lib/components/common/display/Popover/Popover.svelte";
@@ -36,6 +37,7 @@
 	let {
 		food,
 		sourceListLabel,
+		onSaveIngredient,
 		servingQuantity,
 		servingUnit,
 		convertedWeightLabel,
@@ -50,6 +52,23 @@
 	}: MixIngredientAmountCardProps = $props();
 
 	let detailsOpen = $state(false);
+	let ingredientSaveBusy = $state(false);
+	let ingredientSaveError = $state("");
+	const saveIngredient = async (destination: "fridge" | "shopping") => {
+		if (!onSaveIngredient || ingredientSaveBusy) return;
+		ingredientSaveBusy = true;
+		ingredientSaveError = "";
+		try {
+			if (!(await onSaveIngredient(food, destination)))
+				ingredientSaveError =
+					"This ingredient could not be saved to that list. Your recipe is unchanged. Try again.";
+		} catch {
+			ingredientSaveError =
+				"This ingredient could not be saved to that list. Your recipe is unchanged. Try again.";
+		} finally {
+			ingredientSaveBusy = false;
+		}
+	};
 	const preferenceWarnings = $derived(food.preferenceWarnings ?? []);
 	const warningFrameTone = $derived(getFoodWarningFrameTone(food));
 	const detailsElementId = $derived(`mix-ingredient-${food.fdcId}-details`);
@@ -172,7 +191,30 @@
 				duration: getMotionSafeDuration(MOTION_DURATION_MS.feedback),
 			}}
 		>
-			<p><strong>Source list:</strong> {sourceListLabel}</p>
+			<p><strong>Ingredient list:</strong> {sourceListLabel}</p>
+			{#if sourceListLabel === "Recipe only" && onSaveIngredient}
+				<p>
+					Keep this food handy for your next recipe, or leave it in this Mix
+					only.
+				</p>
+				<div class="mix-ingredient-amount-card__inventory-actions">
+					<RoundedActionButton
+						variant="soft"
+						busy={ingredientSaveBusy}
+						onclick={() => void saveIngredient("fridge")}
+						>Save to Fridge</RoundedActionButton
+					>
+					<RoundedActionButton
+						variant="outline"
+						disabled={ingredientSaveBusy}
+						onclick={() => void saveIngredient("shopping")}
+						>Add to Shopping</RoundedActionButton
+					>
+				</div>
+			{/if}
+			{#if ingredientSaveError}<StatusMessage tone="danger"
+					>{ingredientSaveError}</StatusMessage
+				>{/if}
 			{#if servingConversionBasis}<p>{servingConversionBasis}</p>{/if}
 			{#if servingConversionWarningMessage}
 				<Popover

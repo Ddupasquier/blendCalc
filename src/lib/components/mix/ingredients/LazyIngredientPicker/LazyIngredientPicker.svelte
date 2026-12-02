@@ -30,6 +30,7 @@
 </script>
 
 <RightSheet
+	className="mix-ingredient-sheet"
 	open={props.open}
 	labelledby="mix-ingredient-picker-title"
 	onClose={props.onClose}
@@ -51,3 +52,7 @@
 		>
 	{/if}
 </RightSheet>
+
+<style lang="scss">
+	@use "./LazyIngredientPicker.scss";
+</style>

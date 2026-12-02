@@ -93,4 +93,23 @@ describe("catalog intake", () => {
 		).rejects.toBe(pipelineError);
 		expect(mocks.deleteProductEvidence).toHaveBeenCalledWith(evidencePaths);
 	});
+	it("carries explicit guest provenance through ordinary qualification without inventing a user", async () => {
+		mocks.submitProductForCatalog.mockResolvedValue({
+			status: "pending",
+			message: "Review pending",
+			evidenceAccepted: true,
+		});
+		await submitCatalogIntake({
+			actorUserId: null,
+			actorGuestId: "guest-actor",
+			food,
+			evidencePaths,
+		});
+		expect(mocks.submitProductForCatalog).toHaveBeenCalledWith(
+			null,
+			food,
+			evidencePaths,
+			expect.objectContaining({ guestActorId: "guest-actor" }),
+		);
+	});
 });

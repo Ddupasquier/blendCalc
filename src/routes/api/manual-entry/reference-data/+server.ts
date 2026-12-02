@@ -3,10 +3,7 @@ import { getManualEntryReferenceData } from "$lib/server/reference/manualEntryRe
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 
-export const GET: RequestHandler = async ({ locals }) => {
-	const user = await locals.getVerifiedUser();
-	if (!user) return appIssueJson(401, "AUTH_REQUIRED");
-
+export const GET: RequestHandler = async () => {
 	try {
 		return json(await getManualEntryReferenceData(), {
 			headers: {

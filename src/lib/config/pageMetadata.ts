@@ -20,7 +20,7 @@ export const getAppDocumentTitle = (
 		return formatDocumentTitle("Recipe Nutrition & Label Calculator");
 	}
 	if (pathname === "/demo")
-		return formatDocumentTitle("Recipe Nutrition Calculator");
+		return formatDocumentTitle("Recipe Nutrition Guide");
 	if (pathname === "/auth") return formatDocumentTitle("Sign In");
 	if (pathname === "/terms") return formatDocumentTitle("Terms of Service");
 	if (pathname === "/privacy")

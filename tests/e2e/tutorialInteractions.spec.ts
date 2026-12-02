@@ -58,7 +58,7 @@ test("first-Mix onboarding can be skipped with a durable preference", async ({
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
 		const guide = page.getByRole("region", {
-			name: "Let’s make your first Mix",
+			name: "Build a protein-packed chopped salad",
 		});
 		await expect(guide).toBeVisible();
 		await expect(page.locator(".app-main")).not.toHaveAttribute("inert", "");
@@ -106,7 +106,7 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			.getByRole("link", { name: "Make a Mix together", exact: true })
 			.click();
 		await page
-			.getByRole("button", { name: "Choose ingredients", exact: true })
+			.getByRole("button", { name: "Add salad ingredients", exact: true })
 			.click();
 		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
 		const picker = page.getByRole("dialog", {
@@ -131,10 +131,17 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		await quantity.fill("123");
 		await quantity.blur();
 		await page.getByRole("button", { name: "Review nutrition" }).click();
-		await expect(
-			page.locator(".nutrient-shape-panel > details > summary"),
-		).toBeFocused();
-		await expect(page.locator(".nutrient-shape-panel")).toBeVisible();
+		const nutritionTarget =
+			originalMix.goals.length > 0
+				? page.locator(".nutrient-shape-panel > details > summary")
+				: page
+						.getByRole("complementary", {
+							name: /^(?:Recipe summary|Live nutrition overview)$/,
+						})
+						.filter({ visible: true })
+						.first();
+		await expect(nutritionTarget).toBeFocused();
+		await expect(nutritionTarget).toBeVisible();
 		await expect(
 			page.getByRole("complementary", { name: "Recipe summary" }),
 		).toBeVisible();
@@ -168,14 +175,14 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		const save = page.getByRole("dialog", { name: "Review & Save Mix" });
 		await save.getByLabel("Mix name").fill(`${prefix} recipe`);
 		await save
-			.getByRole("button", { name: "Save Recipe", exact: true })
+			.getByRole("button", { name: "Save recipe", exact: true })
 			.click();
 		await expect(save).toBeHidden();
 		await expect(
 			page.getByRole("heading", { name: "Your Mix is ready to make again" }),
 		).toBeVisible();
 		await page.getByRole("button", { name: "Finish", exact: true }).click();
-		await expect(page).toHaveURL(/\/profile$/);
+		await expect(page).toHaveURL(/\/mix$/);
 		expect(await fixture.read()).toEqual(fixture.original);
 		expect(
 			await captureLocalQaMixSectionPreferences(info.parallelIndex),
@@ -233,7 +240,7 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 	}
 });
 
-test("Mix finds a new catalog food, recovers a failed add and retains it through scanner/manual cancellation", async ({
+test("Mix retries public search and keeps catalog foods through scanner cancellation without inventory writes", async ({
 	page,
 	unexpectedBrowserErrors,
 }, info) => {
@@ -250,6 +257,13 @@ test("Mix finds a new catalog food, recovers a failed add and retains it through
 	const database = await getAuthenticatedLocalQaDatabaseClient(
 		info.parallelIndex,
 	);
+	const inventoryRequests: string[] = [];
+	page.on("request", (request) => {
+		if (new URL(request.url()).pathname.startsWith("/api/user-food-lists/"))
+			inventoryRequests.push(`${request.method()} ${request.url()}`);
+	});
+	const searchPattern = "**/api/foods/search?**";
+	let refusedSearchUrl = "";
 	try {
 		const state =
 			originalMix.mixState &&
@@ -259,10 +273,24 @@ test("Mix finds a new catalog food, recovers a failed add and retains it through
 				: {};
 		await saveLocalQaMixState(info.parallelIndex, {
 			...state,
+			foods: [],
 			selectedFoodIds: [],
 			servingGrams: {},
 			servingQuantities: {},
 			servingUnits: {},
+		});
+		await page.route(searchPattern, async (route) => {
+			if (
+				!refusedSearchUrl &&
+				new URL(route.request().url()).searchParams.get("q") === "banana"
+			) {
+				refusedSearchUrl = route.request().url();
+				await route.fulfill({
+					status: 503,
+					contentType: "application/json",
+					body: JSON.stringify({ code: "FOOD_SEARCH_UNAVAILABLE" }),
+				});
+			} else await route.continue();
 		});
 		await page.goto("/mix/ingredients/add");
 		await waitForAppReady(page);
@@ -270,50 +298,53 @@ test("Mix finds a new catalog food, recovers a failed add and retains it through
 			name: "Add ingredients",
 			exact: true,
 		});
-		await picker
-			.getByRole("combobox", { name: "Search ingredients" })
-			.fill("banana");
+		const search = picker.getByRole("combobox", { name: "Search ingredients" });
+		await search.fill("banana");
+		await expect(
+			picker.getByText(
+				"We couldn't search foods right now. Wait a moment and try again.",
+				{ exact: true },
+			),
+		).toBeVisible();
+		await expect(
+			picker.getByRole("button", { name: "Done · 0 ingredients", exact: true }),
+		).toBeVisible();
+
+		// Account for exactly this injected response and its search error. All other
+		// response, page and console errors remain fatal in the shared fixture.
+		const expectedResponse = `response.503: GET ${refusedSearchUrl}`;
+		const responseIndex = unexpectedBrowserErrors.indexOf(expectedResponse);
+		expect(responseIndex).toBeGreaterThanOrEqual(0);
+		unexpectedBrowserErrors.splice(responseIndex, 1);
+		const searchErrors = unexpectedBrowserErrors.filter((message) =>
+			message.startsWith("console.error: [ingredient search] Search failed"),
+		);
+		expect(searchErrors).toHaveLength(1);
+		unexpectedBrowserErrors.splice(
+			unexpectedBrowserErrors.indexOf(searchErrors[0]),
+			1,
+		);
+		const resourceError =
+			"console.error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)";
+		expect(
+			unexpectedBrowserErrors.filter((message) => message === resourceError)
+				.length,
+		).toBeLessThanOrEqual(1);
+		const resourceIndex = unexpectedBrowserErrors.indexOf(resourceError);
+		if (resourceIndex >= 0) unexpectedBrowserErrors.splice(resourceIndex, 1);
+
+		await search.fill("");
+		await search.fill("banana");
 		const result = picker
 			.getByRole("row")
 			.filter({
 				has: page.getByRole("button", { name: /^Add to Mix:.*banana/i }),
 			})
 			.first();
-		const add = result.getByRole("button", { name: /^Add to Mix:/ });
-		await expect(add).toBeVisible();
 		const foodName = (
 			await result.locator("strong").first().innerText()
 		).trim();
-		let refused = false;
-		await page.route("**/api/user-food-lists/fridge", async (route) => {
-			if (route.request().method() === "POST" && !refused) {
-				refused = true;
-				await route.fulfill({
-					status: 503,
-					contentType: "application/json",
-					body: JSON.stringify({ error: "Temporary QA failure" }),
-				});
-			} else await route.continue();
-		});
-		await add.click();
-		await expect(
-			picker.getByText(
-				"This ingredient could not be added. Your Mix is still here. Try again.",
-			),
-		).toBeVisible();
-		await expect(
-			picker.getByRole("button", { name: "Done · 0 ingredients", exact: true }),
-		).toBeVisible();
-		// Account for this one injected failure; all other browser errors stay fatal.
-		const expectedResponse = `response.503: POST ${new URL("/api/user-food-lists/fridge", page.url()).href}`;
-		const responseIndex = unexpectedBrowserErrors.indexOf(expectedResponse);
-		expect(responseIndex).toBeGreaterThanOrEqual(0);
-		unexpectedBrowserErrors.splice(responseIndex, 1);
-		const consoleIndex = unexpectedBrowserErrors.indexOf(
-			"console.error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-		);
-		if (consoleIndex >= 0) unexpectedBrowserErrors.splice(consoleIndex, 1);
-		await add.click();
+		await result.getByRole("button", { name: /^Add to Mix:/ }).click();
 		await expect(
 			picker.getByText(`${foodName} is in your Mix.`, { exact: true }),
 		).toBeVisible();
@@ -323,29 +354,21 @@ test("Mix finds a new catalog food, recovers a failed add and retains it through
 		await expect
 			.poll(async () => {
 				const { data, error } = await database
-					.from("user_food_list_items")
-					.select("fdc_id,list_type");
-				if (error) throw error;
-				return data?.length;
-			})
-			.toBe(1);
-		const { data: foods, error } = await database
-			.from("user_food_list_items")
-			.select("fdc_id,list_type")
-			.single();
-		if (error) throw error;
-		expect(foods.list_type).toBe("fridge");
-		await expect
-			.poll(async () => {
-				const { data, error } = await database
 					.from("mix_preferences")
 					.select("mix_state")
 					.single();
 				if (error) throw error;
-				return (data.mix_state as { selectedFoodIds?: number[] })
-					.selectedFoodIds;
+				const mixState = data.mix_state as {
+					selectedFoodIds?: number[];
+					foods?: { description?: string }[];
+				};
+				return {
+					selectedCount: mixState.selectedFoodIds?.length,
+					foods: mixState.foods?.map((food) => food.description),
+				};
 			})
-			.toEqual([foods.fdc_id]);
+			.toEqual({ selectedCount: 1, foods: [foodName] });
+
 		await picker
 			.getByRole("button", { name: "Scan barcode", exact: true })
 			.click();
@@ -375,7 +398,14 @@ test("Mix finds a new catalog food, recovers a failed add and retains it through
 				.locator(".selected-ingredients-panel")
 				.getByText(foodName, { exact: true }),
 		).toBeVisible();
+		const { data: listItems, error } = await database
+			.from("user_food_list_items")
+			.select("fdc_id,list_type");
+		if (error) throw error;
+		expect(listItems).toEqual([]);
+		expect(inventoryRequests).toEqual([]);
 	} finally {
+		await page.unroute(searchPattern);
 		await captureAndClearLocalQaIngredientLists(info.parallelIndex);
 		await restoreLocalQaIngredientLists(info.parallelIndex, originalLists);
 		await restoreLocalQaMixGoalConfiguration(info.parallelIndex, originalMix);

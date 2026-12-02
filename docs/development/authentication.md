@@ -1,5 +1,10 @@
 # Authentication And Deployment
 
+Account-bound Mix/Saved request identity and stale-session rejection are maintained in
+[Data Architecture](data-architecture.md#browser-state). They preserve the verified
+initiating account through asynchronous requests; the server session and RLS remain the
+authorization authority.
+
 The app uses Supabase Auth with server-side PKCE cookies. Authentication must start and
 finish on the same origin. Production uses `PUBLIC_SITE_URL`, Vercel previews use the
 exact `VERCEL_URL` or `VERCEL_BRANCH_URL` supplied by Vercel, and localhost remains
@@ -81,11 +86,21 @@ The legacy `https://blendcalc.vercel.app` production alias remains reachable for
 links, while authentication requests from it move to the canonical custom domain before
 provider handoff. It is a compatibility entry point, not a second canonical origin.
 
-Password recovery passes the exact origin-specific `/auth/callback` URL to Supabase.
-The fixed `/auth/update-password` destination stays in the short-lived, HTTP-only auth
-flow cookie instead of being appended as a callback query parameter. This keeps the
-provider redirect on the exact allow-listed URL; an unrecognized redirect would fall
-back to the Site URL and strand the PKCE verifier on the originating browser.
+Account creation and password recovery pass the exact origin-specific `/auth/callback`
+URL to Supabase. The safe post-signup destination, including `/mix/save`, or the fixed
+`/auth/update-password` recovery destination stays in the bounded, HTTP-only auth
+flow cookie instead of being appended as a callback query parameter. The callback
+consumes that cookie before choosing the final destination, including in another tab
+of the same browser. This keeps the provider redirect on the exact allow-listed URL;
+an unrecognized redirect would fall back to the Site URL and strand the PKCE verifier
+on the originating browser.
+
+Signup explicitly selects a 24-hour return-context cookie lifetime so delayed email
+confirmation can still return to the pending guest Save flow. OAuth and password
+recovery retain the default ten-minute lifetime. This longer signup context contains
+only the safe return path, originating app origin and opaque flow ID; it does not
+extend the provider's confirmation-code validity or authentication session. Context is
+consumed once at callback, and guest recovery retains its separate 24-hour expiry.
 
 All password inputs use the shared visibility control: an eye button toggles the
 current field between concealed and visible text while preserving the entered value,
@@ -206,6 +221,42 @@ TOTP recovery intentionally cannot be completed with only a password reset. A us
 who loses every enrolled authenticator is stopped at `/auth/mfa/recovery`; an
 administrator must verify the person's identity and remove the inaccessible factor
 through trusted Supabase operations before the user enrolls again.
+
+## Guest Calculator Admission
+
+The ordinary Mix calculator admits signed-out visitors only through the explicit
+allowlist in `src/lib/utils/mix/navigation/guestCalculatorRoutes.ts`. Loading these
+routes supplies public nutrient, serving and application reference data, without
+profile, private-food, inventory, Saved or moderation reads. Other account routes and
+all private write endpoints still require a server-verified session. This does not
+open anonymous access to the independently governed `/api/v1` API.
+
+Guests may search public foods and use temporary label entries in their current Mix.
+Their approved, expiring browser-local recovery is described in
+[Data Architecture](data-architecture.md#browser-state). A Save action leads through
+sign-in or registration and returns to the preserved Mix for an explicit save; account
+creation alone does not overwrite an existing account draft or save a recipe.
+
+A guest browser receives one successful barcode product lookup. The server keeps an
+opaque HttpOnly, SameSite=Lax cookie with a maximum age of one year; it contains no
+account ID, profile, recipe, IP address or fingerprint. Ordinary page views mint/read
+that cookie without creating a database actor. The first actual barcode lookup or
+consented contribution creates the service-only actor lazily behind existing request
+limits. Clearing or expiring browser data can reset this browser-level allowance; it
+is not a person-level identity system.
+
+Guest barcode requests require the application-owned scanner header and same-origin
+request metadata. A service-only database lease serializes requests from concurrent
+tabs. Only a found product whose claim is successfully finalized consumes the trial;
+not-found or failed lookups release it, and an abandoned claim expires after two
+minutes. Camera cancellation or denied permission makes no product request. Trial
+responses are private and noncacheable. Further lookups require an account;
+`share-validation` remains authenticated so it cannot become an unlimited lookup path.
+
+Guest community contributions are a separate, explicit sharing choice. They use the
+ordinary qualification and moderation pipeline, private evidence and a real guest
+actor, without creating an Auth account or private ingredient. See
+[Shared Product Catalog](shared-product-catalog.md#guest-contributions-and-scanner-trial).
 
 ## Public Policy Access
 

@@ -1,3 +1,4 @@
+import { openIngredientSearch } from "./support/ingredientEntry";
 import {
 	expect,
 	expectCompactHeaderHidesAndRevealsWithScroll,
@@ -442,6 +443,13 @@ test("Add ingredient groups search, barcode and manual entry in one routed view"
 		name: "Add ingredient",
 		exact: true,
 	});
+	await expect(
+		entry.getByRole("button", { name: "Search foods", exact: true }),
+	).toBeVisible();
+	await expect(
+		entry.getByRole("combobox", { name: "Search ingredients" }),
+	).toHaveCount(0);
+	await openIngredientSearch(page);
 	await expect(
 		entry.getByRole("combobox", { name: "Search ingredients" }),
 	).toBeVisible();
@@ -1180,7 +1188,7 @@ test("ingredient search uses keyboard selection without turning the add action i
 }) => {
 	await page.goto("/ingredients/fridge");
 	await waitForAppReady(page);
-	await page.getByRole("button", { name: "Add ingredient" }).click();
+	await openIngredientSearch(page);
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/search$/);
 
 	const search = page.getByRole("combobox", { name: "Search ingredients" });
@@ -1211,6 +1219,7 @@ test("ingredient search places results in the list named by the current route @s
 	try {
 		await page.goto("/ingredients/shopping/search");
 		await waitForAppReady(page);
+		await openIngredientSearch(page);
 		await expect(
 			page.getByText("Find food for your Shopping List."),
 		).toBeVisible();
@@ -1258,6 +1267,7 @@ test("ingredient search finds every product linked to a matching recall supplier
 }) => {
 	await page.goto("/ingredients/fridge/search");
 	await waitForAppReady(page);
+	await openIngredientSearch(page);
 	const search = page.getByRole("combobox", { name: "Search ingredients" });
 	await search.fill("Taylor Farms");
 
@@ -1280,6 +1290,7 @@ test("ingredient search cards preserve media, copy, status, and action geometry"
 }) => {
 	await page.goto("/ingredients/fridge/search");
 	await waitForAppReady(page);
+	await openIngredientSearch(page);
 	const search = page.getByRole("combobox", { name: "Search ingredients" });
 
 	await search.fill("strawberries");
@@ -1364,6 +1375,7 @@ test("search-card presentation reflows through the complete responsive matrix", 
 		await page.setViewportSize(viewport);
 		await page.goto("/ingredients/fridge/search");
 		await waitForAppReady(page);
+		await openIngredientSearch(page);
 		await page
 			.getByRole("combobox", { name: "Search ingredients" })
 			.fill("tomato");
@@ -1380,6 +1392,7 @@ test("search-card presentation reflows through the complete responsive matrix", 
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/ingredients/fridge/search");
 	await waitForAppReady(page);
+	await openIngredientSearch(page);
 	await page.evaluate(() => {
 		document.documentElement.style.zoom = "2";
 	});

@@ -109,6 +109,7 @@
 
 .mix-section-organizer__actions {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: $app-gap-2xs;
 }
@@ -122,7 +123,8 @@
 	cursor: grabbing;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.mix-section-organizer {
 		gap: $app-gap-sm;
 		padding: $app-gap-sm;

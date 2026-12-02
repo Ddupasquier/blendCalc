@@ -11,11 +11,15 @@ import {
 type MixSectionPreferencesControllerOptions = {
 	initialOrder?: unknown;
 	initialDisclosureState?: unknown;
+	persistOrder?: typeof saveCloudMixSectionOrder;
+	persistDisclosure?: typeof saveCloudMixSectionDisclosureState;
 };
 
 export const createMixSectionPreferencesController = ({
 	initialOrder,
 	initialDisclosureState,
+	persistOrder = saveCloudMixSectionOrder,
+	persistDisclosure = saveCloudMixSectionDisclosureState,
 }: MixSectionPreferencesControllerOptions) => {
 	const state = $state({
 		order: normalizeMixSectionOrder(initialOrder),
@@ -50,7 +54,7 @@ export const createMixSectionPreferencesController = ({
 		state.orderSaveBusy = true;
 		state.orderSaveError = "";
 		const saveRequest = orderSaveQueue.then(() =>
-			saveCloudMixSectionOrder(normalizedOrder),
+			persistOrder(normalizedOrder),
 		);
 		orderSaveQueue = saveRequest.catch(() => false);
 		void saveRequest
@@ -78,7 +82,7 @@ export const createMixSectionPreferencesController = ({
 		};
 		const nextState = { ...state.disclosureState };
 		const saveRequest = disclosureSaveQueue.then(() =>
-			saveCloudMixSectionDisclosureState(nextState),
+			persistDisclosure(nextState),
 		);
 		disclosureSaveQueue = saveRequest.catch(() => false);
 		void saveRequest

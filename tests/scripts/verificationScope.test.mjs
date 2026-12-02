@@ -565,6 +565,25 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
     endpoint.searchParams.get("status") === "success" &&
     endpoint.searchParams.get("per_page") === "20") {
   console.log(JSON.stringify({ workflow_runs: data.runs[endpoint.searchParams.get("head_sha")] ?? [] }));
+} else if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml") {
+  console.log(JSON.stringify(data.workflow));
+} else if (endpoint.pathname.startsWith("/" + prefix + "actions/runs/")) {
+  const id = endpoint.pathname.slice(("/" + prefix + "actions/runs/").length);
+  if (!/^[1-9]\\d*$/.test(id)) process.exit(91);
+  if (data.directUnavailable) {
+    console.error("private-direct-api-body-must-not-be-printed");
+    process.exit(69);
+  }
+  console.log(JSON.stringify(data.directRuns[id] ?? null));
+} else if (endpoint.pathname.endsWith("/check-runs")) {
+  const sha = endpoint.pathname.split("/").at(-2);
+  if (endpoint.pathname !== "/" + prefix + "commits/" + sha + "/check-runs" ||
+      !/^[0-9a-f]{40}$/.test(sha) ||
+      endpoint.searchParams.get("check_name") !== "Browser Matrix" ||
+      endpoint.searchParams.get("filter") !== "all" ||
+      endpoint.searchParams.get("per_page") !== "20") process.exit(91);
+  const checks = data.checks[sha] ?? [];
+  console.log(JSON.stringify({check_runs: checks, total_count: checks.length}));
 } else {
   const match = endpoint.pathname.match(/^\\/repos\\/Fixture\\/repository\\/commits\\/([0-9a-f]{40})\\/pulls$/);
   if (!match || endpoint.searchParams.get("per_page") !== "10") process.exit(91);
@@ -619,7 +638,42 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 				base: { repo: { full_name: repository } },
 				head: { sha: source, repo: { full_name: repository } },
 			};
-			const data = { runs: { [source]: [proof] }, pulls: { [staged]: [pull] } };
+			const data = {
+				runs: { [source]: [proof] },
+				pulls: { [staged]: [pull] },
+				checks: {},
+				directRuns: {},
+				workflow: { id: 71, path: ".github/workflows/verify.yml" },
+			};
+			const hintFor = (sha, id = proof.id) => ({
+				id: id + 1000,
+				head_sha: sha,
+				name: "Browser Matrix",
+				app: { slug: "github-actions" },
+				status: "completed",
+				conclusion: "success",
+				details_url:
+					"https://github.com/" +
+					repository +
+					"/actions/runs/" +
+					id +
+					"/job/" +
+					(id + 1000),
+			});
+			const useCheckProof = (sha = source) => {
+				data.runs = {};
+				const directProof = {
+					...proof,
+					head_sha: sha,
+					repository: { ...proof.repository },
+					workflow_id: data.workflow.id,
+					path: data.workflow.path,
+				};
+				const hint = hintFor(sha);
+				data.checks[sha] = [hint];
+				data.directRuns[proof.id] = directProof;
+				return { hint, directProof };
+			};
 			const plan = (overrides = {}) => {
 				writeFileSync(evidence, JSON.stringify(data));
 				writeFileSync(calls, "");
@@ -666,7 +720,19 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 						.map((line) => JSON.parse(line)),
 				};
 			};
-			check({ checkout, git, base, source, staged, data, proof, pull, plan });
+			check({
+				checkout,
+				git,
+				base,
+				source,
+				staged,
+				data,
+				proof,
+				pull,
+				plan,
+				hintFor,
+				useCheckProof,
+			});
 		} finally {
 			rmSync(root, { recursive: true, force: true });
 		}
@@ -684,7 +750,7 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 			expect(result.calls).toContain(
 				`repos/${repository}/commits/${staged}/pulls?per_page=10`,
 			);
-			expect(result.calls).toHaveLength(3);
+			expect(result.calls).toHaveLength(4);
 			expect(result.calls.every((path) => !path.includes("per_page=50"))).toBe(
 				true,
 			);
@@ -712,7 +778,7 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 			expect(result.calls).toContain(
 				`repos/${repository}/commits/${staged}/pulls?per_page=10`,
 			);
-			expect(result.calls).toHaveLength(5);
+			expect(result.calls).toHaveLength(7);
 		});
 	}, 30_000);
 
@@ -725,6 +791,283 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 			expect(result.calls).toHaveLength(1);
 		});
 	}, 30_000);
+
+	it("recovers an exact full HEAD from check hints when the run index is stale", () => {
+		withFixture(({ staged, data, useCheckProof, plan }) => {
+			useCheckProof(staged);
+			const result = plan();
+			expect(result.status).toBe(0);
+			expect(result.outputs).toMatchObject({
+				mode: "reuse",
+				dependencies: "true",
+				"comparison-base": staged,
+			});
+			expect(result.calls).toEqual([
+				"repos/" +
+					repository +
+					"/actions/workflows/verify.yml/runs?head_sha=" +
+					staged +
+					"&event=workflow_dispatch&status=success&per_page=20",
+				"repos/" +
+					repository +
+					"/commits/" +
+					staged +
+					"/check-runs?check_name=Browser%20Matrix&filter=all&per_page=20",
+				"repos/" + repository + "/actions/runs/1",
+				"repos/" + repository + "/actions/workflows/verify.yml",
+			]);
+			expect(data.runs).toEqual({});
+		});
+	}, 30_000);
+
+	it("recovers check-index proof through the exact merged PR source", () => {
+		withFixture(({ source, useCheckProof, plan }) => {
+			const { directProof } = useCheckProof();
+			directProof.path += "@refs/heads/release/candidate";
+			const result = plan();
+			expect(result.status).toBe(0);
+			expect(result.outputs).toMatchObject({
+				mode: "reuse",
+				dependencies: "true",
+				"comparison-base": source,
+			});
+			expect(result.calls).toHaveLength(7);
+		});
+	}, 30_000);
+
+	it("recovers check-index proof through an immediate promotion parent", () => {
+		withFixture(({ git, base, source, useCheckProof, plan }) => {
+			useCheckProof();
+			git("checkout", "-qb", "release/main", base);
+			git("merge", "--no-ff", "-qm", "Promote staging fixture", "staging");
+			const result = plan({
+				EVENT_NAME: "pull_request",
+				HEAD_REF: "release/main",
+				PR_BASE_SHA: base,
+			});
+			expect(result.status).toBe(0);
+			expect(result.outputs).toMatchObject({
+				mode: "reuse",
+				"comparison-base": source,
+			});
+		});
+	}, 30_000);
+
+	it("caches duplicate direct-run hints and workflow identity", () => {
+		withFixture(({ staged, data, hintFor, useCheckProof, plan }) => {
+			const { directProof } = useCheckProof(staged);
+			data.directRuns[2] = { ...directProof, id: 2 };
+			directProof.display_title = "Verify (feature)";
+			data.checks[staged] = [
+				hintFor(staged),
+				{ ...hintFor(staged), id: 2001 },
+				hintFor(staged, 2),
+			];
+			const result = plan();
+			expect(result.outputs.mode).toBe("reuse");
+			expect(
+				result.calls.filter((path) => /\/actions\/runs\/\d+$/.test(path)),
+			).toEqual([
+				"repos/" + repository + "/actions/runs/1",
+				"repos/" + repository + "/actions/runs/2",
+			]);
+			expect(
+				result.calls.filter((path) =>
+					path.endsWith("/actions/workflows/verify.yml"),
+				),
+			).toHaveLength(1);
+		});
+	}, 30_000);
+
+	it("caps direct-run lookups globally across selected candidate SHAs", () => {
+		withFixture(({ staged, source, data, hintFor, useCheckProof, plan }) => {
+			const { directProof } = useCheckProof(staged);
+			data.checks[staged] = Array.from({ length: 20 }, (_, index) => {
+				const id = index + 1;
+				data.directRuns[id] = {
+					...directProof,
+					id,
+					display_title: "Verify (feature)",
+				};
+				return hintFor(staged, id);
+			});
+			data.checks[source] = [hintFor(source, 21)];
+			data.directRuns[21] = { ...directProof, id: 21, head_sha: source };
+			const result = plan();
+			expect(result.outputs.mode).toBe("full");
+			expect(result.stderr).toContain("direct-run-lookup-limit");
+			expect(
+				result.calls.filter((path) => /\/actions\/runs\/\d+$/.test(path)),
+			).toHaveLength(20);
+			expect(result.calls).not.toContain(
+				"repos/" + repository + "/actions/runs/21",
+			);
+			expect(
+				result.calls.filter((path) =>
+					path.endsWith("/actions/workflows/verify.yml"),
+				),
+			).toHaveLength(1);
+		});
+	}, 30_000);
+
+	it("does not search checks outside selected lineage and merged source identities", () => {
+		withFixture(({ staged, source, data, useCheckProof, plan }) => {
+			useCheckProof();
+			data.pulls[staged] = [];
+			const result = plan();
+			expect(result.outputs.mode).toBe("full");
+			expect(result.calls.some((path) => path.includes(source))).toBe(false);
+			expect(
+				result.calls.some((path) => /\/actions\/runs\/\d+$/.test(path)),
+			).toBe(false);
+		});
+	}, 30_000);
+
+	it.each([
+		["wrong check SHA", ({ hint }) => (hint.head_sha = "e".repeat(40))],
+		["wrong check name", ({ hint }) => (hint.name = "Unrelated check")],
+		["untrusted check app", ({ hint }) => (hint.app.slug = "untrusted-app")],
+		["unfinished check", ({ hint }) => (hint.status = "in_progress")],
+		["failed check", ({ hint }) => (hint.conclusion = "failure")],
+		["invalid details URL", ({ hint }) => (hint.details_url = "invalid")],
+		[
+			"foreign URL origin",
+			({ hint }) =>
+				(hint.details_url = hint.details_url.replace(
+					"github.com",
+					"example.invalid",
+				)),
+		],
+		[
+			"foreign URL repository",
+			({ hint }) =>
+				(hint.details_url = hint.details_url.replace(
+					repository,
+					"Unrelated/repository",
+				)),
+		],
+		[
+			"URL credentials",
+			({ hint }) =>
+				(hint.details_url = hint.details_url.replace(
+					"https://",
+					"https://private-user:private-password@",
+				)),
+		],
+		["URL query", ({ hint }) => (hint.details_url += "?private-query=1")],
+		["URL fragment", ({ hint }) => (hint.details_url += "#private-fragment")],
+		[
+			"insecure URL",
+			({ hint }) =>
+				(hint.details_url = hint.details_url.replace("https:", "http:")),
+		],
+		[
+			"unsafe run ID",
+			({ hint }) =>
+				(hint.details_url = hint.details_url.replace(
+					"/runs/1/",
+					"/runs/9007199254740992/",
+				)),
+		],
+		[
+			"unsafe job ID",
+			({ hint }) =>
+				(hint.details_url = hint.details_url.replace(
+					"/job/1001",
+					"/job/9007199254740992",
+				)),
+		],
+		[
+			"encoded run ID",
+			({ hint }) =>
+				(hint.details_url = hint.details_url.replace("/runs/1/", "/runs/%31/")),
+		],
+		[
+			"normalized URL path",
+			({ hint }) =>
+				(hint.details_url = hint.details_url.replace(
+					"/actions/runs/",
+					"/temporary/../actions/runs/",
+				)),
+		],
+		["wrong direct-run ID", ({ directProof }) => (directProof.id = 2)],
+		[
+			"wrong direct-run SHA",
+			({ directProof }) => (directProof.head_sha = "e".repeat(40)),
+		],
+		[
+			"wrong direct-run repository",
+			({ directProof }) =>
+				(directProof.repository.full_name = "Unrelated/repository"),
+		],
+		["wrong workflow ID", ({ directProof }) => (directProof.workflow_id = 72)],
+		[
+			"wrong workflow path",
+			({ directProof }) => (directProof.path = ".github/workflows/other.yml"),
+		],
+		[
+			"empty workflow path suffix",
+			({ directProof }) => (directProof.path += "@"),
+		],
+		[
+			"multiple workflow path suffixes",
+			({ directProof }) => (directProof.path += "@main@other"),
+		],
+		["nonmanual direct run", ({ directProof }) => (directProof.event = "push")],
+		[
+			"feature-only direct run",
+			({ directProof }) => (directProof.display_title = "Verify (feature)"),
+		],
+		[
+			"unfinished direct run",
+			({ directProof }) => (directProof.status = "in_progress"),
+		],
+		[
+			"failed direct run",
+			({ directProof }) => (directProof.conclusion = "failure"),
+		],
+		[
+			"unavailable direct-run API",
+			({ data }) => (data.directUnavailable = true),
+		],
+		["missing direct run", ({ data }) => (data.directRuns = {})],
+		["invalid registered workflow", ({ data }) => (data.workflow.id = -1)],
+		[
+			"different registered path",
+			({ data }) => (data.workflow.path = ".github/workflows/other.yml"),
+		],
+		[
+			"malformed check response",
+			({ data, source }) => (data.checks[source] = {}),
+		],
+		[
+			"excessive check page",
+			({ data, source, hint }) => (data.checks[source] = Array(21).fill(hint)),
+		],
+	])(
+		"refuses check-index reuse for %s",
+		(_name, change) => {
+			withFixture((fixture) => {
+				const evidence = fixture.useCheckProof();
+				change({ ...fixture, ...evidence });
+				const result = fixture.plan();
+				expect(result.outputs).toMatchObject({
+					mode: "full",
+					dependencies: "true",
+					"comparison-base": fixture.base,
+				});
+				expect(result.stdout + result.stderr).not.toMatch(
+					/private-(?:user|password|query|fragment|direct-api-body)/,
+				);
+				expect(
+					result.calls.every((path) =>
+						path.startsWith("repos/" + repository + "/"),
+					),
+				).toBe(true);
+			});
+		},
+		30_000,
+	);
 
 	it.each([
 		["divergent source", ({ pull, base }) => (pull.head.sha = base)],

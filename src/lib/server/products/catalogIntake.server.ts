@@ -11,7 +11,8 @@ import {
 } from "./productEvidence.server";
 
 export type CatalogIntakeRequest = {
-	actorUserId: string;
+	actorUserId: string | null;
+	actorGuestId?: string;
 	food: FoodItem;
 	evidencePaths?: ProductEvidencePaths;
 	reviewFlags?: string[];
@@ -31,6 +32,7 @@ export const submitCatalogIntake = async (
 			request.food,
 			evidencePaths,
 			{
+				...(request.actorGuestId ? { guestActorId: request.actorGuestId } : {}),
 				reviewFlags: request.reviewFlags,
 				frontImageCrop: request.frontImageCrop,
 				intent: request.intent,

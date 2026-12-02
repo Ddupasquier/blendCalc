@@ -1,4 +1,8 @@
 import {
+	captureAccountRequestOwner,
+	type AccountRequestOwner,
+} from "$lib/utils/storage/client/accountRequestContext";
+import {
 	clearLoadedSavedRecipe,
 	readLoadedSavedRecipe,
 	saveExistingSavedRecipe,
@@ -11,6 +15,9 @@ import {
 type SavedRecipeControllerOptions = {
 	buildSavedRecipeInput: (name: string) => SavedRecipeInput;
 	onRecipeSaved: () => void;
+	shouldPersistLoadedRecipe?: () => boolean;
+	isCurrent?: () => boolean;
+	requestOwner?: AccountRequestOwner;
 };
 
 const getSaveErrorMessage = (
@@ -28,6 +35,9 @@ const getSaveErrorMessage = (
 export const createSavedRecipeController = ({
 	buildSavedRecipeInput,
 	onRecipeSaved,
+	shouldPersistLoadedRecipe = () => true,
+	isCurrent = () => true,
+	requestOwner = captureAccountRequestOwner(undefined, isCurrent),
 }: SavedRecipeControllerOptions) => {
 	const state = $state({
 		loaded: null as LoadedSavedRecipe | null,
@@ -36,7 +46,9 @@ export const createSavedRecipeController = ({
 	});
 
 	const setLoadedRecipe = (loadedRecipe: LoadedSavedRecipe | null) => {
+		if (!isCurrent()) return;
 		state.loaded = loadedRecipe;
+		if (!shouldPersistLoadedRecipe()) return;
 		if (loadedRecipe) {
 			writeLoadedSavedRecipe(loadedRecipe);
 			return;
@@ -45,6 +57,7 @@ export const createSavedRecipeController = ({
 	};
 
 	const restore = () => {
+		if (!isCurrent()) return;
 		state.loaded = readLoadedSavedRecipe();
 	};
 
@@ -64,11 +77,15 @@ export const createSavedRecipeController = ({
 	};
 
 	const saveAsNew = async (name: string) => {
-		if (state.busy || !validateName(name)) return;
+		if (state.busy || !isCurrent() || !validateName(name)) return;
 		state.busy = true;
 		state.error = "";
 		try {
-			const result = await saveNewSavedRecipe(buildSavedRecipeInput(name));
+			const result = await saveNewSavedRecipe(buildSavedRecipeInput(name), {
+				isCurrent,
+				owner: requestOwner,
+			});
+			if (!isCurrent()) return;
 			if (!result.ok) {
 				state.error = getSaveErrorMessage(result.reason);
 				return;
@@ -87,14 +104,17 @@ export const createSavedRecipeController = ({
 	};
 
 	const overwrite = async (name: string) => {
-		if (state.busy || !state.loaded || !validateName(name)) return;
+		if (state.busy || !state.loaded || !isCurrent() || !validateName(name))
+			return;
 		state.busy = true;
 		state.error = "";
 		try {
 			const result = await saveExistingSavedRecipe(
 				state.loaded.id,
 				buildSavedRecipeInput(name),
+				{ isCurrent, owner: requestOwner },
 			);
+			if (!isCurrent()) return;
 			if (!result.ok) {
 				state.error = getSaveErrorMessage(result.reason);
 				return;

@@ -1,6 +1,6 @@
 import { readFoodCategoryPickerData } from "$lib/server/products/categoryPicker.server";
 import { getProductResolutionPolicyIfAvailable } from "$lib/server/products/productResolutionPolicy.server";
-import { throwAppError } from "$lib/server/errors/appError.server";
+import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 
@@ -12,7 +12,6 @@ const readSearchValue = (url: URL, key: string) =>
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	const user = await locals.getVerifiedUser();
-	if (!user) throwAppError(401, "AUTH_REQUIRED");
 
 	const sourceCategories = url.searchParams
 		.getAll("sourceCategory")
@@ -20,7 +19,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		.filter(Boolean)
 		.slice(0, MAX_SOURCE_CATEGORIES);
 	const data = await readFoodCategoryPickerData(
-		locals.supabase,
+		user ? locals.supabase : getSupabaseAdminClient(),
 		{
 			productName: readSearchValue(url, "productName"),
 			query: readSearchValue(url, "query"),

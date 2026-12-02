@@ -1,7 +1,6 @@
 # Shared Product Catalog
 
-The shared catalog lets one verified packaged product become searchable for every
-signed-in user without exposing the account that submitted it.
+The shared catalog lets one verified packaged product become searchable in the calculator without exposing the account or guest actor that submitted it.
 
 ## Guide Navigation
 
@@ -16,9 +15,12 @@ signed-in user without exposing the account that submitted it.
 ## User Flow
 
 1. A user scans or enters a valid UPC/EAN barcode.
-2. The ingredient is always saved to that user's private custom-food list first.
-3. Complete, unchanged exact-source data defaults to sharing when the provider confirms
-   the product. User-entered values, edits, corrections, and photos still require an
+2. Adding a food to a Mix creates a recipe entry without silently adding it to Fridge
+   or Shopping. Signed-in users may separately save a private ingredient or place it in
+   either list. A community contribution does not require either private action.
+3. In the account private-entry flow, complete, unchanged exact-source data defaults
+   to sharing when the provider confirms the product. Guest sharing always requires
+   an explicit choice. User-entered values, edits, corrections, and photos still require an
    explicit opt-in. Publication remains a separate server decision: source data that is
    not approved for canonical storage stays pending and cannot bypass that boundary.
 4. The server validates the barcode, exact serving basis, nutrient values, and basic
@@ -47,9 +49,10 @@ category cannot be resolved. That reviewed category also bounds missing-image sy
 selection: a product name may refine its symbol only inside the category family, apart
 from reviewed prepared-food overrides.
 
-Submitting is optional. A failed catalog submission never rolls back the user's private
-ingredient. Submission pauses only affect shared catalog submissions. Users can still
-save private custom foods, use their fridge, and build mixes.
+Submitting is optional. A failed catalog submission never discards the current Mix or
+rolls back a separately saved private ingredient. Submission pauses only affect shared
+catalog contributions. Calculator use remains available, and signed-in users retain
+their private foods and inventory.
 Private saves may omit catalog-required nutrient values and product evidence; those
 unknowns remain absent rather than becoming zero. Enabling community sharing makes the
 catalog nutrient and evidence requirements blocking, and the server independently
@@ -71,6 +74,43 @@ keeps the combined request below 4 MB; nutrition-label evidence receives the lar
 detail budget. This is transport preparation, not a trust boundary: the intake server
 still verifies type, signature, dimensions, size, ownership, and content before writing
 to private Storage.
+
+## Guest Contributions And Scanner Trial
+
+Guests can use text search and temporary label entries without saving personal recipe
+history or inventory. They receive one successful barcode lookup per browser through
+the ordinary barcode route. Atomic service-only trial claims prevent two tabs from
+spending the same allowance; failed/not-found lookups release the claim. Camera
+cancellation or denial does not call that route. The first successful result remains
+usable in the open Mix after the allowance is consumed. Additional lookups and the
+separate barcode sharing-validation route require an account.
+
+A guest may explicitly submit typed product facts and package evidence for community
+review. This action is independent of their temporary recipe: the UI explains that
+consented facts/evidence can be retained for review even when their Mix is not saved.
+The server derives an opaque guest actor from an HttpOnly browser cookie, never from a
+submitted account ID. It creates no Auth user or private food. Every contribution has
+exactly one account submitter or guest actor, and guest origin cannot be reassigned.
+
+Guest intake reuses the same fresh barcode/category/nutrient checks, exact-source
+comparison, licensing, evidence requirements, moderation and publication qualification
+as account intake. It does not return a provider product draft or grant repeated
+barcode lookup access. Private evidence uses a service-owned guest namespace in the
+existing bucket. Guests cannot read evidence, account intake history or moderator data.
+The intake route acquires an actor-scoped idempotency key before uploading evidence or
+mutating the catalog. Same-key/same-payload retries replay a terminal response or wait
+for the original request; changed payloads conflict, and a processing request is never
+stolen merely because it is old. The browser retains only the current uncertain upload
+in memory, with its exact prepared body/key, so a lost response does not duplicate the
+contribution. A confirmed terminal response releases that temporary upload. The existing request limits remain in force; a 51st moderator-rejected contribution
+suspends sharing for six calendar months for that guest actor, independently of the
+unchanged account enforcement state. Automated declines do not increase either count.
+
+The actor stores only its opaque identifier, creation time, trial claim/consumption and
+moderation enforcement metadata. Ordinary calculator page views do not create actor
+rows. The browser identity has no person fingerprint; clearing/expiring its cookie can
+start a new browser allowance. Authentication and cookie details belong to
+[Authentication](authentication.md#guest-calculator-admission).
 
 ## Source Policy
 
@@ -773,8 +813,10 @@ state remain outside public reads.
 
 ## Catalog Security Boundary
 
-Authenticated users may read active catalog products and their own submissions, but
-browser clients cannot publish, review, reject, or mutate canonical catalog rows.
+Authenticated users may read their own submissions. Guest calculator reads receive
+only server-projected public foods, never private custom foods, account safety
+preferences or intake history. Browser clients cannot publish, review, reject, or
+mutate canonical catalog rows.
 Publication and enrichment use transactional server-only database functions. Revisions
 are append-only, stale approvals cannot overwrite a newer revision, and public reads
 exclude submitters, private evidence, raw provider payloads, and reviewer identities.

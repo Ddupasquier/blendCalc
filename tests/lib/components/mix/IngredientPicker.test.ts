@@ -10,29 +10,33 @@ vi.mock(
 import IngredientPicker from "$lib/components/mix/ingredients/IngredientPicker/IngredientPicker.svelte";
 import type { IngredientPickerProps } from "$lib/components/mix/ingredients/IngredientPicker/types";
 
-const setup = (onPick = vi.fn(async () => true)) => {
+const setup = (overrides: Partial<IngredientPickerProps> = {}) => {
 	const props: IngredientPickerProps = {
 		open: true,
-		mode: "manual-move",
+		mode: "manual",
 		fridgeItems: [],
 		shoppingItems: [],
 		selectedFoodIds: [],
-		onPick,
+		onPick: vi.fn(async () => true),
 		onToggleFood: vi.fn(),
-		onRefreshLists: vi.fn(async () => true),
 		onModeChange: vi.fn(),
 		onClose: vi.fn(),
+		...overrides,
 	};
 	return { props, ...render(IngredientPicker, { props }) };
 };
-describe("Mix ingredient picker manual-entry handoff", () => {
-	it("does not reopen manual entry when confirmation closes after a successful save", async () => {
+
+describe("Mix ingredient picker handoff", () => {
+	it("uses a temporary food directly and returns to choosing ingredients", async () => {
 		const { props, rerender } = setup();
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Finish manual save" }),
+			screen.getByRole("button", { name: "Use temporary food" }),
 		);
 		await waitFor(() =>
 			expect(props.onModeChange).toHaveBeenCalledWith("choose"),
+		);
+		expect(props.onPick).toHaveBeenCalledWith(
+			expect.objectContaining({ description: "Temporary test food" }),
 		);
 		await rerender({ ...props, mode: "choose" });
 		vi.mocked(props.onModeChange).mockClear();
@@ -41,46 +45,84 @@ describe("Mix ingredient picker manual-entry handoff", () => {
 		);
 		expect(props.onModeChange).not.toHaveBeenCalled();
 	});
-	it("keeps a saved food available for retry when adding to Mix fails", async () => {
+
+	it("preserves manual entry for retry when selection fails", async () => {
 		const onPick = vi
 			.fn()
 			.mockResolvedValueOnce(false)
 			.mockResolvedValueOnce(true);
-		setup(onPick);
+		const { props } = setup({ onPick });
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Finish manual save" }),
+			screen.getByRole("button", { name: "Use temporary food" }),
 		);
 		expect(
 			await screen.findByText(
-				"Your food was saved, but could not be added to this Mix. Try again.",
+				"This ingredient could not be added. Your Mix is still here. Try again.",
 			),
 		).toBeInTheDocument();
+		expect(props.onModeChange).not.toHaveBeenCalled();
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Add saved food to Mix" }),
+			screen.getByRole("button", { name: "Use temporary food" }),
 		);
 		expect(
-			await screen.findByText("Saved test food is in your Mix."),
+			await screen.findByText("Temporary test food is in your Mix."),
 		).toBeInTheDocument();
 		expect(onPick).toHaveBeenCalledTimes(2);
-		expect(
-			screen.queryByRole("button", { name: "Add saved food to Mix" }),
-		).not.toBeInTheDocument();
+		expect(props.onModeChange).toHaveBeenCalledWith("choose");
 	});
-	it("does not navigate back after the picker has closed during a manual-save refresh", async () => {
+
+	it("does not navigate after the picker unmounts during selection", async () => {
 		let release!: (value: boolean) => void;
-		const refreshed = new Promise<boolean>((resolve) => {
+		const picked = new Promise<boolean>((resolve) => {
 			release = resolve;
 		});
-		const { props, rerender, unmount } = setup();
-		await rerender({ ...props, onRefreshLists: () => refreshed });
+		const { props, unmount } = setup({ onPick: vi.fn(() => picked) });
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Finish manual save" }),
+			screen.getByRole("button", { name: "Use temporary food" }),
 		);
 		unmount();
 		release(true);
-		await refreshed;
+		await picked;
 		await Promise.resolve();
-		expect(props.onPick).not.toHaveBeenCalled();
 		expect(props.onModeChange).not.toHaveBeenCalled();
+	});
+
+	it("keeps the first scan review open when the guest trial is consumed", async () => {
+		const { props, rerender } = setup({
+			mode: "barcode",
+			isGuest: true,
+			canScan: true,
+		});
+		expect(await screen.findByText("Scanner request: 1")).toBeInTheDocument();
+		await rerender({ ...props, canScan: false });
+		expect(screen.getByText("Scanner request: 1")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Use temporary food" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: "Sign in to scan again" }),
+		).toBeInTheDocument();
+		expect(props.onModeChange).not.toHaveBeenCalled();
+	});
+
+	it("blocks a new barcode mode from history after the trial is consumed", async () => {
+		const { props, rerender } = setup({ isGuest: true, canScan: false });
+		await rerender({ ...props, mode: "barcode" });
+		await waitFor(() =>
+			expect(props.onModeChange).toHaveBeenCalledWith("choose"),
+		);
+		expect(screen.getByText("Scanner request: 0")).toBeInTheDocument();
+	});
+
+	it("explains scanner unavailability without calling it a used trial", () => {
+		setup({ isGuest: true, canScan: false, scannerUnavailable: true });
+		expect(
+			screen.getByText(
+				"Barcode scanning is temporarily unavailable. Search foods or enter a label.",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("link", { name: "Sign in to scan again" }),
+		).not.toBeInTheDocument();
 	});
 });

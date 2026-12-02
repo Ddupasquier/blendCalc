@@ -1,10 +1,19 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import {
+	mkdtemp,
+	mkdir,
+	readFile,
+	rm,
+	symlink,
+	writeFile,
+} from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
+import { once } from "node:events";
+import type { WebSocket as WebSocketConnection } from "ws";
 
 type PackageMetadata = {
 	allowScripts?: Record<string, boolean>;
@@ -169,6 +178,29 @@ describe("dependency supply-chain configuration", () => {
 			expect(order === -1 || actual[order] > minimum[order], name).toBe(true);
 		}
 	});
+
+	it("keeps every resolved affected package above the current security floor", () => {
+		for (const [name, minimum] of [
+			["cross-spawn", [7, 1, 0]],
+			["glob", [14, 0, 6]],
+			["minimatch", [11, 0, 8]],
+			["tar", [8, 0, 2]],
+			["ws", [8, 23, 0]],
+		] as const) {
+			const packages = Object.entries(packageLock.packages).filter(([path]) =>
+				path.endsWith(`node_modules/${name}`),
+			);
+			expect(packages.length, name).toBeGreaterThan(0);
+			for (const [path, metadata] of packages) {
+				expect(metadata.version, path).toMatch(/^\d+\.\d+\.\d+$/);
+				const actual = metadata.version!.split(".").map(Number);
+				const order = actual.findIndex(
+					(part, index) => part !== minimum[index],
+				);
+				expect(order === -1 || actual[order] > minimum[order], path).toBe(true);
+			}
+		}
+	});
 });
 
 const securityFixtures: string[] = [];
@@ -202,10 +234,10 @@ describe("scoped glob and minimatch security compatibility", () => {
 			);
 			const consumer = fromConsumer(name);
 			if (name === "rimraf" || name === "@vercel/nft") {
-				expect(consumer("glob/package.json").version).toBe("14.0.2");
+				expect(consumer("glob/package.json").version).toBe("14.0.7");
 				const globRequire = createRequire(consumer.resolve("glob"));
-				expect(globRequire("minimatch/package.json").version).toBe("11.0.1");
-			} else expect(consumer("minimatch/package.json").version).toBe("11.0.1");
+				expect(globRequire("minimatch/package.json").version).toBe("11.0.10");
+			} else expect(consumer("minimatch/package.json").version).toBe("11.0.10");
 		}
 	});
 
@@ -342,6 +374,48 @@ describe("scoped glob and minimatch security compatibility", () => {
 		}
 	});
 
+	it("preserves literal escape matching in every minimatch consumer", () => {
+		for (const name of [
+			"eslint",
+			"@eslint/config-array",
+			"@typescript-eslint/typescript-estree",
+			"@vercel/nft",
+			"rimraf",
+		]) {
+			const { escape, minimatch } = fromConsumer(name)("minimatch");
+			for (const literal of ["!secret.txt", "#notes.md", "[draft]*?.txt"]) {
+				for (const windowsPathsNoEscape of [false, true]) {
+					const options = { windowsPathsNoEscape };
+					const pattern = escape(literal, options);
+					expect(
+						minimatch(literal, pattern, options),
+						`${name}: ${literal}`,
+					).toBe(true);
+					expect(minimatch("unrelated.txt", pattern, options), name).toBe(
+						false,
+					);
+				}
+			}
+		}
+	});
+
+	it("applies the explicit brace expansion bound to glob ignore patterns", async () => {
+		const root = await securityFixture();
+		await writeFile(join(root, "aaaaaaaa"), "inside the first 32 expansions");
+		await writeFile(join(root, "bbbbbbbb"), "outside the first 32 expansions");
+		for (const name of ["@vercel/nft", "rimraf"]) {
+			const resolved = fromConsumer(name).resolve("glob");
+			const script = `const assert=require('node:assert/strict');const {Glob}=require(${JSON.stringify(resolved)});assert.deepEqual(new Glob('*',{cwd:${JSON.stringify(root)},ignore:'{a,b}'.repeat(8),braceExpandMax:32}).walkSync(),['bbbbbbbb']);`;
+			const child = spawnSync(process.execPath, ["-e", script], {
+				timeout: 3000,
+				encoding: "utf8",
+				maxBuffer: 65536,
+			});
+			expect(child.error, name).toBeUndefined();
+			expect(child.status, `${name}: ${child.stderr}`).toBe(0);
+		}
+	});
+
 	it("stops actual glob filesystem traversal after AbortSignal cancellation", async () => {
 		const root = await securityFixture();
 		await mkdir(join(root, "nested/deeper"), { recursive: true });
@@ -355,5 +429,174 @@ describe("scoped glob and minimatch security compatibility", () => {
 		});
 		expect(child.error).toBeUndefined();
 		expect(child.status).toBe(0);
+	});
+});
+
+describe("archive, process and WebSocket consumer compatibility", () => {
+	it.each([
+		["android-template.tar.gz", "app/build.gradle", "com.android.application"],
+		[
+			"ios-spm-template.tar.gz",
+			"App/CapApp-SPM/Package.swift",
+			'name: "CapApp-SPM"',
+		],
+		[
+			"ios-pods-template.tar.gz",
+			"App/Podfile",
+			"@capacitor/ios/scripts/pods_helpers",
+		],
+	])(
+		"extracts Capacitor's actual %s through its template consumer",
+		async (archive, expectedFile, expectedContent) => {
+			const root = await securityFixture();
+			const capacitorRoot = dirname(
+				projectRequire.resolve("@capacitor/cli/package.json"),
+			);
+			const { extractTemplate } = projectRequire(
+				join(capacitorRoot, "dist/util/template.js"),
+			);
+			expect(fromConsumer("@capacitor/cli")("tar/package.json").version).toBe(
+				"8.0.5",
+			);
+			const output = join(root, "extracted");
+			await extractTemplate(join(capacitorRoot, "assets", archive), output);
+			expect(await readFile(join(output, expectedFile), "utf8")).toContain(
+				expectedContent,
+			);
+		},
+	);
+
+	it.each([
+		"@mapbox/node-pre-gyp",
+		"node-pre-gyp",
+		"node-pre-gyp/lib/pre-binding",
+		"node-pre-gyp/lib/pre-binding.js",
+	])(
+		"traces the native binary found through %s without executing it",
+		async (bindingModule) => {
+			const root = await securityFixture();
+			const nativePackage = join(root, "node_modules/synthetic-native");
+			const binary = "node_modules/synthetic-native/lib/binding/native.node";
+			await mkdir(join(nativePackage, "lib/binding"), { recursive: true });
+			const bindingPackage = bindingModule.startsWith("@mapbox/")
+				? "@mapbox/node-pre-gyp"
+				: "node-pre-gyp";
+			await mkdir(dirname(join(root, "node_modules", bindingPackage)), {
+				recursive: true,
+			});
+			// Use the installed package for each recognized import spelling; never load
+			// the dummy native binary or invoke its archive/install commands.
+			await symlink(
+				dirname(projectRequire.resolve("@mapbox/node-pre-gyp/package.json")),
+				join(root, "node_modules", bindingPackage),
+				"dir",
+			);
+			await writeFile(
+				join(nativePackage, "package.json"),
+				JSON.stringify({
+					name: "synthetic-native",
+					version: "1.0.0",
+					main: "index.js",
+					binary: {
+						module_name: "native",
+						module_path: "lib/binding",
+						host: "https://example.invalid/",
+					},
+				}),
+			);
+			await writeFile(
+				join(nativePackage, "index.js"),
+				`module.exports=require(require(${JSON.stringify(bindingModule)}).find(__dirname+'/package.json'));\n`,
+			);
+			await writeFile(join(root, binary), "synthetic binary: trace only");
+			await writeFile(
+				join(root, "entry.cjs"),
+				"require('synthetic-native');\n",
+			);
+			const pregyp = fromConsumer("@vercel/nft")("@mapbox/node-pre-gyp");
+			expect(pregyp.find(join(nativePackage, "package.json"))).toBe(
+				join(root, binary),
+			);
+			expect(
+				fromConsumer("@mapbox/node-pre-gyp")("tar/package.json").version,
+			).toBe("8.0.5");
+			const { nodeFileTrace } = projectRequire("@vercel/nft");
+			const result = await nodeFileTrace([join(root, "entry.cjs")], {
+				base: root,
+				processCwd: root,
+			});
+			expect([...result.fileList]).toEqual(
+				expect.arrayContaining([
+					"entry.cjs",
+					"node_modules/synthetic-native/index.js",
+					binary,
+				]),
+			);
+			expect([...result.warnings]).toEqual([]);
+		},
+	);
+
+	it.each(["eslint", "@ionic/utils-subprocess"])(
+		"preserves literal process arguments for %s's cross-spawn",
+		(name) => {
+			const consumer = fromConsumer(name);
+			expect(consumer("cross-spawn/package.json").version).toBe("7.1.2");
+			const argumentsToEcho = [
+				"space value",
+				'quote"value',
+				"&literal",
+				"!value",
+			];
+			const result = consumer("cross-spawn").sync(
+				process.execPath,
+				[
+					"-e",
+					"process.stdout.write(JSON.stringify(process.argv.slice(1)))",
+					"--",
+					...argumentsToEcho,
+				],
+				{ encoding: "utf8", timeout: 3000 },
+			);
+			expect(result.error ?? undefined).toBeUndefined();
+			expect(result.status).toBe(0);
+			expect(JSON.parse(result.stdout)).toEqual(argumentsToEcho);
+		},
+	);
+
+	it("keeps local WebSocket messages and automatic pong responses working", async () => {
+		const { WebSocket, WebSocketServer } = projectRequire("ws");
+		const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+		const signal = AbortSignal.timeout(2500);
+		let client: WebSocketConnection | undefined;
+		try {
+			await once(server, "listening", { signal });
+			const connection = once(server, "connection", { signal });
+			const socket: WebSocketConnection = new WebSocket(
+				`ws://127.0.0.1:${server.address().port}`,
+			);
+			client = socket;
+			const [connectionEvent] = await Promise.all([
+				connection,
+				once(socket, "open", { signal }),
+			]);
+			const [peer] = connectionEvent as [WebSocketConnection];
+			const message = once(peer, "message", { signal });
+			socket.send("synthetic nutrition update");
+			expect(String((await message)[0])).toBe("synthetic nutrition update");
+			const pong = once(socket, "pong", { signal });
+			socket.ping("bounded-probe");
+			expect(String((await pong)[0])).toBe("bounded-probe");
+			const closed = once(socket, "close", { signal });
+			socket.close(1000, "complete");
+			expect((await closed)[0]).toBe(1000);
+		} finally {
+			client?.terminate();
+			for (const peer of server.clients) peer.terminate();
+			const closed = once(server, "close", {
+				signal: AbortSignal.timeout(1000),
+			});
+			server.close();
+			await closed;
+		}
 	});
 });

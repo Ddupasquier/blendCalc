@@ -22,7 +22,7 @@ describe("first Mix guide", () => {
 			screen.queryByRole("button", { name: "Use these ingredients" }),
 		).not.toBeInTheDocument();
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Choose ingredients" }),
+			screen.getByRole("button", { name: "Add salad ingredients" }),
 		);
 		expect(onNavigate).toHaveBeenCalledWith("/mix/ingredients/add");
 	});
@@ -74,8 +74,45 @@ describe("first Mix guide", () => {
 		progress.amountChanged();
 		progress.updateIngredients(0);
 		expect(
-			await screen.findByRole("button", { name: "Choose ingredients" }),
+			await screen.findByRole("button", { name: "Add salad ingredients" }),
 		).toBeInTheDocument();
 		expect(progress.state.amountChanged).toBe(false);
+	});
+	it("requests the complete example through the registered real-Mix loader", async () => {
+		const { progress } = setup();
+		const loader = vi.fn(async (_mode: "base" | "complete") => false);
+		progress.registerExampleLoader(loader);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Load complete example" }),
+		);
+		expect(loader).toHaveBeenCalledWith("complete");
+		expect(
+			await screen.findByText(/The example could not be added/),
+		).toBeInTheDocument();
+		expect(progress.state.exampleLoaded).toBe(false);
+		expect(screen.getByRole("button", { name: "Skip for now" })).toBeEnabled();
+	});
+	it("does not apply a stale example completion after cancellation", async () => {
+		const { progress } = setup();
+		let resolve!: (loaded: boolean) => void;
+		progress.registerExampleLoader(
+			() => new Promise<boolean>((done) => (resolve = done)),
+		);
+		const pending = progress.loadExample("complete");
+		expect(progress.state.exampleBusy).toBe(true);
+		progress.cancelExample();
+		resolve(true);
+		expect(await pending).toBe(false);
+		expect(progress.state.exampleLoaded).toBe(false);
+		expect(progress.state.exampleError).toBe("");
+		expect(progress.state.exampleBusy).toBe(false);
+	});
+	it("reopening help preserves the count of ingredients already in the Mix", () => {
+		const { progress } = setup();
+		progress.updateIngredients(4);
+		progress.state.step = "nutrition";
+		progress.reset({ preserveIngredients: true });
+		expect(progress.state.ingredientCount).toBe(4);
+		expect(progress.state.step).toBe("ingredients");
 	});
 });

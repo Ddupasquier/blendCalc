@@ -84,6 +84,15 @@
 	.mix-page {
 		width: 100%;
 	}
+	.mix-workspace--picking {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(
+				20rem,
+				$app-desktop-summary-width
+			);
+		gap: $app-gap-md;
+		padding-bottom: $app-gap-md;
+	}
 }
 
 @media (min-width: $app-breakpoint-workspace-split) {
@@ -112,4 +121,13 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: $app-gap-sm;
+}
+
+.mix-empty-guidance {
+	display: grid;
+	justify-items: start;
+	gap: $app-gap-sm;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	line-height: $app-line-height-body;
 }

@@ -5,7 +5,7 @@ test.use({
 	contextOptions: { reducedMotion: "reduce" },
 });
 
-test("@mobile @compatibility guests explore sample nutrition and reset a temporary Mix", async ({
+test("@mobile @compatibility guests read the public calculation guide without private requests", async ({
 	page,
 }) => {
 	const forbiddenRequests: string[] = [];
@@ -19,66 +19,49 @@ test("@mobile @compatibility guests explore sample nutrition and reset a tempora
 	await waitForAppReady(page);
 	await expect(
 		page.getByRole("heading", {
-			name: "Calculate your recipe. No account needed.",
+			name: "Understand the food you put together.",
 		}),
 	).toBeVisible();
-	const calculator = page.getByRole("heading", {
-		name: "Calculate your own recipe.",
-	});
-	const example = page.getByRole("heading", {
-		name: "Explore an illustrative breakfast bowl",
-	});
-	await expect(calculator).toBeVisible();
-	const calculatorBounds = await calculator.boundingBox();
-	const exampleBounds = await example.boundingBox();
-	expect(calculatorBounds).not.toBeNull();
-	expect(exampleBounds).not.toBeNull();
-	expect(calculatorBounds!.y).toBeLessThan(exampleBounds!.y);
 	await expect(
-		page.getByRole("status", { name: "Example Mix status" }),
-	).toContainText("325 grams, 508 kcal");
-	const oats = page.getByLabel("Rolled oats amount (g)");
-	await oats.fill("50");
+		page.getByRole("link", { name: "Open recipe calculator", exact: true }),
+	).toHaveAttribute("href", "/mix");
 	await expect(
-		page.getByRole("status", { name: "Example Mix status" }),
-	).toContainText("275 grams, 318 kcal");
-	await oats.fill("");
-	await expect(
-		page.getByRole("status", { name: "Example Mix status" }),
-	).toContainText("Totals paused");
-	await oats.fill("1001");
-	await expect(
-		page.getByRole("status", { name: "Example Mix status" }),
-	).toContainText("Totals paused");
-	await oats.fill("0");
-	await page.getByLabel("Plain yogurt amount (g)").fill("0");
-	await page.getByLabel("Berries amount (g)").fill("0");
-	await expect(
-		page.getByText("Your Mix is empty.", { exact: false }),
+		page.getByRole("heading", { name: "An illustrative breakfast bowl" }),
 	).toBeVisible();
-	await page.getByRole("button", { name: "Load example recipe" }).click();
-	await expect(oats).toHaveValue("100");
+	await expect(page.getByLabel("Illustrative recipe nutrition")).toContainText(
+		"508 kcal",
+	);
 	await expect(
-		page.getByRole("status", { name: "Example Mix status" }),
-	).toContainText("Breakfast bowl loaded");
-	await page
-		.getByText("Sample nutrition per 100 g", { exact: true })
-		.first()
-		.click();
+		page.getByRole("heading", { name: "A worked example" }),
+	).toBeVisible();
+	await expect(
+		page.getByText("Missing fiber or other values stay incomplete", {
+			exact: false,
+		}),
+	).toBeVisible();
+	await expect(page.getByRole("textbox")).toHaveCount(0);
+	const disclosure = page
+		.getByText("Illustrative nutrition per 100 g", { exact: true })
+		.first();
+	await disclosure.click();
 	await expect(
 		page.getByText("Oats may contain gluten.", { exact: false }),
 	).toBeVisible();
-	await page.reload();
-	await waitForAppReady(page);
-	await expect(oats).toHaveValue("100");
-	expect(forbiddenRequests).toEqual([]);
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Shift+Tab");
+	await expect(disclosure).toBeFocused();
+	expect(
+		await disclosure.evaluate(
+			(element) => getComputedStyle(element).outlineStyle,
+		),
+	).not.toBe("none");
 	const response = await page.request.get("/demo");
 	const html = await response.text();
 	expect(response.status()).toBe(200);
 	expect(html).toContain("Rolled oats");
-	expect(html).toContain("Sample nutrition per 100 g");
+	expect(html).toContain("Illustrative nutrition per 100 g");
 	expect(html).toContain('content="index,follow,max-image-preview:large"');
-	await expect(page).toHaveTitle("Recipe Nutrition Calculator · blendCalc");
+	await expect(page).toHaveTitle("Recipe Nutrition Guide · blendCalc");
 	for (const colorScheme of ["light", "dark"] as const) {
 		await page.emulateMedia({ colorScheme });
 		expect(
@@ -87,19 +70,15 @@ test("@mobile @compatibility guests explore sample nutrition and reset a tempora
 			),
 		).toBe(true);
 		await page.screenshot({
-			path: `test-results/DEV-055/demo-${test.info().project.name}-${colorScheme}.png`,
+			path: `test-results/DEV-146/public-guide-${test.info().project.name}-${colorScheme}.png`,
 			fullPage: true,
 			animations: "disabled",
 		});
 	}
-	await oats.focus();
-	await expect(oats).toBeFocused();
-	expect(
-		await oats.evaluate((element) => getComputedStyle(element).outlineStyle),
-	).not.toBe("none");
+	expect(forbiddenRequests).toEqual([]);
 });
 
-test("@mobile @compatibility the public landing links demo, support and account access", async ({
+test("@mobile @compatibility the public landing links the working calculator, support and account access", async ({
 	page,
 }) => {
 	await page.goto("/");
@@ -127,7 +106,7 @@ test("@mobile @compatibility the public landing links demo, support and account 
 			),
 		).toBe(true);
 		await page.screenshot({
-			path: `test-results/DEV-055/landing-${test.info().project.name}-${colorScheme}.png`,
+			path: `test-results/DEV-146/landing-${test.info().project.name}-${colorScheme}.png`,
 			fullPage: true,
 			animations: "disabled",
 		});
@@ -143,7 +122,7 @@ test("@mobile @compatibility the public landing links demo, support and account 
 				),
 			).toBe(true);
 			await page.screenshot({
-				path: `test-results/DEV-055/landing-width-${width}.png`,
+				path: `test-results/DEV-146/landing-width-${width}.png`,
 				fullPage: true,
 				animations: "disabled",
 			});
@@ -154,8 +133,11 @@ test("@mobile @compatibility the public landing links demo, support and account 
 		.getByRole("link", { name: "Recipe calculator", exact: true })
 		.first()
 		.click();
-	await expect(page).toHaveURL(/\/demo$/);
-	await page.getByRole("link", { name: "Sign in to build and save" }).click();
+	await expect(page).toHaveURL(/\/mix$/);
+	await page
+		.getByRole("banner")
+		.getByRole("link", { name: "Sign in", exact: true })
+		.click();
 	await expect(page).toHaveURL(/\/auth\?next=%2Fmix$/);
 	const protectedResponse = await page.request.get("/ingredients/fridge", {
 		maxRedirects: 0,
@@ -165,100 +147,6 @@ test("@mobile @compatibility the public landing links demo, support and account 
 		maxRedirects: 0,
 	});
 	expect(nestedResponse.status()).toBe(404);
-});
-
-test("@mobile @compatibility guests calculate their own labels without sending recipe data", async ({
-	page,
-}) => {
-	const forbiddenRequests: string[] = [];
-	page.on("request", (request) => {
-		if (
-			/\/api\/|supabase\.co|googlesyndication|doubleclick/.test(request.url())
-		)
-			forbiddenRequests.push(request.url());
-	});
-	await page.goto("/demo#your-recipe");
-	await waitForAppReady(page);
-	const first = page.getByRole("group", { name: "Ingredient 1", exact: true });
-	await expect(
-		first.getByLabel("Amount used (g)", { exact: true }),
-	).toHaveValue("");
-	await first.getByLabel("Ingredient name", { exact: true }).fill("My oats");
-	await first.getByLabel("Amount used (g)", { exact: true }).fill("80");
-	await first
-		.getByLabel("Label serving weight (g)", { exact: true })
-		.fill("40");
-	await first.getByLabel("Energy (kcal)", { exact: true }).fill("150");
-	await first.getByLabel("Protein (g)", { exact: true }).fill("5");
-	await page
-		.getByRole("button", { name: "Add ingredient", exact: true })
-		.click();
-	const second = page.getByRole("group", { name: "Ingredient 2", exact: true });
-	await second.getByLabel("Amount used (g)", { exact: true }).fill("150");
-	await second
-		.getByLabel("Label serving weight (g)", { exact: true })
-		.fill("150");
-	await second.getByLabel("Energy (kcal)", { exact: true }).fill("90");
-	await second.getByLabel("Protein (g)", { exact: true }).fill("15");
-	await page.getByLabel("Number of equal portions", { exact: true }).fill("2");
-	const table = page.getByRole("table", {
-		name: "Nutrition from your entries",
-	});
-	await expect(
-		table.getByRole("row", { name: "Energy (kcal) 390 195", exact: true }),
-	).toBeVisible();
-	await expect(
-		table.getByRole("row", { name: "Protein (g) 25 12.5", exact: true }),
-	).toBeVisible();
-	await expect(
-		table.getByRole("row", {
-			name: "Fiber (g) Incomplete Incomplete",
-			exact: true,
-		}),
-	).toBeVisible();
-	await page.getByLabel("Number of equal portions", { exact: true }).fill("0");
-	await expect(table).toHaveCount(0);
-	await page.getByLabel("Number of equal portions", { exact: true }).fill("2");
-	await second.getByLabel("Amount used (g)", { exact: true }).fill("-1");
-	await expect(table).toHaveCount(0);
-	await second.getByLabel("Amount used (g)", { exact: true }).fill("0");
-	await expect(
-		table.getByRole("row", { name: "Energy (kcal) 300 150", exact: true }),
-	).toBeVisible();
-	await page
-		.getByRole("button", { name: "Remove ingredient 2", exact: true })
-		.click();
-	await expect(
-		page.getByRole("group", { name: "Ingredient 2", exact: true }),
-	).toBeVisible();
-	await page
-		.getByRole("button", { name: "Confirm remove ingredient 2", exact: true })
-		.click();
-	await expect(
-		page.getByRole("group", { name: "Ingredient 2", exact: true }),
-	).toHaveCount(0);
-	for (const colorScheme of ["light", "dark"] as const) {
-		await page.emulateMedia({ colorScheme });
-		expect(
-			await page.evaluate(
-				() => document.documentElement.scrollWidth <= innerWidth,
-			),
-		).toBe(true);
-		await page.screenshot({
-			path: `test-results/DEV-124/labels-${test.info().project.name}-${colorScheme}.png`,
-			fullPage: true,
-			animations: "disabled",
-		});
-	}
-	await page.reload();
-	await waitForAppReady(page);
-	await expect(
-		first.getByLabel("Ingredient name", { exact: true }),
-	).toHaveValue("");
-	await expect(first.getByLabel("Energy (kcal)", { exact: true })).toHaveValue(
-		"",
-	);
-	expect(forbiddenRequests).toEqual([]);
 });
 
 test("production reporting queues initial and SPA pageviews with installed SDKs", async ({
@@ -296,7 +184,7 @@ test("production reporting queues initial and SPA pageviews with installed SDKs"
 			.poll(pageviews)
 			.toEqual([["pageview", { route: "/", path: "/" }]]);
 		await page
-			.getByRole("link", { name: "Recipe calculator", exact: true })
+			.getByRole("link", { name: "Explore the calculation", exact: false })
 			.first()
 			.click();
 		await expect.poll(pageviews).toEqual([

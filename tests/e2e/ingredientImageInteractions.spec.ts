@@ -73,6 +73,15 @@ test("@mobile ingredient cards use thumbnails while visible details prioritize t
 	await page.goto("/mix");
 	await waitForAppReady(page);
 	await page
+		.locator(".mix-entry-actions")
+		.getByRole("button", { name: "Add ingredient", exact: true })
+		.click();
+	const picker = page.locator(".ingredient-picker");
+	await expect(picker).toBeVisible();
+	await picker
+		.getByRole("tab", { name: "Your ingredients", exact: true })
+		.click();
+	await picker
 		.getByRole("searchbox", { name: "Find ingredients", exact: true })
 		.fill(product.name);
 	const mixOption = page

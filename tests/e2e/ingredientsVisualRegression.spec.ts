@@ -1,3 +1,4 @@
+import { openIngredientSearch } from "./support/ingredientEntry";
 import {
 	expect,
 	test,
@@ -71,6 +72,7 @@ test(
 
 		await page.goto("/ingredients/fridge/search");
 		await waitForAppReady(page);
+		await openIngredientSearch(page);
 		await page
 			.getByRole("combobox", { name: "Search ingredients" })
 			.fill("strawberries");

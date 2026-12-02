@@ -5,6 +5,10 @@ import type { ServingMeasureUnit } from "$lib/utils/serving/servingMeasureCatalo
 export type MixIngredientAmountCardProps = {
 	food: FoodItem;
 	sourceListLabel: string;
+	onSaveIngredient?: (
+		food: FoodItem,
+		destination: "fridge" | "shopping",
+	) => Promise<boolean>;
 	servingQuantity: number;
 	servingUnit: ServingMeasureUnit;
 	convertedWeightLabel: string | null;

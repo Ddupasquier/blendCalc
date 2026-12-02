@@ -42,6 +42,21 @@ An unfinished, account-scoped Mix draft may survive navigation through the appro
 temporary-state boundary. Durable goals, section preferences, and saved recipes remain
 database-owned.
 
+Guests use the same builder, public food search, amounts and nutrition controls. They
+cannot open private inventory, goal presets or Saved. One successful barcode product
+lookup is available per browser; cancel, denied camera access, not-found and failed
+lookups do not spend it. Subsequent scans require an account. An accepted result stays
+editable after the trial is spent. An unavailable trial service leaves search and label
+entry usable.
+
+Guest recovery is bounded browser-local state with a 24-hour expiry. Clear Mix removes
+it; blocked or full storage leaves the current in-memory Mix usable with an honest
+recovery warning. Only an explicit guest Save request carries the recipe and its name
+through authentication. Show an unsaved preview and require explicit Save afterward;
+preserve the account's existing draft, inventory, goals and presentation preferences.
+Keep that preview recoverable in an account-scoped temporary handoff until saved or
+explicitly cleared. Ordinary sign-in does not silently import a guest draft.
+
 Mix draft saves are serialized in edit order so a slower older request cannot replace a
 newer change. A failed latest save remains visible without discarding the open draft.
 Goal-preset, reset, and recipe actions expose one pending state, reject duplicate
@@ -57,10 +72,16 @@ data or inconsistent nutrient units as Incomplete rather than a falsely complete
 Save recipe uses the same review/error flow as the header. Smaller widths retain the
 single-column builder and bottom navigation.
 
+The nutrition overview starts with energy, protein, carbohydrate and fat independently
+of optional goals. Users choose additional totals and switch Whole Mix/Per serving;
+the recipe serving count is a positive integer. The picker keeps a compact live overview
+alongside search on desktop and uses the same totals in its compact presentation.
+
 ## Header
 
 - Show `Mix`, friendly supporting copy, unsaved/loaded state, one circular options
-  action, and one circular save action.
+  action, and a labelled Save action. Keep Start new Mix and Open saved recipe visible
+  in the workspace; the empty builder leads with Add ingredient.
 - On compact phones and short screens, only the main Mix scroll surface controls header
   retraction. Downward scrolling hides it; a short upward scroll reveals it before the
   page reaches the top.
@@ -77,6 +98,8 @@ stored with stable section identifiers, never visible labels.
 - `Warnings`, `Suggested adjustments`, and `What is driving this shape` default closed.
 - Other established sections default open unless the account has saved another state.
 - Later open/closed choices persist across sessions.
+- Users may hide optional information sections and reveal them again in the organizer.
+  A current danger warning remains visible even when Warnings was hidden.
 - The first-Mix guide temporarily reveals amount/nutrition sections without changing
   their saved disclosure preferences; ordinary user choices retain their owner.
 - Empty conditional warning, suggestion, and contribution sections stay absent from the
@@ -112,8 +135,9 @@ When a Saved Recipe is loaded:
 - enforce recipe-name uniqueness per account;
 - clear or reset actions detach the loaded recipe before starting over.
 
-If a loaded recipe contains foods no longer in Fridge, route missing items to Shopping
-List when possible and explain any item that cannot be restored.
+Loading uses the recipe's own food snapshots and never changes Fridge or Shopping.
+Legacy recipes without snapshots may resolve foods from existing inventory. Explain
+unavailable legacy items without inventing nutrition or adding inventory records.
 
 ## Shared Quantity Formatting
 
@@ -127,7 +151,9 @@ Every Mix section uses one unit-aware formatter:
 
 ## Nutrient Goals
 
-- Start with the reviewed default vital nutrients.
+- Account goals are optional. Nutrition totals work without a goal; adding a goal
+  requires a reviewed default or explicit user target. The guest calculator presents
+  nutrition totals without private goal tools.
 - Let users search the complete DB-backed nutrient catalog without rendering one giant
   raw list.
 - A nutrient joins the active goal set only when a reviewed default supplies its target
@@ -213,12 +239,16 @@ remain in status summaries and accessible text.
 
 ## Add Ingredients
 
-- Add ingredient opens one shared picker in Mix. Choose Your ingredients or Find foods;
+- Add ingredient opens one shared picker in Mix. Choose Your ingredients or Search foods;
   scanning and label entry reuse the existing forms and provider/validation boundaries.
-- Existing Fridge or Shopping foods are selected without moving them. Newly discovered
-  foods are explicitly saved to Fridge for reuse, then selected by canonical identity.
-  A failed placement/reload leaves the Mix intact and offers retry; do not claim success.
-  Search text and results stay available after selection for retry or adding another food.
+- Adding any food selects a recipe-owned snapshot immediately without saving or moving
+  inventory. Search text and results stay open for multiple additions. Editing recipe
+  amounts does not edit a saved ingredient. Saving a food to Fridge or Shopping is a
+  separate explicit account action; Fridge means HAVE and Shopping means NEED.
+- Label entry's Add to Mix uses the same temporary path. Sharing a valid barcoded product
+  is a separate unchecked Submit product for review choice, with retained evidence
+  disclosed. A failed submission keeps editable input and offers retry or use without
+  sharing; the server independently qualifies every submission.
 - Start new Mix confirms before clearing an existing draft's foods/amounts, keeps goals
   and saved recipes, and opens the picker after successful persistence. Open saved recipe
   opens Saved with `next=add-ingredients`; loading a recipe then opens the same Mix picker.
@@ -239,7 +269,11 @@ remain in status summaries and accessible text.
 - The full card selects. The selection control remains a separate accessible state
   indicator and long text reserves its column.
 - Do not show an edit action in this chooser.
-- If both lists are empty, lead with Find foods in the picker; stay in Mix.
+- If both lists are empty, lead with Search foods in the picker; stay in Mix. Guests
+  receive public search and no private inventory requests.
+- Manual and barcode sheets receive keyboard focus while open. Closing a sheet keeps
+  the picker and draft in place and returns focus to its launcher. Direct manual-entry
+  links use the connected label-entry button as their return target.
 
 ## Selected Ingredients
 
@@ -306,6 +340,8 @@ compact and do not repeat warning wording.
 ## Save Review
 
 - Open the route-backed review dialog from Save.
+- On direct `/mix/save` entry, recover the recipe name and amounts before opening the
+  dialog. Keep edits made after it opens.
 - Compare each current nutrient total with its goal and label the result honestly.
 - Let the user name the recipe, save as new, overwrite the loaded recipe, cancel, or
   confirm despite goal differences.

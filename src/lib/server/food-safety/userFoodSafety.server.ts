@@ -12,6 +12,12 @@ import {
 import { getFoodSafetyPolicy } from "./foodSafetyPolicy.server";
 import { getUserFoodPreferenceResolutions } from "./userFoodPreferenceResolution.server";
 
+export const getPublicFoodSafetyContext =
+	async (): Promise<FoodSafetyEvaluationContext> => ({
+		profile: null,
+		policy: await getFoodSafetyPolicy(),
+	});
+
 export const getUserFoodSafetyContext = async (
 	supabase: SupabaseClient<Database>,
 	userId: string,
@@ -48,7 +54,8 @@ export const annotateFoodsForUser = async (
 	supabase: SupabaseClient<Database>,
 	userId: string,
 	foods: FoodItem[],
-) => annotateFoodsWithFoodSafety(
-	foods,
-	await getUserFoodSafetyContext(supabase, userId),
-);
+) =>
+	annotateFoodsWithFoodSafety(
+		foods,
+		await getUserFoodSafetyContext(supabase, userId),
+	);

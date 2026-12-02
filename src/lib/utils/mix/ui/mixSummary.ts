@@ -15,6 +15,7 @@ export const getMixSummaryRows = (
 	foods: FoodItem[],
 	nutrients: NutrientMeta[],
 	conversions: MixServingConversionMap,
+	servingCount = 1,
 ): MixSummaryRow[] => {
 	if (foods.length === 0) return [];
 	const activeFoods = foods.filter((food) => {
@@ -48,7 +49,10 @@ export const getMixSummaryRows = (
 			)
 				? "Incomplete"
 				: formatMixQuantity(
-						amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0),
+						amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0) /
+							(Number.isFinite(servingCount) && servingCount > 0
+								? servingCount
+								: 1),
 						{ unit: nutrient.unit },
 					),
 		};
