@@ -384,7 +384,9 @@ The checked-in workflows use Node.js 24 and a clean dependency install:
   runs pgTAP whenever migrations or database-test ownership files change. Its stable
   `Database Verification` conclusion still reports success when those files are
   unchanged, so GitHub can safely require the check without leaving a pull request
-  pending;
+  pending. For a named candidate, `gh workflow run database-verification.yml --ref BRANCH`
+  starts the same workflow manually. Manual runs always perform complete disposable
+  database verification, with the same isolation, commands and required conclusion;
 - `.github/workflows/hosted-auth-verification.yml` checks the public production site and
   Supabase Auth health endpoint after Auth-owned changes, on a daily schedule, and when
   manually requested. Unrelated pushes retain the stable required conclusion without
@@ -396,10 +398,11 @@ The checked-in workflows use Node.js 24 and a clean dependency install:
   email delivery; the workflow owns scheduling and becomes a secondary visible failure
   signal when the route, metrics, or delivery provider is unavailable.
 
-The stable required conclusions are `Source, Tests, And Build`, `Browser Matrix`,
-`Database Verification`, and `Hosted Auth Health`. Feature PRs and protected integration pushes report the maintained gates, while
-expensive domain checks run only when their ownership changed.
-Database and hosted-Auth workflows run on PRs and protected integration pushes, not
+The stable required conclusions are `Security And Repository Policy Preflight`,
+`Source, Tests, And Build`, `Browser Matrix`, `Database Verification`, and
+`Hosted Auth Health`. Feature PRs and protected integration pushes report the maintained
+gates, while expensive domain checks run only when their ownership changed.
+Automatic database and hosted-Auth workflows run on PRs and protected integration pushes, not
 both every feature push and its PR. Creating an unchanged local task branch therefore
 starts no database rebuild. Their change detectors compare Git trees only; the Verify
 preflight owns the one fresh dependency audit for full/reused candidates.
@@ -409,7 +412,7 @@ the already-reviewed sources without repeating application checks or the docs br
 matrix.
 
 Repository protection
-must require all four on `staging` and `main`; pull requests target `staging` for normal
+must require all five on `staging` and `main`; pull requests target `staging` for normal
 work and `main` only for an explicitly approved release.
 
 ## Browser Matrix
