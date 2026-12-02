@@ -294,8 +294,10 @@ responsive contract applies to every route and shared primitive.
 
 Privileged-tool right sheets are the deliberate exception to the app shell's narrow
 content cap. At widths above `$app-breakpoint-md`, the landing page and every focused
-tool use the full viewport canvas inside one shared responsive side gutter that grows
-to `15rem`. Focused tools retain a persistent instruction rail and a flexible work
+tool fill the available app workspace inside one shared responsive side gutter that
+grows to `15rem`. At the desktop navigation breakpoint, that workspace starts beside
+the persistent sidebar and ends at the viewport's right edge. Focused tools retain a
+persistent instruction rail and a flexible work
 column instead of adding an independent content-width cap. Repeated task and destination
 cards stop growing at `40rem`; once another `32rem` card fits, the collection adds a
 column rather than stretching buttons, borders, and short copy across empty space.
