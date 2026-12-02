@@ -97,6 +97,12 @@ if (endpoint.pathname.endsWith("/actions/workflows/verify.yml/runs")) {
     if (endpoint.searchParams.get("per_page") !== "20" || endpoint.searchParams.get("event") !== "workflow_dispatch") process.exit(8);
     const passed = endpoint.searchParams.get("head_sha") === verified && process.env.FIXTURE_FULL_PASSED === "true";
     console.log(JSON.stringify({workflow_runs: passed ? [{id: 1, head_sha: verified, repository: {full_name: repository}, event: "workflow_dispatch", display_title: "Verify (full)", status: "completed", conclusion: "success"}] : []}));
+} else if (endpoint.pathname.endsWith("/check-runs")) {
+    if (endpoint.pathname.split("/").at(-2)?.length !== 40 ||
+        endpoint.searchParams.get("check_name") !== "Browser Matrix" ||
+        endpoint.searchParams.get("filter") !== "all" ||
+        endpoint.searchParams.get("per_page") !== "20") process.exit(8);
+    console.log(JSON.stringify({check_runs: [], total_count: 0}));
 } else if (endpoint.pathname.endsWith("/pulls")) {
     if (endpoint.searchParams.get("per_page") !== "10") process.exit(8);
     const commit = endpoint.pathname.split("/").at(-2);
@@ -151,6 +157,12 @@ describe("real workflow browser routing", () => {
 		expect(workflow.jobs["verification-plan"].if).toContain(
 			"!github.event.pull_request.draft",
 		);
+		expect(workflow.jobs["verification-plan"].permissions).toEqual({
+			actions: "read",
+			checks: "read",
+			contents: "read",
+			"pull-requests": "read",
+		});
 	});
 
 	it("makes release PR checks reuse a full dispatch without another matrix", () => {
@@ -544,7 +556,7 @@ describe("real workflow browser routing", () => {
 		expect(workflow.jobs.browser.env.PLAYWRIGHT_WORKERS).toBe(2);
 		expect(workflow.jobs["browser-affected"].env.PLAYWRIGHT_WORKERS).toBe(1);
 		expect(workflow.jobs.browser["timeout-minutes"]).toBe(35);
-		expect(workflow.jobs["browser-affected"]["timeout-minutes"]).toBe(20);
+		expect(workflow.jobs["browser-affected"]["timeout-minutes"]).toBe(35);
 		expect(workflow.jobs.browser.needs).toContain("preflight");
 		expect(workflow.jobs["browser-affected"].needs).toContain("preflight");
 		expect(workflow.jobs.browser.if).toContain("mode == 'full'");
