@@ -145,6 +145,16 @@ const readCardMediaPresentation = (card: Locator) =>
 	card.locator(".ingredient-card-media-lane").evaluate((mediaLane) => {
 		const card = mediaLane.parentElement;
 		const cardBounds = card?.getBoundingClientRect();
+		const cardStyles = card ? getComputedStyle(card) : null;
+		// Container query units resolve against the card's content box.
+		const cardContentWidth =
+			cardBounds && cardStyles
+				? cardBounds.width -
+					Number.parseFloat(cardStyles.borderLeftWidth) -
+					Number.parseFloat(cardStyles.borderRightWidth) -
+					Number.parseFloat(cardStyles.paddingLeft) -
+					Number.parseFloat(cardStyles.paddingRight)
+				: 0;
 		const mediaBounds = mediaLane.getBoundingClientRect();
 		const image = mediaLane.querySelector("img");
 		const imageBounds = image?.getBoundingClientRect();
@@ -157,12 +167,11 @@ const readCardMediaPresentation = (card: Locator) =>
 		const maskFadeEndPixels = maskHorizontalRadiusPixels * 0.8;
 		return {
 			cardHeight: cardBounds?.height ?? 0,
+			cardContentWidthPixels: cardContentWidth,
 			mediaHeight: mediaBounds.height,
 			mediaWidthPixels: mediaBounds.width,
 			mediaWidthRatio:
-				cardBounds && cardBounds.width > 0
-					? mediaBounds.width / cardBounds.width
-					: 0,
+				cardContentWidth > 0 ? mediaBounds.width / cardContentWidth : 0,
 			maskGradientTemplate: maskImage.replace(
 				/radial-gradient\([\d.]+px/,
 				"radial-gradient(<horizontal-radius>",
@@ -488,6 +497,7 @@ test("search and Mix cards use the same warning frame @compatibility", async ({
 		2,
 	);
 	for (const media of [savedCardMedia, mixCardMedia]) {
+		expect(media.cardContentWidthPixels).toBeGreaterThan(0);
 		expect(media.imageNaturalWidth).toBeGreaterThan(0);
 		expect(media.imageNaturalHeight).toBeGreaterThan(0);
 		const rotated = Math.abs(media.imageRotationDegrees) % 180 === 90;

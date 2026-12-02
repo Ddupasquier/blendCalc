@@ -1149,6 +1149,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 		await expectSynchronizedSelection(originalSelected);
 	}
 	await page.getByRole("button", { name: /^Done ·/ }).click();
+	await expect(page.locator(".ingredient-picker")).toBeHidden();
 	await selectedSearch.fill("");
 	await openMixSection(page, ".ingredient-chooser");
 	await chooserSearch.fill("");
