@@ -210,6 +210,13 @@ have a successful exact-SHA full dispatch and the same clean tree. Discovery is 
 missing objects, unavailable or invalid API evidence and mismatches are reported and
 cannot qualify reuse. Fresh dependency audits remain mandatory during reuse.
 
+If the filtered Actions run list has no qualifying proof, discovery may use the exact
+commit's successful GitHub Actions `Browser Matrix` checks as index hints: one page of
+20 checks per eligible commit, with at most 20 distinct direct run lookups in total.
+Each run must independently match the repository, registered Verify workflow, exact
+commit, manual full-run title and successful completion. A check alone never qualifies
+reuse. Planning receives read-only Checks access for this bounded lookup.
+
 `Ship` may dispatch `Verify` with `scope=full` on the exact assembled candidate before staging;
 when the later staging tree is identical and that dispatched run succeeded, staging
 reuses it. Otherwise staging runs affected Vitest and the release smoke suite once.
@@ -310,6 +317,9 @@ one another; workers within a job retain their isolated accounts.
 
 The narrow affected-browser feature job is the exception: selected projects share one
 disposable database and privileged reviewer fixtures, so it uses one Playwright worker.
+Smoke and affected browser jobs each allow 35 minutes in total for installation,
+database preparation, the production test build, tests and cleanup. Individual test
+deadlines and worker limits remain in force.
 Shared shell, control, style, browser-support and Playwright-configuration changes
 select all desktop Chromium specs in the affected job. Extra engine or phone checks
 are deliberate diagnostics when the change depends on that environment.
