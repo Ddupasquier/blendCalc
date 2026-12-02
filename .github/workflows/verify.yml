@@ -45,6 +45,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: read
+      checks: read
       contents: read
       pull-requests: read
     outputs:
@@ -98,6 +99,8 @@ jobs:
           const repository = process.env.GITHUB_REPOSITORY;
           const shaPattern = /^[0-9a-f]{40}$/;
           const inspected = new Map();
+          const directRuns = new Map();
+          let workflowIdentity;
           class DiscoveryError extends Error {}
           const diagnostic = (reason, sha = "discovery") =>
             console.error(`Verification candidate ${sha}: ${reason}.`);
@@ -109,6 +112,57 @@ jobs:
           const api = (path) => {
             try { return JSON.parse(run("gh", ["api", `repos/${repository}/${path}`])); }
             catch { throw new DiscoveryError("API-unavailable-or-invalid-response"); }
+          };
+          const isFullProof = (proof) =>
+            proof.event === "workflow_dispatch" && proof.display_title === "Verify (full)" &&
+            proof.status === "completed" && proof.conclusion === "success";
+          const verifyCheckHints = (sha) => {
+            const response = api("commits/" + sha + "/check-runs?check_name=Browser%20Matrix&filter=all&per_page=20");
+            if (!Array.isArray(response.check_runs) || response.check_runs.length > 20 ||
+                !Number.isSafeInteger(response.total_count) || response.total_count < response.check_runs.length ||
+                response.check_runs.some((check) => !Number.isSafeInteger(check.id) || check.id <= 0 || check.head_sha !== sha)) {
+              throw new DiscoveryError("invalid-check-evidence-identity");
+            }
+            for (const check of response.check_runs) {
+              if (check.name !== "Browser Matrix" || check.app?.slug !== "github-actions" ||
+                  check.status !== "completed" || check.conclusion !== "success") continue;
+              let details;
+              try { details = new URL(check.details_url); }
+              catch { throw new DiscoveryError("invalid-check-details-url"); }
+              const prefix = "/" + repository + "/actions/runs/";
+              if (details.protocol !== "https:" || details.hostname !== "github.com" ||
+                  details.port || details.username || details.password || details.search || details.hash ||
+                  details.href !== check.details_url || !details.pathname.startsWith(prefix)) {
+                throw new DiscoveryError("invalid-check-details-url");
+              }
+              const match = details.pathname.slice(prefix.length).match(/^([1-9]\d*)(?:\/job\/([1-9]\d*))?$/);
+              const id = Number(match?.[1]);
+              if (!match || !Number.isSafeInteger(id) || id <= 0 ||
+                  (match[2] && !Number.isSafeInteger(Number(match[2])))) {
+                throw new DiscoveryError("invalid-check-run-identity");
+              }
+              if (!directRuns.has(id)) {
+                if (directRuns.size >= 20) throw new DiscoveryError("direct-run-lookup-limit");
+                directRuns.set(id, api("actions/runs/" + id));
+              }
+              if (!workflowIdentity) {
+                workflowIdentity = api("actions/workflows/verify.yml");
+                if (!Number.isSafeInteger(workflowIdentity.id) || workflowIdentity.id <= 0 ||
+                    workflowIdentity.path !== ".github/workflows/verify.yml") {
+                  throw new DiscoveryError("invalid-verification-workflow-identity");
+                }
+              }
+              const proof = directRuns.get(id);
+              const path = typeof proof.path === "string" ? proof.path.split("@") : [];
+              if (proof.id !== id || proof.head_sha !== sha || proof.repository?.full_name !== repository ||
+                  proof.workflow_id !== workflowIdentity.id || path[0] !== workflowIdentity.path ||
+                  path.length > 2 || (path.length === 2 && !path[1])) {
+                throw new DiscoveryError("invalid-direct-workflow-evidence-identity");
+              }
+              diagnostic("checked-direct-run=" + id, sha);
+              if (isFullProof(proof)) return true;
+            }
+            return false;
           };
           const inspect = (reference) => {
             let sha;
@@ -136,9 +190,7 @@ jobs:
                   run.head_sha !== sha || run.repository?.full_name !== repository)) {
               throw new DiscoveryError("invalid-workflow-evidence-identity");
             }
-            result.verified = response.workflow_runs.some((run) =>
-              run.event === "workflow_dispatch" && run.display_title === "Verify (full)" &&
-              run.status === "completed" && run.conclusion === "success");
+            result.verified = response.workflow_runs.some(isFullProof) || verifyCheckHints(sha);
             diagnostic(result.verified ? "verified-full-proof" : "no-full-proof", sha);
             return result;
           };
@@ -401,7 +453,7 @@ jobs:
       - verification-plan
       - preflight
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       TEST_BASE_REF: ${{ needs.verification-plan.outputs.comparison-base }}
       # Selected flows share this job's database and privileged fixtures.

@@ -4,7 +4,7 @@ import {
 	getDefaultMixFields,
 	getNutrientCatalog,
 } from "$lib/utils/food/reference/appReferenceCatalog";
-import type { FoodItem } from "$lib/utils/food/types";
+import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
 import { getScopedStorageKey } from "$lib/utils/storage/client/storageScope";
 import {
 	canConvertServingUnit,
@@ -24,10 +24,19 @@ import {
 	type LegacyPersistedMixState,
 } from "$lib/utils/mix/ui/mixUi";
 import { toFiniteNonnegativeNumber } from "$lib/utils/numbers/finiteNumbers";
+import { normalizeMixRecipeFoods } from "./mixRecipeFoods";
+import {
+	isMixSectionId,
+	type MixSectionId,
+} from "$lib/utils/mix/ui/mixSectionOrder";
 
 export const MIX_STATE_STORAGE_VERSION = 1;
 
 export type MixStateSnapshot = {
+	foods?: FoodItem[];
+	hiddenSections?: MixSectionId[];
+	servingCount?: number;
+	nutritionView?: "per_mix" | "per_serving";
 	selected: (string | number)[];
 	options: NutrientOption[];
 	selectedFoodIds: number[];
@@ -57,8 +66,13 @@ export const getDefaultMixState = (
 	].filter((nutrientId) => defaultNutrientIdSet.has(nutrientId));
 	const orderedNutrientIds = [
 		...validPrioritizedNutrientIds,
-		...defaultMixFields
-			.map((nutrient) => nutrient.id)
+		...[
+			NUTRIENT_IDS.CALORIES,
+			NUTRIENT_IDS.PROTEIN,
+			NUTRIENT_IDS.CARBS,
+			NUTRIENT_IDS.FAT,
+		]
+			.filter((nutrientId) => defaultNutrientIdSet.has(nutrientId))
 			.filter(
 				(nutrientId) => !validPrioritizedNutrientIds.includes(nutrientId),
 			),
@@ -125,19 +139,17 @@ export const getServingConversions = (
 		]),
 	);
 
-export const readStoredMixState = (
+export const normalizeMixStateSnapshot = (
+	value: unknown,
 	fallbackState: MixStateSnapshot,
 	allIngredientItems: FoodItem[],
 ): MixStateSnapshot => {
 	const defaultMixFields = getDefaultMixFields();
 	const nutrientCatalog = getNutrientCatalog();
 	try {
-		const rawState = localStorage.getItem(
-			getScopedStorageKey(MIX_STORAGE_KEYS.mixState),
-		);
-		if (!rawState) return fallbackState;
-
-		const persistedMixState = JSON.parse(rawState) as LegacyPersistedMixState;
+		if (!value || typeof value !== "object" || Array.isArray(value))
+			return fallbackState;
+		const persistedMixState = value as LegacyPersistedMixState;
 		if (persistedMixState.version !== MIX_STATE_STORAGE_VERSION) {
 			return fallbackState;
 		}
@@ -158,6 +170,15 @@ export const readStoredMixState = (
 		const selectedFoodIds = Array.isArray(persistedMixState.selectedFoodIds)
 			? persistedMixState.selectedFoodIds.filter((id) => Number.isFinite(id))
 			: [];
+		const extendedState = persistedMixState as LegacyPersistedMixState & {
+			foods?: unknown;
+			hiddenSections?: unknown;
+			servingCount?: unknown;
+			nutritionView?: unknown;
+		};
+		const foods = normalizeMixRecipeFoods(extendedState.foods ?? []);
+		if (!foods) return fallbackState;
+		const availableFoods = [...foods, ...allIngredientItems];
 		const storedServingGrams = Object.fromEntries(
 			Object.entries(persistedMixState.servingGrams ?? {})
 				.map(([id, grams]) => [Number(id), Number(grams)])
@@ -165,7 +186,7 @@ export const readStoredMixState = (
 		);
 		const servingQuantities = Object.fromEntries(
 			selectedFoodIds.map((foodId) => {
-				const food = allIngredientItems.find((item) => item.fdcId === foodId);
+				const food = availableFoods.find((item) => item.fdcId === foodId);
 				const defaultServing = getDefaultServingAmount(food);
 				const parsedInput = persistedMixState.servingInputs?.[foodId]
 					? parseServingAmount(persistedMixState.servingInputs[foodId])
@@ -185,7 +206,7 @@ export const readStoredMixState = (
 		);
 		const servingUnits = Object.fromEntries(
 			selectedFoodIds.map((foodId) => {
-				const food = allIngredientItems.find((item) => item.fdcId === foodId);
+				const food = availableFoods.find((item) => item.fdcId === foodId);
 				const parsedInput = persistedMixState.servingInputs?.[foodId]
 					? parseServingAmount(persistedMixState.servingInputs[foodId])
 					: null;
@@ -206,7 +227,7 @@ export const readStoredMixState = (
 		);
 		const servingGrams = Object.fromEntries(
 			selectedFoodIds.flatMap((foodId) => {
-				const food = allIngredientItems.find((item) => item.fdcId === foodId);
+				const food = availableFoods.find((item) => item.fdcId === foodId);
 				const quantity =
 					servingQuantities[foodId] ??
 					storedServingGrams[foodId] ??
@@ -222,6 +243,20 @@ export const readStoredMixState = (
 		);
 
 		return {
+			...(extendedState.foods !== undefined ? { foods } : {}),
+			hiddenSections: Array.isArray(extendedState.hiddenSections)
+				? extendedState.hiddenSections.filter(isMixSectionId)
+				: [],
+			servingCount:
+				Number.isInteger(extendedState.servingCount) &&
+				Number(extendedState.servingCount) >= 1 &&
+				Number(extendedState.servingCount) <= 1000
+					? Number(extendedState.servingCount)
+					: 1,
+			nutritionView:
+				extendedState.nutritionView === "per_serving"
+					? "per_serving"
+					: "per_mix",
 			selected,
 			options,
 			selectedFoodIds,
@@ -230,7 +265,27 @@ export const readStoredMixState = (
 			servingUnits,
 		};
 	} catch {
-		return getDefaultMixState();
+		return fallbackState;
+	}
+};
+
+export const readStoredMixState = (
+	fallbackState: MixStateSnapshot,
+	allIngredientItems: FoodItem[],
+): MixStateSnapshot => {
+	try {
+		const rawState = localStorage.getItem(
+			getScopedStorageKey(MIX_STORAGE_KEYS.mixState),
+		);
+		return rawState
+			? normalizeMixStateSnapshot(
+					JSON.parse(rawState),
+					fallbackState,
+					allIngredientItems,
+				)
+			: fallbackState;
+	} catch {
+		return fallbackState;
 	}
 };
 
@@ -243,23 +298,35 @@ export const createPersistedMixState = (
 
 export const writeStoredMixState = (mixState: MixStateSnapshot) => {
 	const persistedState = createPersistedMixState(mixState);
-	localStorage.setItem(
-		getScopedStorageKey(MIX_STORAGE_KEYS.mixState),
-		JSON.stringify(persistedState),
-	);
+	try {
+		localStorage.setItem(
+			getScopedStorageKey(MIX_STORAGE_KEYS.mixState),
+			JSON.stringify(persistedState),
+		);
+	} catch {
+		// This browser mirror is optional; authenticated persistence remains authoritative.
+	}
 	return persistedState;
 };
 
 export const writeStoredRawMixState = (mixState: Record<string, unknown>) => {
-	const storageKey = getScopedStorageKey(MIX_STORAGE_KEYS.mixState);
-	if (mixState.version !== MIX_STATE_STORAGE_VERSION) {
-		localStorage.removeItem(storageKey);
-		return;
+	try {
+		const storageKey = getScopedStorageKey(MIX_STORAGE_KEYS.mixState);
+		if (mixState.version !== MIX_STATE_STORAGE_VERSION) {
+			localStorage.removeItem(storageKey);
+			return;
+		}
+		localStorage.setItem(storageKey, JSON.stringify(mixState));
+	} catch {
+		// The in-memory workspace and server draft do not depend on this optional mirror.
 	}
-	localStorage.setItem(storageKey, JSON.stringify(mixState));
 };
 
 export const getMixStateSnapshot = ({
+	foods,
+	hiddenSections,
+	servingCount,
+	nutritionView,
 	selected,
 	options,
 	selectedFoodIds,
@@ -267,6 +334,10 @@ export const getMixStateSnapshot = ({
 	servingQuantities,
 	servingUnits,
 }: MixStateSnapshot): MixStateSnapshot => ({
+	...(foods ? { foods } : {}),
+	...(hiddenSections ? { hiddenSections } : {}),
+	...(servingCount ? { servingCount } : {}),
+	...(nutritionView ? { nutritionView } : {}),
 	selected,
 	options,
 	selectedFoodIds,
@@ -284,6 +355,9 @@ export const getStateWithToggledFood = (
 	if (state.selectedFoodIds.includes(foodId)) {
 		return {
 			...state,
+			...(state.foods
+				? { foods: state.foods.filter((food) => food.fdcId !== foodId) }
+				: {}),
 			selectedFoodIds: state.selectedFoodIds.filter((id) => id !== foodId),
 		};
 	}
@@ -309,6 +383,11 @@ export const getStateWithToggledFood = (
 
 	return {
 		...state,
+		...(state.foods && food
+			? {
+					foods: [...state.foods.filter((item) => item.fdcId !== foodId), food],
+				}
+			: {}),
 		selectedFoodIds: [...state.selectedFoodIds, foodId],
 		servingGrams: nextServingGrams,
 		servingQuantities: {

@@ -2938,3 +2938,55 @@ on conflict (category, normalized_value) do update set
 	tag_id = excluded.tag_id,
 	source_values = excluded.source_values,
 	usage_count = excluded.usage_count;
+
+
+-- Synthetic, disposable calculator fixtures for the first-Mix browser journey.
+-- These controlled values are TEST data, not nutrition guidance or production food records.
+insert into public.generic_food_datasets (
+ key, source_key, display_name, version, region_code, source_url, download_url,
+ license_name, license_url, attribution_text, license_review_status,
+ import_enabled, active, imported_at, food_count, nutrient_value_count, measure_count, metadata
+) values (
+ 'qa-first-mix-salad', 'health-canada-cnf', 'Synthetic first-Mix QA fixtures', '1', 'US',
+ 'https://example.invalid/blendcalc-qa', 'https://example.invalid/blendcalc-qa',
+ 'Synthetic QA fixture', 'https://example.invalid/blendcalc-qa',
+ 'Synthetic QA values for calculator testing; not nutrition guidance.', 'approved',
+ true, true, '2026-11-28T00:00:00Z', 10, 40, 0,
+ '{"fixture":true,"synthetic":true,"sourceShape":"usda","purpose":"first-Mix real API browser journey"}'::jsonb
+) on conflict (key) do update set
+ source_key = excluded.source_key,
+ active = excluded.active,
+ import_enabled = excluded.import_enabled;
+
+with foods (key, description, protein, carbs, fat) as (values
+ ('romaine', 'Lettuce, cos or romaine, raw', 1.0::numeric, 3.0::numeric, 0.0::numeric),
+ ('cucumber', 'Cucumber, raw', 1.0, 3.0, 0.0),
+ ('chickpeas', 'Chickpeas, cooked', 9.0, 27.0, 3.0),
+ ('tofu', 'Tofu, firm', 17.0, 3.0, 9.0),
+ ('pepper', 'Peppers, sweet, red, raw', 1.0, 6.0, 0.0),
+ ('pumpkin-seeds', 'Pumpkin seed kernels', 30.0, 11.0, 49.0),
+ ('tahini', 'Tahini', 17.0, 21.0, 54.0),
+ ('lemon', 'Lemon juice, raw', 0.0, 7.0, 0.0),
+ ('olive-oil', 'Olive oil', 0.0, 0.0, 100.0),
+ ('water', 'Water', 0.0, 0.0, 0.0)
+), records as (
+ insert into public.generic_food_records (dataset_key, source_food_key, description, search_text, metadata)
+ select 'qa-first-mix-salad', key, description, lower(description), '{"fixture":true,"synthetic":true}'::jsonb
+ from foods
+ on conflict (dataset_key, source_food_key) do update set description=excluded.description, search_text=excluded.search_text
+ returning source_food_key
+)
+insert into public.generic_food_nutrients (
+ dataset_key, source_food_key, source_nutrient_key, nutrient_id,
+ source_nutrient_name, unit_name, amount_per_100g, mapping_status, metadata
+)
+select 'qa-first-mix-salad', food.key, nutrient.id::text, nutrient.id,
+ nutrient.name, nutrient.unit, nutrient.amount, 'canonical', '{"fixture":true,"synthetic":true}'::jsonb
+from foods food join records record on record.source_food_key=food.key
+cross join lateral (values
+ (1008::bigint, 'Energy', 'KCAL', food.protein*4+food.carbs*4+food.fat*9),
+ (1003::bigint, 'Protein', 'G', food.protein),
+ (1004::bigint, 'Total lipid (fat)', 'G', food.fat),
+ (1005::bigint, 'Carbohydrate, by difference', 'G', food.carbs)
+) nutrient(id,name,unit,amount)
+on conflict (dataset_key, source_food_key, source_nutrient_key) do update set amount_per_100g=excluded.amount_per_100g;

@@ -1,3 +1,4 @@
+import { openIngredientSearch } from "./support/ingredientEntry";
 import type { Locator, Page } from "@playwright/test";
 import { expectPaintedMediaContainment } from "./support/ingredientCardContainment";
 import {
@@ -37,6 +38,19 @@ const findPicturedWarningCard = async (page: Page, ingredientList: Locator) => {
 };
 
 const openMixSection = async (page: Page, selector: string) => {
+	if (selector === ".ingredient-chooser") {
+		const picker = page.locator(".ingredient-picker");
+		if (!(await picker.isVisible())) {
+			await page
+				.locator(".mix-entry-actions")
+				.getByRole("button", { name: "Add ingredient", exact: true })
+				.click();
+		}
+		await expect(picker).toBeVisible();
+		await picker
+			.getByRole("tab", { name: "Your ingredients", exact: true })
+			.click();
+	}
 	const section = page.locator(selector);
 	const details = section.locator(":scope > details");
 	if ((await details.getAttribute("open")) === null) {
@@ -131,6 +145,16 @@ const readCardMediaPresentation = (card: Locator) =>
 	card.locator(".ingredient-card-media-lane").evaluate((mediaLane) => {
 		const card = mediaLane.parentElement;
 		const cardBounds = card?.getBoundingClientRect();
+		const cardStyles = card ? getComputedStyle(card) : null;
+		// Container query units resolve against the card's content box.
+		const cardContentWidth =
+			cardBounds && cardStyles
+				? cardBounds.width -
+					Number.parseFloat(cardStyles.borderLeftWidth) -
+					Number.parseFloat(cardStyles.borderRightWidth) -
+					Number.parseFloat(cardStyles.paddingLeft) -
+					Number.parseFloat(cardStyles.paddingRight)
+				: 0;
 		const mediaBounds = mediaLane.getBoundingClientRect();
 		const image = mediaLane.querySelector("img");
 		const imageBounds = image?.getBoundingClientRect();
@@ -143,12 +167,11 @@ const readCardMediaPresentation = (card: Locator) =>
 		const maskFadeEndPixels = maskHorizontalRadiusPixels * 0.8;
 		return {
 			cardHeight: cardBounds?.height ?? 0,
+			cardContentWidthPixels: cardContentWidth,
 			mediaHeight: mediaBounds.height,
 			mediaWidthPixels: mediaBounds.width,
 			mediaWidthRatio:
-				cardBounds && cardBounds.width > 0
-					? mediaBounds.width / cardBounds.width
-					: 0,
+				cardContentWidth > 0 ? mediaBounds.width / cardContentWidth : 0,
 			maskGradientTemplate: maskImage.replace(
 				/radial-gradient\([\d.]+px/,
 				"radial-gradient(<horizontal-radius>",
@@ -405,6 +428,7 @@ test("search and Mix cards use the same warning frame @compatibility", async ({
 
 	await page.goto("/ingredients/fridge/search");
 	await waitForAppReady(page);
+	await openIngredientSearch(page);
 
 	const ingredientSearch = page.getByRole("combobox", {
 		name: "Search ingredients",
@@ -473,6 +497,7 @@ test("search and Mix cards use the same warning frame @compatibility", async ({
 		2,
 	);
 	for (const media of [savedCardMedia, mixCardMedia]) {
+		expect(media.cardContentWidthPixels).toBeGreaterThan(0);
 		expect(media.imageNaturalWidth).toBeGreaterThan(0);
 		expect(media.imageNaturalHeight).toBeGreaterThan(0);
 		const rotated = Math.abs(media.imageRotationDegrees) % 180 === 90;

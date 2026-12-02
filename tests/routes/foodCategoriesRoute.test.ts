@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
 	readFoodCategoryPickerData: vi.fn(),
 	getProductResolutionPolicyIfAvailable: vi.fn(),
+	adminClient: { source: "server-public-category-reader" },
 }));
 
 vi.mock("$lib/server/products/categoryPicker.server", () => ({
@@ -12,6 +13,9 @@ vi.mock("$lib/server/products/categoryPicker.server", () => ({
 vi.mock("$lib/server/products/productResolutionPolicy.server", () => ({
 	getProductResolutionPolicyIfAvailable:
 		mocks.getProductResolutionPolicyIfAvailable,
+}));
+vi.mock("$lib/supabase/admin.server", () => ({
+	getSupabaseAdminClient: () => mocks.adminClient,
 }));
 
 import { GET } from "../../src/routes/api/food-categories/+server";
@@ -42,11 +46,13 @@ describe("food category picker route", () => {
 		);
 	});
 
-	it("requires a signed-in user", async () => {
-		await expect(GET(createEvent(null) as never)).rejects.toMatchObject({
-			status: 401,
-		});
-		expect(mocks.readFoodCategoryPickerData).not.toHaveBeenCalled();
+	it("serves guest category references through the bounded server reader", async () => {
+		const response = await GET(createEvent(null) as never);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual(pickerData);
+		expect(mocks.readFoodCategoryPickerData.mock.calls[0][0]).toBe(
+			mocks.adminClient,
+		);
 	});
 
 	it("loads ranked category data through the server", async () => {

@@ -16,8 +16,10 @@ describe("MixHeader", () => {
 			},
 		});
 
-		const optionsButton = screen.getByRole("button", { name: "Open mix options" });
-		const saveButton = screen.getByRole("button", { name: "Save mix" });
+		const optionsButton = screen.getByRole("button", {
+			name: "Open mix options",
+		});
+		const saveButton = screen.getByRole("button", { name: "Save Mix recipe" });
 
 		expect(optionsButton).toHaveAttribute("aria-expanded", "false");
 
@@ -44,7 +46,7 @@ describe("MixHeader", () => {
 		expect(children[0]).toHaveTextContent("Mix.");
 		expect(children[1]).toHaveTextContent("Unsaved changes");
 		expect(children[2]).toHaveTextContent(
-			"Build something delicious and watch your nutrition goals take shape.",
+			"Choose foods, adjust amounts, and discover your recipe’s nutrition.",
 		);
 	});
 });

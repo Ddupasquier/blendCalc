@@ -126,10 +126,17 @@ export const optionsFromSelectedNutrientIds = (
 	});
 };
 
-export const getFoodSourceLabel = (food: FoodItem, fridgeItems: FoodItem[]) => {
-	return fridgeItems.some((item) => item.fdcId === food.fdcId)
-		? "Fridge"
-		: "Shopping";
+export const getFoodSourceLabel = (
+	food: FoodItem,
+	fridgeItems: FoodItem[],
+	shoppingItems: FoodItem[] = [],
+) => {
+	const identity = getFoodIdentityKey(food);
+	if (fridgeItems.some((item) => getFoodIdentityKey(item) === identity))
+		return "Fridge";
+	if (shoppingItems.some((item) => getFoodIdentityKey(item) === identity))
+		return "Shopping";
+	return "Recipe only";
 };
 
 export const getFoodNutrientChips = (
@@ -299,3 +306,4 @@ export const withOverageDetails = (
 		],
 	};
 };
+import { getFoodIdentityKey } from "$lib/utils/food/records/foodIdentity";

@@ -28,12 +28,18 @@ import {
 	THEME_PREFERENCE_COOKIE,
 } from "$lib/utils/theme/themePreference";
 import { measureServerTiming } from "$lib/server/observability/serverTiming.server";
+import { isGuestCalculatorPath } from "$lib/utils/mix/navigation/guestCalculatorRoutes";
+import { readGuestBarcodeTrialAvailable } from "$lib/server/products/guestProductActor.server";
 
 const PUBLIC_INFORMATION_PATHS = new Set(["/privacy", "/terms", "/demo"]);
 const PUBLIC_PATHS = new Set(["/", "/auth", ...PUBLIC_INFORMATION_PATHS]);
 
 const isPublicPath = (pathname: string) => {
-	return PUBLIC_PATHS.has(pathname) || pathname.startsWith("/auth/callback");
+	return (
+		PUBLIC_PATHS.has(pathname) ||
+		pathname.startsWith("/auth/callback") ||
+		isGuestCalculatorPath(pathname)
+	);
 };
 
 export const load: LayoutServerLoad = async ({
@@ -68,7 +74,56 @@ export const load: LayoutServerLoad = async ({
 	}
 
 	if (!user || PUBLIC_INFORMATION_PATHS.has(url.pathname)) {
+		const calculator = !user && isGuestCalculatorPath(url.pathname);
+		const references = calculator
+			? await measureServerTiming(locals, "root_reference", async () => {
+					const [
+						servingMeasureCatalog,
+						nutritionCompletenessCatalog,
+						appReferenceCatalog,
+					] = await Promise.all([
+						getServingMeasureCatalog(),
+						getNutritionCompletenessCatalog(),
+						getAppReferenceCatalog(),
+					]);
+					configureServingMeasureCatalog(servingMeasureCatalog);
+					configureNutritionCompletenessCatalog(nutritionCompletenessCatalog);
+					configureAppReferenceCatalog(appReferenceCatalog);
+					return {
+						servingMeasureCatalog,
+						nutritionCompletenessCatalog,
+						appReferenceCatalog,
+					};
+				})
+			: {};
+		let guestBarcodeTrialAvailable = false;
+		let guestBarcodeTrialUnavailable = false;
+		if (calculator) {
+			try {
+				guestBarcodeTrialAvailable = await readGuestBarcodeTrialAvailable({
+					cookies,
+					url,
+				});
+			} catch {
+				// Scanner entitlement fails closed without removing the public calculator.
+				guestBarcodeTrialUnavailable = true;
+			}
+			if (
+				url.pathname === "/mix/ingredients/barcode-scanner" &&
+				!guestBarcodeTrialAvailable
+			) {
+				throw redirect(
+					303,
+					guestBarcodeTrialUnavailable
+						? "/mix/ingredients/add"
+						: "/auth?next=%2Fmix%2Fingredients%2Fbarcode-scanner",
+				);
+			}
+		}
 		return {
+			...references,
+			guestBarcodeTrialAvailable,
+			guestBarcodeTrialUnavailable,
 			advertising: {
 				configuration: advertisingConfiguration,
 				eligibility: "unknown" as const,

@@ -20,9 +20,7 @@
 	min-height: $app-shell-header-height;
 	min-width: 0;
 	margin: 0 auto;
-	padding-block: calc(
-		($app-shell-header-height - $app-shell-leading-icon-size) / 2
-	);
+	padding-block: 0;
 	padding-inline: max($app-shell-padding-x, env(safe-area-inset-right))
 		max($app-shell-padding-x, env(safe-area-inset-left));
 	box-sizing: border-box;
@@ -65,6 +63,12 @@
 	height: $app-shell-leading-icon-size;
 	border-radius: $app-radius-circle;
 	text-decoration: none;
+}
+.app-header__actions {
+	display: flex;
+	align-items: center;
+	gap: $app-gap-sm;
+	flex: 0 0 auto;
 }
 
 :global(.app-header__avatar) {
@@ -120,10 +124,6 @@
 
 	.app-header__inner {
 		gap: $app-gap-sm;
-		padding-block: calc(
-			($app-shell-header-height-compact - $app-shell-leading-icon-size-narrow) /
-				2
-		);
 		padding-inline: max($app-gap-md, env(safe-area-inset-right))
 			max($app-gap-md, env(safe-area-inset-left));
 	}

@@ -43,7 +43,13 @@
 	flex: 0 0 auto;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+:global(.mix-header__save.rounded-action-button) {
+	min-height: $app-shell-control-height-narrow;
+	padding-inline: $app-gap-md;
+}
+
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.mix-header {
 		align-items: center;
 		gap: $app-gap-xs;

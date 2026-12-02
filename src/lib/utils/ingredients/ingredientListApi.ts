@@ -1,3 +1,5 @@
+import type { CloudDataContext } from "$lib/utils/storage/supabase/shared";
+import { EXPECTED_ACCOUNT_ID_HEADER } from "$lib/utils/auth/accountRequestIdentity";
 import type { IngredientListPage } from "$lib/utils/ingredients/ingredientListPage";
 import { LIST_PAGE_LIMITS } from "$lib/config/listPagination";
 import type { FoodListSort } from "$lib/utils/list/listNavigation";
@@ -12,6 +14,7 @@ export const readIngredientListPage = async (
 	key: IngredientListKey,
 	options: CloudIngredientListPageOptions,
 	fetcher: typeof fetch = fetch,
+	context?: CloudDataContext,
 ): Promise<IngredientListPage> => {
 	const parameters = new URLSearchParams({
 		limit: String(options.limit),
@@ -23,19 +26,29 @@ export const readIngredientListPage = async (
 	});
 	if (options.query?.trim()) parameters.set("q", options.query.trim());
 
-	const response = await fetcher(
-		`/api/user-food-lists/${getListPath(key)}?${parameters}`,
-	);
+	if (context?.isCurrent && !context.isCurrent())
+		throw new DOMException("Account request cancelled", "AbortError");
+	const path = `/api/user-food-lists/${getListPath(key)}?${parameters}`;
+	const response = context
+		? await fetcher(path, {
+				cache: "no-store",
+				headers: { [EXPECTED_ACCOUNT_ID_HEADER]: context.userId },
+			})
+		: await fetcher(path);
 	if (!response.ok) {
 		throw new Error("Saved ingredients could not be loaded.");
 	}
-	return (await response.json()) as IngredientListPage;
+	const page = (await response.json()) as IngredientListPage;
+	if (context?.isCurrent && !context.isCurrent())
+		throw new DOMException("Account request cancelled", "AbortError");
+	return page;
 };
 
 export const readIngredientListWindow = async (
 	key: IngredientListKey,
 	options: CloudIngredientListPageOptions,
 	fetcher: typeof fetch = fetch,
+	context?: CloudDataContext,
 ): Promise<IngredientListPage> => {
 	const foods: IngredientListPage["foods"] = [];
 	const targetCount = Math.max(1, options.limit);
@@ -57,6 +70,7 @@ export const readIngredientListWindow = async (
 				offset: startingOffset + foods.length,
 			},
 			fetcher,
+			context,
 		);
 		foods.push(...page.foods);
 		totalCount = page.totalCount;
@@ -69,6 +83,7 @@ export const readIngredientListWindow = async (
 export const readIngredientList = async (
 	key: IngredientListKey,
 	fetcher: typeof fetch = fetch,
+	context?: CloudDataContext,
 ) => {
 	const foods: IngredientListPage["foods"] = [];
 	let totalCount = Number.POSITIVE_INFINITY;
@@ -82,6 +97,7 @@ export const readIngredientList = async (
 				sort: "recent" satisfies FoodListSort,
 			},
 			fetcher,
+			context,
 		);
 		foods.push(...page.foods);
 		totalCount = page.totalCount;

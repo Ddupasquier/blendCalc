@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MixIngredientAmountCard from "$lib/components/mix/ingredients/MixIngredientAmountCard/MixIngredientAmountCard.svelte";
 import { configureServingMeasureCatalog } from "$lib/utils/serving/servingMeasureCatalog";
@@ -12,6 +12,51 @@ const cardStyles = readFileSync(
 afterEach(() => configureServingMeasureCatalog(null));
 
 describe("MixIngredientAmountCard", () => {
+	it("saves a recipe-only ingredient only on request and preserves the recipe after failure", async () => {
+		const food = {
+			fdcId: -1,
+			description: "My Label",
+			customFood: true,
+			foodNutrients: [],
+		};
+		const onSaveIngredient = vi
+			.fn()
+			.mockResolvedValueOnce(false)
+			.mockResolvedValueOnce(true);
+		const onRemove = vi.fn();
+		render(MixIngredientAmountCard, {
+			props: {
+				food,
+				sourceListLabel: "Recipe only",
+				onSaveIngredient,
+				servingQuantity: 100,
+				servingUnit: "g",
+				convertedWeightLabel: null,
+				onOpenConversionDetails: vi.fn(),
+				onCloseConversionDetails: vi.fn(),
+				onRemove,
+				onServingChange: vi.fn(),
+			},
+		});
+		expect(onSaveIngredient).not.toHaveBeenCalled();
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show details for My Label" }),
+		);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Save to Fridge" }),
+		);
+		expect(
+			await screen.findByText(
+				"This ingredient could not be saved to that list. Your recipe is unchanged. Try again.",
+			),
+		).toBeInTheDocument();
+		expect(onRemove).not.toHaveBeenCalled();
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Save to Fridge" }),
+		);
+		await waitFor(() => expect(onSaveIngredient).toHaveBeenCalledTimes(2));
+		expect(onSaveIngredient).toHaveBeenLastCalledWith(food, "fridge");
+	});
 	it("uses compact unit labels and keeps secondary actions out of the amount row", async () => {
 		configureServingMeasureCatalog({
 			options: [

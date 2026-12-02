@@ -139,6 +139,12 @@
 	}
 }
 
+.mix-ingredient-amount-card__inventory-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: $app-gap-sm;
+}
+
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
 	.mix-ingredient-amount-card {

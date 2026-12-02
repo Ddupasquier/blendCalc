@@ -7,7 +7,11 @@
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 	import { flip } from "svelte/animate";
-	import { onMount } from "svelte";
+	import { onDestroy, onMount } from "svelte";
+	import {
+		captureAccountRequestOwner,
+		createAccountRequestContext,
+	} from "$lib/utils/storage/client/accountRequestContext";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import LoadingSpinner from "$lib/components/common/feedback/LoadingSpinner/LoadingSpinner.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
@@ -49,6 +53,15 @@
 	} from "$lib/utils/storage/client/savedRecipes";
 	import { readCloudSavedRecipes } from "$lib/utils/storage/supabase";
 
+	const pageOwnerId = page.data.authUser?.id ?? null;
+	let pageActive = true;
+	const requestOwner = captureAccountRequestOwner(
+		pageOwnerId,
+		() => pageActive && (page.data.authUser?.id ?? null) === pageOwnerId,
+	);
+	onDestroy(() => {
+		pageActive = false;
+	});
 	const initialSavedData = page.data.savedData;
 	let recipes = $state<SavedRecipe[]>(
 		(initialSavedData?.recipes ?? []).map(normalizeSavedRecipe),
@@ -164,7 +177,10 @@
 		loadingRecipes = true;
 		try {
 			loadError = "";
-			const nextRecipes = await readCloudSavedRecipes();
+			const context = await createAccountRequestContext(requestOwner);
+			if (!context) throw new Error("Saved recipes are unavailable.");
+			const nextRecipes = await readCloudSavedRecipes(context);
+			if (!requestOwner.isCurrent()) return;
 			if (!nextRecipes) throw new Error("Saved recipes are unavailable.");
 			recipes = nextRecipes.map(normalizeSavedRecipe);
 		} catch {
@@ -181,10 +197,13 @@
 		loadingRecipeId = recipe.id;
 
 		try {
-			const restored = await restoreSavedRecipeToMix(recipe);
+			const restored = await restoreSavedRecipeToMix(recipe, {
+				owner: requestOwner,
+			});
+			if (!requestOwner.isCurrent()) return;
 			if (!restored) {
 				loadError =
-					"This recipe could not be loaded because its missing ingredients could not be added to your shopping list.";
+					"This recipe could not be loaded. Your recipe and ingredient lists are unchanged. Try again.";
 				return;
 			}
 			await goto(
@@ -207,7 +226,9 @@
 		try {
 			const deleted = await deleteSavedRecipe(recipe.id, {
 				notify: false,
+				owner: requestOwner,
 			});
+			if (!requestOwner.isCurrent()) return;
 			if (!deleted) {
 				deleteError = "We couldn't delete that mix. Please try again.";
 				return;

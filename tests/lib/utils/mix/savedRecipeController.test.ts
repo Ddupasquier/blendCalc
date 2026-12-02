@@ -1,5 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const pinnedContext = vi.hoisted(() => ({ userId: "user-1", supabase: {} }));
+vi.mock("$lib/utils/storage/client/accountRequestContext", () => ({
+	captureAccountRequestOwner: (
+		_id?: string | null,
+		isCurrent: () => boolean = () => true,
+	) => ({ userId: "user-1", isCurrent }),
+	createAccountRequestContext: vi.fn(async (owner) =>
+		owner.isCurrent() ? pinnedContext : null,
+	),
+}));
+
 const savedRecipeStorage = vi.hoisted(() => ({
 	clearLoadedSavedRecipe: vi.fn(),
 	readLoadedSavedRecipe: vi.fn(),
@@ -36,6 +47,43 @@ describe("createSavedRecipeController", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		savedRecipeStorage.readLoadedSavedRecipe.mockReturnValue(null);
+	});
+	it("keeps the prior account loaded-recipe pointer during a temporary guest save preview", async () => {
+		savedRecipeStorage.saveNewSavedRecipe.mockResolvedValue({
+			ok: true,
+			recipe: { id: "new-recipe", name: "Guest salad" },
+		});
+		const onRecipeSaved = vi.fn();
+		const controller = createSavedRecipeController({
+			buildSavedRecipeInput: (name) => ({ name }) as never,
+			onRecipeSaved,
+			shouldPersistLoadedRecipe: () => false,
+		});
+		controller.detach();
+		await controller.saveAsNew("Guest salad");
+		expect(savedRecipeStorage.clearLoadedSavedRecipe).not.toHaveBeenCalled();
+		expect(savedRecipeStorage.writeLoadedSavedRecipe).not.toHaveBeenCalled();
+		expect(onRecipeSaved).toHaveBeenCalledOnce();
+	});
+	it("ignores delayed save completion after the workspace identity changes", async () => {
+		const deferred = createDeferredRecipeResult();
+		let current = true;
+		const onRecipeSaved = vi.fn();
+		savedRecipeStorage.saveNewSavedRecipe.mockReturnValue(deferred.promise);
+		const controller = createSavedRecipeController({
+			buildSavedRecipeInput: (name) => ({ name }) as never,
+			onRecipeSaved,
+			isCurrent: () => current,
+		});
+		const pending = controller.saveAsNew("Old account recipe");
+		current = false;
+		deferred.resolve({
+			ok: true,
+			recipe: { id: "old-recipe", name: "Old account recipe" },
+		});
+		await pending;
+		expect(savedRecipeStorage.writeLoadedSavedRecipe).not.toHaveBeenCalled();
+		expect(onRecipeSaved).not.toHaveBeenCalled();
 	});
 
 	it("allows only one new-recipe save while a request is pending", async () => {

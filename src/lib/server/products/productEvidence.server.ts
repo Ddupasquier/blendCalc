@@ -26,9 +26,14 @@ const validateEvidenceFile = async (file: File, role: ProductEvidenceRole) => {
 };
 
 export const uploadProductEvidence = async (
-	userId: string,
+	userId: string | null,
 	files: ProductEvidenceFiles,
+	guestActorId?: string,
 ): Promise<ProductEvidencePaths> => {
+	if ((!userId && !guestActorId) || (userId && guestActorId)) {
+		throw new Error("Evidence must have exactly one contribution actor.");
+	}
+	const actorPrefix = userId ?? `guest/${guestActorId}`;
 	const entries = PRODUCT_EVIDENCE_ROLES.flatMap((role) => {
 		const file = files[role];
 		return file ? [[role, file] as const] : [];
@@ -51,7 +56,7 @@ export const uploadProductEvidence = async (
 	}
 	const uploadResults = await Promise.all(
 		validatedEntries.map(async ({ role, image }) => {
-			const path = `${userId}/${uploadId}/${role}.${image.extension}`;
+			const path = `${actorPrefix}/${uploadId}/${role}.${image.extension}`;
 			try {
 				const { error } = await admin.storage
 					.from(PRODUCT_EVIDENCE_BUCKET)

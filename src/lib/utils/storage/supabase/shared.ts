@@ -24,6 +24,7 @@ export type CloudMixPreferences = {
 export const CLOUD_CURSOR_PAGE_SIZE = 500;
 
 export type CloudDataContext = {
+	isCurrent?: () => boolean;
 	supabase: SupabaseClient<Database>;
 	userId: string;
 };

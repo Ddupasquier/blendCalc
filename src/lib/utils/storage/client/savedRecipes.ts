@@ -1,11 +1,8 @@
-import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 import { getMixRuntimeConfiguration } from "$lib/utils/food/reference/appReferenceCatalog";
 import type { ServingMeasureUnit } from "$lib/utils/serving/servingMeasureCatalog";
-import { addFoodsToIngredientList } from "$lib/utils/storage/client/ingredientLists";
 import { normalizeFoodForStorage } from "$lib/utils/food/records/foodRecords";
 import {
 	deleteCloudSavedRecipe,
-	readCloudIngredientListIndex,
 	readCloudSavedRecipeById,
 	saveCloudSavedRecipeWithResult,
 	saveCloudMixGoalConfiguration,
@@ -13,6 +10,16 @@ import {
 } from "$lib/utils/storage/supabase";
 import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
 import { getScopedStorageKey } from "$lib/utils/storage/client/storageScope";
+import {
+	captureAccountRequestOwner,
+	createAccountRequestContext,
+	type AccountRequestOwner,
+} from "./accountRequestContext";
+import {
+	readGuestMixDraft,
+	clearGuestMixDraft,
+	writeGuestMixDraft,
+} from "$lib/utils/mix/state/guestMixDraft";
 import { writeStoredMixState } from "$lib/utils/mix/state/mixState";
 import { getDefaultServingAmount } from "$lib/utils/mix/ui/mixUi";
 import {
@@ -49,6 +56,7 @@ export type SavedRecipe = {
 	servingGrams: Record<number, number>;
 	servingQuantities: Record<number, number>;
 	servingUnits: Record<number, ServingMeasureUnit>;
+	servingCount?: number;
 };
 
 export type SavedRecipeInput = Omit<SavedRecipe, "id" | "createdAt">;
@@ -59,6 +67,17 @@ export type SavedRecipeMutationResult =
 
 export type SavedRecipeMutationOptions = {
 	notify?: boolean;
+	isCurrent?: () => boolean;
+	owner?: AccountRequestOwner;
+};
+
+const captureSavedRecipeOwner = (options: SavedRecipeMutationOptions) => {
+	const captured =
+		options.owner ?? captureAccountRequestOwner(undefined, options.isCurrent);
+	return {
+		...captured,
+		isCurrent: () => captured.isCurrent() && (options.isCurrent?.() ?? true),
+	};
 };
 
 export type LoadedSavedRecipe = {
@@ -90,24 +109,27 @@ export const normalizeSavedRecipe = (value: SavedRecipe): SavedRecipe => {
 		};
 		delete normalizedGoals[LEGACY_SODIUM_NUTRIENT_ID];
 	}
-	const goalIds = new Set(Object.keys(normalizedGoals).map(Number));
 	const normalizedSelected = migrateLegacyNutrientIds(
 		Array.isArray(value.selected) ? value.selected : [],
 		shouldMigrateLegacySodium,
-	).filter((nutrientId) => goalIds.has(Number(nutrientId)));
+	);
 
 	return {
 		...value,
 		foods: (value.foods ?? []).map(normalizeFoodForStorage),
 		selected: normalizedSelected,
-		options: migrateLegacyNutrientOptions(rawOptions).filter((option) =>
-			goalIds.has(Number(option.id)),
-		),
+		options: migrateLegacyNutrientOptions(rawOptions),
 		nutrientGoals: normalizedGoals,
 		goalBasis: isMixGoalBasis(value.goalBasis) ? value.goalBasis : "per_mix",
 		servingGrams: value.servingGrams ?? {},
 		servingQuantities: value.servingQuantities ?? {},
 		servingUnits: value.servingUnits ?? {},
+		servingCount:
+			Number.isInteger(value.servingCount) &&
+			Number(value.servingCount) >= 1 &&
+			Number(value.servingCount) <= 1000
+				? Number(value.servingCount)
+				: 1,
 	};
 };
 
@@ -134,16 +156,24 @@ export const readLoadedSavedRecipe = (): LoadedSavedRecipe | null => {
 };
 
 export const writeLoadedSavedRecipe = (recipe: LoadedSavedRecipe) => {
-	sessionStorage.setItem(
-		getScopedStorageKey(LOADED_SAVED_RECIPE_STORAGE_KEY),
-		JSON.stringify(recipe),
-	);
+	try {
+		sessionStorage.setItem(
+			getScopedStorageKey(LOADED_SAVED_RECIPE_STORAGE_KEY),
+			JSON.stringify(recipe),
+		);
+	} catch {
+		// Optional browser context must not turn a confirmed cloud save into failure.
+	}
 };
 
 export const clearLoadedSavedRecipe = () => {
-	sessionStorage.removeItem(
-		getScopedStorageKey(LOADED_SAVED_RECIPE_STORAGE_KEY),
-	);
+	try {
+		sessionStorage.removeItem(
+			getScopedStorageKey(LOADED_SAVED_RECIPE_STORAGE_KEY),
+		);
+	} catch {
+		// The in-memory loaded recipe and server data remain authoritative.
+	}
 };
 
 const createSavedRecipe = (input: SavedRecipeInput): SavedRecipe => {
@@ -171,9 +201,15 @@ const createUpdatedSavedRecipe = (
 
 export const saveNewSavedRecipe = async (
 	input: SavedRecipeInput,
+	options: SavedRecipeMutationOptions = {},
 ): Promise<SavedRecipeMutationResult> => {
+	const owner = captureSavedRecipeOwner(options);
+	const isCurrent = owner.isCurrent;
+	const context = await createAccountRequestContext(owner);
+	if (!context || !isCurrent()) return { ok: false, reason: "unavailable" };
 	const recipe = createSavedRecipe(input);
-	const cloudResult = await saveCloudSavedRecipeWithResult(recipe);
+	const cloudResult = await saveCloudSavedRecipeWithResult(recipe, context);
+	if (!isCurrent()) return { ok: false, reason: "unavailable" };
 	if (cloudResult === "duplicate") return { ok: false, reason: "duplicate" };
 	if (cloudResult !== "saved") return { ok: false, reason: "unavailable" };
 
@@ -184,13 +220,23 @@ export const saveNewSavedRecipe = async (
 export const saveExistingSavedRecipe = async (
 	id: string,
 	input: SavedRecipeInput,
+	options: SavedRecipeMutationOptions = {},
 ): Promise<SavedRecipeMutationResult> => {
-	const cloudRecipe = await readCloudSavedRecipeById(id);
+	const owner = captureSavedRecipeOwner(options);
+	const isCurrent = owner.isCurrent;
+	const context = await createAccountRequestContext(owner);
+	if (!context || !isCurrent()) return { ok: false, reason: "unavailable" };
+	const cloudRecipe = await readCloudSavedRecipeById(id, context);
+	if (!isCurrent()) return { ok: false, reason: "unavailable" };
 	const existingRecipe = cloudRecipe ? normalizeSavedRecipe(cloudRecipe) : null;
 	if (!existingRecipe) return { ok: false, reason: "missing" };
 
 	const updatedRecipe = createUpdatedSavedRecipe(existingRecipe, input);
-	const cloudResult = await saveCloudSavedRecipeWithResult(updatedRecipe);
+	const cloudResult = await saveCloudSavedRecipeWithResult(
+		updatedRecipe,
+		context,
+	);
+	if (!isCurrent()) return { ok: false, reason: "unavailable" };
 	if (cloudResult === "duplicate") return { ok: false, reason: "duplicate" };
 	if (cloudResult !== "saved") return { ok: false, reason: "unavailable" };
 
@@ -200,34 +246,40 @@ export const saveExistingSavedRecipe = async (
 
 export const deleteSavedRecipe = async (
 	id: string,
-	{ notify = true }: SavedRecipeMutationOptions = {},
+	options: SavedRecipeMutationOptions = {},
 ) => {
-	const deleted = await deleteCloudSavedRecipe(id);
-	if (!deleted) return false;
+	const { notify = true } = options;
+	const owner = captureSavedRecipeOwner(options);
+	const context = await createAccountRequestContext(owner);
+	if (!context || !owner.isCurrent()) return false;
+	const initiatingScope = getScopedStorageKey(LOADED_SAVED_RECIPE_STORAGE_KEY);
+	const deleted = await deleteCloudSavedRecipe(id, context);
+	if (
+		!deleted ||
+		!owner.isCurrent() ||
+		getScopedStorageKey(LOADED_SAVED_RECIPE_STORAGE_KEY) !== initiatingScope
+	)
+		return false;
 
 	if (notify) dispatchSavedRecipesChanged();
 	if (readLoadedSavedRecipe()?.id === id) clearLoadedSavedRecipe();
 	return true;
 };
 
-export const restoreSavedRecipeToMix = async (recipe: SavedRecipe) => {
+export const restoreSavedRecipeToMix = async (
+	recipe: SavedRecipe,
+	options: SavedRecipeMutationOptions = {},
+) => {
+	const owner = captureSavedRecipeOwner(options);
+	const initiatingScope = getScopedStorageKey(LOADED_SAVED_RECIPE_STORAGE_KEY);
+	const isSameScope = () =>
+		owner.isCurrent() &&
+		getScopedStorageKey(LOADED_SAVED_RECIPE_STORAGE_KEY) === initiatingScope;
 	const normalizedRecipe = normalizeSavedRecipe(recipe);
-	const listIndex = await readCloudIngredientListIndex();
-	if (!listIndex) return false;
-
-	const fridgeIds = new Set(listIndex[MIX_STORAGE_KEYS.fridge].foodIds);
-	const shoppingIds = new Set(listIndex[MIX_STORAGE_KEYS.shoppingList].foodIds);
-	const foodsMissingFromBothLists = normalizedRecipe.foods.filter(
-		(food) => !fridgeIds.has(food.fdcId) && !shoppingIds.has(food.fdcId),
-	);
-
-	if (foodsMissingFromBothLists.length > 0) {
-		const result = await addFoodsToIngredientList(
-			MIX_STORAGE_KEYS.shoppingList,
-			foodsMissingFromBothLists,
-		);
-		if (result === "error") return false;
-	}
+	const anonymousHandoff = readGuestMixDraft();
+	const context = await createAccountRequestContext(owner);
+	if (!context || !isSameScope()) return false;
+	const userId = context.userId;
 
 	const servingAmounts = normalizedRecipe.foods.map((food) => {
 		const defaultServing = getDefaultServingAmount(food);
@@ -245,6 +297,8 @@ export const restoreSavedRecipeToMix = async (recipe: SavedRecipe) => {
 		};
 	});
 	const mixState = {
+		foods: normalizedRecipe.foods,
+		servingCount: normalizedRecipe.servingCount ?? 1,
 		selected: normalizedRecipe.selected,
 		options: normalizedRecipe.options,
 		selectedFoodIds: normalizedRecipe.foods.map((food) => food.fdcId),
@@ -257,22 +311,33 @@ export const restoreSavedRecipeToMix = async (recipe: SavedRecipe) => {
 		),
 	};
 
-	const persistedMixState = writeStoredMixState(mixState);
 	const [mixSaved, goalsSaved] = await Promise.all([
-		saveCloudMixPreferences({ mixState: persistedMixState }),
-		saveCloudMixGoalConfiguration({
-			goals: normalizedRecipe.nutrientGoals,
-			goalBasis: normalizedRecipe.goalBasis,
-			sourceTemplateVersionId: null,
-			sourceUserTemplateId: null,
-			templateCustomized: true,
-		}),
+		saveCloudMixPreferences({ mixState: { version: 1, ...mixState } }, context),
+		saveCloudMixGoalConfiguration(
+			{
+				goals: normalizedRecipe.nutrientGoals,
+				goalBasis: normalizedRecipe.goalBasis,
+				sourceTemplateVersionId: null,
+				sourceUserTemplateId: null,
+				templateCustomized: true,
+			},
+			context,
+		),
 	]);
-	if (!mixSaved || !goalsSaved) return false;
+	if (!mixSaved || !goalsSaved || !isSameScope()) return false;
+	writeStoredMixState(mixState);
 	writeLoadedSavedRecipe({
 		id: normalizedRecipe.id,
 		name: normalizedRecipe.name,
 		isDirty: false,
 	});
+	// Loading a saved recipe is an explicit choice of working Mix. An older
+	// sign-in handoff must not replace it on the following navigation.
+	clearGuestMixDraft(undefined, userId);
+	if (
+		anonymousHandoff?.pendingSave &&
+		readGuestMixDraft()?.expiresAt === anonymousHandoff.expiresAt
+	)
+		writeGuestMixDraft({ ...anonymousHandoff, pendingSave: false });
 	return true;
 };

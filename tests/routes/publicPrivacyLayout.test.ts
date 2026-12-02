@@ -7,10 +7,36 @@ vi.mock("$lib/utils/profile/profile", () => ({
 vi.mock("$lib/utils/auth/passwordUpgrade", () => ({
 	getPasswordUpgradeNext: vi.fn(),
 }));
+vi.mock("$lib/server/products/guestProductActor.server", () => ({
+	readGuestBarcodeTrialAvailable: vi.fn().mockResolvedValue(true),
+}));
+vi.mock("$lib/server/serving/servingMeasureCatalog.server", () => ({
+	getServingMeasureCatalog: vi
+		.fn()
+		.mockResolvedValue({ units: [], mappings: [] }),
+}));
+vi.mock("$lib/server/nutrition/nutritionCompletenessCatalog.server", () => ({
+	getNutritionCompletenessCatalog: vi.fn().mockResolvedValue({ profiles: [] }),
+}));
+vi.mock("$lib/server/reference/appReferenceCatalog.server", () => ({
+	getAppReferenceCatalog: vi
+		.fn()
+		.mockResolvedValue({ nutrients: [], delightMessages: [] }),
+}));
+vi.mock("$lib/utils/serving/servingMeasureCatalog", () => ({
+	configureServingMeasureCatalog: vi.fn(),
+}));
+vi.mock("$lib/utils/food/quality/nutritionCompletenessCatalog", () => ({
+	configureNutritionCompletenessCatalog: vi.fn(),
+}));
+vi.mock("$lib/utils/food/reference/appReferenceCatalog", () => ({
+	configureAppReferenceCatalog: vi.fn(),
+}));
 
 import { load } from "../../src/routes/+layout.server";
 import { getUserProfile } from "$lib/utils/profile/profile";
 import { getPasswordUpgradeNext } from "$lib/utils/auth/passwordUpgrade";
+import { readGuestBarcodeTrialAvailable } from "$lib/server/products/guestProductActor.server";
 
 const event = (pathname: string, user: unknown = null) => ({
 	url: new URL(`http://localhost:5174${pathname}`),
@@ -31,6 +57,10 @@ describe("public policy page admission", () => {
 	);
 	it.each([
 		"/ingredients/fridge",
+		"/saved",
+		"/profile",
+		"/mix/rename/fridge/42",
+		"/mix/goals/presets/save",
 		"/privacy/private",
 		"/privacy-extra",
 		"/terms/private",
@@ -41,6 +71,48 @@ describe("public policy page admission", () => {
 		await expect(load(event(pathname) as never)).rejects.toMatchObject({
 			status: 303,
 			location: `/?next=${encodeURIComponent(pathname)}`,
+		});
+	});
+	it("loads public calculator references and trial availability without profile hydration", async () => {
+		const result = await load(event("/mix") as never);
+		expect(result).toMatchObject({
+			authUser: null,
+			storageUserId: null,
+			guestBarcodeTrialAvailable: true,
+			servingMeasureCatalog: { units: [] },
+			appReferenceCatalog: { nutrients: [] },
+		});
+		expect(getUserProfile).not.toHaveBeenCalled();
+	});
+	it("keeps text calculation available when trial storage is unavailable", async () => {
+		vi.mocked(readGuestBarcodeTrialAvailable).mockRejectedValueOnce(
+			new Error("unavailable"),
+		);
+		const result = await load(event("/mix") as never);
+		expect(result).toMatchObject({
+			authUser: null,
+			guestBarcodeTrialAvailable: false,
+			guestBarcodeTrialUnavailable: true,
+		});
+	});
+	it("requires an account for a spent trial's direct scanner URL", async () => {
+		vi.mocked(readGuestBarcodeTrialAvailable).mockResolvedValueOnce(false);
+		await expect(
+			load(event("/mix/ingredients/barcode-scanner") as never),
+		).rejects.toMatchObject({
+			status: 303,
+			location: "/auth?next=%2Fmix%2Fingredients%2Fbarcode-scanner",
+		});
+	});
+	it("returns to the picker rather than authentication when trial storage fails", async () => {
+		vi.mocked(readGuestBarcodeTrialAvailable).mockRejectedValueOnce(
+			new Error("unavailable"),
+		);
+		await expect(
+			load(event("/mix/ingredients/barcode-scanner") as never),
+		).rejects.toMatchObject({
+			status: 303,
+			location: "/mix/ingredients/add",
 		});
 	});
 	it.each(["/privacy", "/terms", "/demo"])(

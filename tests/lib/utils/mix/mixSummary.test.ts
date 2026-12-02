@@ -26,6 +26,15 @@ const rows = (foods: FoodItem[], grams: number) =>
 		),
 	);
 describe("live recipe summary", () => {
+	it("scales per-serving presentation without changing the underlying recipe total", () => {
+		const conversions = { 1: convertServingAmount(200, "g", food) };
+		expect(getMixSummaryRows([food], nutrients, conversions, 2)[0].value).toBe(
+			"2.5 g",
+		);
+		expect(getMixSummaryRows([food], nutrients, conversions)[0].value).toBe(
+			"5 g",
+		);
+	});
 	it("calculates scaled totals and preserves reported zero", () => {
 		expect(rows([food], 200)[0].value).toBe("5 g");
 		const zero = {

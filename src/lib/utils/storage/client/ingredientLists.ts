@@ -1,3 +1,4 @@
+import type { CloudDataContext } from "$lib/utils/storage/supabase/shared";
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 import {
 	normalizeFoodForStorage,
@@ -37,6 +38,7 @@ export type IngredientListMutationResult =
 	| "error";
 
 type IngredientListMutationOptions = {
+	context?: CloudDataContext;
 	notify?: boolean;
 };
 
@@ -77,7 +79,14 @@ export const addFoodToIngredientList = async (
 		...food,
 		listAddedAt: food.listAddedAt ?? Date.now(),
 	});
-	const placementResult = await placeCloudIngredientListItem(key, foodRecord);
+	const placementResult = options.context
+		? await placeCloudIngredientListItem(
+				key,
+				foodRecord,
+				false,
+				options.context,
+			)
+		: await placeCloudIngredientListItem(key, foodRecord);
 	if (placementResult !== "added" && placementResult !== "duplicate") {
 		return placementResult;
 	}

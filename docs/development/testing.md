@@ -210,6 +210,13 @@ have a successful exact-SHA full dispatch and the same clean tree. Discovery is 
 missing objects, unavailable or invalid API evidence and mismatches are reported and
 cannot qualify reuse. Fresh dependency audits remain mandatory during reuse.
 
+If the filtered Actions run list has no qualifying proof, discovery may use the exact
+commit's successful GitHub Actions `Browser Matrix` checks as index hints: one page of
+20 checks per eligible commit, with at most 20 distinct direct run lookups in total.
+Each run must independently match the repository, registered Verify workflow, exact
+commit, manual full-run title and successful completion. A check alone never qualifies
+reuse. Planning receives read-only Checks access for this bounded lookup.
+
 `Ship` may dispatch `Verify` with `scope=full` on the exact assembled candidate before staging;
 when the later staging tree is identical and that dispatched run succeeded, staging
 reuses it. Otherwise staging runs affected Vitest and the release smoke suite once.
@@ -276,6 +283,14 @@ boundaries, at the cost of rebuilding more runtime state. The earlier SvelteKit 
 timings do not establish performance for this configuration. The configured default
 remains four workers locally and in CI inside the maintained 4 GiB Node heap and
 heap limits; a focused local run can select fewer workers.
+Pass `--no-file-parallelism` for a deliberately serial focused run so each inherited
+runtime project uses one worker.
+
+The progressive-list and server-request architecture checks build fresh source
+inventories and use up to eight asynchronous content readers. Inventory and file reads
+remain inside each timed test, filesystem errors fail the check, and every original
+source domain and assertion remains covered. This bounds filesystem work on external
+drives while preserving the existing test deadlines.
 
 Playwright defaults to two workers. A clean bounded-matrix benchmark completed in 3.7
 minutes with two workers and 4.2 minutes with three, so the extra worker increased local
@@ -302,6 +317,9 @@ one another; workers within a job retain their isolated accounts.
 
 The narrow affected-browser feature job is the exception: selected projects share one
 disposable database and privileged reviewer fixtures, so it uses one Playwright worker.
+Smoke and affected browser jobs each allow 35 minutes in total for installation,
+database preparation, the production test build, tests and cleanup. Individual test
+deadlines and worker limits remain in force.
 Shared shell, control, style, browser-support and Playwright-configuration changes
 select all desktop Chromium specs in the affected job. Extra engine or phone checks
 are deliberate diagnostics when the change depends on that environment.
@@ -376,7 +394,9 @@ The checked-in workflows use Node.js 24 and a clean dependency install:
   runs pgTAP whenever migrations or database-test ownership files change. Its stable
   `Database Verification` conclusion still reports success when those files are
   unchanged, so GitHub can safely require the check without leaving a pull request
-  pending;
+  pending. For a named candidate, `gh workflow run database-verification.yml --ref BRANCH`
+  starts the same workflow manually. Manual runs always perform complete disposable
+  database verification, with the same isolation, commands and required conclusion;
 - `.github/workflows/hosted-auth-verification.yml` checks the public production site and
   Supabase Auth health endpoint after Auth-owned changes, on a daily schedule, and when
   manually requested. Unrelated pushes retain the stable required conclusion without
@@ -388,10 +408,11 @@ The checked-in workflows use Node.js 24 and a clean dependency install:
   email delivery; the workflow owns scheduling and becomes a secondary visible failure
   signal when the route, metrics, or delivery provider is unavailable.
 
-The stable required conclusions are `Source, Tests, And Build`, `Browser Matrix`,
-`Database Verification`, and `Hosted Auth Health`. Feature PRs and protected integration pushes report the maintained gates, while
-expensive domain checks run only when their ownership changed.
-Database and hosted-Auth workflows run on PRs and protected integration pushes, not
+The stable required conclusions are `Security And Repository Policy Preflight`,
+`Source, Tests, And Build`, `Browser Matrix`, `Database Verification`, and
+`Hosted Auth Health`. Feature PRs and protected integration pushes report the maintained
+gates, while expensive domain checks run only when their ownership changed.
+Automatic database and hosted-Auth workflows run on PRs and protected integration pushes, not
 both every feature push and its PR. Creating an unchanged local task branch therefore
 starts no database rebuild. Their change detectors compare Git trees only; the Verify
 preflight owns the one fresh dependency audit for full/reused candidates.
@@ -401,7 +422,7 @@ the already-reviewed sources without repeating application checks or the docs br
 matrix.
 
 Repository protection
-must require all four on `staging` and `main`; pull requests target `staging` for normal
+must require all five on `staging` and `main`; pull requests target `staging` for normal
 work and `main` only for an explicitly approved release.
 
 ## Browser Matrix

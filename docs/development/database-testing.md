@@ -69,6 +69,15 @@ The populated account includes `QA Morning Green` (10 ingredients), `QA Berry Re
 cards, the more-than-eight ingredient disclosure, search, sorting, export/share actions,
 server loading, and goal summaries immediately after reset.
 
+The first-Mix lesson also has ten generic-food records in the separate
+`qa-first-mix-salad` dataset. These are explicitly synthetic QA nutrient values with
+`example.invalid` provenance, using the supported USDA-shaped import format. The registered
+`health-canada-cnf` source key exercises the national-dataset search path; these are not
+Health Canada or USDA nutrition data. Reapplying the seed repairs this fixture's source
+classification without changing its foods or nutrient values. These records cover
+the vegan chopped salad and its dressing through real public search; they are not
+nutrition guidance and do not change the 112-product catalog/100-item inventory baseline.
+
 The moderation queue includes `QA Reviewable Pantry Crisps` with three private local
 evidence images and `QA Missing Evidence Pantry Crisps` without evidence. Existing
 fixed-ID submissions are not recreated by `start` after they have been reviewed; a

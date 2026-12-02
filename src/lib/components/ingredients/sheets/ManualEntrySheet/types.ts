@@ -16,6 +16,10 @@ export type ManualEntrySheetProps = {
 	onMoveConfirmationOpen?: () => void;
 	onMoveConfirmationClose?: () => void;
 	onCreate: ManualEntryCreateHandler;
+	/** Use a label in the current Mix without saving a private ingredient. */
+	onUseFood?: (food: FoodItem) => Promise<boolean>;
+	isGuest?: boolean;
+	canScan?: boolean;
 	onLookupStateChange?: (lookingUp: boolean) => void;
 	initialFood?: FoodItem;
 	submissionIntent?: CatalogSubmissionIntent;

@@ -1137,17 +1137,6 @@ Notes:
 
 ### `guest_product_actors`
 
-The schema-first expansion adds these dormant structures before guest application
-activation. The existing signed-in application retains its account-only request
-contracts; guest routes and clients are introduced only after guarded migration
-application and verification.
-
-Account-only submissions and intake rows continue supplying their account FK with a
-null guest FK, satisfying the new exactly-one-actor constraints. Existing account RPC
-signatures and ownership policies remain intact. Recovery keeps the additive expansion
-installed and returns application consumers to the prior account-only release; it does
-not delete retained actors, contribution evidence or ledger history.
-
 Service-only browser contribution/trial metadata, introduced by
 `20261128180000_guest_product_contributions_and_barcode_trial.sql`.
 
@@ -1156,8 +1145,8 @@ Columns: `id`, `created_at`, `barcode_trial_used_at`,
 `moderator_rejection_count`, `sharing_suspended_until`.
 
 - No Auth account, profile, recipe, fingerprint or raw network address is stored.
-  A later guest application release creates actors lazily behind bounded barcode/intake
-  operations; the schema expansion alone creates no browser actors.
+  Ordinary page views do not insert an actor; bounded barcode/intake operations create
+  one lazily using the opaque HttpOnly browser cookie.
 - Forced RLS denies all browser-role table access. `service_role` owns actor creation
   and updates; the narrowly granted export-owner read is described below.
 - `claim_guest_barcode_trial(uuid,uuid)` atomically returns `claimed`, `busy` or `used`.
@@ -1215,8 +1204,11 @@ safe terminal HTTP response needed to replay a completed request.
   responses are replayed without rerunning submission, revision, observation, or image
   work.
 - The ledger is forced-RLS and service-role-only. The app intake route acquires the
-  key before evidence upload or any catalog mutation. The later guest application
-  release supplies its bounded request fingerprint and retry transport.
+  key before evidence upload or any catalog mutation. Fingerprints cover parsed form
+  values and evidence content bytes, not multipart boundaries or file names. Current
+  browser clients retain one uncertain attempt's exact body/key in memory for retry;
+  edited product facts start a fresh attempt. Legacy clients without a key receive a
+  server-generated request key and still acquire before writing.
 - Completion stores only a safe terminal response. An unavailable completion must not
   replace a successful product result with a recorded failure. The next same-key retry
   replays confirmed completion or remains in progress without repeating writes.

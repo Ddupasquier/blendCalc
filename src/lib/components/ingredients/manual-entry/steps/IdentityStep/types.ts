@@ -19,6 +19,7 @@ export type IdentityStepProps = {
 	checkingBarcodeReference: boolean;
 	barcodeSuggestion: ManualEntryBarcodeSuggestion;
 	allowBarcodeAutofill?: boolean;
+	barcodeAutofillHelp?: string;
 	onNameChange: (value: string) => void;
 	onBrandChange: (value: string) => void;
 	onCategoryChange: (option: FoodCategoryPickerOption) => void;

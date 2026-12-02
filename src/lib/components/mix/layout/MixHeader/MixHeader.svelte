@@ -1,7 +1,7 @@
 <script lang="ts">
 	import DotsHorizontal from "$lib/assets/icons/DotsHorizontal/DotsHorizontal.svelte";
-	import Save from "$lib/assets/icons/Save/Save.svelte";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import MetadataPill from "$lib/components/common/display/MetadataPill/MetadataPill.svelte";
 	import SecondaryDelightMessage from "$lib/components/common/feedback/SecondaryDelightMessage/SecondaryDelightMessage.svelte";
 	import type { MixHeaderProps } from "./types";
@@ -30,9 +30,7 @@
 				Fine-tune <strong>{loadedName}</strong> and make it work for you.
 			</p>
 		{:else}
-			<p>
-				Build something delicious and watch your nutrition goals take shape.
-			</p>
+			<p>Choose foods, adjust amounts, and discover your recipe’s nutrition.</p>
 		{/if}
 		<SecondaryDelightMessage message={delightMessage} />
 	</div>
@@ -47,16 +45,12 @@
 		>
 			<DotsHorizontal size={20} />
 		</CircleIconButton>
-		<CircleIconButton
-			class="mix-header__action mix-header__save"
-			label="Save mix"
-			variant="primary"
-			size="small"
+		<RoundedActionButton
+			className="mix-header__save"
+			ariaLabel="Save Mix recipe"
 			disabled={!canSave}
-			onclick={onSave}
+			onclick={onSave}>Save recipe</RoundedActionButton
 		>
-			<Save size={17} />
-		</CircleIconButton>
 	</div>
 </header>
 

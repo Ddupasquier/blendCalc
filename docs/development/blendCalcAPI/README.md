@@ -47,7 +47,8 @@ The executable contract is split between:
 
 Open the OpenAPI document at `/api/v1/openapi.json`. To inspect raw API JSON in a
 browser, sign in to blendCalc first and then open one of the endpoints below in the same
-browser session. Public bearer keys and anonymous catalog access do not exist yet.
+browser session. Public bearer keys and anonymous catalog access through `/api/v1`
+remain disabled. The app's bounded guest-calculator search is a separate app surface.
 
 Authenticated app submitters can read their own bounded intake state from
 `GET /api/intake/v1/submissions/{submissionId}`. This operational route is outside the
@@ -145,8 +146,8 @@ existing readiness gates.
 ## Shared Intake And Moderation
 
 Accepted app intake enters the existing catalog observation, submission, and moderation
-pipeline through `submitCatalogIntake`. The current authenticated product-submission
-route and any future app-only blendCalcAPI intake route share this boundary. It owns
+pipeline through `submitCatalogIntake`. Account and consented guest calculator
+product-submission routes share this boundary. It owns
 unclaimed evidence cleanup and delegates validation, source comparison, duplicate
 detection, revision classification, submission persistence, automated approval, and
 moderator review to the established catalog services.
@@ -157,12 +158,17 @@ products remain in `shared_products`, review work remains in
 field-level provenance. The public v1 API remains read-only; this shared server boundary
 does not expose a write endpoint or enable public API keys.
 
-Future intake writes require an actor-scoped idempotency key and a server-computed
+Current intake writes acquire an actor-scoped idempotency key and a server-computed
 SHA-256 fingerprint before evidence upload or catalog mutation. The first request
 acquires the key; concurrent retries remain in progress, changed payloads conflict, and
 completed requests replay the original safe response. Processing keys are never stolen
 after an arbitrary timeout, so an ambiguous worker failure cannot duplicate submissions,
 revisions, observations, or images.
+
+The current browser client retains a single uncertain upload in memory for explicit
+retry. Deployed legacy clients without a key receive a unique server key; existing
+account RPC signatures remain compatible. Guest keys use a separate exclusive actor FK
+and service-only RPCs, with no anonymous table access.
 
 Future app-only intake persists each proposed field separately in
 `shared_product_submission_field_evidence`. Every retained proposal keeps its exact
@@ -181,9 +187,13 @@ complete package-evidence review. Exact identity never verifies unrelated fields
 
 ## App-Only Intake
 
-The signed-in blendCalc app is the first intake client. It submits product observations
-through `POST /api/intake/v1/product-observations` using an existing verified Supabase
-app session. API keys do not authorize this route, and `/api/v1` remains read-only.
+The blendCalc app submits product observations through
+`POST /api/intake/v1/product-observations`. The trusted server derives an existing
+verified Supabase app session or an opaque guest calculator actor. Guests must explicitly
+consent to product review and receive the same qualification, evidence, licensing and
+moderation checks; no fake account or permanent guest recipe is created. Guest writes
+do not grant submission-status reads, which still require the owning account session.
+API keys do not authorize this route, and `/api/v1` remains read-only.
 
 The versioned app route reuses the existing catalog submission, evidence, deduplication,
 and moderation pipeline; it never writes directly to the canonical catalog. The former
