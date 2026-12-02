@@ -7,6 +7,11 @@ import type { MixSectionDisclosureProps } from "$lib/utils/mix/ui/mixSectionOrde
 export type SelectedIngredientsPanelProps = MixSectionDisclosureProps & {
 	selectedFoods: FoodItem[];
 	fridgeItems: FoodItem[];
+	shoppingItems?: FoodItem[];
+	onSaveIngredient?: (
+		food: FoodItem,
+		destination: "fridge" | "shopping",
+	) => Promise<boolean>;
 	selectedNutrients: NutrientMeta[];
 	servingGrams: Record<number, number>;
 	getServingQuantity: (food: FoodItem) => number;

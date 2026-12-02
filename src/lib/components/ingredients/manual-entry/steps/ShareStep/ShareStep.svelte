@@ -60,6 +60,8 @@
 		saving,
 		evidenceProgress,
 		catalogSubmissionOnly,
+		temporaryUse = false,
+		isGuest = false,
 		onShareChange,
 		onApplyVerifiedBarcode,
 		onDetachBarcodeForPrivateSave,
@@ -234,14 +236,18 @@
 
 	{#if lookingUpBarcode}
 		<ManualEntryToggleRow
-			title="Share with community"
+			title={temporaryUse
+				? "Submit product for review"
+				: "Share with community"}
 			description="Available when the product check finishes."
 			disabled
 		>
 			<ToggleSwitch
 				id="custom-ingredient-share-product"
 				name="custom-ingredient-share-product"
-				ariaLabel="Share with community"
+				ariaLabel={temporaryUse
+					? "Submit product for review"
+					: "Share with community"}
 				disabled
 				checked={false}
 				onChange={onShareChange}
@@ -255,7 +261,9 @@
 		<StatusMessage message={shareUnavailableMessage} />
 	{:else}
 		<ManualEntryToggleRow
-			title="Share with community"
+			title={temporaryUse
+				? "Submit product for review"
+				: "Share with community"}
 			description={validatingBarcodeShare
 				? "Checking this barcode before sharing"
 				: shareHelpMessage}
@@ -270,13 +278,22 @@
 				<ToggleSwitch
 					id="custom-ingredient-share-product"
 					name="custom-ingredient-share-product"
-					ariaLabel="Share with community"
+					ariaLabel={temporaryUse
+						? "Submit product for review"
+						: "Share with community"}
 					disabled={!canShareWithCatalog || validatingBarcodeShare}
 					checked={shareWithCatalog}
 					onChange={onShareChange}
 				/>
 			{/if}
 		</ManualEntryToggleRow>
+	{/if}
+	{#if temporaryUse}
+		<StatusMessage
+			message={isGuest
+				? "This label is for your temporary Mix. If you choose product review, its facts and photos are retained for qualification and moderation. Your recipe is not submitted."
+				: "Use this label in your Mix without adding it to your ingredient lists. Product review is a separate choice; shared facts and photos are retained for qualification and moderation."}
+		/>
 	{/if}
 
 	{#if requiresCatalogEvidence}
@@ -382,7 +399,7 @@
 	{/if}
 
 	{#if !catalogSubmissionOnly}
-		{#if !reviewedUpdate}
+		{#if !reviewedUpdate && !temporaryUse}
 			<ManualEntryField
 				forId="custom-ingredient-save-destination"
 				label="Add after saving"

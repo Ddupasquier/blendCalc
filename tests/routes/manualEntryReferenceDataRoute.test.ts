@@ -31,12 +31,12 @@ describe("manual entry reference data route", () => {
 		mocks.getManualEntryReferenceData.mockResolvedValue(referenceData);
 	});
 
-	it("requires a verified signed-in user", async () => {
+	it("provides only public reference catalogs to a guest without reading account data", async () => {
 		const response = await GET(createEvent(false) as never);
 
-		expect(response?.status).toBe(401);
-		expect(await response?.json()).toMatchObject({ code: "AUTH_REQUIRED" });
-		expect(mocks.getManualEntryReferenceData).not.toHaveBeenCalled();
+		expect(response?.status).toBe(200);
+		expect(await response?.json()).toEqual(referenceData);
+		expect(mocks.getManualEntryReferenceData).toHaveBeenCalledOnce();
 	});
 
 	it("returns the server-owned reference catalogs in one response", async () => {

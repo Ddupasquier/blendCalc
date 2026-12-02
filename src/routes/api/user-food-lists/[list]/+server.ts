@@ -31,6 +31,7 @@ import {
 } from "$lib/utils/list/listNavigation";
 import { readLimitedJson } from "$lib/server/security/requestBody.server";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
+import { EXPECTED_ACCOUNT_ID_HEADER } from "$lib/utils/auth/accountRequestIdentity";
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 
@@ -63,12 +64,16 @@ const isFood = (value: unknown): value is FoodItem => {
 	);
 };
 
-export const GET: RequestHandler = async ({ locals, params, url }) => {
+export const GET: RequestHandler = async ({ locals, params, url, request }) => {
 	const user = requireAppValue(
 		await locals.getVerifiedUser(),
 		401,
 		"AUTH_REQUIRED",
 	);
+	const expectedAccountId = request.headers.get(EXPECTED_ACCOUNT_ID_HEADER);
+	if (expectedAccountId && expectedAccountId !== user.id) {
+		throwAppError(403, "ACCESS_DENIED");
+	}
 	const listKey = requireAppValue(
 		getListKey(params.list),
 		404,
@@ -131,10 +136,13 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 				foodSafetyContextPromise,
 			]);
 			if (!page) throw new Error("User food list was unavailable.");
-			return json({
-				...page,
-				foods: annotateFoodsWithFoodSafety(page.foods, foodSafetyContext),
-			});
+			return json(
+				{
+					...page,
+					foods: annotateFoodsWithFoodSafety(page.foods, foodSafetyContext),
+				},
+				{ headers: { "cache-control": "private, no-store" } },
+			);
 		}
 
 		const [allFoods, foodSafetyContext] = await Promise.all([
@@ -161,10 +169,13 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 			(food) => food.description,
 			(food) => food.listAddedAt,
 		);
-		return json({
-			foods: matchingFoods.slice(offset, offset + limit),
-			totalCount: matchingFoods.length,
-		});
+		return json(
+			{
+				foods: matchingFoods.slice(offset, offset + limit),
+				totalCount: matchingFoods.length,
+			},
+			{ headers: { "cache-control": "private, no-store" } },
+		);
 	} catch {
 		return throwAppError(503, "SERVICE_UNAVAILABLE");
 	}
@@ -173,6 +184,10 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 export const POST: RequestHandler = async ({ locals, params, request }) => {
 	const user = await locals.getVerifiedUser();
 	if (!user) return appIssueJson(401, "AUTH_REQUIRED");
+	const expectedAccountId = request.headers.get(EXPECTED_ACCOUNT_ID_HEADER);
+	if (expectedAccountId && expectedAccountId !== user.id) {
+		return appIssueJson(403, "ACCESS_DENIED");
+	}
 	const listKey = getListKey(params.list);
 	if (!listKey) return appIssueJson(404, "RESOURCE_NOT_FOUND");
 
@@ -237,9 +252,18 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		: json({ result: data });
 };
 
-export const DELETE: RequestHandler = async ({ locals, params, url }) => {
+export const DELETE: RequestHandler = async ({
+	locals,
+	params,
+	url,
+	request,
+}) => {
 	const user = await locals.getVerifiedUser();
 	if (!user) return appIssueJson(401, "AUTH_REQUIRED");
+	const expectedAccountId = request.headers.get(EXPECTED_ACCOUNT_ID_HEADER);
+	if (expectedAccountId && expectedAccountId !== user.id) {
+		return appIssueJson(403, "ACCESS_DENIED");
+	}
 	const listKey = getListKey(params.list);
 	if (!listKey) return appIssueJson(404, "RESOURCE_NOT_FOUND");
 

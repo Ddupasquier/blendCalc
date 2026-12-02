@@ -84,16 +84,40 @@ ships its [replacement](https://github.com/sveltejs/vite-plugin-svelte/pull/1415
 or another reviewed fix, then rerun the dependency and plugin/build checks.
 
 The development tooling also has parent-scoped npm overrides for
-[glob cancellation](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) and
-[minimatch pattern amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249).
-NFT 1.10.2 and rimraf 6.1.3 resolve glob 14.0.2 with minimatch 11.0.1; ESLint 10.9.0,
-config-array 0.23.5 and typescript-estree 8.67.0 resolve minimatch 11.0.1 directly.
+[glob cancellation](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4),
+[bounded ignore-pattern expansion](https://github.com/advisories/GHSA-qxr8-q827-836c),
+[minimatch pattern amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249)
+and [literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4).
+NFT 1.10.2 and rimraf 6.1.3 resolve glob 14.0.7 with minimatch 11.0.10; ESLint 10.9.0,
+config-array 0.23.5 and typescript-estree 8.67.0 resolve minimatch 11.0.10 directly.
 The parent/framework versions and Node 24 floor stay unchanged. These major-version
 repairs change matching internals and some edge semantics; their asset/ignore,
 filesystem cleanup, lint-discovery and bounded cancellation checks belong in the
 existing dependency supply-chain tests. They introduce no install-hook approval or
 audit exception. Retire each override when its maintained parent accepts the fixed
 major, then rerun those checks, the compiler/lint/build and current audits.
+
+Capacitor CLI 8.4.3 and NFT's node-pre-gyp 2.0.3 have separate, exact tar 8.0.5
+overrides for the current [archive security fixes](https://github.com/advisories/GHSA-7c32-79xj-j3jp).
+Node 24 satisfies tar 8's Node 22 minimum. This is a scoped consumer qualification:
+Capacitor awaits file-based template extraction; NFT uses node-pre-gyp's binary-path,
+versioning and N-API helpers. The supply-chain tests extract the bundled native project
+templates and trace synthetic native bindings through those actual consumers.
+[Tar 8 removes callbacks and Node streams](https://github.com/isaacs/node-tar/releases/tag/v8.0.0),
+so node-pre-gyp's archive `install`, `package` and `testpackage` commands are incompatible
+and are outside BlendCalc's supported use of that dependency. Do not infer full CLI
+compatibility from successful tracing. Retire these overrides when the maintained
+parents adopt a fixed compatible archive dependency, then repeat the consumer checks.
+
+ESLint and Ionic's subprocess helper have scoped cross-spawn 7.1.2 overrides for
+[Windows argument escaping](https://github.com/advisories/GHSA-ghv9-86vm-4v8m). Retire
+those overrides when their maintained parents require a fixed release. The direct
+WebSocket dependency requires ws 8.23.1 or later on the 8.x line for
+[bounded automatic pong responses](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+The focused tests exercise literal process arguments and bounded loopback WebSocket
+messages, ping/pong and closure. The process test on a non-Windows host does not prove
+Windows batch-file behavior. These updates add no install-script approval or audit
+exception.
 
 ### Branches And Auxiliary Worktrees
 

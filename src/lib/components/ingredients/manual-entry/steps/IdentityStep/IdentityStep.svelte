@@ -22,6 +22,7 @@
 		checkingBarcodeReference,
 		barcodeSuggestion = null,
 		allowBarcodeAutofill = true,
+		barcodeAutofillHelp,
 		onNameChange,
 		onBrandChange,
 		onCategoryChange,
@@ -65,9 +66,10 @@
 			/>
 		</InputLoadingFrame>
 		<small class="manual-entry-field__info">
-			{allowBarcodeAutofill
-				? "We’ll check trusted sources and offer autofill if existing data is available."
-				: "This correction keeps the existing catalog identity. Provider autofill is disabled during privileged review."}
+			{barcodeAutofillHelp ??
+				(allowBarcodeAutofill
+					? "We’ll check trusted sources and offer autofill if existing data is available."
+					: "This correction keeps the existing catalog identity. Provider autofill is disabled during privileged review.")}
 		</small>
 		{#if !checkingBarcodeReference && barcodeValidationMessage}
 			<small class="manual-entry-field__status" role="status">

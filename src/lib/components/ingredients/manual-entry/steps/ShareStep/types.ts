@@ -61,6 +61,8 @@ export type ShareStepProps = {
 	saving: boolean;
 	evidenceProgress: SharedProductSubmissionProgress | null;
 	catalogSubmissionOnly: boolean;
+	temporaryUse?: boolean;
+	isGuest?: boolean;
 	onShareChange: (checked: boolean) => void | Promise<void>;
 	onApplyVerifiedBarcode: () => void | Promise<void>;
 	onDetachBarcodeForPrivateSave: () => void;

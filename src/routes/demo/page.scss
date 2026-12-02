@@ -84,19 +84,6 @@ p {
 	background: $app-shell-surface-soft;
 	font-size: $app-font-size-sm;
 }
-label {
-	font-weight: $app-font-weight-semibold;
-}
-:global(.demo-food input) {
-	min-height: $app-shell-control-height-narrow;
-	width: 100%;
-	padding: $app-gap-sm $app-gap-md;
-	border: $app-border;
-	border-radius: $app-shell-radius-control;
-	background: $app-shell-surface-control;
-	color: $app-shell-text-primary;
-	font: inherit;
-}
 summary {
 	cursor: pointer;
 	min-height: $app-shell-control-height-narrow;
@@ -129,8 +116,7 @@ dd {
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-regular;
 }
-summary:focus-visible,
-:global(.demo-food input:focus-visible) {
+summary:focus-visible {
 	outline: $app-focus-outline;
 	outline-offset: $app-focus-outline-offset;
 }

@@ -8,6 +8,14 @@ import {
 	type CloudDataContext,
 } from "$lib/utils/storage/supabase";
 
+export const getGuestMixPageData = (): MixPageInitialData => ({
+	fridge: [],
+	shoppingList: [],
+	preferences: {},
+	foodPreferences: null,
+	loadError: "",
+});
+
 export const loadMixPageData = async (
 	cloudDataContext: CloudDataContext,
 ): Promise<MixPageInitialData> => {

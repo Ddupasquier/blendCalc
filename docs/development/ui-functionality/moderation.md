@@ -59,9 +59,11 @@ perform.
 Above the shared `680px` mobile-content breakpoint, every focused privileged route
 automatically uses the desktop workspace: its shared start card remains visible in a
 bounded instruction rail while the queue, evidence, and decision controls use the
-flexible work column. The landing page and focused tools use the same full-width desktop
-canvas with a responsive side gutter that reaches `15rem` on large displays; focused
-tools do not impose a second maximum width on the work column. Repeated queue,
+flexible work column. The landing page and focused tools fill the same available app
+workspace with a responsive side gutter that reaches `15rem` on large displays. When
+the persistent desktop sidebar is present, the workspace spans from its right edge to
+the viewport's right edge, keeping navigation visible. Focused tools do not impose a
+second maximum width on the work column. Repeated queue,
 destination, account, and diagnostic cards use content-sized responsive grids: a card
 stops growing after `40rem`, and another column appears only when a complete `32rem`
 card fits. Cards in each grid row share the tallest card's height so neighboring

@@ -19,6 +19,8 @@
 	let {
 		selectedFoods,
 		fridgeItems,
+		shoppingItems = [],
+		onSaveIngredient,
 		selectedNutrients,
 		servingGrams,
 		getServingQuantity,
@@ -71,7 +73,7 @@
 	<div class="selected-ingredients-panel__content">
 		{#if selectedFoods.length > 0}
 			<p class="selected-ingredients-panel__help">
-				Adjust amounts to update the chart.
+				Adjust amounts to update your recipe’s nutrition.
 			</p>
 			{#if selectedFoods.length >= LIST_SEARCH_THRESHOLDS.selectedIngredients || query}
 				<ListControls
@@ -98,7 +100,12 @@
 					{@const servingUnit = getServingUnit(food)}
 					<MixIngredientAmountCard
 						{food}
-						sourceListLabel={getFoodSourceLabel(food, fridgeItems)}
+						sourceListLabel={getFoodSourceLabel(
+							food,
+							fridgeItems,
+							shoppingItems,
+						)}
+						{onSaveIngredient}
 						{servingQuantity}
 						{servingUnit}
 						convertedWeightLabel={servingUnit === "g"

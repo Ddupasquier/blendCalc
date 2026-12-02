@@ -1,3 +1,4 @@
+import { openIngredientSearch } from "./support/ingredientEntry";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 
@@ -25,6 +26,8 @@ for (const route of accessibilityRoutes) {
 			);
 			await page.goto(route);
 			await waitForAppReady(page);
+			if (route === "/ingredients/fridge/search")
+				await openIngredientSearch(page);
 
 			const results = await new AxeBuilder({ page })
 				.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

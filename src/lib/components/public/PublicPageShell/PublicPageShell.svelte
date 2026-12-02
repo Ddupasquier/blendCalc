@@ -6,7 +6,7 @@
 	import type { PublicPageShellProps } from "./types";
 	let {
 		children,
-		next = "/ingredients/fridge",
+		next = "/mix",
 		variant = "default",
 	}: PublicPageShellProps = $props();
 	let content = $state<HTMLElement>();
@@ -20,7 +20,7 @@
 		<header>
 			<a class="brand" href={resolve("/")}>{APP_NAME}</a>
 			<nav aria-label="Public navigation">
-				<a href={resolve("/demo")}>Recipe calculator</a>
+				<a href={resolve("/mix")}>Recipe calculator</a>
 				<a href={`${resolve("/auth")}?next=${encodeURIComponent(next)}`}
 					>Sign in</a
 				>

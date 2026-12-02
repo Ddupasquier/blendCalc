@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
 	import BrandCup from "$lib/assets/icons/BrandCup/BrandCup.svelte";
+	import Info from "$lib/assets/icons/Info/Info.svelte";
+	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
+	import RoundedActionLink from "$lib/components/common/buttons/RoundedActionLink/RoundedActionLink.svelte";
 	import PrivilegedActionBadge from "$lib/components/common/badges/PrivilegedActionBadge/PrivilegedActionBadge.svelte";
 	import CircularMediaFrame from "$lib/components/common/images/CircularMediaFrame/CircularMediaFrame.svelte";
 	import type { AppHeaderProps } from "./types";
@@ -11,6 +14,8 @@
 		avatarUrl = null,
 		avatarAltText = null,
 		role = null,
+		guest = false,
+		onHelp,
 	}: AppHeaderProps = $props();
 
 	const initials = $derived(
@@ -23,6 +28,7 @@
 	);
 
 	const navigateToIngredients = (event: MouseEvent) => {
+		if (guest) return;
 		if (
 			event.defaultPrevented ||
 			event.button !== 0 ||
@@ -43,9 +49,11 @@
 	<div class="app-header__inner">
 		<a
 			class="app-header__brand"
-			href="/ingredients/fridge"
+			href={guest ? "/" : "/ingredients/fridge"}
 			onclick={navigateToIngredients}
-			aria-label={`Open ${APP_NAME} ingredients`}
+			aria-label={guest
+				? `Open ${APP_NAME} home`
+				: `Open ${APP_NAME} ingredients`}
 		>
 			<span class="app-header__mark" aria-hidden="true">
 				<BrandCup size={22} />
@@ -53,30 +61,44 @@
 			<span class="app-header__title">{APP_NAME}</span>
 		</a>
 
-		<a
-			class="app-header__profile"
-			class:app-header__profile--moderator={role}
-			href="/profile"
-			aria-label={`Open profile for ${displayName}`}
-			title={displayName}
-		>
-			{#if role}
-				<PrivilegedActionBadge
-					class="app-header__crown"
-					variant="profile"
-					label="Moderator account"
-				/>
+		<div class="app-header__actions">
+			{#if onHelp}
+				<CircleIconButton label="Recipe help" onclick={onHelp}>
+					<Info />
+				</CircleIconButton>
 			{/if}
+			{#if guest}
+				<RoundedActionLink href="/auth?next=%2Fmix" variant="soft"
+					>Sign in</RoundedActionLink
+				>
+			{:else}
+				<a
+					class="app-header__profile"
+					class:app-header__profile--moderator={role}
+					href="/profile"
+					aria-label={`Open profile for ${displayName}`}
+					title={displayName}
+				>
+					{#if role}
+						<PrivilegedActionBadge
+							class="app-header__crown"
+							variant="profile"
+							label="Moderator account"
+						/>
+					{/if}
 
-			<CircularMediaFrame class="app-header__avatar">
-				{#if avatarUrl}
-					<img src={avatarUrl} alt={avatarAltText ?? ""} />
-				{:else}
-					<span class="app-header__initials" aria-hidden="true">{initials}</span
-					>
-				{/if}
-			</CircularMediaFrame>
-		</a>
+					<CircularMediaFrame class="app-header__avatar">
+						{#if avatarUrl}
+							<img src={avatarUrl} alt={avatarAltText ?? ""} />
+						{:else}
+							<span class="app-header__initials" aria-hidden="true"
+								>{initials}</span
+							>
+						{/if}
+					</CircularMediaFrame>
+				</a>
+			{/if}
+		</div>
 	</div>
 </header>
 

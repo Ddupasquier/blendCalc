@@ -16,6 +16,9 @@
 		onMoveConfirmationOpen,
 		onMoveConfirmationClose,
 		onCreate,
+		onUseFood,
+		isGuest = false,
+		canScan = !isGuest,
 		onLookupStateChange = () => {},
 		initialFood,
 		submissionIntent = "catalog_share",
@@ -46,6 +49,16 @@
 			throw error;
 		}
 	};
+
+	const handleUseFood = async (
+		food: Parameters<NonNullable<typeof onUseFood>>[0],
+	) => {
+		const used = await onUseFood?.(food);
+		if (!used) return false;
+		closingAfterSuccessfulCreate = true;
+		clearManualEntryDraft();
+		return true;
+	};
 </script>
 
 <BottomSheet
@@ -68,6 +81,9 @@
 	{/if}
 	<CustomIngredientForm
 		onCreate={handleCreate}
+		onUseFood={onUseFood ? handleUseFood : undefined}
+		{isGuest}
+		{canScan}
 		{scanSignal}
 		onClose={handleClose}
 		{onScannerClose}

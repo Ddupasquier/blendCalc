@@ -1,12 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+	claimGuestBarcodeTrial: vi.fn(),
+	finishGuestBarcodeTrial: vi.fn(),
 	adminClient: { source: "trusted-server" },
 	getSupabaseAdminClient: vi.fn(),
 	lookupBarcodeProductDraft: vi.fn(),
 	readActiveProductSafetyAlertsByBarcode: vi.fn(),
 	persistFoodImageAsset: vi.fn(),
 	completeServerBackgroundTask: vi.fn(),
+}));
+
+vi.mock("$lib/server/products/guestProductActor.server", () => ({
+	claimGuestBarcodeTrial: mocks.claimGuestBarcodeTrial,
+	finishGuestBarcodeTrial: mocks.finishGuestBarcodeTrial,
 }));
 
 vi.mock("$lib/supabase/admin.server", () => ({
@@ -35,6 +42,10 @@ import { GET } from "../../src/routes/api/products/barcode/[barcode]/+server";
 describe("barcode product route", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mocks.claimGuestBarcodeTrial
+			.mockReset()
+			.mockResolvedValue({ actorId: "guest-actor", claimToken: "claim" });
+		mocks.finishGuestBarcodeTrial.mockReset().mockResolvedValue(true);
 		mocks.getSupabaseAdminClient.mockReturnValue(mocks.adminClient);
 		mocks.completeServerBackgroundTask.mockImplementation(
 			async (task: Promise<unknown>) => await task,
@@ -194,5 +205,106 @@ describe("barcode product route", () => {
 			},
 		});
 		expect(mocks.persistFoodImageAsset).not.toHaveBeenCalled();
+	});
+	const guestRequest = (
+		headers: Record<string, string> = {
+			"x-blendcalc-scanner-trial": "1",
+			"sec-fetch-site": "same-origin",
+		},
+	) => ({
+		locals: { getVerifiedUser: vi.fn().mockResolvedValue(null) },
+		params: { barcode: "00021130493609" },
+		url: new URL("https://blendcalc.food/api/products/barcode/00021130493609"),
+		cookies: {},
+		request: new Request(
+			"https://blendcalc.food/api/products/barcode/00021130493609",
+			{ headers },
+		),
+	});
+	it("returns the one successful guest result only after committing consumption", async () => {
+		mocks.lookupBarcodeProductDraft.mockResolvedValue({
+			name: "Trial food",
+			brandOwner: "Example",
+		});
+		const response = await GET(guestRequest() as never);
+		expect(await response.json()).toMatchObject({
+			status: "found",
+			draft: { name: "Trial food" },
+			guestBarcodeTrialAvailable: false,
+		});
+		expect(response.headers.get("cache-control")).toBe("private, no-store");
+		expect(mocks.finishGuestBarcodeTrial).toHaveBeenCalledWith(
+			{ actorId: "guest-actor", claimToken: "claim" },
+			true,
+		);
+	});
+	it("releases a not-found guest lookup without spending the allowance", async () => {
+		mocks.lookupBarcodeProductDraft.mockResolvedValue(null);
+		const response = await GET(guestRequest() as never);
+		expect(await response.json()).toMatchObject({
+			status: "not-found",
+			guestBarcodeTrialAvailable: true,
+		});
+		expect(mocks.finishGuestBarcodeTrial).toHaveBeenCalledWith(
+			{ actorId: "guest-actor", claimToken: "claim" },
+			false,
+		);
+	});
+	it("releases provider failure without returning or consuming a successful result", async () => {
+		const failure = new Error("provider down");
+		mocks.lookupBarcodeProductDraft.mockRejectedValue(failure);
+		await expect(GET(guestRequest() as never)).rejects.toBe(failure);
+		expect(mocks.finishGuestBarcodeTrial).toHaveBeenCalledWith(
+			{ actorId: "guest-actor", claimToken: "claim" },
+			false,
+		);
+	});
+	it("does not return product data when the success claim cannot be committed", async () => {
+		mocks.lookupBarcodeProductDraft.mockResolvedValue({ name: "Trial food" });
+		mocks.finishGuestBarcodeTrial.mockResolvedValue(false);
+		await expect(GET(guestRequest() as never)).rejects.toMatchObject({
+			status: 503,
+		});
+	});
+	it("blocks a spent allowance before any provider work", async () => {
+		mocks.claimGuestBarcodeTrial.mockRejectedValue({ status: 403 });
+		await expect(GET(guestRequest() as never)).rejects.toMatchObject({
+			status: 403,
+		});
+		expect(mocks.lookupBarcodeProductDraft).not.toHaveBeenCalled();
+	});
+	const forbiddenGuestHeaders: Record<string, string>[] = [
+		{},
+		{ "x-blendcalc-scanner-trial": "1", "sec-fetch-site": "cross-site" },
+		{ "x-blendcalc-scanner-trial": "1", origin: "https://attacker.example" },
+	];
+	it.each(forbiddenGuestHeaders)(
+		"prevents cross-site navigation from spending another browser's trial",
+		async (headers) => {
+			await expect(GET(guestRequest(headers) as never)).rejects.toMatchObject({
+				status: 403,
+			});
+			expect(mocks.claimGuestBarcodeTrial).not.toHaveBeenCalled();
+			expect(mocks.lookupBarcodeProductDraft).not.toHaveBeenCalled();
+		},
+	);
+	it("projects reviewer identity out of guest image data without changing the server asset", async () => {
+		const image = {
+			imageUrl: "https://example.com/public.webp",
+			approvedBy: "moderator-auth-id",
+			storagePath: "public/path.webp",
+			licenseName: "CC0",
+		};
+		mocks.lookupBarcodeProductDraft.mockResolvedValue({
+			name: "Trial food",
+			image,
+		});
+		const response = await GET(guestRequest() as never);
+		const body = await response.json();
+		expect(body.draft.image).toEqual({
+			imageUrl: "https://example.com/public.webp",
+			licenseName: "CC0",
+		});
+		expect(image.approvedBy).toBe("moderator-auth-id");
 	});
 });

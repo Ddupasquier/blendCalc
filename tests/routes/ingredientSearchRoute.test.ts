@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 	getNutritionCompletenessCatalog: vi.fn(),
 	getSupabaseAdminClient: vi.fn(),
 	getUserFoodSafetyContext: vi.fn(),
+	getPublicFoodSafetyContext: vi.fn(),
 	hydrateFoodsWithCachedImages: vi.fn(),
 	searchApprovedSharedProducts: vi.fn(),
 	searchGenericFoods: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock("$lib/server/nutrition/nutritionCompletenessCatalog.server", () => ({
 }));
 vi.mock("$lib/server/food-safety/userFoodSafety.server", () => ({
 	getUserFoodSafetyContext: mocks.getUserFoodSafetyContext,
+	getPublicFoodSafetyContext: mocks.getPublicFoodSafetyContext,
 }));
 vi.mock("$lib/server/food-safety/foodSafetyEvaluation.server", () => ({
 	annotateFoodsWithFoodSafety: mocks.annotateFoodsWithFoodSafety,
@@ -74,6 +76,7 @@ describe("ingredient search route", () => {
 		mocks.searchGenericFoods.mockResolvedValue([]);
 		mocks.getNutritionCompletenessCatalog.mockResolvedValue(undefined);
 		mocks.getUserFoodSafetyContext.mockResolvedValue({});
+		mocks.getPublicFoodSafetyContext.mockResolvedValue({ profile: null });
 		mocks.annotateFoodsWithFoodSafety.mockImplementation((foods) => foods);
 		mocks.hydrateFoodsWithCachedImages.mockImplementation(
 			async (_client, foods: FoodItem[]) =>
@@ -82,6 +85,72 @@ describe("ingredient search route", () => {
 					image: { imageUrl: `https://example.com/${food.fdcId}.jpg` },
 				})),
 		);
+	});
+
+	it("searches only public foods and public safety policy for a guest", async () => {
+		mocks.searchApprovedSharedProducts.mockResolvedValue([
+			makeFood(1, "Apple, raw"),
+		]);
+		mocks.searchGenericFoods.mockResolvedValue([makeFood(2, "Apple, dried")]);
+		const locals = {
+			getVerifiedUser: vi.fn().mockResolvedValue(null),
+			supabase: { source: "anonymous-browser" },
+		};
+		const response = await GET({
+			locals,
+			url: new URL("http://localhost/api/foods/search?q=apple"),
+		} as never);
+		expect(response.status).toBe(200);
+		expect((await response.json()).foods).toHaveLength(2);
+		expect(mocks.searchGenericFoods).toHaveBeenCalledWith(
+			mocks.adminClient,
+			"apple",
+		);
+		expect(mocks.searchApprovedSharedProducts).toHaveBeenCalled();
+		expect(mocks.searchUserCustomFoods).not.toHaveBeenCalled();
+		expect(mocks.getUserFoodSafetyContext).not.toHaveBeenCalled();
+		expect(mocks.getPublicFoodSafetyContext).toHaveBeenCalledOnce();
+		expect(response.headers.get("cache-control")).toBe("private, no-store");
+	});
+
+	it("does not expose private food results when a guest asks for the private filter", async () => {
+		const response = await GET({
+			locals: { getVerifiedUser: vi.fn().mockResolvedValue(null) },
+			url: new URL(
+				"http://localhost/api/foods/search?q=apple&trust=user-private",
+			),
+		} as never);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({ foods: [], total: 0 });
+		expect(mocks.searchUserCustomFoods).not.toHaveBeenCalled();
+		expect(mocks.searchApprovedSharedProducts).not.toHaveBeenCalled();
+		expect(mocks.searchGenericFoods).not.toHaveBeenCalled();
+		expect(mocks.searchUsdaFoods).not.toHaveBeenCalled();
+	});
+
+	it("omits reviewer identity and storage paths from guest product images", async () => {
+		mocks.searchApprovedSharedProducts.mockResolvedValue([
+			makeFood(1, "Apple"),
+		]);
+		const image = {
+			imageUrl: "https://example.com/apple.jpg",
+			approvedBy: "private-moderator-id",
+			storagePath: "internal/apple.jpg",
+			attribution: "Product contributor",
+		};
+		mocks.hydrateFoodsWithCachedImages.mockResolvedValue([
+			{ ...makeFood(1, "Apple"), image },
+		]);
+		const response = await GET({
+			locals: { getVerifiedUser: vi.fn().mockResolvedValue(null) },
+			url: new URL("http://localhost/api/foods/search?q=apple"),
+		} as never);
+		expect(response.status).toBe(200);
+		expect((await response.json()).foods[0].image).toEqual({
+			imageUrl: image.imageUrl,
+			attribution: image.attribution,
+		});
+		expect(image.approvedBy).toBe("private-moderator-id");
 	});
 
 	it("hydrates images only for the visible page after ranking", async () => {

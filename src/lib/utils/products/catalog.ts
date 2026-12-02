@@ -2,6 +2,10 @@ import type { FoodItem } from "$lib/utils/food/types";
 import type { BarcodeProductDraft } from "$lib/utils/barcode/productLookup";
 import type { ImagePlacementValue } from "$lib/utils/food/images/types";
 import {
+	prepareCatalogIntakeAttempt,
+	settleCatalogIntakeAttempt,
+} from "./catalogIntakeRetry";
+import {
 	createUserFacingErrorFromResponse,
 	readAppIssuePayload,
 	UserFacingError,
@@ -40,6 +44,7 @@ export type SharedProductSubmissionProgress =
 
 export type SharedProductSubmissionContext = {
 	consentToShare: true;
+	idempotencyKey?: string;
 	reviewFlags?: string[];
 	intent?: CatalogSubmissionIntent;
 	onProgress?: (progress: SharedProductSubmissionProgress) => void;
@@ -61,12 +66,16 @@ const estimateFormDataBytes = (formData: FormData) => {
 
 const submitFormData = (
 	formData: FormData,
+	idempotencyKey: string,
 	onProgress?: (progress: SharedProductSubmissionProgress) => void,
 ) => {
 	if (!onProgress || typeof XMLHttpRequest !== "function") {
 		return fetch("/api/intake/v1/product-observations", {
 			method: "POST",
-			headers: { accept: "application/json" },
+			headers: {
+				accept: "application/json",
+				"idempotency-key": idempotencyKey,
+			},
 			body: formData,
 		});
 	}
@@ -75,6 +84,7 @@ const submitFormData = (
 		const request = new XMLHttpRequest();
 		request.open("POST", "/api/intake/v1/product-observations");
 		request.setRequestHeader("accept", "application/json");
+		request.setRequestHeader("idempotency-key", idempotencyKey);
 		request.upload.onprogress = (event) => {
 			onProgress({
 				phase: "uploading",
@@ -212,21 +222,32 @@ export const submitSharedProduct = async (
 	}
 
 	let response: Response;
+	const attempt = await prepareCatalogIntakeAttempt(
+		formData,
+		context.idempotencyKey,
+	);
 	try {
-		response = await submitFormData(formData, context.onProgress);
+		response = await submitFormData(
+			attempt.formData,
+			attempt.key,
+			context.onProgress,
+		);
 	} catch (error) {
 		context.onProgress?.({ phase: "failed" });
 		throw error;
 	}
-
 	if (!response.ok) {
 		context.onProgress?.({ phase: "failed" });
-		throw await createUserFacingErrorFromResponse(
+		const issue = await createUserFacingErrorFromResponse(
 			response,
 			"CATALOG_SUBMISSION_FAILED",
 		);
+		settleCatalogIntakeAttempt(attempt.key, response);
+		throw issue;
 	}
 
+	const result = (await response.json()) as SharedProductSubmissionResult;
+	settleCatalogIntakeAttempt(attempt.key, response);
 	context.onProgress?.({ phase: "uploaded" });
-	return (await response.json()) as SharedProductSubmissionResult;
+	return result;
 };

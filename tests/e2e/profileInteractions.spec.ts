@@ -49,6 +49,38 @@ const moderatorEmail = "qa-moderator@blendcalc.local";
 const adminEmail = "qa-admin@blendcalc.local";
 const dataOperationsPath = "/profile/privileged-tools/data-operations";
 
+const expectFullWorkspaceBounds = async (page: Page, frame: Locator) => {
+	await expect(page.locator(".tab-nav")).toBeVisible();
+	await expect(frame).toBeVisible();
+	await expect
+		.poll(() =>
+			frame.evaluate((element) => {
+				const navigation = document.querySelector<HTMLElement>(".tab-nav");
+				if (!navigation) return null;
+				const navigationBounds = navigation.getBoundingClientRect();
+				const frameBounds = element.getBoundingClientRect();
+				const workspaceLeft =
+					navigationBounds.width < window.innerWidth - 1
+						? navigationBounds.right
+						: 0;
+				return {
+					navigationHasSize:
+						navigationBounds.width > 0 && navigationBounds.height > 0,
+					leftOffset: frameBounds.left - workspaceLeft,
+					rightOffset: window.innerWidth - frameBounds.right,
+					widthDifference:
+						frameBounds.width - (window.innerWidth - workspaceLeft),
+				};
+			}),
+		)
+		.toEqual({
+			navigationHasSize: true,
+			leftOffset: 0,
+			rightOffset: 0,
+			widthDifference: 0,
+		});
+};
+
 const signInLocalQaAdministratorWithAal2 = async (
 	page: Page,
 	returnPath = dataOperationsPath,
@@ -1630,9 +1662,7 @@ test.describe("administrator data operations", () => {
 				)
 				.toContain(" ");
 			await page.setViewportSize({ width: 1920, height: 900 });
-			await expect
-				.poll(async () => (await privilegedPanel.boundingBox())?.width ?? 0)
-				.toBe(1920);
+			await expectFullWorkspaceBounds(page, privilegedPanel);
 			await expect
 				.poll(() =>
 					privilegedPanel.evaluate((element) => {
@@ -1642,9 +1672,7 @@ test.describe("administrator data operations", () => {
 				)
 				.toEqual(["240px", "240px"]);
 			await page.setViewportSize({ width: 2400, height: 900 });
-			await expect
-				.poll(async () => (await privilegedPanel.boundingBox())?.width ?? 0)
-				.toBe(2400);
+			await expectFullWorkspaceBounds(page, privilegedPanel);
 			const requiredWorkCards = dataOperationsSheet.locator(
 				".catalog-data-operations-work-list__card",
 			);
@@ -1786,11 +1814,7 @@ test.describe("administrator data operations", () => {
 			const privilegedLandingFrame = page.locator(
 				".profile-privileged-tools-page",
 			);
-			await expect
-				.poll(
-					async () => (await privilegedLandingFrame.boundingBox())?.width ?? 0,
-				)
-				.toBe(1280);
+			await expectFullWorkspaceBounds(page, privilegedLandingFrame);
 			await expect
 				.poll(() =>
 					privilegedLandingFrame.evaluate(

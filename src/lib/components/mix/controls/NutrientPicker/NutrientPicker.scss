@@ -10,7 +10,9 @@
 	min-width: 0;
 }
 
-.nutrient-picker > :global(.collapsible-section) > :global(.collapsible-section__content) {
+.nutrient-picker
+	> :global(.collapsible-section)
+	> :global(.collapsible-section__content) {
 	padding-top: $app-gap-sm;
 }
 

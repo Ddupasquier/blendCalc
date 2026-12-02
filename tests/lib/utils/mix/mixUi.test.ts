@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	getDefaultServingAmount,
+	getFoodSourceLabel,
 	mergeNutrientOptions,
 	normalizeNutrientOptions,
 	normalizeServingUnit,
@@ -21,6 +22,13 @@ const banana = {
 };
 
 describe("mix UI utilities", () => {
+	it("distinguishes recipe-only foods from canonical aliases saved in either list", () => {
+		const recipeFood = { ...banana, barcode: "00021130493609" };
+		const savedAlias = { ...recipeFood, fdcId: 500 };
+		expect(getFoodSourceLabel(recipeFood, [], [])).toBe("Recipe only");
+		expect(getFoodSourceLabel(recipeFood, [savedAlias], [])).toBe("Fridge");
+		expect(getFoodSourceLabel(recipeFood, [], [savedAlias])).toBe("Shopping");
+	});
 	it("normalizes and merges nutrient options", () => {
 		const normalized = normalizeNutrientOptions([
 			{ id: 1003, label: "Protein" },

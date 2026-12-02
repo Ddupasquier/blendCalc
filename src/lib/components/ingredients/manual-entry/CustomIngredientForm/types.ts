@@ -8,6 +8,9 @@ import type { CloudIngredientListIndex } from "$lib/utils/storage/supabase/lists
 
 export type CustomIngredientFormProps = {
 	onCreate: ManualEntryCreateHandler;
+	onUseFood?: (food: FoodItem) => Promise<boolean>;
+	isGuest?: boolean;
+	canScan?: boolean;
 	onClose?: () => void;
 	closeManualSignal?: number;
 	scanSignal?: number;

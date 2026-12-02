@@ -18,9 +18,11 @@ the baseline for other views.
 
 ## Page Controls
 
-- Explain that saved ingredients are reusable foods for Mix.
+- Explain that saved ingredients make the next Mix easier: Fridge is what you HAVE and
+  Shopping is what you NEED. Recipe experimentation does not require saving ingredients.
 - Lead with one prominent Add ingredient button beside the saved-list filter action.
-  The opened view offers food search, Scan barcode and Enter from a label together.
+  The opened view offers Search foods, Scan barcode and Enter from a label together;
+  the search control appears after choosing Search foods.
   Preserve the route's Fridge/Shopping destination for all methods.
 - Keep Fridge/Shopping List tabs available, including their counts and at least a
   `44px` combined target. Do not add a competing floating creation button.

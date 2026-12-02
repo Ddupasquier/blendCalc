@@ -11,11 +11,13 @@ import { getInitialSaveDestination } from "$lib/components/ingredients/manual-en
 type ManualEntryOutcomeControllerOptions = {
 	onCreate: ManualEntryCreateHandler;
 	onError: (message: string) => void;
+	getUseFood?: () => ((food: FoodItem) => Promise<boolean>) | undefined;
 };
 
 export const createManualEntryOutcomeController = ({
 	onCreate,
 	onError,
+	getUseFood = () => undefined,
 }: ManualEntryOutcomeControllerOptions) => {
 	const state = $state({
 		saveDestination: getInitialSaveDestination(),
@@ -54,6 +56,8 @@ export const createManualEntryOutcomeController = ({
 	};
 
 	const useIngredient = async (food: FoodItem, alreadySaved = false) => {
+		const useFood = getUseFood();
+		if (useFood) return useFood(food);
 		let result = await addManualEntryFoodToDestination({
 			food,
 			saveDestination: state.saveDestination,

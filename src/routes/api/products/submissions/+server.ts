@@ -1,5 +1,11 @@
 import {
+	beginCatalogIntakeRequest,
+	completeCatalogIntakeRequest,
+} from "$lib/server/products/catalogIntakeRequest.server";
+import { getOrCreateGuestProductActor } from "$lib/server/products/guestProductActor.server";
+import {
 	assertCanSubmitSharedProduct,
+	assertCanSubmitGuestProduct,
 	ProductSubmissionBlockedError,
 } from "$lib/server/products/catalog.server";
 import { submitCatalogIntake } from "$lib/server/products/catalogIntake.server";
@@ -18,6 +24,7 @@ import {
 } from "$lib/utils/food/images/imagePlacement";
 import type { ImagePlacementValue } from "$lib/utils/food/images/types";
 import {
+	appIssueJson,
 	requireAppValue,
 	throwAppError,
 } from "$lib/server/errors/appError.server";
@@ -27,12 +34,23 @@ import type { RequestHandler } from "./$types";
 
 const PRODUCT_SUBMISSION_REQUEST_MAX_BYTES = 25 * 1024 * 1024;
 
-export const POST: RequestHandler = async ({ locals, request }) => {
-	const user = requireAppValue(
-		await locals.getVerifiedUser(),
-		401,
-		"AUTH_REQUIRED",
-	);
+export const POST: RequestHandler = async ({
+	locals,
+	request,
+	cookies,
+	url,
+}) => {
+	const user = await locals.getVerifiedUser();
+	if (!user) {
+		const origin = request.headers.get("origin");
+		const fetchSite = request.headers.get("sec-fetch-site");
+		if (
+			(origin !== null && origin !== url.origin) ||
+			(fetchSite !== null && fetchSite !== "same-origin")
+		) {
+			throwAppError(403, "ACCESS_DENIED");
+		}
+	}
 
 	const formData = await readLimitedFormData(
 		request,
@@ -41,21 +59,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	const foodValue = formData.get("food");
 	const consentToShare = formData.get("consentToShare") === "true";
 	if (!consentToShare) throwAppError(400, "CATALOG_CONSENT_REQUIRED");
-
-	try {
-		await assertCanSubmitSharedProduct(user.id);
-	} catch (submissionError) {
-		if (submissionError instanceof ProductSubmissionBlockedError) {
-			throwAppError(submissionError.status, "CATALOG_SUBMISSION_BLOCKED", {
-				blockedUntil: submissionError.displayBlockedUntil,
-			});
-		}
-		console.error(
-			"[catalog submission] Eligibility check failed",
-			submissionError,
-		);
-		return throwAppError(503, "CATALOG_VALIDATION_UNAVAILABLE");
-	}
 
 	let food: FoodItem | null = null;
 	try {
@@ -68,6 +71,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		400,
 		"CATALOG_SUBMISSION_INVALID",
 	);
+	const guestActorId = user
+		? undefined
+		: await getOrCreateGuestProductActor({ cookies, url });
+
 	const reviewFlagsValue = formData.get("reviewFlags");
 	const submissionIntentValue = String(
 		formData.get("submissionIntent") ?? "catalog_share",
@@ -158,27 +165,53 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			throwAppError(400, "IMAGE_PLACEMENT_INVALID");
 		}
 	}
+	const acquisition = await beginCatalogIntakeRequest(
+		{ userId: user?.id ?? null, ...(guestActorId ? { guestActorId } : {}) },
+		request,
+		formData,
+	);
+	if (acquisition.replay) return acquisition.replay;
+	let response: Response;
+	let eligibilityChecked = false;
 	try {
-		const evidencePaths = await uploadProductEvidence(user.id, evidenceFiles);
+		if (user) await assertCanSubmitSharedProduct(user.id);
+		else if (guestActorId) await assertCanSubmitGuestProduct(guestActorId);
+		else throw new Error("A contribution actor is required.");
+		eligibilityChecked = true;
+		const evidencePaths = user
+			? await uploadProductEvidence(user.id, evidenceFiles)
+			: await uploadProductEvidence(null, evidenceFiles, guestActorId);
 		const result = await submitCatalogIntake({
-			actorUserId: user.id,
+			actorUserId: user?.id ?? null,
+			...(guestActorId ? { actorGuestId: guestActorId } : {}),
 			food: submissionFood,
 			evidencePaths,
 			reviewFlags,
 			frontImageCrop,
 			intent: submissionIntent,
 		});
-		return json(result, { status: 201 });
+		response = json(result, { status: 201 });
 	} catch (submissionError) {
 		if (submissionError instanceof ProductSubmissionBlockedError) {
-			throwAppError(submissionError.status, "CATALOG_SUBMISSION_BLOCKED", {
-				blockedUntil: submissionError.displayBlockedUntil,
-			});
+			response = appIssueJson(
+				submissionError.status,
+				"CATALOG_SUBMISSION_BLOCKED",
+				{ blockedUntil: submissionError.displayBlockedUntil },
+			);
+		} else {
+			console.error(
+				"[catalog submission] Product submission failed",
+				submissionError,
+			);
+			response = eligibilityChecked
+				? appIssueJson(500, "CATALOG_SUBMISSION_FAILED")
+				: appIssueJson(503, "CATALOG_VALIDATION_UNAVAILABLE");
 		}
-		console.error(
-			"[catalog submission] Product submission failed",
-			submissionError,
-		);
-		return throwAppError(500, "CATALOG_SUBMISSION_FAILED");
 	}
+	// Completion stays outside the pipeline catch: a ledger outage must not replace
+	// a successful catalog result with a contradictory recorded failure.
+	await completeCatalogIntakeRequest(acquisition.handle, response);
+	response.headers.set("idempotency-completed", "true");
+	response.headers.set("cache-control", "private, no-store");
+	return response;
 };

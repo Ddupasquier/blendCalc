@@ -31,11 +31,22 @@ rotation are separate from Supabase user sessions, and API routes do not accept 
 keys until the reviewed access policy explicitly enables keyed access.
 
 Product intake begins through the independently versioned
-`POST /api/intake/v1/product-observations` app route. It requires the verified Supabase
-session used by the signed-in blendCalc app; an API key alone never grants intake.
+`POST /api/intake/v1/product-observations` app route. It derives either a verified
+Supabase account or the calculator's opaque guest contribution actor; an API key alone
+never grants intake. Guest writes require explicit product-sharing consent, bounded
+same-origin requests and the existing rate limits. They create no account or profile.
 Requests reuse the existing catalog moderation pipeline rather than writing canonical
 products directly. The legacy app submission path remains a compatibility alias, while
 third-party write access requires a separate reviewed authorization release.
+
+The route acquires `catalog_intake_requests` before evidence upload or catalog writes.
+The actor-scoped key and server SHA-256 of parsed fields/evidence bytes distinguish an
+exact retry from conflicting content. Active work stays in progress without timeout
+stealing; completed success or failure replays its original safe response. Current
+clients retain one uncertain attempt and its exact upload body in memory for explicit
+retry; a rebuilt temporary food ID does not silently create a second attempt. Old clients
+without a key receive a unique server key for backward compatibility. Guest ledger rows
+have an exclusive guest actor FK, while existing account RPC signatures remain intact.
 
 Public-data concerns are accepted only by the server route and stored in private
 `blendcalc_api_publication_concerns`; browser roles have no direct table privileges. Exact targets
@@ -148,6 +159,36 @@ Browser storage is limited to data that can be discarded safely:
 - an unfinished, account-scoped Mix draft;
 - device-only preferences;
 - short-lived session context for the currently loaded saved recipe.
+
+The approved guest-calculator exception stores a bounded recipe draft, name and
+presentation choices in this browser for 24-hour recovery, including across email
+confirmation tabs. Expiry is checked on read; expired/corrupt drafts are removed then.
+Clear Mix removes the draft. Storage failure keeps the active calculator in memory and
+explains that recovery is unavailable. This is not permanent anonymous recipe storage.
+Only an explicit Save request imports a guest draft after authentication, into a
+temporary account-scoped preview. It must not replace the account's unfinished cloud
+draft, inventory, goals or preferences before the user explicitly saves. Account changes
+remount scoped UI and cancel queued writes from the previous owner.
+
+Browser Mix and Saved operations capture the server-selected account before awaiting
+authentication. One ephemeral `CloudDataContext` verifies the exact captured token's
+subject and pins that token across each logical read/write operation. Check the
+initiating owner again before transport and before applying results. Never let the
+mutable browser Auth singleton choose another account for an already-started payload,
+and never persist the captured token separately.
+
+Cookie-authenticated ingredient-list requests carry
+`x-blendcalc-expected-user-id` when started through that context. The server compares
+this assertion with its verified session before reading or mutating data; the header
+never selects or authorizes an account. Requests without the assertion retain the
+existing session-based contract. Optional loaded-recipe session pointers must not turn
+a successful cloud operation into a failure when browser storage is blocked.
+
+Mix recipe snapshots own their food data independently of inventory. Adding a food,
+saving a recipe and loading a saved recipe never implicitly writes Fridge or Shopping.
+Explicit inventory placement remains account-owned. Public search uses bounded trusted
+catalog reads and public safety policy only; private custom foods and profiles remain
+authenticated. Anonymous image projections omit reviewer identities and storage paths.
 
 Fridge, Shopping List, custom foods, saved recipes, profiles, and canonical catalog data
 must not be mirrored into local storage.

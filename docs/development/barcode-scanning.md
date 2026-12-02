@@ -12,6 +12,14 @@ boundaries belong in the
 
 ## Current Web Flow
 
+Mix admits one successful scanner product lookup per guest browser. Camera denial,
+cancellation and unsuccessful lookups do not spend it; further lookups require an
+account. The server allowance, concurrent-tab lease and browser-identity limitations
+are owned by [Guest Calculator Admission](authentication.md#guest-calculator-admission).
+Typing a barcode in a guest label entry identifies a contribution without performing
+another lookup. Guest label entries remain temporary Mix foods; submitting product
+facts for review is a separate explicit choice.
+
 1. The browser uses `BarcodeDetector` when the API is available.
 2. Other supported browsers fall back to `@zxing/browser`.
 3. A GS1 product QR is parsed locally. Its valid `01` GTIN is sent through the same
@@ -44,7 +52,8 @@ removes the overlay, and restores focus through the shared dialog lifecycle.
 
 ## Data And Accuracy
 
-- Barcode and custom-food name uniqueness are enforced per user, not globally.
+- Private saved barcode and custom-food name uniqueness are enforced per account, not
+  globally.
 - Complete, unchanged exact-source data may default to community submission. This
   consent decision is separate from canonical publication: represented sources must
   still pass storage and licensing policy before automatic publication. User-entered

@@ -1,3 +1,4 @@
+import { openIngredientSearch } from "./support/ingredientEntry";
 import {
 	expect,
 	test,
@@ -188,6 +189,7 @@ test("ingredient search remains opaque and unclipped while loading and scrolling
 	});
 	await page.goto("/ingredients/fridge/search");
 	await waitForAppReady(page);
+	await openIngredientSearch(page);
 	await waitForRightSheetToSettle(page);
 	await expectRightSheetOwnsVisibleContentArea(page);
 

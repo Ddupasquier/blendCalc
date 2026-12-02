@@ -36,6 +36,9 @@ type ManualEntryBarcodeControllerOptions = {
 	onLookupStateChange: (lookingUp: boolean) => void;
 	onError: (message: string) => void;
 	getAllowAutofill?: () => boolean;
+	getAllowAutomaticSharing?: () => boolean;
+	getIsGuest?: () => boolean;
+	getCanScan?: () => boolean;
 	waitForReferenceData?: () => Promise<void>;
 };
 
@@ -51,6 +54,9 @@ export const createManualEntryBarcodeController = ({
 	onLookupStateChange,
 	onError,
 	getAllowAutofill = () => true,
+	getAllowAutomaticSharing = () => true,
+	getIsGuest = () => false,
+	getCanScan = () => true,
 	waitForReferenceData = () => Promise.resolve(),
 }: ManualEntryBarcodeControllerOptions) => {
 	const state = $state({
@@ -156,7 +162,8 @@ export const createManualEntryBarcodeController = ({
 			form.data.serving?.source === "user-label",
 	);
 	const automaticSharingCandidateKey = $derived(
-		form.data.activeStep === "share" &&
+		getAllowAutomaticSharing() &&
+			form.data.activeStep === "share" &&
 			form.data.submissionIntent === "catalog_share" &&
 			canShareWithCatalog &&
 			hasAcceptedSourceBarcode &&
@@ -410,6 +417,10 @@ export const createManualEntryBarcodeController = ({
 	};
 
 	const openBarcodeScanner = () => {
+		if (!getCanScan()) {
+			onError("Sign in to continue scanning. Your current Mix is still here.");
+			return;
+		}
 		state.scannerOpen = true;
 		onScannerOpen?.();
 	};
@@ -563,6 +574,16 @@ export const createManualEntryBarcodeController = ({
 			form.data.shareSelectionSource = "declined";
 			return;
 		}
+		if (getIsGuest()) {
+			// Guests submit their label evidence directly. The intake server independently
+			// qualifies it; protected barcode preflight must not become a lookup bypass.
+			clearBarcodeShareValidation();
+			if (!canShareWithCatalog) return;
+			form.data.shareWithCatalog = true;
+			form.data.shareSelectionSource = "user";
+			onError("");
+			return;
+		}
 		if (reviewedUpdateCanSkipValidation) {
 			clearBarcodeShareValidation();
 			form.data.shareWithCatalog = true;
@@ -610,6 +631,10 @@ export const createManualEntryBarcodeController = ({
 		result: BarcodeScanResult,
 	): Promise<BarcodeScanCompletion> => {
 		closeBarcodeScanner();
+		if (!getCanScan()) {
+			onError("Sign in to continue scanning. Your current Mix is still here.");
+			return { focusTarget: "name" };
+		}
 		const generation = ++lookupGeneration;
 		state.lookingUpBarcode = true;
 		form.data.barcodeMessage = "Looking up this product…";
