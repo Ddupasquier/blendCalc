@@ -160,7 +160,7 @@ describe("Playwright browser-testing architecture", () => {
 		expect(gitignore).toContain("*.tsbuildinfo");
 	});
 
-	it("retains only scoped nutrition-switch images after successful desktop review runs", () => {
+	it("retains only scoped nutrition and public privacy images after successful desktop review runs", () => {
 		const workflow = readSource(".github/workflows/verify.yml");
 		const reviewUpload = workflow
 			.split("name: Upload nutrition-switch review images")[1]
@@ -168,9 +168,19 @@ describe("Playwright browser-testing architecture", () => {
 		expect(reviewUpload).toContain(
 			"if: success() && matrix.project == 'desktop-chromium'",
 		);
-		expect(reviewUpload).toContain(
-			"path: test-results/playwright/**/nutrition-viewing-switch-*.png",
-		);
+		const retainedPaths = (
+			reviewUpload?.split("path: |")[1]?.split("if-no-files-found:")[0] ?? ""
+		)
+			.trim()
+			.split(/\r?\n/)
+			.map((path) => path.trim())
+			.filter(Boolean);
+		expect(retainedPaths).toEqual([
+			"test-results/playwright/**/nutrition-viewing-switch-*.png",
+			"test-results/playwright/**/privacy-controls-desktop-light.png",
+			"test-results/playwright/**/privacy-controls-compact-light.png",
+			"test-results/playwright/**/privacy-controls-compact-dark-enlarged.png",
+		]);
 		expect(reviewUpload).toContain("retention-days: 7");
 		expect(reviewUpload).not.toContain("playwright-report/");
 		expect(reviewUpload).not.toContain("authenticated-browser-state");

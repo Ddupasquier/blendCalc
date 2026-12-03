@@ -17,9 +17,7 @@ export type GoogleAdvertisingWindow = {
 			proceed: (allowed: boolean) => void;
 		}) => void;
 		usstatesoptout?: {
-			overrideDnsLink?: boolean;
 			getInitialUsStatesOptOutStatus?: () => number;
-			openConfirmationDialog?: (callback: (optedOut: boolean) => void) => void;
 		};
 	};
 	__tcfapi?: (
@@ -143,21 +141,13 @@ export const observeGoogleAdvertisingConsent = (
 	};
 };
 
-export const reopenGooglePrivacyChoices = (
-	target: GoogleAdvertisingWindow,
-	kind: "european" | "us",
-) => {
+/** AdSense manages its US opt-out link; this reopens the supported EU message. */
+export const reopenGooglePrivacyChoices = (target: GoogleAdvertisingWindow) => {
 	const fc = target.googlefc;
-	if (!fc) return false;
-	const method =
-		kind === "european"
-			? fc.showRevocationMessage
-			: fc.usstatesoptout?.openConfirmationDialog;
-	if (!method) return false;
+	if (!fc?.showRevocationMessage) return false;
 	fc.callbackQueue.push({
 		CONSENT_API_READY: () => {
-			if (kind === "european") fc.showRevocationMessage?.();
-			else fc.usstatesoptout?.openConfirmationDialog?.(() => {});
+			fc.showRevocationMessage?.();
 		},
 	});
 	return true;

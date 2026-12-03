@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.blendcalc.food/"><img src="https://img.shields.io/badge/Try-blendCalc-57A773?style=for-the-badge&amp;labelColor=1A1A2E" alt="Try blendCalc" /></a>
+  <a href="https://www.blendcalc.food/mix"><img src="https://img.shields.io/badge/Try_the_calculator-No_sign--up-57A773?style=for-the-badge&amp;labelColor=1A1A2E" alt="Try the calculator · No sign-up" /></a>
   <a href="https://www.instagram.com/blendcalc/"><img src="https://img.shields.io/badge/Instagram-%40blendcalc-CB5C86?style=for-the-badge&amp;logo=instagram&amp;logoColor=white&amp;labelColor=1A1A2E" alt="Follow @blendcalc on Instagram" /></a>
   <a href="https://buymeacoffee.com/dylandupasquier"><img src="https://img.shields.io/badge/Support-Buy_Me_a_Coffee-F4B942?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=white&amp;labelColor=1A1A2E" alt="Support Dylan on Buy Me a Coffee" /></a>
 </p>

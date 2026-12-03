@@ -132,8 +132,6 @@ export const createAdvertisingSession = () => {
 		}
 		const target = window as unknown as GoogleAdvertisingWindow;
 		target.googlefc ??= { callbackQueue: [] };
-		target.googlefc.usstatesoptout ??= {};
-		target.googlefc.usstatesoptout.overrideDnsLink = true;
 		target.googlefc.controlledMessagingFunction = (message) =>
 			message.proceed(
 				ownGeneration === generation &&
