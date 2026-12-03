@@ -9,7 +9,11 @@ import {
 	ADVERTISING_SESSION_CONTEXT,
 	createAdvertisingSession,
 } from "$lib/utils/advertising/advertisingSession.svelte";
-import { requestGoogleDisplayAd } from "$lib/utils/advertising/googleAdDelivery";
+import {
+	loadGoogleAdvertising,
+	requestGoogleDisplayAd,
+} from "$lib/utils/advertising/googleAdDelivery";
+import type { GoogleAdvertisingWindow } from "$lib/utils/advertising/googleAdvertisingConsent";
 
 afterEach(() => {
 	cleanup();
@@ -32,6 +36,79 @@ const mount = () => {
 	});
 	return { session, result };
 };
+describe("AdSense SDK initialization", () => {
+	it("boots the AdSense SDK without Ad Manager-only US controls", async () => {
+		const callbackQueue: Array<Record<string, () => void>> = [];
+		const usStates = Object.seal({
+			getInitialUsStatesOptOutStatus: () => 2,
+		});
+		const target: GoogleAdvertisingWindow = {
+			googlefc: {
+				callbackQueue,
+				usstatesoptout: usStates,
+				getGoogleConsentModeValues: () => ({
+					adStoragePurposeConsentStatus: 1,
+					adUserDataPurposeConsentStatus: 1,
+					adPersonalizationPurposeConsentStatus: 1,
+				}),
+			},
+			__tcfapi: vi.fn((command, _, callback) => {
+				if (command === "addEventListener")
+					callback({ eventStatus: "tcloaded", listenerId: 3 }, true);
+			}),
+			__gpp: vi.fn((command, callback) => {
+				if (command === "addEventListener")
+					callback({ eventName: "listenerRegistered", listenerId: 7 }, true);
+			}),
+		};
+		vi.stubGlobal("window", target);
+		vi.stubGlobal(
+			"fetch",
+			vi
+				.fn()
+				.mockResolvedValue(
+					new Response(JSON.stringify({ eligibility: "supported" })),
+				),
+		);
+		vi.mocked(loadGoogleAdvertising).mockResolvedValue(undefined);
+		const session = createAdvertisingSession();
+		session.update({ mode: "google" }, "account-one", "supported", false);
+		Object.assign(session.state, {
+			visible: true,
+			blocked: false,
+			surfaceAllowed: true,
+		});
+
+		await session.ensureNetwork();
+
+		expect(fetch).toHaveBeenCalledOnce();
+		expect(fetch).toHaveBeenCalledWith("/api/advertising/access", {
+			cache: "no-store",
+			signal: expect.any(AbortSignal),
+		});
+		expect(loadGoogleAdvertising).toHaveBeenCalledOnce();
+		expect(
+			vi.mocked(loadGoogleAdvertising).mock.calls[0]?.[0] === document,
+		).toBe(true);
+		expect(Object.keys(usStates)).toEqual(["getInitialUsStatesOptOutStatus"]);
+		expect(session.state.networkReady).toBe(true);
+		expect(session.state.consent).toBe(false);
+		const fire = (key: string) => {
+			for (const entry of callbackQueue) entry[key]?.();
+		};
+		fire("CONSENT_API_READY");
+		expect(target.__tcfapi).toHaveBeenCalledWith(
+			"addEventListener",
+			0,
+			expect.any(Function),
+		);
+		expect(session.state.consent).toBe(false);
+		fire("CONSENT_MODE_DATA_READY");
+		expect(session.state.consent).toBe(false);
+		fire("INITIAL_US_STATES_OPT_OUT_DATA_READY");
+		expect(session.state.consent).toBe(true);
+	});
+});
 describe("placement request ownership", () => {
 	it("keeps one live request and tears it down when a route becomes ineligible", async () => {
 		vi.stubGlobal(

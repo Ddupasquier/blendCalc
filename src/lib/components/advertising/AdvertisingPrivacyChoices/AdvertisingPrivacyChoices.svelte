@@ -118,29 +118,17 @@
 				}
 				const opened = reopenGooglePrivacyChoices(
 					window as unknown as GoogleAdvertisingWindow,
-					"european",
 				);
 				message = opened
 					? "Advertising is paused while you review your choices. Reload the app after making changes."
 					: "Google privacy choices are not available on this browser yet.";
 			}}>Privacy and cookie settings</RoundedActionButton
 		>
-		<RoundedActionButton
-			variant="quiet"
-			onclick={() => {
-				if (session) {
-					session.state.consent = false;
-					session.state.reviewingPrivacy = true;
-				}
-				const opened = reopenGooglePrivacyChoices(
-					window as unknown as GoogleAdvertisingWindow,
-					"us",
-				);
-				message = opened
-					? "Advertising is paused while you review your choices. Reload the app after making changes."
-					: "Google privacy choices are not available on this browser yet.";
-			}}>Do not sell or share my personal information</RoundedActionButton
-		>
+		<p>
+			Google provides a Do not sell or share link when US privacy rules apply.
+			Use that link for Google's privacy choices. The browser-wide block above
+			stays available here.
+		</p>
 	{/if}
 	{#if globalPrivacyControl}
 		<p>

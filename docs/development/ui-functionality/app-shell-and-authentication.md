@@ -231,9 +231,12 @@ activation settings.
   eligibility before every new ad request and stop requests when refusal changes.
 - Google's certified Privacy & messaging CMP is the intended consent owner; this local
   refusal control is not a replacement. Production activation, provider approval and policy review remain separate from local implementation.
-- When the certified provider is already available, privacy offers consent review and
-  Do not sell or share entrypoints. Opening either pauses ads. Changes require a fresh
-  app document before ads can resume; browser refusal always remains independent.
+- When the certified provider is already available, privacy offers Google's supported
+  consent-review control and explains the Google-managed Do Not Sell or Share link
+  on applicable pages. The app preserves AdSense's default US link rather than hiding
+  it or offering an Ad Manager-only custom dialog. App consent review pauses ads;
+  framework changes require a fresh app document before ads can resume. Browser
+  refusal always remains independently available.
 
 ## AdSense Site Verification
 

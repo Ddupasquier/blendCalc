@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { GoogleAdvertisingWindow } from "$lib/utils/advertising/googleAdvertisingConsent";
 
 test(
 	"privacy choice follows cross-tab updates and clearing",
@@ -162,6 +163,19 @@ test(
 	"consumer terms are public, linked and readable across policy pages",
 	{ tag: ["@smoke", "@compatibility"] },
 	async ({ page }, testInfo) => {
+		await page.addInitScript(() => {
+			// AdSense has consent review, without Ad Manager's custom US dialog.
+			const target = window as unknown as GoogleAdvertisingWindow & {
+				privacyReviewCount?: number;
+			};
+			target.privacyReviewCount = 0;
+			target.googlefc = {
+				callbackQueue: [],
+				showRevocationMessage: () => {
+					target.privacyReviewCount = (target.privacyReviewCount ?? 0) + 1;
+				},
+			};
+		});
 		const providerRequests: string[] = [];
 		page.on("request", (request) => {
 			if (/googlesyndication|doubleclick|fundingchoices/.test(request.url()))
@@ -247,6 +261,71 @@ test(
 		).toBeEnabled();
 		await page.screenshot({
 			path: testInfo.outputPath("public-policy-dark-enlarged.png"),
+		});
+		const choices = page.getByRole("region", {
+			name: "Advertising choices",
+			exact: true,
+		});
+		await expect(
+			choices.getByRole("button", {
+				name: "Do not sell or share my personal information",
+				exact: true,
+			}),
+		).toHaveCount(0);
+		await expect(
+			choices.getByText(/Google.*Do not sell or share/i),
+		).toBeVisible();
+		const block = choices.getByRole("switch", {
+			name: "Block advertising on this browser",
+			exact: true,
+		});
+		await block.focus();
+		await page.keyboard.press("Space");
+		await expect(block).toBeChecked();
+		await page.keyboard.press("Space");
+		await expect(block).not.toBeChecked();
+		const review = choices.getByRole("button", {
+			name: "Privacy and cookie settings",
+			exact: true,
+		});
+		await review.focus();
+		await expect(review).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(
+			choices.getByText(
+				"Advertising is paused while you review your choices. Reload the app after making changes.",
+				{ exact: true },
+			),
+		).toBeVisible();
+		expect(
+			await page.evaluate(() => {
+				const target = window as unknown as GoogleAdvertisingWindow & {
+					privacyReviewCount?: number;
+				};
+				for (const callback of [...(target.googlefc?.callbackQueue ?? [])])
+					callback.CONSENT_API_READY?.();
+				return target.privacyReviewCount;
+			}),
+		).toBe(1);
+		await choices.screenshot({
+			path: testInfo.outputPath("privacy-controls-compact-dark-enlarged.png"),
+		});
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+		await page.evaluate(() => {
+			document.documentElement.style.fontSize = "";
+		});
+		await choices.screenshot({
+			path: testInfo.outputPath("privacy-controls-desktop-light.png"),
+		});
+		await page.setViewportSize({ width: 390, height: 844 });
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= window.innerWidth,
+			),
+		).toBe(true);
+		await choices.screenshot({
+			path: testInfo.outputPath("privacy-controls-compact-light.png"),
 		});
 		expect(providerRequests).toEqual([]);
 		await page.goto("/saved");
