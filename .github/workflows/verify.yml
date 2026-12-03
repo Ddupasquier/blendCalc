@@ -434,7 +434,9 @@ jobs:
           name: nutrition-switch-${{ matrix.label }}-${{ github.run_attempt }}
           path: |
             test-results/playwright/**/nutrition-viewing-switch-*.png
-            test-results/playwright/**/privacy-controls-*.png
+            test-results/playwright/**/privacy-controls-desktop-light.png
+            test-results/playwright/**/privacy-controls-compact-light.png
+            test-results/playwright/**/privacy-controls-compact-dark-enlarged.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload failure evidence
