@@ -432,7 +432,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nutrition-switch-${{ matrix.label }}-${{ github.run_attempt }}
-          path: test-results/playwright/**/nutrition-viewing-switch-*.png
+          path: |
+            test-results/playwright/**/nutrition-viewing-switch-*.png
+            test-results/playwright/**/privacy-controls-*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload failure evidence

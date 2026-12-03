@@ -631,9 +631,13 @@ API readiness alone is insufficient: purpose status, initial regional status and
 revocation observers must all be available. Denied, unknown and unconfigured purposes,
 or an applicable US opt-out, prevent display requests. A later framework change pauses
 advertising for the remaining document rather than reusing the initial regional status.
-The privacy page offers the provider's consent-review and US opt-out entrypoints when
-available. Opening those controls pauses delivery; the app must be reloaded after a
-changed decision. The browser refusal remains independently available.
+The privacy page offers Google's supported consent-review entrypoint when available.
+AdSense owns its default US Do Not Sell or Share link on applicable pages; the app
+does not hide it or call the custom US-link APIs that Google supports only in Ad Manager.
+Opening app consent review pauses delivery; a later framework change also pauses the
+document, and the app must be reloaded after a changed decision. The browser refusal
+remains independently available. See the [Google API contract](https://developers.google.com/funding-choices/fc-api-docs)
+and [AdSense US message structure](https://support.google.com/adsense/answer/10961479?hl=en).
 
 `googleAdDelivery.ts` loads one SDK per document using DOM listeners, carries the
 existing CSP nonce, bounds loading, requests each connected slot once, and discards

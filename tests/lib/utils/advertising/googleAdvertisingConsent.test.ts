@@ -128,10 +128,19 @@ describe("certified Google consent boundary", () => {
 	it("queues revocation rather than invoking a not-yet-ready provider", () => {
 		const f = fixture();
 		f.target.googlefc!.showRevocationMessage = vi.fn();
-		expect(reopenGooglePrivacyChoices(f.target, "european")).toBe(true);
+		expect(reopenGooglePrivacyChoices(f.target)).toBe(true);
 		expect(f.target.googlefc!.showRevocationMessage).not.toHaveBeenCalled();
 		f.fire("CONSENT_API_READY");
 		expect(f.target.googlefc!.showRevocationMessage).toHaveBeenCalledOnce();
-		expect(reopenGooglePrivacyChoices({}, "us")).toBe(false);
+		expect(reopenGooglePrivacyChoices({})).toBe(false);
+	});
+	it("does not queue a review if the provider has no revocation method", () => {
+		const callbackQueue: Array<Record<string, () => void>> = [];
+		expect(
+			reopenGooglePrivacyChoices({
+				googlefc: { callbackQueue },
+			}),
+		).toBe(false);
+		expect(callbackQueue).toEqual([]);
 	});
 });
