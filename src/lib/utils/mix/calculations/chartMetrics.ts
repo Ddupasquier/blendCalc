@@ -31,6 +31,7 @@ export const getNutrientChartMetrics = (
 	nutrientGoals: MixGoalMap,
 	servingGrams: Record<number, number>,
 	servingConversions?: MixServingConversionMap,
+	exactTotals?: Record<number, number>,
 ): NutrientChartMetric[] => {
 	return nutrients.flatMap((nutrient) => {
 		const nutrientId = Number(nutrient.id);
@@ -45,12 +46,9 @@ export const getNutrientChartMetrics = (
 					: 1;
 		const hasComparablePositiveTarget =
 			goal.targetAmount > 0 || (reviewedReferenceGoal?.targetAmount ?? 0) > 0;
-		const total = getNutrientTotal(
-			foods,
-			nutrientId,
-			servingGrams,
-			servingConversions,
-		);
+		const total =
+			exactTotals?.[nutrientId] ??
+			getNutrientTotal(foods, nutrientId, servingGrams, servingConversions);
 
 		return [
 			{

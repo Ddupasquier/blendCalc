@@ -14,7 +14,7 @@
 }
 
 .ingredient-search-card--active {
-	background: $app-shell-surface-soft;
+	--ingredient-card-surface: #{$app-shell-surface-soft};
 }
 
 .ingredient-search-card--without-placement-action {
@@ -36,10 +36,6 @@
 .ingredient-search-card__copy {
 	@include ingredient-card-layout.copy;
 	@include ingredient-card-layout.presentation-layer;
-}
-
-.ingredient-search-card--media .ingredient-search-card__copy {
-	@include ingredient-card-layout.media-content-inset;
 }
 
 .ingredient-search-card__title-row {
@@ -66,4 +62,28 @@
 
 :global(.ingredient-search-card__chevron) {
 	color: currentColor;
+}
+
+@media (max-width: ingredient-card-layout.$card-action-reflow-breakpoint) {
+	.ingredient-search-card:not(
+		.ingredient-search-card--without-placement-action
+	) {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows:
+			minmax(var(--ingredient-card-identity-row-height), auto)
+			auto;
+	}
+
+	.ingredient-search-card:not(.ingredient-search-card--without-placement-action)
+		.ingredient-search-card__main-cell {
+		grid-column: 1 / -1;
+	}
+
+	.ingredient-search-card__add-cell {
+		justify-self: start;
+		margin-inline-start: calc(
+			var(--ingredient-card-body-inset) - var(--ingredient-card-content-inset) +
+				#{$app-gap-sm}
+		);
+	}
 }

@@ -32,7 +32,7 @@ import type {
 } from "$lib/utils/food/types";
 import { toFiniteNonnegativeNumber } from "$lib/utils/numbers/finiteNumbers";
 import { getCardImagePlacement } from "$lib/utils/food/images/imagePlacement";
-import type { ImagePlacementValue } from "$lib/utils/food/images/types";
+import type { CardImagePlacementValue } from "$lib/utils/food/images/types";
 import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
 
 export type ManualEntryBarcodeDraftState = {
@@ -71,7 +71,7 @@ export type ManualEntryBarcodeDraftState = {
 	sourceMetadata?: FoodSourceRecordMetadata;
 	categories: string[];
 	image?: FoodImageAsset;
-	imagePlacement: ImagePlacementValue;
+	imagePlacement: CardImagePlacementValue;
 	fieldProvenance?: FoodFieldProvenance;
 	checkedBarcodeReferenceKey: string;
 };

@@ -74,9 +74,9 @@
 }
 
 .rounded-action-button[data-variant="outline"] {
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	background: transparent;
-	border-color: $app-shell-accent-primary;
+	border-color: $app-shell-text-accent;
 
 	&:hover:not(:disabled) {
 		color: $app-shell-text-on-accent;
@@ -91,7 +91,7 @@
 }
 
 .rounded-action-button[data-variant="soft"] {
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	background: $app-shell-accent-soft;
 	border-color: $app-shell-accent-soft;
 }
@@ -103,7 +103,7 @@
 }
 
 .rounded-action-button[data-variant="dashed"] {
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	background: transparent;
 	border-style: dashed;
 	border-color: color-mix(
@@ -117,7 +117,7 @@
 	justify-content: flex-start;
 	min-height: $app-shell-control-height-narrow;
 	padding-inline: $app-gap-inline-compact;
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	background: transparent;
 	border-color: transparent;
 	font-size: $app-font-size-sm;

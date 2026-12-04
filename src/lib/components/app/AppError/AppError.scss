@@ -5,7 +5,10 @@
 	place-items: center;
 	min-height: 100vh;
 	min-height: 100dvh;
-	padding: max($app-shell-padding-y, env(safe-area-inset-top)) max($app-shell-padding-x, env(safe-area-inset-right)) max($app-shell-padding-y, env(safe-area-inset-bottom)) max($app-shell-padding-x, env(safe-area-inset-left));
+	padding: max($app-shell-padding-y, env(safe-area-inset-top))
+		max($app-shell-padding-x, env(safe-area-inset-right))
+		max($app-shell-padding-y, env(safe-area-inset-bottom))
+		max($app-shell-padding-x, env(safe-area-inset-left));
 	overflow-x: hidden;
 	overflow-y: auto;
 	background: $app-shell-surface-page;
@@ -19,15 +22,6 @@
 	background: $app-shell-surface-panel;
 	border: 1px solid $app-shell-border-subtle;
 	border-radius: $app-shell-radius-sheet;
-}
-
-.app-error__eyebrow {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-label;
-	text-transform: uppercase;
 }
 
 h1 {
@@ -52,10 +46,11 @@ h1 {
 }
 
 @media (max-width: $app-breakpoint-xs),
-(max-height: $app-breakpoint-height-compact) {
+	(max-height: $app-breakpoint-height-compact) {
 	.app-error {
 		place-items: start center;
-		padding-block: max($app-gap-sm, env(safe-area-inset-top)) max($app-gap-sm, env(safe-area-inset-bottom));
+		padding-block: max($app-gap-sm, env(safe-area-inset-top))
+			max($app-gap-sm, env(safe-area-inset-bottom));
 	}
 
 	.app-error__panel {

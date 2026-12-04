@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+const searchFoodPage = vi.hoisted(() => vi.fn());
+vi.mock("$lib/utils/food/sources/fdc", () => ({ searchFoodPage }));
 vi.mock(
 	"$lib/components/ingredients/sheets/ManualEntrySheet/ManualEntrySheet.svelte",
 	async () => ({
@@ -27,6 +29,14 @@ const setup = (overrides: Partial<IngredientPickerProps> = {}) => {
 };
 
 describe("Mix ingredient picker handoff", () => {
+	beforeEach(() => {
+		searchFoodPage.mockReset().mockResolvedValue({
+			foods: [],
+			hasMore: false,
+			nextOffset: null,
+			total: 0,
+		});
+	});
 	it("uses a temporary food directly and returns to choosing ingredients", async () => {
 		const { props, rerender } = setup();
 		await fireEvent.click(
@@ -124,5 +134,36 @@ describe("Mix ingredient picker handoff", () => {
 		expect(
 			screen.queryByRole("link", { name: "Sign in to scan again" }),
 		).not.toBeInTheDocument();
+	});
+
+	it("offers account favorite browsing and removes it when entering the guest picker", async () => {
+		const { props, rerender } = setup({ mode: "choose" });
+		const favorites = screen.getByRole("button", {
+			name: "Favorites only",
+		});
+		expect(favorites).toHaveAttribute("aria-pressed", "false");
+		await fireEvent.click(favorites);
+		await waitFor(
+			() =>
+				expect(searchFoodPage).toHaveBeenCalledWith(
+					"",
+					expect.objectContaining({ favoritesOnly: true }),
+				),
+			{ timeout: 2000 },
+		);
+		expect(
+			screen.getByRole("combobox", { name: "Search favorite ingredients" }),
+		).toHaveValue("");
+		await rerender({ ...props, isGuest: true });
+		expect(
+			screen.queryByRole("button", { name: "Favorites only" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("combobox", { name: "Search ingredients" }),
+		).toHaveValue("");
+		expect(
+			screen.queryByRole("tab", { name: "Your ingredients" }),
+		).not.toBeInTheDocument();
+		expect(searchFoodPage).toHaveBeenCalledTimes(1);
 	});
 });

@@ -1,9 +1,13 @@
+import { openSavedRecipeInMix } from "./support/savedRecipeNavigation";
+import { openIngredientSearch } from "./support/ingredientEntry";
 import type { Tables } from "$lib/types/database.types";
 import { GUEST_MIX_DRAFT_STORAGE_KEY } from "$lib/utils/mix/state/guestMixDraft";
 import { CURRENT_TUTORIAL_VERSION } from "$lib/utils/tutorial/tutorial";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import {
 	captureLocalQaIngredientLists,
+	captureAndClearLocalQaIngredientLists,
+	restoreLocalQaIngredientLists,
 	saveLocalQaMixState,
 	captureLocalQaMixGoalConfiguration,
 	restoreLocalQaMixGoalConfiguration,
@@ -58,7 +62,7 @@ test("first-Mix onboarding can be skipped with a durable preference", async ({
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
 		const guide = page.getByRole("region", {
-			name: "Choose ingredients for your Mix",
+			name: /^(?:Build your Mix|Choose ingredients for your Mix|Add your first ingredient|Start with Ingredients)$/,
 		});
 		await expect(guide).toBeVisible();
 		await expect(page.locator(".app-main")).not.toHaveAttribute("inert", "");
@@ -90,10 +94,6 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		info.parallelIndex,
 	);
 	const originalLists = await captureLocalQaIngredientLists(info.parallelIndex);
-	expect(
-		originalLists.length,
-		"The maintained QA account needs existing inventory for the guide",
-	).toBeGreaterThan(0);
 	const prefix = "QA First Mix Guide";
 	const guideSections = {
 		order: [...originalSections.order].reverse(),
@@ -101,7 +101,18 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			originalSections.order.map((id) => [id, false]),
 		),
 	};
+	const errors: unknown[] = [];
 	try {
+		await info.attach("tutorial-fixture-before", {
+			body: JSON.stringify({
+				mix: originalMix,
+				sections: originalSections,
+				ingredientLists: originalLists,
+				tutorialPreference: fixture.original,
+			}),
+			contentType: "application/json",
+		});
+		await captureAndClearLocalQaIngredientLists(info.parallelIndex);
 		await deleteLocalQaSavedRecipesByNamePrefix(info.parallelIndex, prefix);
 		await saveLocalQaMixSectionPreferences(info.parallelIndex, guideSections);
 		await saveLocalQaMixState(info.parallelIndex, {
@@ -117,7 +128,47 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		await page
 			.getByRole("link", { name: "Make a Mix together", exact: true })
 			.click();
+		const guide = page.locator(".first-mix-guide");
+		// An empty account creates its first saved ingredient on Ingredients,
+		// then chooses it in Mix using the same inventory controls used afterward.
+		await expect(
+			guide.getByRole("heading", {
+				name: "Add your first ingredient",
+				exact: true,
+			}),
+		).toBeVisible();
+		await expect(
+			guide.getByRole("button", { name: "Load complete example", exact: true }),
+		).toHaveCount(0);
+		await guide
+			.getByRole("button", { name: "Add ingredient", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/ingredients\/fridge\/search$/);
+		await openIngredientSearch(page);
 		await page
+			.getByRole("combobox", { name: "Search ingredients" })
+			.fill("spinach");
+		const result = page.locator(".ingredient-search-card").first();
+		await expect(result).toBeVisible();
+		const foodName = (await result.locator("strong").innerText()).trim();
+		await result
+			.getByRole("button", { name: `Add ${foodName} to Fridge`, exact: true })
+			.click();
+		await expect(result.getByText(/already in Fridge$/)).toBeVisible();
+		const editingInventory = await captureLocalQaIngredientLists(
+			info.parallelIndex,
+		);
+		expect(editingInventory).toHaveLength(1);
+		expect(editingInventory[0].list_type).toBe("fridge");
+		await expect(page.locator(".selected-ingredients-panel")).toHaveCount(0);
+		await page
+			.getByRole("button", { name: "Back to ingredients", exact: true })
+			.click();
+		await expect(
+			page.getByRole("combobox", { name: "Search ingredients" }),
+		).toBeHidden();
+		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
+		await guide
 			.getByRole("button", { name: "Choose ingredients", exact: true })
 			.click();
 		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
@@ -126,8 +177,6 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		await expect(
 			chooser.getByLabel("Find ingredients", { exact: true }),
 		).toBeVisible();
-		if (!originalLists.some((item) => item.list_type === "fridge"))
-			await chooser.getByRole("tab", { name: /^Shopping List/ }).click();
 		// A slow cloud write must not discard the live draft on the next guide step.
 		await page.route("**/rest/v1/rpc/save_mix_preferences", async (route) => {
 			await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -138,9 +187,14 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			.first()
 			.click();
 		await expect(
-			chooser.getByRole("button", { name: /^Remove .+ from this mix/ }).first(),
+			chooser
+				.locator(".mix-ingredient-option")
+				.filter({ has: page.getByText(foodName, { exact: true }) })
+				.getByRole("button", { name: /^Remove .+ from this mix/ }),
 		).toHaveAttribute("aria-pressed", "true");
-		await page.getByRole("button", { name: "Use these ingredients" }).click();
+		await page
+			.getByRole("button", { name: "Adjust amounts", exact: true })
+			.click();
 		const quantity = page
 			.getByRole("spinbutton", { name: /^Quantity for/ })
 			.first();
@@ -196,7 +250,7 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			.click();
 		await expect(save).toBeHidden();
 		await expect(
-			page.getByRole("heading", { name: "Your Mix is ready to make again" }),
+			page.getByRole("heading", { name: "Your recipe is saved" }),
 		).toBeVisible();
 		await page.getByRole("button", { name: "Finish", exact: true }).click();
 		await expect(page).toHaveURL(/\/mix$/);
@@ -211,7 +265,7 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			},
 		});
 		expect(await captureLocalQaIngredientLists(info.parallelIndex)).toEqual(
-			originalLists,
+			editingInventory,
 		);
 		await page.goto("/saved");
 		await waitForAppReady(page);
@@ -223,13 +277,7 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			.getByRole("link", { name: "Open saved recipe", exact: true })
 			.click();
 		await expect(page).toHaveURL(/\/saved\?next=add-ingredients$/);
-		const card = page
-			.locator(".saved-recipe-card")
-			.filter({ has: page.getByText(`${prefix} recipe`, { exact: true }) });
-		await card.locator("summary").first().click();
-		await card
-			.getByRole("button", { name: `Load ${prefix} recipe`, exact: true })
-			.click();
+		await openSavedRecipeInMix(page, `${prefix} recipe`);
 		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
 		await expect(page.locator(".ingredient-chooser")).toBeVisible();
 		await expect(
@@ -262,19 +310,51 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 				.getByRole("button", { name: /^Remove .+ from this mix/ }),
 		).toHaveCount(0);
 		expect(await captureLocalQaIngredientLists(info.parallelIndex)).toEqual(
-			originalLists,
+			editingInventory,
 		);
+	} catch (error) {
+		errors.push(error);
 	} finally {
-		await page.unrouteAll({ behavior: "wait" });
-		await page.close();
-		await deleteLocalQaSavedRecipesByNamePrefix(info.parallelIndex, prefix);
-		await restoreLocalQaMixGoalConfiguration(info.parallelIndex, originalMix);
-		await restoreLocalQaMixSectionPreferences(
-			info.parallelIndex,
-			originalSections,
-		);
-		await fixture.write(fixture.original);
+		// Attempt every independent restore, even when timeout already closed the
+		// page. Closing first prevents delayed browser writes from racing recovery.
+		for (const restore of [
+			async () => {
+				if (!page.isClosed()) await page.unrouteAll({ behavior: "wait" });
+			},
+			async () => {
+				if (!page.isClosed()) await page.close();
+			},
+			() => deleteLocalQaSavedRecipesByNamePrefix(info.parallelIndex, prefix),
+			async () => {
+				try {
+					await captureAndClearLocalQaIngredientLists(info.parallelIndex);
+				} finally {
+					await restoreLocalQaIngredientLists(
+						info.parallelIndex,
+						originalLists,
+					);
+				}
+			},
+			() => restoreLocalQaMixGoalConfiguration(info.parallelIndex, originalMix),
+			() =>
+				restoreLocalQaMixSectionPreferences(
+					info.parallelIndex,
+					originalSections,
+				),
+			() => fixture.write(fixture.original),
+		]) {
+			try {
+				await restore();
+			} catch (error) {
+				errors.push(error);
+			}
+		}
 	}
+	if (errors.length)
+		throw new AggregateError(
+			errors,
+			"First-Mix replay or QA fixture restoration failed.",
+		);
 });
 
 test.describe("guest calculator ingredient entry", () => {

@@ -762,21 +762,36 @@ test("placement controls update the exact card preview within safe movement boun
 		);
 		if (!editorBounds || !lane || !image || !copy) return null;
 		const laneBounds = lane.getBoundingClientRect();
+		const viewportBounds = lane
+			.querySelector(".image-placement-viewport")
+			?.getBoundingClientRect();
 		const imageBounds = image.getBoundingClientRect();
 		const copyBounds = copy.getBoundingClientRect();
 		const previewStyle = getComputedStyle(element);
+		const mediaSizeToken = previewStyle
+			.getPropertyValue("--ingredient-card-media-size")
+			.trim();
+		const tokenUnit = mediaSizeToken.endsWith("rem")
+			? Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+			: mediaSizeToken.endsWith("px")
+				? 1
+				: Number.NaN;
 		return {
-			containerInlineSize:
-				previewBounds.width -
-				Number.parseFloat(previewStyle.paddingLeft) -
-				Number.parseFloat(previewStyle.paddingRight) -
-				Number.parseFloat(previewStyle.borderLeftWidth) -
-				Number.parseFloat(previewStyle.borderRightWidth),
+			mediaDiameter: Number.parseFloat(mediaSizeToken) * tokenUnit,
+			copyInset:
+				Number.parseFloat(previewStyle.paddingLeft) +
+				Number.parseFloat(previewStyle.borderLeftWidth),
 			copyOffset: copyBounds.left - previewBounds.left,
 			imageHeight: imageBounds.height,
 			imageLeft: imageBounds.left,
-			laneLeft: laneBounds.left,
+			imageCenterX: imageBounds.left + imageBounds.width / 2,
+			laneCenterX: laneBounds.left + laneBounds.width / 2,
 			laneWidth: laneBounds.width,
+			laneHeight: laneBounds.height,
+			viewportWidth: viewportBounds?.width,
+			viewportHeight: viewportBounds?.height,
+			copyClearance: copyBounds.left - laneBounds.right,
+			borderRadius: getComputedStyle(lane).borderRadius,
 			maskImage: getComputedStyle(lane).maskImage,
 			previewWidth: previewBounds.width,
 			editorWidth: editorBounds.width,
@@ -787,17 +802,33 @@ test("placement controls update the exact card preview within safe movement boun
 		defaultGeometry?.editorWidth ?? 0,
 		0,
 	);
+	expect(defaultGeometry?.mediaDiameter).toBeGreaterThan(0);
 	expect(defaultGeometry?.laneWidth).toBeCloseTo(
-		(defaultGeometry?.containerInlineSize ?? 0) * 0.28,
-		0,
+		defaultGeometry?.mediaDiameter ?? 0,
+		1,
 	);
-	expect(defaultGeometry?.copyOffset).toBeLessThan(
-		(defaultGeometry?.previewWidth ?? 0) * 0.28,
+	expect(defaultGeometry?.laneHeight).toBeCloseTo(
+		defaultGeometry?.mediaDiameter ?? 0,
+		1,
 	);
-	expect(defaultGeometry?.maskImage).toContain("radial-gradient");
-	expect(defaultGeometry?.imageLeft).toBeCloseTo(
-		defaultGeometry?.laneLeft ?? 0,
-		0,
+	expect(defaultGeometry?.viewportWidth).toBeCloseTo(
+		defaultGeometry?.laneWidth ?? 0,
+		1,
+	);
+	expect(defaultGeometry?.viewportHeight).toBeCloseTo(
+		defaultGeometry?.laneHeight ?? 0,
+		1,
+	);
+	expect(defaultGeometry?.copyOffset).toBeCloseTo(
+		defaultGeometry?.copyInset ?? 0,
+		1,
+	);
+	expect(defaultGeometry?.copyClearance).toBeGreaterThanOrEqual(0);
+	expect(defaultGeometry?.borderRadius).toBe("50%");
+	expect(defaultGeometry?.maskImage).toContain("linear-gradient");
+	expect(defaultGeometry?.imageCenterX).toBeCloseTo(
+		defaultGeometry?.laneCenterX ?? 0,
+		1,
 	);
 
 	await setRangeValue(shiftSlider, 100);
@@ -823,6 +854,32 @@ test("placement controls update the exact card preview within safe movement boun
 			previewImage.evaluate((image) => image.getBoundingClientRect().top),
 		)
 		.not.toBeCloseTo(zoomedTop, 0);
+	await expectPaintedMediaContainment(preview);
+	const priorRotation = await previewImage.evaluate((image) =>
+		Number.parseFloat(
+			getComputedStyle(image).getPropertyValue(
+				"--image-placement-viewport-rotation",
+			),
+		),
+	);
+	await placementEditor
+		.getByRole("button", { name: "Rotate 90° clockwise", exact: true })
+		.click();
+	await expect(previewImage).toHaveCSS(
+		"--image-placement-viewport-rotation",
+		`${(priorRotation + 90) % 360}deg`,
+	);
+	const rotatedViewport = await preview
+		.locator(".image-placement-viewport")
+		.boundingBox();
+	expect(rotatedViewport?.width).toBeCloseTo(
+		defaultGeometry?.laneWidth ?? 0,
+		1,
+	);
+	expect(rotatedViewport?.height).toBeCloseTo(
+		defaultGeometry?.laneHeight ?? 0,
+		1,
+	);
 	await expectPaintedMediaContainment(preview);
 });
 

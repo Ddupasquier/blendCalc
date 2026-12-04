@@ -25,8 +25,9 @@ The closed header shows:
 
 - recipe name;
 - total calories when supported by the saved data;
-- one neutral overall goal-match percentage built from every goal with nutrient
-  evidence. Deficits and overages both lower the result instead of cancelling out.
+- ingredient and recipe-serving counts;
+- one explicitly labelled overall Goal match percentage built from every goal with nutrient evidence; deficits and overages both lower the result;
+- an immediately visible Open in Mix action, separate from the detail disclosure.
 
 The expanded body shows:
 
@@ -37,7 +38,9 @@ The expanded body shows:
 - a disclosure for the remaining ingredients instead of an inner scrolling list;
 - every supported goal percentage, omitting nutrients with no reported or derived
   evidence rather than displaying zero;
-- one dominant Load action plus compact Favorite, Share and confirmed Delete actions.
+- compact Favorite, Share and confirmed Delete actions.
+
+Before opening, read the current account draft through the captured account context. Empty or verified unchanged loaded drafts open directly; new unsaved or changed drafts require an explicit replacement decision. Recheck the draft snapshot before confirmed replacement, preserve cancel without writes and return focus to the opener. Failed or stale reads prevent replacement with actionable feedback. Existing independent recipe/preferences writes are not an atomic operation; a write failure requires reviewing the current Mix rather than claiming cloud state was unchanged.
 
 Loading a recipe restores its selected nutrients, goals, foods, serving amounts, and
 units from the saved recipe snapshot, then navigates to Mix. It never adds or moves

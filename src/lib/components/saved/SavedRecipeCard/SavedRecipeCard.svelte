@@ -42,6 +42,9 @@
 	const ingredientCountLabel = $derived(
 		`${recipe.foods.length} ${recipe.foods.length === 1 ? "ingredient" : "ingredients"}`,
 	);
+	const servingCountLabel = $derived(
+		`${recipe.servingCount ?? 1} ${(recipe.servingCount ?? 1) === 1 ? "serving" : "servings"}`,
+	);
 </script>
 
 <article class="saved-recipe-card" aria-labelledby={titleId}>
@@ -62,20 +65,11 @@
 					tone="success"
 				/>
 			{/if}
-			{#if overallGoalScore}
-				<MetadataPill
-					class="saved-recipe-card__goal-score"
-					label={`${overallGoalScore.percent}%`}
-					ariaLabel={`Overall goal match ${overallGoalScore.percent}% across ${overallGoalScore.goalCount} ${overallGoalScore.goalCount === 1 ? "goal" : "goals"}`}
-					tone="neutral"
-				/>
-			{/if}
 		{/snippet}
 
 		<div class="saved-recipe-card__body">
 			<div class="saved-recipe-card__meta" aria-label="Saved recipe summary">
 				<span>{savedDate}</span>
-				<span>{ingredientCountLabel}</span>
 			</div>
 
 			{#if recipe.foods.length > 0}
@@ -89,15 +83,6 @@
 			<SavedRecipeGoalPills goals={goalProgress} />
 
 			<footer class="saved-recipe-card__actions">
-				<RoundedActionButton
-					fullWidth
-					busy={loading}
-					{disabled}
-					ariaLabel={`Load ${recipe.name}`}
-					onclick={() => onLoad(recipe)}
-				>
-					Load
-				</RoundedActionButton>
 				<FavoriteButton
 					kind="recipe"
 					targetId={recipe.id}
@@ -131,6 +116,30 @@
 			</footer>
 		</div>
 	</CollapsibleSection>
+	<div class="saved-recipe-card__overview">
+		<p class="saved-recipe-card__meta">
+			<span>{ingredientCountLabel}</span>
+			<span>{servingCountLabel}</span>
+		</p>
+		{#if overallGoalScore}
+			<MetadataPill
+				class="saved-recipe-card__goal-score"
+				label={`Goal match ${overallGoalScore.percent}%`}
+				ariaLabel={`Overall goal match ${overallGoalScore.percent}% across ${overallGoalScore.goalCount} ${overallGoalScore.goalCount === 1 ? "goal" : "goals"}`}
+				tone="neutral"
+			/>
+		{/if}
+		<RoundedActionButton
+			id={`open-saved-recipe-${recipe.id}`}
+			fullWidth
+			busy={loading}
+			{disabled}
+			ariaLabel={`Open ${recipe.name} in Mix`}
+			onclick={() => onLoad(recipe)}
+		>
+			Open in Mix
+		</RoundedActionButton>
+	</div>
 </article>
 
 <style lang="scss">

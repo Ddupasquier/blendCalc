@@ -6,8 +6,15 @@
 	import ImagePlacementEditor from "$lib/components/common/images/ImagePlacementEditor/ImagePlacementEditor.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import ProductImageFrame from "$lib/components/common/images/ProductImageFrame/ProductImageFrame.svelte";
-	import { getCardImagePlacement } from "$lib/utils/food/images/imagePlacement";
-	import type { ImagePlacementValue } from "$lib/utils/food/images/types";
+	import {
+		getCardImagePlacement,
+		EMPTY_IMAGE_PLACEMENT_GEOMETRY,
+		materializeCardImagePlacementForSave,
+	} from "$lib/utils/food/images/imagePlacement";
+	import type {
+		CardImagePlacementValue,
+		ImagePlacementGeometry,
+	} from "$lib/utils/food/images/types";
 	import {
 		getFoodImageAltText,
 		pickFoodFullImageUrl,
@@ -47,7 +54,10 @@
 	let imageFailed = $state(false);
 	let lastImageUrl = $state("");
 	let lastImageKey = $state("");
-	let draftPlacement = $state<ImagePlacementValue>(getCardImagePlacement());
+	let draftPlacement = $state<CardImagePlacementValue>(getCardImagePlacement());
+	let placementGeometry = $state<ImagePlacementGeometry>({
+		...EMPTY_IMAGE_PLACEMENT_GEOMETRY,
+	});
 	let savingPlacement = $state(false);
 	let saveRequestInFlight = false;
 	let placementMessage = $state("");
@@ -56,7 +66,7 @@
 	let suggestForEveryone = $state(false);
 	const suggestionCheckboxId = $props.id();
 
-	const savedPlacement = $derived<ImagePlacementValue>(
+	const savedPlacement = $derived<CardImagePlacementValue>(
 		getCardImagePlacement({
 			cropX: food?.image?.cropX,
 			cropY: food?.image?.cropY,
@@ -69,6 +79,7 @@
 			suggestionConfidence: food?.image?.suggestionConfidence,
 			suggestionAcceptedAt: food?.image?.suggestionAcceptedAt,
 			cropSource: food?.image?.cropSource,
+			personalPlacement: food?.image?.personalPlacement,
 			approvedBy: food?.image?.approvedBy,
 			approvedAt: food?.image?.approvedAt,
 		}),
@@ -100,6 +111,7 @@
 		if (imageKey === lastImageKey) return;
 		lastImageKey = imageKey;
 		draftPlacement = { ...savedPlacement };
+		placementGeometry = { ...EMPTY_IMAGE_PLACEMENT_GEOMETRY };
 		placementMessage = "";
 		placementError = "";
 		suggestionWarning = "";
@@ -122,7 +134,14 @@
 		if (!image?.assetId || saveRequestInFlight) return;
 		const foodId = food?.fdcId;
 		const requestImageKey = imageKey;
-		const placementToSave = { ...draftPlacement };
+		const placementToSave =
+			action === "reset"
+				? { ...draftPlacement }
+				: materializeCardImagePlacementForSave(
+						draftPlacement,
+						placementGeometry,
+					);
+
 		const shouldSuggest = action === "personal" && suggestForEveryone;
 		saveRequestInFlight = true;
 		savingPlacement = true;
@@ -220,6 +239,7 @@
 			showIntro={placementPresentation !== "flat"}
 			{warningFrameTone}
 			value={draftPlacement}
+			onGeometryChange={(geometry) => (placementGeometry = geometry)}
 			editable={!savingPlacement}
 			showRestoreDefault={false}
 			onChange={(value) => {

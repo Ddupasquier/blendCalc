@@ -39,4 +39,30 @@ describe("IngredientFilterSheet", () => {
 			safetyFilter: "active-recalls",
 		});
 	});
+
+	it("applies favorites independently from current safety filters", async () => {
+		const onApply = vi.fn();
+		render(IngredientFilterSheet, {
+			props: {
+				open: true,
+				query: "",
+				sortValue: "recent",
+				sortOptions: [{ value: "recent", label: "Newest first" }],
+				safetyFilter: "all",
+				onApply,
+				onClose: vi.fn(),
+			},
+		});
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Favorites only" }),
+		);
+		await fireEvent.click(screen.getByRole("button", { name: "Warnings" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+		expect(onApply).toHaveBeenCalledWith({
+			query: "",
+			favoritesOnly: true,
+			sortValue: "recent",
+			safetyFilter: "warnings",
+		});
+	});
 });

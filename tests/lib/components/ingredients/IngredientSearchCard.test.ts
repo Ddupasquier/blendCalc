@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { act, fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import IngredientSearchCard from "$lib/components/ingredients/search/IngredientSearchCard/IngredientSearchCard.svelte";
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
+import { FAVORITES_CHANGED_EVENT } from "$lib/utils/favorites/types";
 
 const food = {
 	fdcId: 1,
@@ -81,5 +82,46 @@ describe("IngredientSearchCard interactions", () => {
 		expect(onAdd).toHaveBeenCalledOnce();
 		expect(onAdd).toHaveBeenCalledWith(food);
 		expect(screen.getByText("Meat · currently in Fridge")).toBeInTheDocument();
+	});
+
+	it("describes confirmed favorite state without changing the nutrition action", async () => {
+		const { rerender } = render(IngredientSearchCard, {
+			props: {
+				...baseProps,
+				food: { ...food, favoriteState: { favorite: true } },
+			},
+		});
+		expect(
+			screen.getByRole("row", { name: "Ground Beef, Meat, Favorite" }),
+		).toHaveAttribute("data-favorite", "true");
+		expect(
+			screen.getByRole("button", {
+				name: "View nutrition for Ground Beef. Favorite",
+			}),
+		).toBeInTheDocument();
+		await act(() => {
+			window.dispatchEvent(
+				new CustomEvent(FAVORITES_CHANGED_EVENT, {
+					detail: { kind: "food", targetId: "1", favorite: false },
+				}),
+			);
+		});
+		expect(
+			screen.getByRole("button", {
+				name: "View nutrition for Ground Beef",
+			}),
+		).toBeInTheDocument();
+		await rerender({
+			...baseProps,
+			food: { ...food, fdcId: 2, favoriteState: null },
+		});
+		expect(
+			screen.getByRole("row", { name: "Ground Beef, Meat" }),
+		).not.toHaveAttribute("data-favorite");
+		expect(
+			screen.getByRole("button", {
+				name: "View nutrition for Ground Beef",
+			}),
+		).toBeInTheDocument();
 	});
 });

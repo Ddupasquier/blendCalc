@@ -39,11 +39,19 @@ describe("Mix section reorganization architecture", () => {
 		expect(organizer).toContain("Move ${getMixSectionLabel(sectionId)} down");
 	});
 
-	it("opens from Mix options and replaces section bodies with headers", () => {
+	it("opens from Mix options with fixed workspace and separate analysis controls", () => {
+		const organizerComposition = mixPage.match(
+			/<MixSectionOrganizer\b[\s\S]*?\/>/,
+		)?.[0];
+
 		expect(optionsSheet).toContain('label="Reorganize"');
 		expect(mixPage).toContain("reorganizeMode");
-		expect(mixPage).toContain("<MixSectionOrganizer");
+		expect(organizerComposition).toBeDefined();
+		expect(organizerComposition).toContain("fixedSections=");
+		expect(organizerComposition).toContain("unavailableSections=");
+		expect(organizerComposition).toContain("onOrderCommit=");
+		expect(organizer).toContain("data-fixed-mix-section-id");
+		expect(organizer).toContain("data-unavailable-section-id");
 		expect(mixPage).toContain("{#each displayedSectionOrder as sectionId");
-		expect(mixPage).toContain("getMixSectionOrderForIngredientAvailability");
 	});
 });

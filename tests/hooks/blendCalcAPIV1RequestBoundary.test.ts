@@ -126,7 +126,7 @@ describe("framework error hook compatibility", () => {
 	});
 });
 
-const createEvent = (pathname = API_PATH) => {
+const createEvent = (pathname = API_PATH, method = "GET") => {
 	const url = new URL(`http://localhost${pathname}`);
 	return {
 		cookies: {
@@ -136,7 +136,7 @@ const createEvent = (pathname = API_PATH) => {
 		},
 		getClientAddress: vi.fn(() => "127.0.0.1"),
 		locals: {} as Partial<App.Locals>,
-		request: new Request(url),
+		request: new Request(url, { method }),
 		url,
 	};
 };
@@ -238,6 +238,143 @@ describe("blendCalcAPI v1 server request boundary", () => {
 				responseStatus: 503,
 			}),
 		);
+	});
+
+	describe("authentication form rate-limit boundary", () => {
+		beforeEach(() => {
+			mocks.getRequestRateLimitLayers.mockReturnValue([
+				{
+					limit: 30,
+					scope: "auth:action:ip:burst",
+					subject: "client:127.0.0.1",
+					windowSeconds: 900,
+				},
+				{
+					limit: 180,
+					scope: "auth:action:ip:sustained",
+					subject: "client:127.0.0.1",
+					windowSeconds: 9000,
+				},
+			]);
+		});
+
+		it.each(["PGRST202", "42501"])(
+			"keeps provider code %s internal when authentication storage fails",
+			async (providerCode) => {
+				const privateFields = {
+					message: "private authentication RPC message canary",
+					details: "private authentication SQL details canary",
+					hint: "private authentication provider hint canary",
+				};
+				mocks.consumeRequestRateLimits.mockRejectedValue({
+					code: providerCode,
+					...privateFields,
+				});
+				const consoleError = vi
+					.spyOn(console, "error")
+					.mockImplementation(() => undefined);
+				try {
+					const resolve = vi.fn();
+					const response = await handle({
+						event: createEvent("/auth", "POST"),
+						resolve,
+					} as never);
+					expect(response.status).toBe(503);
+					const payload = await response.json();
+					expect(payload).toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+					expect(resolve).not.toHaveBeenCalled();
+					expect(consoleError).toHaveBeenCalledTimes(1);
+					expect(consoleError).toHaveBeenCalledWith(
+						"[security] Request rate limit unavailable",
+						expect.objectContaining({
+							path: "/auth",
+							method: "POST",
+							providerCode,
+							errorType: "object",
+						}),
+					);
+					const serializedPayload = JSON.stringify(payload);
+					const serializedLogs = JSON.stringify(consoleError.mock.calls);
+					expect(serializedPayload).not.toContain(providerCode);
+					for (const value of Object.values(privateFields)) {
+						expect(serializedPayload).not.toContain(value);
+						expect(serializedLogs).not.toContain(value);
+					}
+					expect(mocks.recordBlendCalcAPISafeRequest).not.toHaveBeenCalled();
+				} finally {
+					consoleError.mockRestore();
+				}
+			},
+		);
+
+		it.each([
+			"PGRST202-private-code-canary",
+			{ privateCode: "private-code-object-canary" },
+		])("redacts an untrusted authentication provider code %j", async (code) => {
+			mocks.consumeRequestRateLimits.mockRejectedValue({
+				code,
+				message: "private provider failure canary",
+			});
+			const consoleError = vi
+				.spyOn(console, "error")
+				.mockImplementation(() => undefined);
+			try {
+				const resolve = vi.fn();
+				const response = await handle({
+					event: createEvent("/auth", "POST"),
+					resolve,
+				} as never);
+				expect(response.status).toBe(503);
+				const payload = await response.json();
+				expect(payload).toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+				expect(resolve).not.toHaveBeenCalled();
+				expect(consoleError).toHaveBeenCalledWith(
+					"[security] Request rate limit unavailable",
+					expect.objectContaining({ providerCode: "unclassified" }),
+				);
+				for (const serialized of [
+					JSON.stringify(payload),
+					JSON.stringify(consoleError.mock.calls),
+				]) {
+					expect(serialized).not.toContain("private-code-canary");
+					expect(serialized).not.toContain("private-code-object-canary");
+					expect(serialized).not.toContain("private provider failure canary");
+				}
+			} finally {
+				consoleError.mockRestore();
+			}
+		});
+
+		it("continues to authentication when the persistent quota allows it", async () => {
+			const resolvedResponse = new Response("authentication page", {
+				status: 200,
+			});
+			const resolve = vi.fn().mockResolvedValue(resolvedResponse);
+			const response = await handle({
+				event: createEvent("/auth", "POST"),
+				resolve,
+			} as never);
+			expect(response).toBe(resolvedResponse);
+			expect(resolve).toHaveBeenCalledTimes(1);
+			expect(mocks.consumeRequestRateLimits).toHaveBeenCalledTimes(1);
+		});
+
+		it("refuses authentication with retry guidance when the quota is exhausted", async () => {
+			mocks.consumeRequestRateLimits.mockResolvedValue({
+				allowed: false,
+				remaining: 0,
+				retryAfterSeconds: 14,
+			});
+			const resolve = vi.fn();
+			const response = await handle({
+				event: createEvent("/auth", "POST"),
+				resolve,
+			} as never);
+			expect(response.status).toBe(429);
+			expect(response.headers.get("retry-after")).toBe("14");
+			expect(await response.json()).toMatchObject({ code: "RATE_LIMITED" });
+			expect(resolve).not.toHaveBeenCalled();
+		});
 	});
 
 	it("returns a documented forbidden response for a blocked account", async () => {

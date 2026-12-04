@@ -24,12 +24,10 @@
 .favorite-foods-list__card {
 	@include card.frame;
 	grid-template-columns: minmax(0, 1fr) auto;
-	background: $app-shell-surface-panel;
 }
 .favorite-foods-list__copy {
 	@include card.copy;
 	@include card.presentation-layer;
-	@include card.media-content-inset;
 }
 .favorite-foods-list__preview {
 	@include card.primary-action-target;

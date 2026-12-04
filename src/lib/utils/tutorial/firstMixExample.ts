@@ -1,4 +1,4 @@
-export const FIRST_MIX_EXAMPLE_NAME = "Protein-packed chopped salad";
+export const FIRST_MIX_EXAMPLE_NAME = "Vegan chopped salad";
 
 export type FirstMixExampleMode = "base" | "complete";
 export type FirstMixExampleIngredient = {

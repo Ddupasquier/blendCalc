@@ -7,6 +7,12 @@
 	gap: $app-gap-md;
 }
 
+@media (max-height: $app-breakpoint-height-compact) {
+	.mix-header__copy p {
+		display: none;
+	}
+}
+
 .mix-header__copy {
 	display: grid;
 	gap: $app-gap-xs;

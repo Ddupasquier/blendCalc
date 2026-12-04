@@ -34,6 +34,57 @@ describe("dialog focus management", () => {
 		expect(trigger).toHaveFocus();
 	});
 
+	it("preserves intentional outside focus while a nonmodal dialog finishes closing", async () => {
+		const trigger = document.createElement("button");
+		const outsideControl = document.createElement("input");
+		const dialog = document.createElement("div");
+		const firstButton = document.createElement("button");
+		dialog.append(firstButton);
+		document.body.append(trigger, outsideControl, dialog);
+		trigger.focus();
+
+		const cleanup = manageDialogFocus(dialog, trigger, {
+			preserveOutsideFocus: true,
+		});
+		await Promise.resolve();
+		expect(firstButton).toHaveFocus();
+
+		cleanup();
+		outsideControl.focus();
+		dialog.remove();
+		await Promise.resolve();
+		await new Promise<void>((resolve) =>
+			requestAnimationFrame(() => resolve()),
+		);
+		expect(outsideControl).toHaveFocus();
+	});
+
+	it("restores the remembered nonmodal trigger when closing leaves focus on the body", async () => {
+		const trigger = document.createElement("button");
+		const dialog = document.createElement("div");
+		const firstButton = document.createElement("button");
+		document.body.append(trigger);
+		trigger.focus();
+		const capturedTrigger = document.activeElement as HTMLElement;
+		dialog.append(firstButton);
+		document.body.append(dialog);
+		// A child may autofocus before the sheet's focus effect starts.
+		firstButton.focus();
+		const cleanup = manageDialogFocus(dialog, capturedTrigger, {
+			preserveOutsideFocus: true,
+		});
+		await Promise.resolve();
+
+		cleanup();
+		dialog.remove();
+		expect(document.body).toHaveFocus();
+		await Promise.resolve();
+		await new Promise<void>((resolve) =>
+			requestAnimationFrame(() => resolve()),
+		);
+		expect(trigger).toHaveFocus();
+	});
+
 	it("keeps Tab and Shift+Tab inside a modal dialog", () => {
 		const dialog = document.createElement("div");
 		const firstButton = document.createElement("button");

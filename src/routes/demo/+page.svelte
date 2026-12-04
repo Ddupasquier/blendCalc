@@ -17,9 +17,9 @@
 		<p class="eyebrow">A guide to recipe nutrition</p>
 		<h1 id="demo-title">Understand the food you put together.</h1>
 		<p>
-			Find foods, choose their amounts, and see the whole recipe in one working
-			calculator. Start with an editable vegan chopped salad or build your own.
-			No account is needed to experiment.
+			Try the calculator with an editable vegan chopped salad, or build your own
+			recipe without an account. The fixed breakfast bowl below explains how the
+			nutrition calculation works.
 		</p>
 		<ActionLink href="/mix">Open recipe calculator</ActionLink>
 		<a href="#recipe-math-title">How the calculation works</a>

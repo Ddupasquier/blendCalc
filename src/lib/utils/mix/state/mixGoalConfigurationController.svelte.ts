@@ -132,16 +132,36 @@ export const createMixGoalConfigurationController = ({
 		selectedNutrientIds: (string | number)[],
 		nutrientOptions: NutrientOption[],
 	) => {
-		const knownIds = new Set(
-			nutrientCatalog.map((nutrient) => Number(nutrient.id)),
+		const knownNutrients = new Map(
+			nutrientCatalog.map((nutrient) => [Number(nutrient.id), nutrient]),
 		);
-		state.selectedNutrientIds = [...new Set(selectedNutrientIds)].filter((id) =>
-			knownIds.has(Number(id)),
-		);
-		state.nutrientOptions = nutrientOptions.filter((option) =>
-			state.selectedNutrientIds.some((id) => Number(id) === Number(option.id)),
-		);
+		const trackedIds = new Map<number, string | number>();
+		for (const id of [
+			...selectedNutrientIds,
+			...Object.values(state.goals)
+				.sort((left, right) => left.sortOrder - right.sortOrder)
+				.map((goal) => goal.nutrientId),
+		]) {
+			const numericId = Number(id);
+			if (knownNutrients.has(numericId) && !trackedIds.has(numericId))
+				trackedIds.set(numericId, id);
+		}
+		state.selectedNutrientIds = [...trackedIds.values()];
+		state.nutrientOptions = state.selectedNutrientIds.map((id) => {
+			const option = nutrientOptions.find(
+				(item) => Number(item.id) === Number(id),
+			);
+			return (
+				option ?? {
+					id,
+					label: knownNutrients.get(Number(id))?.label ?? String(id),
+				}
+			);
+		});
 	};
+	const includeConfiguredGoalsInTrackedNutrients = () =>
+		replaceTrackedNutrients(state.selectedNutrientIds, state.nutrientOptions);
+	includeConfiguredGoalsInTrackedNutrients();
 
 	const saveGoals = async (
 		nextGoals: MixGoalMap,
@@ -183,6 +203,7 @@ export const createMixGoalConfigurationController = ({
 		if (requestId !== saveRequestId) return true;
 
 		state.goals = savedGoals;
+		includeConfiguredGoalsInTrackedNutrients();
 		state.goalBasis = nextGoalBasis;
 		state.sourceTemplateVersionId = nextSourceTemplateVersionId;
 		state.sourceUserTemplateId = nextSourceUserTemplateId;
@@ -228,6 +249,7 @@ export const createMixGoalConfigurationController = ({
 		}
 
 		state.goals = savedGoals;
+		includeConfiguredGoalsInTrackedNutrients();
 		state.goalBasis = template.goalBasis;
 		state.sourceTemplateVersionId =
 			template.scope === "system" ? template.versionId : null;
@@ -287,6 +309,7 @@ export const createMixGoalConfigurationController = ({
 			},
 		};
 		state.goals = nextGoals;
+		includeConfiguredGoalsInTrackedNutrients();
 		state.templateCustomized = true;
 		markGoalConfigurationChanged();
 		void saveGoals(nextGoals);
@@ -308,6 +331,20 @@ export const createMixGoalConfigurationController = ({
 		state.templateCustomized = true;
 		markGoalConfigurationChanged();
 		void saveGoals(state.goals);
+	};
+
+	/** Explicit removal of a tracked nutrient also removes its optional target. */
+	const removeTrackedNutrient = (nutrientId: string | number) => {
+		const numericNutrientId = Number(nutrientId);
+		if (state.goals[numericNutrientId]) removeNutrient(nutrientId);
+		replaceTrackedNutrients(
+			state.selectedNutrientIds.filter(
+				(id) => Number(id) !== numericNutrientId,
+			),
+			state.nutrientOptions.filter(
+				(option) => Number(option.id) !== numericNutrientId,
+			),
+		);
 	};
 
 	const previewGoal = (id: string | number, value: string) => {
@@ -494,6 +531,7 @@ export const createMixGoalConfigurationController = ({
 		resetToDefaults,
 		addNutrient,
 		removeNutrient,
+		removeTrackedNutrient,
 		previewGoal,
 		updateGoal,
 		previewUpperGoal,

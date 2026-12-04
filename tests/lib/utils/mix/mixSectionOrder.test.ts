@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
 	DEFAULT_MIX_SECTION_DISCLOSURE_STATE,
 	DEFAULT_MIX_SECTION_ORDER,
-	getMixSectionOrderForIngredientAvailability,
+	getMixAnalysisSectionOrder,
+	getMixWorkspaceSectionOrder,
+	mergeMixAnalysisSectionOrder,
 	moveMixSection,
 	moveMixSectionRelative,
 	normalizeMixSectionDisclosureState,
@@ -47,14 +49,49 @@ describe("Mix section order", () => {
 		expect(moveMixSection(DEFAULT_MIX_SECTION_ORDER, "warnings", 0)[0]).toBe(
 			"warnings",
 		);
+		const moved = moveMixSectionRelative(
+			DEFAULT_MIX_SECTION_ORDER,
+			"nutrient-shape",
+			"goals",
+			true,
+		);
+		expect(moved.indexOf("nutrient-shape")).toBe(moved.indexOf("goals") + 1);
+		expect(moved.filter((id) => id !== "nutrient-shape")).toEqual(
+			DEFAULT_MIX_SECTION_ORDER.filter((id) => id !== "nutrient-shape"),
+		);
+	});
+
+	it("keeps unavailable analysis slots while moving only available panels", () => {
+		const order = [
+			"selected-ingredients",
+			"goals",
+			"nutrient-shape",
+			"suggested-adjustments",
+			"nutrient-contributions",
+			"warnings",
+			"add-ingredients",
+		] as const;
 		expect(
-			moveMixSectionRelative(
-				DEFAULT_MIX_SECTION_ORDER,
-				"nutrient-shape",
+			mergeMixAnalysisSectionOrder(order, [
 				"goals",
-				true,
-			).slice(0, 2),
-		).toEqual(["goals", "nutrient-shape"]);
+				"nutrient-contributions",
+				"nutrient-shape",
+				"warnings",
+			]),
+		).toEqual([
+			"goals",
+			"nutrient-contributions",
+			"suggested-adjustments",
+			"nutrient-shape",
+			"warnings",
+		]);
+		expect(mergeMixAnalysisSectionOrder(order, [])).toEqual([
+			"goals",
+			"nutrient-shape",
+			"suggested-adjustments",
+			"nutrient-contributions",
+			"warnings",
+		]);
 	});
 
 	it("restores every disclosure while preserving valid saved booleans", () => {
@@ -72,14 +109,37 @@ describe("Mix section order", () => {
 		});
 	});
 
-	it("puts Add ingredients first only when both ingredient lists are empty", () => {
+	it("keeps ingredients first while preserving the saved analysis order", () => {
 		const savedOrder = moveMixSection(DEFAULT_MIX_SECTION_ORDER, "goals", 0);
+		const original = [...savedOrder];
 
-		expect(
-			getMixSectionOrderForIngredientAvailability(savedOrder, false)[0],
-		).toBe("add-ingredients");
-		expect(
-			getMixSectionOrderForIngredientAvailability(savedOrder, true),
-		).toEqual(savedOrder);
+		const analysis = getMixAnalysisSectionOrder(savedOrder);
+		expect(getMixWorkspaceSectionOrder(savedOrder, false)).toEqual([
+			"add-ingredients",
+			...analysis,
+		]);
+		const workspace = getMixWorkspaceSectionOrder(savedOrder, true);
+		expect(workspace.slice(0, 2)).toEqual([
+			"selected-ingredients",
+			"add-ingredients",
+		]);
+		expect(workspace.slice(2)).toEqual(analysis);
+		expect(savedOrder).toEqual(original);
+		expect(getMixWorkspaceSectionOrder(savedOrder, false, false)).toEqual(
+			analysis,
+		);
+		expect(getMixWorkspaceSectionOrder(savedOrder, true, false)).toEqual([
+			"selected-ingredients",
+			...analysis,
+		]);
+		expect(getMixAnalysisSectionOrder(savedOrder)).toEqual([
+			"goals",
+			"nutrient-shape",
+			"warnings",
+			"suggested-adjustments",
+			"nutrient-contributions",
+		]);
+		expect(normalizeMixSectionOrder(workspace)).toHaveLength(7);
+		expect(normalizeMixSectionOrder(workspace)).toContain("add-ingredients");
 	});
 });

@@ -86,8 +86,8 @@ const createController = (
 describe("createMixGoalConfigurationController", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mixGoalStorage.saveCloudMixGoalConfiguration.mockResolvedValue(
-			defaultGoals,
+		mixGoalStorage.saveCloudMixGoalConfiguration.mockImplementation(
+			async (configuration) => configuration.goals,
 		);
 	});
 
@@ -101,7 +101,7 @@ describe("createMixGoalConfigurationController", () => {
 		expect(controller.state.templateCustomized).toBe(false);
 	});
 
-	it("applies a goal preset while preserving chosen nutrition totals", async () => {
+	it("includes newly targeted nutrients when applying a preset and preserves chosen totals", async () => {
 		const proteinGoals = { 1003: createGoal(1003, 25) };
 		const proteinTemplate: MixGoalTemplate = {
 			...systemTemplate,
@@ -130,9 +130,10 @@ describe("createMixGoalConfigurationController", () => {
 
 		expect(applied).toBe(true);
 		expect(controller.state.goals).toEqual(proteinGoals);
-		expect(controller.state.selectedNutrientIds).toEqual([1008]);
+		expect(controller.state.selectedNutrientIds).toEqual([1008, 1003]);
 		expect(controller.state.nutrientOptions).toEqual([
 			{ id: 1008, label: "Calories" },
+			{ id: 1003, label: "Protein" },
 		]);
 	});
 
@@ -143,19 +144,101 @@ describe("createMixGoalConfigurationController", () => {
 		expect(controller.state.selectedNutrientIds).toEqual([1008]);
 	});
 
-	it("adds and removes goals without changing the overview", async () => {
+	it("adds a goal to tracked nutrition and keeps its nutrient after clearing the target", async () => {
 		const { controller } = createController({ startWithDefaultGoals: false });
 		expect(controller.addNutrient(1003, 25)).toBe(true);
 		expect(controller.state.goals[1003]).toBeDefined();
-		expect(controller.state.selectedNutrientIds).toEqual([1008]);
+		expect(controller.state.selectedNutrientIds).toEqual([1008, 1003]);
 		controller.removeNutrient(1003);
 		expect(controller.state.goals).toEqual({});
-		expect(controller.state.selectedNutrientIds).toEqual([1008]);
+		expect(controller.state.selectedNutrientIds).toEqual([1008, 1003]);
 		await vi.waitFor(() =>
 			expect(
 				mixGoalStorage.saveCloudMixGoalConfiguration,
 			).toHaveBeenCalledTimes(2),
 		);
+	});
+
+	it("hydrates the union of saved totals and goals without duplicating numeric IDs", () => {
+		const proteinGoals = { 1003: createGoal(1003, 25) };
+		const { controller } = createController({
+			initialSelectedNutrientIds: ["1008", 1008, 9999],
+			initialPreferences: {
+				hasGoalConfiguration: true,
+				nutrientGoals: proteinGoals,
+			},
+		});
+		expect(controller.state.selectedNutrientIds).toEqual(["1008", 1003]);
+		expect(controller.state.nutrientOptions).toEqual([
+			{ id: 1008, label: "Calories" },
+			{ id: 1003, label: "Protein" },
+		]);
+		expect(controller.state.goals).toEqual(proteinGoals);
+		controller.replaceTrackedNutrients([], []);
+		expect(controller.state.selectedNutrientIds).toEqual([1003]);
+		expect(controller.state.goals).toEqual(proteinGoals);
+	});
+
+	it("removes a tracked nutrient and its target only through the explicit removal action", async () => {
+		mixGoalStorage.saveCloudMixGoalConfiguration.mockResolvedValue({});
+		const { controller } = createController();
+		controller.removeTrackedNutrient(1008);
+		expect(controller.state.selectedNutrientIds).toEqual([]);
+		expect(controller.state.nutrientOptions).toEqual([]);
+		expect(controller.state.goals).toEqual({});
+		await vi.waitFor(() =>
+			expect(mixGoalStorage.saveCloudMixGoalConfiguration).toHaveBeenCalledWith(
+				expect.objectContaining({ goals: {} }),
+				pinnedContext,
+			),
+		);
+		expect(controller.state.selectedNutrientIds).toEqual([]);
+	});
+
+	it("does not invent a target for a tracked nutrient with no reviewed goal", async () => {
+		const { controller } = createController({
+			startWithDefaultGoals: false,
+			initialSelectedNutrientIds: [9999],
+			initialNutrientOptions: [{ id: 9999, label: "Unreviewed nutrient" }],
+			nutrientCatalog: [{ id: 9999, label: "Unreviewed nutrient", unit: "mg" }],
+		});
+		expect(controller.state.selectedNutrientIds).toEqual([9999]);
+		expect(controller.addNutrient(9999)).toBe(false);
+		expect(controller.state.goals).toEqual({});
+		expect(controller.addNutrient(9999, 0)).toBe(true);
+		expect(controller.state.goals[9999].targetAmount).toBe(0);
+		expect(controller.state.selectedNutrientIds).toEqual([9999]);
+		await vi.waitFor(() =>
+			expect(mixGoalStorage.saveCloudMixGoalConfiguration).toHaveBeenCalledWith(
+				expect.objectContaining({
+					goals: expect.objectContaining({
+						9999: expect.objectContaining({ targetAmount: 0 }),
+					}),
+				}),
+				pinnedContext,
+			),
+		);
+	});
+
+	it("removes a tracked nutrient without creating or saving a goal", () => {
+		const { controller } = createController({ startWithDefaultGoals: false });
+		controller.removeTrackedNutrient(1008);
+		expect(controller.state.selectedNutrientIds).toEqual([]);
+		expect(controller.state.goals).toEqual({});
+		expect(mixGoalStorage.saveCloudMixGoalConfiguration).not.toHaveBeenCalled();
+	});
+
+	it("preserves both selected totals and saved goals when applying a preset fails", async () => {
+		mixGoalStorage.applyCloudMixGoalTemplate.mockResolvedValue(null);
+		const { controller } = createController({
+			initialSelectedNutrientIds: [1003],
+			initialNutrientOptions: [{ id: 1003, label: "Protein" }],
+		});
+		const beforeSelection = [...controller.state.selectedNutrientIds];
+		controller.selectTemplate(systemTemplate.selectionId);
+		expect(await controller.applySelectedTemplate()).toBe(false);
+		expect(controller.state.selectedNutrientIds).toEqual(beforeSelection);
+		expect(controller.state.goals).toEqual(defaultGoals);
 	});
 
 	it("does not start a queued goal write after the workspace owner changes", async () => {

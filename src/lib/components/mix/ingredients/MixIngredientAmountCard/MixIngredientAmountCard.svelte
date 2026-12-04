@@ -1,11 +1,16 @@
 <script lang="ts">
-	import FoodSymbol from "$lib/assets/icons/FoodSymbol/FoodSymbol.svelte";
+	import IngredientCardMedia from "$lib/components/ingredients/card/IngredientCardMedia/IngredientCardMedia.svelte";
+	import IngredientActionSheet from "$lib/components/ingredients/sheets/IngredientActionSheet/IngredientActionSheet.svelte";
+	import BottomSheetAction from "$lib/components/common/sheets/BottomSheetAction/BottomSheetAction.svelte";
+	import DotsHorizontal from "$lib/assets/icons/DotsHorizontal/DotsHorizontal.svelte";
+	import Leaf from "$lib/assets/icons/Leaf/Leaf.svelte";
+	import ShoppingBag from "$lib/assets/icons/ShoppingBag/ShoppingBag.svelte";
+	import { createFoodFavoriteState } from "$lib/utils/favorites/foodFavoriteState.svelte";
 	import Minus from "$lib/assets/icons/Minus/Minus.svelte";
 	import Plus from "$lib/assets/icons/Plus/Plus.svelte";
 	import X from "$lib/assets/icons/X/X.svelte";
 	import AcceleratingStepButton from "$lib/components/common/buttons/AcceleratingStepButton/AcceleratingStepButton.svelte";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
-	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import DisclosureChevron from "$lib/components/common/disclosure/DisclosureChevron/DisclosureChevron.svelte";
 	import CardWarningFrame from "$lib/components/common/display/CardWarningFrame/CardWarningFrame.svelte";
 	import Popover from "$lib/components/common/display/Popover/Popover.svelte";
@@ -44,6 +49,7 @@
 		servingConversionBasis = null,
 		servingConversionWarningMessage = null,
 		nutrientContributionChips = [],
+		nutritionGaps = [],
 		isServingConversionDetailsOpen = false,
 		onOpenConversionDetails,
 		onCloseConversionDetails,
@@ -52,6 +58,24 @@
 	}: MixIngredientAmountCardProps = $props();
 
 	let detailsOpen = $state(false);
+	let actionsOpen = $state(false);
+	let actionsElement = $state<HTMLDivElement | null>(null);
+	const getActionReturnTarget = () =>
+		actionsElement?.querySelector<HTMLButtonElement>(
+			".mix-ingredient-amount-card__menu",
+		) ??
+		actionsElement?.querySelector<HTMLButtonElement>(
+			".mix-ingredient-amount-card__details-toggle",
+		) ??
+		null;
+	const favorite = createFoodFavoriteState(() => food);
+	const canSaveToInventory = $derived(
+		sourceListLabel === "Recipe only" && Boolean(onSaveIngredient),
+	);
+	const hasFavoriteAction = $derived(
+		Boolean(onSaveIngredient && favorite.favoriteState),
+	);
+	const hasMenuActions = $derived(canSaveToInventory || hasFavoriteAction);
 	let ingredientSaveBusy = $state(false);
 	let ingredientSaveError = $state("");
 	const saveIngredient = async (destination: "fridge" | "shopping") => {
@@ -104,14 +128,21 @@
 	class:mix-ingredient-amount-card--custom={isPrivateCustomFood(food)}
 	class:mix-ingredient-amount-card--warning={warningFrameTone !== null}
 	data-warning-tone={warningFrameTone ?? undefined}
+	data-favorite={favorite.favoriteState?.favorite || undefined}
+	data-nutrition-gaps={nutritionGaps.length || undefined}
 >
 	{#if warningFrameTone}<CardWarningFrame tone={warningFrameTone} />{/if}
-	<span class="mix-ingredient-amount-card__symbol" aria-hidden="true"
-		><FoodSymbol {food} /></span
-	>
+	<IngredientCardMedia {food} />
 	<div class="mix-ingredient-amount-card__copy">
 		<h3 title={food.description}>{food.description}</h3>
 		{#if convertedWeightLabel}<p>{convertedWeightLabel}</p>{/if}
+		{#if nutritionGaps.length}<p
+				class="mix-ingredient-amount-card__gaps"
+				title={nutritionGaps.map((gap) => gap.label).join(", ")}
+			>
+				Nutrition gaps · {nutritionGaps.length}
+				{nutritionGaps.length === 1 ? "nutrient" : "nutrients"}
+			</p>{/if}
 	</div>
 	<div
 		class="mix-ingredient-amount-card__amount"
@@ -158,12 +189,12 @@
 			onValueChange={(value) => updateServingUnit(value as ServingMeasureUnit)}
 		/>
 	</div>
-	<div class="mix-ingredient-amount-card__actions">
+	<div class="mix-ingredient-amount-card__actions" bind:this={actionsElement}>
 		<CircleIconButton
 			class="mix-ingredient-amount-card__details-toggle"
 			label={detailsOpen
 				? `Hide details for ${food.description}`
-				: `${preferenceWarnings.length > 0 ? "Show warning and details" : "Show details"} for ${food.description}`}
+				: `${nutritionGaps.length > 0 ? "Show nutrition gaps and details" : preferenceWarnings.length > 0 ? "Show warning and details" : "Show details"} for ${food.description}`}
 			variant="soft"
 			size="small"
 			aria-expanded={detailsOpen}
@@ -172,6 +203,16 @@
 		>
 			<DisclosureChevron open={detailsOpen} size={15} />
 		</CircleIconButton>
+		{#if hasMenuActions}
+			<CircleIconButton
+				class="mix-ingredient-amount-card__menu"
+				label={`Open actions for ${food.description}`}
+				variant="soft"
+				size="small"
+				onclick={() => (actionsOpen = true)}
+				><DotsHorizontal size={16} /></CircleIconButton
+			>
+		{/if}
 		<CircleIconButton
 			class="mix-ingredient-amount-card__remove"
 			label={`Remove ${food.description}`}
@@ -192,29 +233,18 @@
 			}}
 		>
 			<p><strong>Ingredient list:</strong> {sourceListLabel}</p>
-			{#if sourceListLabel === "Recipe only" && onSaveIngredient}
-				<p>
-					Keep this food handy for your next recipe, or leave it in this Mix
-					only.
-				</p>
-				<div class="mix-ingredient-amount-card__inventory-actions">
-					<RoundedActionButton
-						variant="soft"
-						busy={ingredientSaveBusy}
-						onclick={() => void saveIngredient("fridge")}
-						>Save to Fridge</RoundedActionButton
-					>
-					<RoundedActionButton
-						variant="outline"
-						disabled={ingredientSaveBusy}
-						onclick={() => void saveIngredient("shopping")}
-						>Add to Shopping</RoundedActionButton
-					>
+			{#if nutritionGaps.length}
+				<div class="mix-ingredient-amount-card__gap-details">
+					<p><strong>Excluded from these nutrient totals</strong></p>
+					<ul>
+						{#each nutritionGaps as gap (gap.id)}<li>
+								<strong>{gap.label}:</strong>
+								{gap.explanation}
+							</li>{/each}
+					</ul>
+					<p>Other available nutrients from this ingredient still count.</p>
 				</div>
 			{/if}
-			{#if ingredientSaveError}<StatusMessage tone="danger"
-					>{ingredientSaveError}</StatusMessage
-				>{/if}
 			{#if servingConversionBasis}<p>{servingConversionBasis}</p>{/if}
 			{#if servingConversionWarningMessage}
 				<Popover
@@ -249,6 +279,36 @@
 		</div>
 	{/if}
 </article>
+
+{#if hasMenuActions}
+	<IngredientActionSheet
+		open={actionsOpen}
+		title={food.description}
+		food={hasFavoriteAction
+			? { ...food, favoriteState: favorite.favoriteState }
+			: undefined}
+		onClose={() => (actionsOpen = false)}
+		returnFocusTarget={getActionReturnTarget}
+	>
+		{#if canSaveToInventory}
+			<BottomSheetAction
+				label="Save to Fridge"
+				disabled={ingredientSaveBusy}
+				onSelect={() => void saveIngredient("fridge")}
+				>{#snippet icon()}<Leaf />{/snippet}</BottomSheetAction
+			>
+			<BottomSheetAction
+				label="Add to Shopping"
+				disabled={ingredientSaveBusy}
+				onSelect={() => void saveIngredient("shopping")}
+				>{#snippet icon()}<ShoppingBag />{/snippet}</BottomSheetAction
+			>
+		{/if}
+		{#if ingredientSaveError}<StatusMessage tone="danger"
+				>{ingredientSaveError}</StatusMessage
+			>{/if}
+	</IngredientActionSheet>
+{/if}
 
 <style lang="scss">
 	@use "./MixIngredientAmountCard.scss";

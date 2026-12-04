@@ -7,6 +7,7 @@ const cloudStorage = vi.hoisted(() => ({
 const ingredientLists = vi.hoisted(() => ({
 	readCloudIngredientList: vi.fn(),
 }));
+const favorites = vi.hoisted(() => ({ annotateFoodFavorites: vi.fn() }));
 const foodSafety = vi.hoisted(() => ({
 	annotateFoodsWithFoodSafety: vi.fn((foods) => foods),
 	getUserFoodSafetyContext: vi.fn(),
@@ -14,6 +15,7 @@ const foodSafety = vi.hoisted(() => ({
 
 vi.mock("$lib/utils/storage/supabase", () => cloudStorage);
 vi.mock("$lib/server/user-data/foodLists.server", () => ingredientLists);
+vi.mock("$lib/server/user-data/favorites.server", () => favorites);
 vi.mock("$lib/server/food-safety/foodSafetyEvaluation.server", () => ({
 	annotateFoodsWithFoodSafety: foodSafety.annotateFoodsWithFoodSafety,
 }));
@@ -21,7 +23,10 @@ vi.mock("$lib/server/food-safety/userFoodSafety.server", () => ({
 	getUserFoodSafetyContext: foodSafety.getUserFoodSafetyContext,
 }));
 
-import { loadMixPageData } from "$lib/server/user-data/mixPageData.server";
+import {
+	getGuestMixPageData,
+	loadMixPageData,
+} from "$lib/server/user-data/mixPageData.server";
 
 const cloudDataContext = {
 	supabase: {} as never,
@@ -31,6 +36,12 @@ const cloudDataContext = {
 describe("loadMixPageData", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		favorites.annotateFoodFavorites.mockImplementation(async (foods) =>
+			foods.map((food: { fdcId: number }) => ({
+				...food,
+				favoriteState: { favorite: food.fdcId === 1 },
+			})),
+		);
 		ingredientLists.readCloudIngredientList.mockImplementation(
 			async (listKey: string) =>
 				listKey === MIX_STORAGE_KEYS.fridge ? [{ fdcId: 1 }] : [{ fdcId: 2 }],
@@ -64,8 +75,20 @@ describe("loadMixPageData", () => {
 	it("loads both ingredient lists and Mix preferences", async () => {
 		const result = await loadMixPageData(cloudDataContext);
 
-		expect(result.fridge).toEqual([{ fdcId: 1 }]);
-		expect(result.shoppingList).toEqual([{ fdcId: 2 }]);
+		expect(result.fridge).toEqual([
+			{ fdcId: 1, favoriteState: { favorite: true } },
+		]);
+		expect(favorites.annotateFoodFavorites).toHaveBeenCalledWith(
+			[{ fdcId: 1 }],
+			cloudDataContext,
+		);
+		expect(result.shoppingList).toEqual([
+			{ fdcId: 2, favoriteState: { favorite: false } },
+		]);
+		expect(favorites.annotateFoodFavorites).toHaveBeenCalledWith(
+			[{ fdcId: 2 }],
+			cloudDataContext,
+		);
 		expect(result.preferences.nutrientGoals?.[1008]?.targetAmount).toBe(2000);
 		expect(result.loadError).toBe("");
 	});
@@ -83,5 +106,22 @@ describe("loadMixPageData", () => {
 			foodPreferences: null,
 			loadError: "Your saved ingredient lists could not be loaded. Try again.",
 		});
+	});
+
+	it("does not invent an unfavorited state when private favorite reads fail", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		favorites.annotateFoodFavorites.mockRejectedValueOnce(
+			new Error("favorite read refused"),
+		);
+		const result = await loadMixPageData(cloudDataContext);
+		expect(result.fridge).toEqual([]);
+		expect(result.loadError).toBe(
+			"Your saved ingredient lists could not be loaded. Try again.",
+		);
+	});
+
+	it("guest initial data never requests private favorite state", () => {
+		expect(getGuestMixPageData().fridge).toEqual([]);
+		expect(favorites.annotateFoodFavorites).not.toHaveBeenCalled();
 	});
 });

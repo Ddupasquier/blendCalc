@@ -8,6 +8,7 @@ export default defineConfig(
 	globalIgnores([
 		".cache/**",
 		".svelte-kit/**",
+		".svelte-kit-test/**",
 		".svelte-kit-rehearsal/**",
 		".vercel/**",
 		"android/**",

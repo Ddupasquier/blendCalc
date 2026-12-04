@@ -40,7 +40,7 @@
 }
 
 :global(.text-badge[data-tone="success"]) {
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	background: $app-shell-accent-soft;
 }
 

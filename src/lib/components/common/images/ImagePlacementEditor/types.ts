@@ -1,10 +1,13 @@
-import type { ImagePlacementValue } from "$lib/utils/food/images/types";
+import type {
+	CardImagePlacementValue,
+	ImagePlacementGeometry,
+} from "$lib/utils/food/images/types";
 import type { CardWarningFrameTone } from "$lib/components/common/display/CardWarningFrame/types";
 
 export type ImagePlacementEditorProps = {
 	imageUrl: string;
 	alt: string;
-	value: ImagePlacementValue;
+	value: CardImagePlacementValue;
 	foodName?: string;
 	brandName?: string;
 	category?: string;
@@ -17,5 +20,6 @@ export type ImagePlacementEditorProps = {
 	smartPlacementSource?: Blob | string;
 	automaticallyPlaceNewImage?: boolean;
 	onPlacementProcessingStateChange?: (busy: boolean) => void;
-	onChange?: (value: ImagePlacementValue) => void;
+	onChange?: (value: CardImagePlacementValue) => void;
+	onGeometryChange?: (geometry: ImagePlacementGeometry) => void;
 };

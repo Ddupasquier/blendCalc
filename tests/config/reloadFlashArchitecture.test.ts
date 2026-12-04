@@ -30,6 +30,12 @@ describe("reload-flash architecture", () => {
 		const savedList = readSource(
 			"src/lib/components/ingredients/list/SavedIngredientList/SavedIngredientList.svelte",
 		);
+		const listLayout = readSource(
+			"src/lib/components/ingredients/list/SavedIngredientListLayout/SavedIngredientListLayout.svelte",
+		);
+		const listComposition = fridge.match(
+			/<SavedIngredientListLayout\b[\s\S]*?>/,
+		)?.[0];
 		const loadListsStart = fridge.indexOf("const loadLists = async");
 		const getRouteFoodStart = fridge.indexOf(
 			"const getRouteFood",
@@ -44,10 +50,13 @@ describe("reload-flash architecture", () => {
 			"Math.max(shoppingVisibleCount, shoppingList.length)",
 		);
 		expect(fridge).toContain("loadLists({ resetViewport: true })");
-		expect(fridge).toContain(
-			"listLoading && onHand.length === 0 && shoppingList.length === 0",
+		expect(listComposition).toBeDefined();
+		expect(listComposition).toContain("{listLoading}");
+		expect(listLayout).toContain("aria-busy={listLoading}");
+		expect(listLayout).toMatch(
+			/\{#if listLoading\}\s*<div[^>]*>\s*<LoadingSpinner/,
 		);
-		expect(fridge).toContain("listLoading={showListLoadingIndicator}");
+		expect(savedList).toMatch(/\{#if foods\.length > 0\}\s*<ul/);
 		expect(fridge).toContain("readIngredientListWindow");
 		expect(fridge).toContain("addFoodToListState(destinationListKey, food)");
 		expect(fridge).toContain("removeFoodFromListState(key, foodId)");

@@ -22,16 +22,24 @@ describe("code quality tooling", () => {
 
 	it("keeps generated output outside maintained lint ownership", () => {
 		const eslintConfiguration = readText("eslint.config.js");
+		const gitIgnore = readText(".gitignore");
 		const prettierIgnore = readText(".prettierignore");
 		const stylelintConfiguration = readText("stylelint.config.js");
 
 		expect(eslintConfiguration).toContain('".vercel/**"');
-		expect(eslintConfiguration).toContain('".svelte-kit-rehearsal/**"');
 		expect(eslintConfiguration).toContain('"supabase/.temp/**"');
 		expect(stylelintConfiguration).toContain('".vercel/**"');
-		expect(stylelintConfiguration).toContain('".svelte-kit-rehearsal/**"');
 		expect(stylelintConfiguration).toContain('"supabase/.temp/**"');
-		expect(prettierIgnore).toContain(".svelte-kit-rehearsal/");
+		for (const directory of [
+			".svelte-kit",
+			".svelte-kit-test",
+			".svelte-kit-rehearsal",
+		]) {
+			expect(eslintConfiguration).toContain(`"${directory}/**"`);
+			expect(stylelintConfiguration).toContain(`"${directory}/**"`);
+			expect(prettierIgnore).toContain(`${directory}/`);
+			expect(gitIgnore).toContain(`/${directory}\n`);
+		}
 	});
 
 	it("enforces lint and new-file formatting in source verification", () => {

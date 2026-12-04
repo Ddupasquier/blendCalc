@@ -5,6 +5,7 @@ export type FavoriteButtonProps = {
 	name: string;
 	initialState?: FavoriteState;
 	disabled?: boolean;
+	presentation?: "icon" | "menu";
 };
 
 export type FavoriteRequestOptions = RequestInit;

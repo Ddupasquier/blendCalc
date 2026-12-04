@@ -6,10 +6,13 @@ export type MixQuantityFormatOptions = {
 };
 
 const TRACE_THRESHOLD = 0.001;
-const quantityFormatter = new Intl.NumberFormat("en-US", {
-	maximumFractionDigits: 3,
-	useGrouping: true,
-});
+const quantityFormatters = [0, 1, 2, 3].map(
+	(maximumFractionDigits) =>
+		new Intl.NumberFormat("en-US", {
+			maximumFractionDigits,
+			useGrouping: true,
+		}),
+);
 
 const getSign = (value: number, sign: MixQuantitySign) => {
 	if (sign === "never" || Object.is(value, -0) || value === 0) return "";
@@ -30,10 +33,12 @@ export const formatMixQuantity = (
 	if (!Number.isFinite(value)) return "—";
 
 	const absoluteValue = Math.abs(value);
+	const precision =
+		absoluteValue < 1 ? 3 : unit === "%" || absoluteValue >= 100 ? 1 : 2;
 	const magnitude =
 		absoluteValue > 0 && absoluteValue < TRACE_THRESHOLD
 			? `<${TRACE_THRESHOLD}`
-			: quantityFormatter.format(absoluteValue);
+			: quantityFormatters[precision].format(absoluteValue);
 
 	return `${getSign(value, sign)}${magnitude}${getUnitSuffix(unit)}`;
 };

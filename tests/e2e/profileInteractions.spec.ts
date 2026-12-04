@@ -1177,21 +1177,64 @@ test("privileged tools stay hidden from regular accounts and use a landing dashb
 
 		const sharedGeometry = await liveCardPreview.evaluate((element) => {
 			const styles = getComputedStyle(element);
+			const media = element.querySelector<HTMLElement>(
+				".ingredient-card-media-lane",
+			)!;
+			const mediaStyles = getComputedStyle(media);
+			const viewport = media.querySelector(".image-placement-viewport")!;
+			const mediaBounds = media.getBoundingClientRect();
+			const viewportBounds = viewport.getBoundingClientRect();
+			const tokenProbe = document.createElement("span");
+			tokenProbe.style.cssText =
+				"position:absolute;box-sizing:content-box;visibility:hidden;pointer-events:none;width:var(--ingredient-card-media-size);padding-inline-start:var(--ingredient-card-content-inset)";
+			element.append(tokenProbe);
+			const tokenStyles = getComputedStyle(tokenProbe);
+			const tokenMediaSize = Number.parseFloat(tokenStyles.width);
+			const tokenContentInset = Number.parseFloat(
+				tokenStyles.paddingInlineStart,
+			);
+			tokenProbe.remove();
 			return {
-				contentInset: styles
-					.getPropertyValue("--ingredient-card-content-inset")
-					.trim(),
-				mediaLaneWidth: styles
-					.getPropertyValue("--ingredient-card-media-lane-width")
-					.trim(),
-				mediaMask: getComputedStyle(
-					element.querySelector(".ingredient-card-media-lane")!,
-				).maskImage,
+				tokenMediaSize,
+				tokenContentInset,
+				contentInset: Number.parseFloat(styles.paddingInlineStart),
+				mediaWidth: mediaBounds.width,
+				mediaHeight: mediaBounds.height,
+				mediaRadius: mediaStyles.borderTopLeftRadius,
+				mediaOverflow: [mediaStyles.overflowX, mediaStyles.overflowY],
+				mediaMask: mediaStyles.maskImage,
+				viewportOffsets: {
+					left: viewportBounds.left - mediaBounds.left,
+					top: viewportBounds.top - mediaBounds.top,
+					width: viewportBounds.width - mediaBounds.width,
+					height: viewportBounds.height - mediaBounds.height,
+				},
 			};
 		});
-		expect(sharedGeometry.mediaLaneWidth).toBe("28cqw");
-		expect(sharedGeometry.contentInset).toContain("18cqw");
-		expect(sharedGeometry.mediaMask).toContain("radial-gradient");
+		expect(sharedGeometry.tokenMediaSize).toBeGreaterThan(0);
+		expect(sharedGeometry.mediaWidth).toBe(sharedGeometry.tokenMediaSize);
+		expect(sharedGeometry.mediaHeight).toBe(sharedGeometry.tokenMediaSize);
+		expect(sharedGeometry.contentInset).toBe(sharedGeometry.tokenContentInset);
+		expect(sharedGeometry.contentInset).toBeGreaterThan(
+			sharedGeometry.mediaWidth,
+		);
+		expect(sharedGeometry.mediaRadius).toBe("50%");
+		expect(sharedGeometry.mediaOverflow).toEqual(["hidden", "hidden"]);
+		expect(sharedGeometry.mediaMask).toMatch(
+			/^linear-gradient\((?:to right|90deg),/,
+		);
+		for (const stop of ["72%", "88%", "100%"])
+			expect(sharedGeometry.mediaMask).toContain(stop);
+		expect(sharedGeometry.viewportOffsets).toEqual({
+			left: 0,
+			top: 0,
+			width: 0,
+			height: 0,
+		});
+		const previewSize = await liveCardPreview.evaluate((element) => {
+			const { width, height } = element.getBoundingClientRect();
+			return { width, height };
+		});
 
 		await setRangeValue(
 			placementEditor.getByRole("slider", { name: "Image zoom" }),
@@ -1206,6 +1249,12 @@ test("privileged tools stay hidden from regular accounts and use a landing dashb
 		});
 		await expect(verticalPosition).toBeEnabled();
 		await setRangeValue(verticalPosition, 35);
+		expect(
+			await liveCardPreview.evaluate((element) => {
+				const { width, height } = element.getBoundingClientRect();
+				return { width, height };
+			}),
+		).toEqual(previewSize);
 
 		const productDecision = imageSubmission.getByRole("combobox", {
 			name: "1. What does the package evidence support?",

@@ -1,6 +1,7 @@
 import type { FoodItem } from "$lib/utils/food/types";
 import type { BarcodeProductDraft } from "$lib/utils/barcode/productLookup";
 import type { ImagePlacementValue } from "$lib/utils/food/images/types";
+import { getStoredImagePlacement } from "$lib/utils/food/images/imagePlacement";
 import {
 	prepareCatalogIntakeAttempt,
 	settleCatalogIntakeAttempt,
@@ -205,7 +206,7 @@ export const submitSharedProduct = async (
 	if (preparedEvidence.frontImageCrop) {
 		formData.set(
 			"frontImageCrop",
-			JSON.stringify(preparedEvidence.frontImageCrop),
+			JSON.stringify(getStoredImagePlacement(preparedEvidence.frontImageCrop)),
 		);
 	}
 	if (preparedEvidence.nutritionPhoto) {

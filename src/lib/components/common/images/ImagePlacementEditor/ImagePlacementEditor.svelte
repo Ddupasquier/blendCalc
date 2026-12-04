@@ -10,9 +10,10 @@
 		CARD_IMAGE_PLACEMENT_MAX_X,
 		CARD_IMAGE_PLACEMENT_MIN_X,
 		constrainCardImagePlacement,
-		createCustomImagePlacement,
+		createCustomCardImagePlacement,
 		createFillImagePlacement,
 		createFullImagePlacement,
+		getImagePlacementGeometry,
 		EMPTY_IMAGE_PLACEMENT_GEOMETRY,
 		IMAGE_PLACEMENT_MAX_ZOOM,
 		rotateImagePlacement,
@@ -20,6 +21,7 @@
 	import type {
 		ImageFitMode,
 		ImagePlacementGeometry,
+		CardImagePlacementValue,
 		ImagePlacementValue,
 	} from "$lib/utils/food/images/types";
 	import {
@@ -45,6 +47,7 @@
 		automaticallyPlaceNewImage = false,
 		onPlacementProcessingStateChange,
 		onChange,
+		onGeometryChange,
 	}: ImagePlacementEditorProps = $props();
 
 	const editorId = $props.id();
@@ -64,12 +67,15 @@
 	const activeFitMode = $derived<ImageFitMode>(
 		value.placementVersion <= 1 ? "custom" : value.fitMode,
 	);
+	const editablePlacement = $derived(
+		createCustomCardImagePlacement(value, previewGeometry),
+	);
 	const horizontalShift = $derived(
 		Math.max(
 			0,
 			Math.min(
 				100,
-				((value.cropX - CARD_IMAGE_PLACEMENT_MIN_X) /
+				((editablePlacement.cropX - CARD_IMAGE_PLACEMENT_MIN_X) /
 					(CARD_IMAGE_PLACEMENT_MAX_X - CARD_IMAGE_PLACEMENT_MIN_X)) *
 					100,
 			),
@@ -86,7 +92,7 @@
 		onPlacementProcessingStateChange?.(false);
 		if (announce) {
 			suggestionMessage =
-				"Automatic placement stopped. The full photo is still ready to use.";
+				"Automatic placement stopped. Your current image and adjustments are still ready to use.";
 			suggestionError = "";
 		}
 	};
@@ -98,34 +104,52 @@
 	const updateCustomValue = (patch: Partial<ImagePlacementValue>) => {
 		beginManualEdit();
 		onChange?.(
-			constrainCardImagePlacement({
-				...createCustomImagePlacement(value, previewGeometry.effectiveZoom),
+			createCustomCardImagePlacement(value, previewGeometry, {
 				...patch,
 				fitMode: "custom",
 			}),
 		);
 	};
 
-	const handlePreviewChange = (nextValue: ImagePlacementValue) => {
+	const handlePreviewChange = (nextValue: CardImagePlacementValue) => {
 		beginManualEdit();
-		onChange?.(constrainCardImagePlacement(nextValue));
+		onChange?.(nextValue);
 	};
 
+	const applyCenteredPreset = (fitMode: Exclude<ImageFitMode, "custom">) => {
+		const preset =
+			fitMode === "contain"
+				? {
+						...createFullImagePlacement(value.rotationDegrees),
+						placementMethod: "manual" as const,
+					}
+				: createFillImagePlacement(
+						previewGeometry.coverZoom,
+						value.rotationDegrees,
+					);
+		const displayPreset: CardImagePlacementValue = {
+			...preset,
+			displayHorizontalMovement: "symmetric",
+		};
+		const geometry = getImagePlacementGeometry({
+			naturalWidth: previewGeometry.naturalWidth,
+			naturalHeight: previewGeometry.naturalHeight,
+			frameWidth: previewGeometry.frameWidth,
+			frameHeight: previewGeometry.frameHeight,
+			value: displayPreset,
+			horizontalMovement: "symmetric",
+		});
+		onChange?.(
+			createCustomCardImagePlacement(displayPreset, geometry, {
+				fitMode: preset.fitMode,
+				cropZoom: preset.cropZoom,
+				placementMethod: preset.placementMethod,
+			}),
+		);
+	};
 	const selectFitMode = (fitMode: Exclude<ImageFitMode, "custom">) => {
 		beginManualEdit();
-		if (fitMode === "contain") {
-			onChange?.({
-				...createFullImagePlacement(value.rotationDegrees),
-				placementMethod: "manual",
-			});
-			return;
-		}
-		onChange?.(
-			createFillImagePlacement(
-				previewGeometry.coverZoom,
-				value.rotationDegrees,
-			),
-		);
+		applyCenteredPreset(fitMode);
 	};
 
 	const formatZoom = (zoom: number) =>
@@ -136,11 +160,16 @@
 	};
 	const restoreDefault = () => {
 		beginManualEdit();
-		onChange?.({ ...createFullImagePlacement(), placementMethod: "manual" });
+		applyCenteredPreset("contain");
 	};
 	const rotateClockwise = () => {
 		beginManualEdit();
-		onChange?.(rotateImagePlacement(value));
+		const rotatedPlacement = rotateImagePlacement(editablePlacement);
+		onChange?.(
+			createCustomCardImagePlacement(value, previewGeometry, {
+				rotationDegrees: rotatedPlacement.rotationDegrees,
+			}),
+		);
 	};
 	const suggestPlacement = async ({ automatic = false } = {}) => {
 		if (!previewGeometry.ready || suggestingPlacement) return;
@@ -173,7 +202,7 @@
 			if (runId !== suggestionRunId || abortController.signal.aborted) return;
 			if (!suggestion) {
 				suggestionError =
-					"We couldn't confidently place this photo, so the full image is still showing. You can adjust it by hand or try again.";
+					"We couldn't identify the product label confidently. Your current image is unchanged; adjust it by hand or try again.";
 				return;
 			}
 			if (
@@ -187,7 +216,7 @@
 				!isConfidentAutomaticImagePlacementSuggestion(suggestion)
 			) {
 				suggestionError =
-					"We kept the full image because the product label wasn't clear enough to place automatically. You can adjust it by hand or try again.";
+					"The product label wasn't clear enough to place automatically. Your current image is unchanged; adjust it by hand or try again.";
 				return;
 			}
 			onChange?.(constrainCardImagePlacement(suggestion.placement));
@@ -266,7 +295,10 @@
 			interactive={editable}
 			{instructionsId}
 			onChange={handlePreviewChange}
-			onGeometryChange={(geometry) => (previewGeometry = geometry)}
+			onGeometryChange={(geometry) => {
+				previewGeometry = geometry;
+				onGeometryChange?.(geometry);
+			}}
 		/>
 		{#if editable}
 			<p id={instructionsId}>
@@ -292,7 +324,7 @@
 				</RoundedActionButton>
 				{#if suggestingPlacement}
 					<p role="status" aria-live="polite">
-						The full photo is ready now. You can keep editing or save while
+						Your current image is ready now. You can keep editing or save while
 						placement finishes.
 					</p>
 					<RoundedActionButton

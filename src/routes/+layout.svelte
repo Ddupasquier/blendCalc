@@ -92,7 +92,7 @@
 
 	let tutorialOpen = $state(page.url.pathname === "/profile/tutorial");
 	let tutorialUserId = $state<string | null>(null);
-	let tutorialMode = $state<"onboarding" | "replay">(
+	let tutorialMode = $state<"onboarding" | "replay" | "help">(
 		page.url.pathname === "/profile/tutorial" ? "replay" : "onboarding",
 	);
 	let tutorialReplayActive = $state(page.url.pathname === "/profile/tutorial");
@@ -117,6 +117,8 @@
 	);
 	$effect(() => {
 		firstMixProgress.state.active = tutorialVisible;
+		firstMixProgress.state.lessonActive =
+			tutorialVisible && tutorialMode !== "help";
 	});
 	const documentTitle = $derived(
 		getAppDocumentTitle(page.url, null, page.status),
@@ -159,6 +161,13 @@
 
 	const finishTutorial = async () => {
 		firstMixProgress.cancelExample();
+		if (tutorialMode === "help") {
+			tutorialOpen = false;
+			firstMixProgress.state.active = false;
+			await tick();
+			mainElement?.focus({ preventScroll: true });
+			return true;
+		}
 		if (!data.authUser) {
 			if (browser) {
 				try {
@@ -190,9 +199,10 @@
 		mainElement?.focus({ preventScroll: true });
 		return true;
 	};
-	const openRecipeHelp = async () => {
+	const replayRecipeGuide = async () => {
 		firstMixProgress.reset({ preserveIngredients: calculatorRoute });
 		tutorialMode = "replay";
+		firstMixProgress.state.lessonActive = true;
 		tutorialReplayActive = true;
 		tutorialOpen = true;
 		try {
@@ -204,6 +214,23 @@
 		} catch {
 			firstMixProgress.state.exampleError =
 				"The recipe workspace could not open. Your work is still here. Try Help again.";
+			return false;
+		}
+	};
+	const openRecipeHelp = async () => {
+		if (firstMixProgress.state.exampleBusy) firstMixProgress.cancelExample();
+		tutorialMode = "help";
+		tutorialOpen = true;
+		tutorialReplayActive = true;
+		try {
+			await navigateTutorial("/mix");
+			firstMixProgress.requestFocus();
+			await tick();
+			document.getElementById("first-mix-title")?.focus();
+			return true;
+		} catch {
+			firstMixProgress.state.exampleError =
+				"Help could not open the recipe workspace. Your work is still here. Try again.";
 			return false;
 		}
 	};
@@ -265,8 +292,9 @@
 		}
 	});
 	onMount(() => {
-		const unregisterHelp = firstMixProgress.registerHelpHandler(openRecipeHelp);
-		if (tutorialRouteOpen) void openRecipeHelp();
+		const unregisterHelp =
+			firstMixProgress.registerHelpHandler(replayRecipeGuide);
+		if (tutorialRouteOpen) void replayRecipeGuide();
 		return unregisterHelp;
 	});
 </script>
@@ -341,6 +369,9 @@
 		progress={firstMixProgress}
 		onNavigate={navigateTutorial}
 		onFinish={finishTutorial}
+		onReplay={async () => {
+			await replayRecipeGuide();
+		}}
 	/>
 	{#key prepareRouteIdentity(data.authUser?.id ?? data.storageUserId ?? null)}
 		{@render children()}

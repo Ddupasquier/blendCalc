@@ -23,7 +23,7 @@ Flow ownership stays explicit:
 - Mix reads both lists without changing their membership and owns selected amounts,
   goals, warnings, result review, and save preparation.
 - Saved Recipes owns reusable recipe discovery. Loading restores the recipe into Mix;
-  ingredients absent from both lists enter Shopping List when possible.
+  ingredient snapshots load into the recipe without changing Fridge or Shopping List.
 - Successful durable transitions navigate once, preserve the state needed by the next
   view, and do not leave behind a second completion panel with duplicate actions.
 

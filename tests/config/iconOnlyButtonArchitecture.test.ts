@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 const clusteredControlConsumers = [
 	"src/lib/components/common/lists/ListControls/ListControls.svelte",
-	"src/lib/components/ingredients/page/IngredientsSearchPanel/IngredientsSearchPanel.svelte",
 	"src/lib/components/ingredients/search/IngredientSearchView/IngredientSearchView.svelte",
 ];
 
@@ -15,7 +14,9 @@ describe("icon-only button architecture", () => {
 					path !==
 					"src/lib/components/common/buttons/IconControlButton/IconControlButton.svelte",
 			)
-			.filter((path) => readFileSync(path, "utf8").includes("IconControlButton"))
+			.filter((path) =>
+				readFileSync(path, "utf8").includes("IconControlButton"),
+			)
 			.sort();
 
 		expect(actualConsumers).toEqual([...clusteredControlConsumers].sort());
@@ -42,6 +43,8 @@ describe("icon-only button architecture", () => {
 		);
 
 		expect(styles).toContain("border-radius: $app-radius-circle");
-		expect(mixHeaderStyles).not.toMatch(/icon-control-button|border-radius:\s*50%/);
+		expect(mixHeaderStyles).not.toMatch(
+			/icon-control-button|border-radius:\s*50%/,
+		);
 	});
 });

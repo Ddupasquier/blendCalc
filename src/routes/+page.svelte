@@ -71,7 +71,7 @@
 				<div class="recipe-link">
 					<p class="fine-print">Illustrative sample values</p>
 					<a href={resolve("/demo")}
-						>Explore the calculation <span aria-hidden="true">→</span></a
+						>How this sample is calculated <span aria-hidden="true">→</span></a
 					>
 				</div>
 			</figcaption>

@@ -1,23 +1,29 @@
 @use "../../../../../styles/variables" as *;
 
-$card-media-lane-width: 28cqw;
-$card-content-inset: 18cqw;
-$card-title-shift: $app-gap-lg;
-$card-supporting-copy-indent: $app-gap-sm;
 $card-border-width: 3px;
-$card-min-height-narrow: 4.1rem;
+$card-media-size: 4.75rem;
+$card-media-size-narrow: 3.75rem;
 $card-action-size-narrow: 2rem;
+$card-action-reflow-breakpoint: 320px;
 
-@mixin frame {
-	--ingredient-card-media-lane-width: #{$card-media-lane-width};
+@mixin frame($favorite-ring: true) {
+	--ingredient-card-media-size: #{$card-media-size};
+	--ingredient-card-media-offset: #{$app-gap-xs};
+	--ingredient-card-body-block-inset: #{$app-gap-sm};
+	--ingredient-card-body-inset: calc(var(--ingredient-card-media-size) / 2);
 	--ingredient-card-action-size: #{$app-shell-action-icon-size};
 	--ingredient-card-content-inset: calc(
-		#{$card-content-inset} + #{$app-gap-xs}
+		var(--ingredient-card-media-size) + #{$app-gap-sm}
 	);
-	--ingredient-card-copy-start-offset: calc(
-		#{$app-shell-card-padding-compact} + var(--ingredient-card-content-inset) -
-			#{$card-title-shift}
+	--ingredient-card-copy-start-offset: var(--ingredient-card-content-inset);
+	--ingredient-card-padding-block: #{$app-gap-sm};
+	--ingredient-card-identity-row-height: calc(
+		var(--ingredient-card-media-size) + 2 *
+			var(--ingredient-card-media-offset) - 2 *
+			var(--ingredient-card-padding-block)
 	);
+	--ingredient-card-surface: #{$app-shell-surface-panel};
+	--ingredient-card-border-color: transparent;
 	position: relative;
 	display: grid;
 	box-sizing: border-box;
@@ -26,29 +32,56 @@ $card-action-size-narrow: 2rem;
 	align-items: center;
 	gap: $app-gap-sm;
 	min-width: 0;
-	min-height: $app-shell-card-min-height;
-	padding: $app-shell-card-padding-compact;
-	overflow: hidden;
+	min-height: calc(
+		var(--ingredient-card-media-size) + 2 *
+			var(--ingredient-card-media-offset) + 2 * #{$card-border-width}
+	);
+	padding: var(--ingredient-card-padding-block) #{$app-gap-sm};
+	padding-inline-start: var(--ingredient-card-content-inset);
 	isolation: isolate;
-	background: $app-shell-surface-panel;
+	background: transparent;
 	border: $card-border-width solid transparent;
 	border-radius: $app-shell-radius-card;
 
+	// Keep an active in-card menu above neighboring isolated card surfaces.
+	&:focus-within {
+		z-index: 1;
+	}
+
+	&::before {
+		position: absolute;
+		z-index: -1;
+		inset-block: var(--ingredient-card-body-block-inset);
+		inset-inline: var(--ingredient-card-body-inset) 0;
+		box-sizing: border-box;
+		content: "";
+		background: var(--ingredient-card-surface);
+		border: $card-border-width solid var(--ingredient-card-border-color);
+		border-radius: $app-shell-radius-card;
+	}
+
+	> :global(.card-warning-frame) {
+		--card-warning-frame-fade-angle: -45deg;
+		inset-block: var(--ingredient-card-body-block-inset);
+		inset-inline-start: var(--ingredient-card-body-inset);
+	}
+
+	@if $favorite-ring {
+		&[data-favorite="true"] {
+			--ingredient-card-media-ring-color: #{$app-shell-favorite-ring};
+			--ingredient-card-media-ring-width: 3px;
+			--ingredient-card-media-ring-separator-width: 1px;
+		}
+	}
+
 	@media (max-width: $app-breakpoint-xs),
 		(max-height: $app-breakpoint-height-compact) {
+		--ingredient-card-media-size: #{$card-media-size-narrow};
 		--ingredient-card-action-size: #{$card-action-size-narrow};
-		--ingredient-card-copy-start-offset: calc(
-			#{$app-gap-sm} + var(--ingredient-card-content-inset) -
-				#{$card-title-shift}
-		);
+		--ingredient-card-body-block-inset: #{$app-gap-xs};
+		--ingredient-card-padding-block: #{$app-gap-xs};
 		gap: $app-gap-xs;
-		min-height: $card-min-height-narrow;
-		padding: $app-gap-sm;
 	}
-}
-
-@mixin media-content-inset {
-	padding-inline-start: var(--ingredient-card-content-inset);
 }
 
 @mixin primary-action-target {
@@ -109,7 +142,6 @@ $card-action-size-narrow: 2rem;
 	min-width: 0;
 
 	strong {
-		margin-inline-start: -$card-title-shift;
 		overflow: hidden;
 		color: $app-shell-text-primary;
 		font-size: $app-font-size-md;
@@ -121,9 +153,6 @@ $card-action-size-narrow: 2rem;
 
 	@if $supporting-copy {
 		small {
-			margin-inline-start: calc(
-				-#{$card-title-shift} + #{$card-supporting-copy-indent}
-			);
 			overflow: hidden;
 			color: $app-shell-text-muted;
 			font-size: $app-font-size-sm;
@@ -166,6 +195,12 @@ $card-action-size-narrow: 2rem;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	pointer-events: none;
+
+	:global(button),
+	:global(a) {
+		pointer-events: auto;
+	}
 }
 
 @mixin action-button {

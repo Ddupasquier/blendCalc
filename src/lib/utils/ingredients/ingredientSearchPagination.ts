@@ -1,6 +1,7 @@
 import { LIST_PAGE_SIZES } from "$lib/config/listPagination";
 import type { FoodItem } from "$lib/utils/food/types";
 import type { FoodSafetyFilter } from "$lib/utils/food/safety/foodSafetyFilters";
+import type { FoodListSort } from "$lib/utils/list/listNavigation";
 
 export const INGREDIENT_SEARCH_PAGE_SIZE = LIST_PAGE_SIZES.foodSearch;
 export const INGREDIENT_SEARCH_LOAD_MORE_PAGE_SIZE =
@@ -13,6 +14,8 @@ export type IngredientSearchPageOptions = {
 	sourceFilter?: string;
 	trustFilter?: string;
 	safetyFilter?: FoodSafetyFilter;
+	favoritesOnly?: boolean;
+	favoriteSort?: FoodListSort;
 	signal?: AbortSignal;
 };
 

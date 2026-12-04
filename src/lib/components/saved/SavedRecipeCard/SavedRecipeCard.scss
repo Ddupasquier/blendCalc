@@ -36,8 +36,7 @@
 	font-weight: $app-font-weight-heavy;
 	letter-spacing: $app-letter-spacing-normal;
 	line-height: $app-line-height-compact;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 
 :global(
@@ -62,6 +61,15 @@
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-xs;
 	font-weight: $app-font-weight-semibold;
+	margin: 0;
+}
+
+.saved-recipe-card__overview {
+	display: grid;
+	justify-items: start;
+	gap: $app-gap-sm;
+	padding: $app-gap-sm $app-shell-card-padding $app-shell-card-padding;
+	min-width: 0;
 }
 
 .saved-recipe-card__meta span + span::before {
@@ -83,7 +91,8 @@
 
 .saved-recipe-card__actions {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto auto auto;
+	grid-template-columns: repeat(3, auto);
+	justify-content: end;
 	align-items: start;
 	gap: $app-gap-sm;
 	min-width: 0;
@@ -114,5 +123,9 @@
 	.saved-recipe-card__body {
 		gap: $app-gap-sm;
 		padding-top: $app-gap-sm;
+	}
+
+	.saved-recipe-card__overview {
+		padding: $app-gap-sm;
 	}
 }

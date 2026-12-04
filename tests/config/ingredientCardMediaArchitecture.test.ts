@@ -13,10 +13,6 @@ const imageViewportStyles = readFileSync(
 	"src/lib/components/common/images/ImagePlacementViewport/ImagePlacementViewport.scss",
 	"utf8",
 );
-const mediaLaneStyles = readFileSync(
-	"src/lib/components/ingredients/card/IngredientCardMediaLane/IngredientCardMediaLane.scss",
-	"utf8",
-);
 const mediaLane = readFileSync(
 	"src/lib/components/ingredients/card/IngredientCardMediaLane/IngredientCardMediaLane.svelte",
 	"utf8",
@@ -95,7 +91,7 @@ const mixIngredientOptionStyles = readFileSync(
 );
 
 describe("ingredient card media architecture", () => {
-	it("uses one full-height media component across saved, search, and Mix cards", () => {
+	it("uses one image and fallback media owner across saved, search, and Mix cards", () => {
 		expect(savedCard).toContain("<IngredientCardMedia {food} />");
 		expect(searchCard).toContain("<IngredientCardMedia {food} />");
 		expect(mixIngredientOption).toContain("<IngredientCardMedia {food} />");
@@ -111,7 +107,7 @@ describe("ingredient card media architecture", () => {
 		expect(cardMedia).toContain("failedImageUrls");
 		expect(mixIngredientOption).toContain("<IngredientCardMedia {food} />");
 		expect(foodSymbol).toContain("pickFoodImageUrl");
-		expect(mixIngredientAmountCard).toContain("<FoodSymbol {food} />");
+		expect(mixIngredientAmountCard).toContain("<IngredientCardMedia {food} />");
 		expect(nutrientAdjustmentSuggestions).toContain(
 			"<FoodSymbol food={suggestion.food} />",
 		);
@@ -124,41 +120,28 @@ describe("ingredient card media architecture", () => {
 		);
 	});
 
-	it("keeps saved, search, Mix, and placement-preview geometry identical", () => {
-		expect(cardLayoutStyles).toContain("$card-media-lane-width: 28cqw");
-		expect(cardLayoutStyles).toContain("$card-content-inset: 18cqw");
-		expect(cardLayoutStyles).toContain("$card-title-shift: $app-gap-lg");
-		expect(cardLayoutStyles).toContain(
-			"$card-supporting-copy-indent: $app-gap-sm",
-		);
-		expect(cardLayoutStyles).toContain(
-			"margin-inline-start: -$card-title-shift",
-		);
-		expect(mixIngredientOptionStyles).not.toContain("min-height:");
-		expect(mixIngredientOptionStyles).not.toContain("padding-block:");
-		expect(cardLayoutStyles).toContain(
-			"-#{$card-title-shift} + #{$card-supporting-copy-indent}",
-		);
-		expect(cardLayoutStyles).toContain("--ingredient-card-copy-start-offset");
-		expect(cardLayoutStyles).toMatch(
-			/--ingredient-card-copy-start-offset:[\s\S]*var\(--ingredient-card-content-inset\)[\s\S]*-\s*#\{\$card-title-shift\}/,
-		);
-		expect(cardLayoutStyles).toContain("container-type: inline-size");
-		expect(savedCardStyles).toContain("@include ingredient-card-layout.frame");
-		expect(searchCardStyles).toContain("@include ingredient-card-layout.frame");
+	it("shares card geometry with placement previews rather than recreating their frames", () => {
+		for (const styles of [
+			savedCardStyles,
+			searchCardStyles,
+			mixIngredientOptionStyles,
+			placementPreviewStyles,
+		]) {
+			expect(styles).toContain("@include ingredient-card-layout.frame");
+		}
 		expect(placementPreviewStyles).toContain(
-			"@include ingredient-card-layout.frame",
+			"@media (max-width: ingredient-card-layout.$card-action-reflow-breakpoint)",
 		);
-		expect(savedCardStyles).toContain(
-			"@include ingredient-card-layout.media-content-inset",
+		expect(cardLayoutStyles).toContain(
+			"$card-action-reflow-breakpoint: 320px;",
 		);
-		expect(searchCardStyles).toContain(
-			"@include ingredient-card-layout.media-content-inset",
+		expect(placementPreviewStyles).not.toMatch(/^\s*max-width\s*:/m);
+		expect(placementPreviewStyles).not.toMatch(
+			/--ingredient-card-(?:media-size|media-offset|content-inset|body-inset)\s*:/,
 		);
-		expect(placementPreviewStyles).toContain(
-			"@include ingredient-card-layout.media-content-inset",
+		expect(placementPreviewStyles).not.toMatch(
+			/\.(?:ingredient-card-media-lane|image-placement-viewport)\b/,
 		);
-		expect(placementPreviewStyles).not.toContain("max-width");
 	});
 
 	it("shares compact-card copy, focus, and action layout without a prop-forwarding wrapper", () => {
@@ -215,8 +198,11 @@ describe("ingredient card media architecture", () => {
 		expect(productSubmissionReviewList).toContain("<ImagePlacementEditor");
 	});
 
-	it("uses shared left-only geometry for card rendering and placement previews", () => {
-		expect(mediaLane).toContain('horizontalMovement="left-only"');
+	it("uses one placement renderer and interaction owner for cards and previews", () => {
+		expect(mediaLane).toContain("getCardImageHorizontalMovement");
+		expect(mediaLane).toContain("{horizontalMovement}");
+		expect(placementInteraction).toContain("createCustomCardImagePlacement");
+		expect(imagePlacementEditor).toContain("createCustomCardImagePlacement");
 		expect(imageViewport).toContain("horizontalMovement,");
 		expect(placementPreview).toContain("createImagePlacementInteraction");
 		expect(placementPreview).toContain("onpointerdown=");
@@ -229,12 +215,9 @@ describe("ingredient card media architecture", () => {
 		);
 	});
 
-	it("centers fallback symbols between the card edge and shifted title start", () => {
+	it("keeps category fallback presentation in its shared media owner", () => {
 		expect(cardMediaStyles).toContain("display: grid");
 		expect(cardMediaStyles).toContain("box-sizing: border-box");
-		expect(cardMediaStyles).toContain(
-			"width: min(100%, var(--ingredient-card-copy-start-offset))",
-		);
 		expect(cardMediaStyles).toContain("height: 100%");
 		expect(cardMediaStyles).toContain("place-items: center");
 		expect(cardMediaStyles).not.toContain("padding-inline");
@@ -251,35 +234,5 @@ describe("ingredient card media architecture", () => {
 			/\.image-placement-viewport__image--current[\s\S]*object-fit:\s*contain/,
 		);
 		expect(imageViewportStyles).not.toContain("object-fit: fill");
-	});
-
-	it("uses a configurable curved fade that finishes before the media lane boundary", () => {
-		const horizontalRadius = Number(
-			mediaLaneStyles.match(
-				/\$media-lane-mask-horizontal-radius:\s*(\d+)%/,
-			)?.[1],
-		);
-		const verticalRadius = Number(
-			mediaLaneStyles.match(/\$media-lane-mask-vertical-radius:\s*(\d+)%/)?.[1],
-		);
-
-		expect(mediaLaneStyles).toMatch(/\$media-lane-fade-solid:\s*\d+%/);
-		expect(mediaLaneStyles).toMatch(/\$media-lane-fade-soft:\s*\d+%/);
-		expect(mediaLaneStyles).toMatch(/\$media-lane-fade-end:\s*\d+%/);
-		expect(mediaLaneStyles).toContain("$media-lane-mask: radial-gradient");
-		expect(mediaLaneStyles).toContain(
-			"--ingredient-card-media-mask-horizontal-radius",
-		);
-		expect(mediaLane).toContain(
-			"getIngredientCardMediaMaskHorizontalRadiusPixels",
-		);
-		expect(mediaLane).toContain("onGeometryChange={handleGeometryChange}");
-		expect(horizontalRadius).toBe(100);
-		expect(verticalRadius).toBe(140);
-		expect(mediaLaneStyles).toMatch(
-			/rgb\(0 0 0 \/ \d+%\)\s+\$media-lane-fade-soft/,
-		);
-		expect(mediaLaneStyles).toContain("mask-image: $media-lane-mask");
-		expect(mediaLaneStyles).toContain("-webkit-mask-image: $media-lane-mask");
 	});
 });

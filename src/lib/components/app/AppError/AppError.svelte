@@ -3,12 +3,11 @@
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import type { AppErrorProps } from "./types";
 
-	let { status, title, message }: AppErrorProps = $props();
+	let { title, message }: AppErrorProps = $props();
 </script>
 
 <section class="app-error">
 	<div class="app-error__panel" aria-labelledby="app-error-title">
-		<p class="app-error__eyebrow">Error {status}</p>
 		<h1 id="app-error-title">{title}</h1>
 		<StatusMessage tone="danger" {message} />
 		<div class="app-error__actions">

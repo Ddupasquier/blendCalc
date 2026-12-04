@@ -46,7 +46,7 @@
 }
 
 :global(.metadata-pill[data-tone="success"]) {
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	background: $app-success-bg;
 }
 
@@ -60,7 +60,8 @@
 	background: $app-status-error-bg;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	:global(.metadata-pill) {
 		gap: $app-gap-inline-compact;
 		padding: $app-gap-2xs $app-gap-xs;

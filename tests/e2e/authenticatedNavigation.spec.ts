@@ -17,7 +17,7 @@ test(
 
 		await page.getByRole("link", { name: "Mix", exact: true }).click();
 		await expect(page).toHaveURL(/\/mix(?:[/?#]|$)/);
-		await expect(page.getByRole("heading", { name: "Mix." })).toBeVisible();
+		await expect(page.locator(".mix-header h1")).toBeVisible();
 
 		await page.getByRole("link", { name: "Saved", exact: true }).click();
 		await expect(page).toHaveURL(/\/saved(?:[/?#]|$)/);

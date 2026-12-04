@@ -22,20 +22,20 @@
 	max-height: calc(100dvh - 2 * $app-gap-md);
 	padding: $app-gap-md;
 	overflow-y: auto;
-	background: $app-section-bg;
-	border: $app-border;
-	border-radius: $app-card-radius;
+	background: $app-shell-surface-panel;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-card;
 	overscroll-behavior: contain;
 
 	h2 {
 		margin-bottom: $app-gap-xs;
-		color: $app-primary;
+		color: $app-shell-text-primary;
 		font-family: $app-font-family-display;
 		font-size: $app-font-size-xl;
 	}
 
 	p {
-		color: $app-muted;
+		color: $app-shell-text-muted;
 		font-size: $app-font-size-md;
 		line-height: $app-line-height-body;
 	}
