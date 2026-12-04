@@ -47,22 +47,6 @@ const openMixSection = async (
 	page: import("@playwright/test").Page,
 	selector: string,
 ) => {
-	const picker = page.locator(".ingredient-picker");
-	if (selector === ".ingredient-chooser") {
-		if (!(await picker.isVisible())) {
-			await page
-				.locator(".mix-entry-actions")
-				.getByRole("button", { name: "Add ingredient", exact: true })
-				.click();
-		}
-		await expect(picker).toBeVisible();
-		await picker
-			.getByRole("tab", { name: "Your ingredients", exact: true })
-			.click();
-	} else if (await picker.isVisible()) {
-		await page.getByRole("button", { name: /^Done ·/ }).click();
-		await expect(picker).toBeHidden();
-	}
 	const section = page.locator(selector);
 	const details = section.locator(":scope > details");
 	if ((await details.getAttribute("open")) === null) {
@@ -894,7 +878,7 @@ test("Mix preference warnings preserve evidence and clear independently", async 
 	}
 });
 
-test("an empty Mix opens food search from its workspace action", async ({
+test("an empty inventory Mix links to Ingredients from its inline chooser", async ({
 	page,
 }, testInfo) => {
 	test.skip(
@@ -940,14 +924,25 @@ test("an empty Mix opens food search from its workspace action", async ({
 			.locator(".mix-entry-actions")
 			.getByRole("button", { name: "Add ingredient", exact: true })
 			.click();
-		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
+		await expect(page).toHaveURL(/\/mix$/);
+		const chooser = page.locator(".ingredient-chooser");
+		await expect(chooser.locator(":scope > details")).toHaveAttribute(
+			"open",
+			"",
+		);
 		await expect(
-			page.getByRole("tab", { name: "Search foods", exact: true }),
-		).toHaveAttribute("aria-selected", "true");
+			page.getByRole("dialog", { name: "Add ingredients", exact: true }),
+		).toHaveCount(0);
 		await expect(
-			page.getByRole("combobox", { name: "Search ingredients" }),
-		).toBeVisible();
+			chooser.getByRole("tab", { name: "Search foods", exact: true }),
+		).toHaveCount(0);
+		await expect(
+			chooser.getByRole("combobox", { name: "Search ingredients" }),
+		).toHaveCount(0);
+		await chooser.getByRole("link", { name: /ingredients/i }).click();
+		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 	} finally {
+		if (!page.isClosed()) await page.close();
 		await Promise.all([
 			restoreLocalQaMixGoalConfiguration(
 				testInfo.parallelIndex,
@@ -961,7 +956,7 @@ test("an empty Mix opens food search from its workspace action", async ({
 	}
 });
 
-test("selected lists hand scrolling to Mix while the picker preserves the builder position", async ({
+test("selected lists hand scrolling to Mix while the inline chooser appends results", async ({
 	page,
 }, testInfo) => {
 	test.skip(
@@ -983,18 +978,20 @@ test("selected lists hand scrolling to Mix while the picker preserves the builde
 	});
 
 	const chooser = await openMixSection(page, ".ingredient-chooser");
-	const originalScroll = await page
-		.locator(".mix-page")
-		.evaluate((element) => element.scrollTop);
 	const loadMore = chooser.getByRole("button", {
 		name: "Load more ingredients",
 	});
+	await loadMore.scrollIntoViewIfNeeded();
+	const originalScroll = await page
+		.locator(".mix-page")
+		.evaluate((element) => element.scrollTop);
 	const before = await chooser.locator(".mix-ingredient-option").count();
 	await loadMore.click();
 	await expect
 		.poll(() => chooser.locator(".mix-ingredient-option").count())
 		.toBeGreaterThan(before);
-	await page.getByRole("button", { name: /^Done ·/ }).click();
+	await expect(chooser).toBeVisible();
+	await expect(page).toHaveURL(/\/mix$/);
 	expect(
 		await page.locator(".mix-page").evaluate((element) => element.scrollTop),
 	).toBe(originalScroll);
@@ -1101,8 +1098,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 				"aria-pressed",
 				String(selected),
 			);
-			await page.getByRole("button", { name: /^Done ·/ }).click();
-			await expect(page.locator(".ingredient-picker")).toBeHidden();
+
 			await selectedSearch.fill(name);
 			await expect(
 				selectedSection.getByRole("spinbutton", {
@@ -1148,8 +1144,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 		await selectionAction.click();
 		await expectSynchronizedSelection(originalSelected);
 	}
-	await page.getByRole("button", { name: /^Done ·/ }).click();
-	await expect(page.locator(".ingredient-picker")).toBeHidden();
+
 	await selectedSearch.fill("");
 	await openMixSection(page, ".ingredient-chooser");
 	await chooserSearch.fill("");
@@ -1177,7 +1172,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 	await filterSheet.getByRole("button", { name: "Selected only" }).click();
 	await filterSheet.getByRole("button", { name: "A → Z" }).click();
 	await filterSheet.getByRole("button", { name: "Apply" }).click();
-	await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
+	await expect(page).toHaveURL(/\/mix$/);
 	const visibleSelectedCardCount = await chooser
 		.locator(".mix-ingredient-option")
 		.count();
@@ -1201,7 +1196,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 	await filterSheet.getByRole("button", { name: "All ingredients" }).click();
 	await filterSheet.getByRole("button", { name: "A → Z" }).click();
 	await filterSheet.getByRole("button", { name: "Apply" }).click();
-	await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
+	await expect(page).toHaveURL(/\/mix$/);
 
 	const chooserCards = chooser.locator(".mix-ingredient-option");
 	const firstPageNames = await chooserCards

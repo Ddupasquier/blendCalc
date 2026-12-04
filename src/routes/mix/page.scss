@@ -1,5 +1,9 @@
 @use "../../styles/variables" as *;
 
+:global(body:has(.mix-workspace)) {
+	contain: paint;
+}
+
 .mix-workspace {
 	display: flex;
 	flex-direction: column;
@@ -118,9 +122,13 @@
 }
 
 .mix-entry-actions {
+	position: sticky;
+	inset-block-start: $app-focus-outline-offset;
+	z-index: 2;
 	display: flex;
 	flex-wrap: wrap;
 	gap: $app-gap-sm;
+	background: $app-shell-surface-page;
 }
 
 .mix-empty-guidance {

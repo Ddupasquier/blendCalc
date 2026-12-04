@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import TutorialOverlay from "$lib/components/app/TutorialOverlay/TutorialOverlay.svelte";
 import { createFirstMixProgress } from "$lib/utils/tutorial/firstMixProgress.svelte";
 
-const setup = (onFinish = vi.fn(async () => true)) => {
+const setup = (onFinish = vi.fn(async () => true), guest = true) => {
 	const progress = createFirstMixProgress();
 	progress.state.active = true;
 	const onNavigate = vi.fn(async (_href: string) => {});
 	const view = render(TutorialOverlay, {
-		props: { open: true, progress, onNavigate, onFinish },
+		props: { open: true, guest, progress, onNavigate, onFinish },
 	});
 	return { progress, onNavigate, onFinish, ...view };
 };
@@ -114,5 +114,27 @@ describe("first Mix guide", () => {
 		progress.reset({ preserveIngredients: true });
 		expect(progress.state.ingredientCount).toBe(4);
 		expect(progress.state.step).toBe("ingredients");
+	});
+	it("guides account users to existing ingredients without offering or loading a catalog example", async () => {
+		const { progress, onNavigate } = setup(
+			vi.fn(async () => true),
+			false,
+		);
+		const loader = vi.fn(async () => true);
+		progress.registerExampleLoader(loader);
+		expect(
+			screen.getByText("Choose ingredients for your Mix"),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Load complete example" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Add salad ingredients" }),
+		).not.toBeInTheDocument();
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Choose ingredients" }),
+		);
+		expect(onNavigate).toHaveBeenCalledWith("/mix/ingredients/add");
+		expect(loader).not.toHaveBeenCalled();
 	});
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ListControls from "$lib/components/common/lists/ListControls/ListControls.svelte";
+	import RoundedActionLink from "$lib/components/common/buttons/RoundedActionLink/RoundedActionLink.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import ListSortSheet from "$lib/components/common/lists/ListSortSheet/ListSortSheet.svelte";
 	import PaginatedListControls from "$lib/components/common/navigation/PaginatedListControls/PaginatedListControls.svelte";
@@ -27,7 +28,7 @@
 		shoppingItems,
 		selectedFoodIds,
 		onToggleFood,
-		onFindFoods = () => {},
+		onFindFoods,
 		open = true,
 		onOpenChange,
 		filtersOpen = false,
@@ -156,15 +157,26 @@
 		{#if !hasAnyAvailableIngredients}
 			<div class="ingredient-chooser__empty-guidance">
 				<div>
-					<strong>Find your first ingredient</strong>
+					<strong
+						>{onFindFoods
+							? "Find your first ingredient"
+							: "Your ingredient lists are empty"}</strong
+					>
 					<p>
-						Find a food for this Mix. New foods are kept in your Fridge for next
-						time.
+						{onFindFoods
+							? "Search foods to add to this Mix. Your ingredient lists stay unchanged."
+							: "Save foods in Fridge or Shopping on Ingredients, then choose them here."}
 					</p>
 				</div>
-				<RoundedActionButton variant="primary" onclick={onFindFoods}>
-					Find foods
-				</RoundedActionButton>
+				{#if onFindFoods}
+					<RoundedActionButton variant="primary" onclick={onFindFoods}
+						>Find foods</RoundedActionButton
+					>
+				{:else}
+					<RoundedActionLink href="/ingredients/fridge"
+						>Go to Ingredients</RoundedActionLink
+					>
+				{/if}
 			</div>
 		{:else}
 			<SegmentedControl
