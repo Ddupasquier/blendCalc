@@ -79,9 +79,9 @@ test(
 			).toBe("3px");
 			expect(
 				await media.evaluate(
-					(element) => getComputedStyle(element, "::after").boxShadow,
+					(element) => getComputedStyle(element, "::after").outlineWidth,
 				),
-			).toContain("1px");
+			).toBe("1px");
 			await page.keyboard.press("Escape");
 			await expect(menu).toBeHidden();
 			await expect(

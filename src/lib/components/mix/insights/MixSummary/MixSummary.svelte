@@ -5,6 +5,7 @@
 	import CollapsibleSection from "$lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte";
 	import NutrientPicker from "$lib/components/mix/controls/NutrientPicker/NutrientPicker.svelte";
 	import X from "$lib/assets/icons/X/X.svelte";
+	import { animatedDetails } from "$lib/utils/animation/animatedDetails";
 	import type { MixSummaryProps } from "./types";
 
 	let {
@@ -72,7 +73,7 @@
 							>{/if}
 					</dd>
 					{#if row.missingFoodNames?.length}
-						<details class="mix-summary__missing">
+						<details use:animatedDetails class="mix-summary__missing">
 							<summary
 								>{row.completeness === "partial"
 									? "Missing contributions"
@@ -93,7 +94,10 @@
 		</p>
 	{/if}
 	{#if compact && rows.some((row) => row.missingFoodNames?.length)}
-		<details class="mix-summary__missing mix-summary__compact-gaps">
+		<details
+			use:animatedDetails
+			class="mix-summary__missing mix-summary__compact-gaps"
+		>
 			<summary>Review nutrition gaps</summary>
 			<p>
 				Known subtotals exclude missing contributions. Full totals remain

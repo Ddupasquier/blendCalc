@@ -130,7 +130,10 @@
 	import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 
 	import { getContext, onDestroy, onMount, tick, untrack } from "svelte";
-	import { setAnimatedDetailsOpen } from "$lib/utils/animation/animatedDetails";
+	import {
+		animatedDetails,
+		setAnimatedDetailsOpen,
+	} from "$lib/utils/animation/animatedDetails";
 	import {
 		FIRST_MIX_CONTEXT,
 		type FirstMixProgress,
@@ -1619,7 +1622,7 @@
 			{selectedFoods.length === 1 ? "ingredient" : "ingredients"} · {servingCount}
 			{servingCount === 1 ? "serving" : "servings"}
 		</p>
-		<details class="mix-save-review">
+		<details use:animatedDetails class="mix-save-review">
 			<summary>Review ingredient amounts</summary>
 			<dl>
 				{#each selectedFoods as food (food.fdcId)}

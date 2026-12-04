@@ -64,7 +64,7 @@
 .mix-summary__label-short {
 	display: none;
 }
-@media (min-width: ($app-breakpoint-xs + 1px)) {
+@media (width > $app-breakpoint-xs) {
 	.mix-summary__label-full {
 		position: static;
 		width: auto;
