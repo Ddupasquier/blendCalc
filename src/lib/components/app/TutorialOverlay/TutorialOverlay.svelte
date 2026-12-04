@@ -28,16 +28,19 @@
 	const current = $derived(progress.state.step);
 	const actionBusy = $derived(busy || progress.state.exampleBusy);
 	const checklist = ["Add foods", "Adjust amounts", "Review nutrition", "Save"];
-	const titles: Record<FirstMixStep, string> = {
-		ingredients: "Build a protein-packed chopped salad",
+	const titles = $derived<Record<FirstMixStep, string>>({
+		ingredients: guest
+			? "Build a protein-packed chopped salad"
+			: "Choose ingredients for your Mix",
 		amounts: "Make it your serving",
 		nutrition: "See what your foods provide together",
 		save: "Give your Mix a name",
 		complete: "Your Mix is ready to make again",
-	};
-	const descriptions: Record<FirstMixStep, string> = {
-		ingredients:
-			"Add chickpeas or tofu to the salad base, then include the dressing. Each food updates your Mix.",
+	});
+	const descriptions = $derived<Record<FirstMixStep, string>>({
+		ingredients: guest
+			? "Add chickpeas or tofu to the salad base, then include the dressing. Each food updates your Mix."
+			: "Choose foods from Fridge or Shopping below. Save new foods on Ingredients first; each selection updates your Mix.",
 		amounts:
 			"Change an ingredient’s amount below. The nutrition updates as you go.",
 		nutrition:
@@ -45,10 +48,11 @@
 		save: "Name the recipe and review it before saving. Your ingredients and amounts stay together.",
 		complete:
 			"Find this recipe in Saved. Keep foods you have in Fridge so Your ingredients makes the next Mix quicker.",
-	};
+	});
 	const explanations = $derived<Record<FirstMixStep, string>>({
-		ingredients:
-			"The editable example is fully vegan: a chopped salad with chickpeas, tofu, pumpkin seeds and a tahini-lemon dressing. Food facts come from the catalog. Adding a food to Mix does not put it in Fridge or Shopping.",
+		ingredients: guest
+			? "The editable example is fully vegan: a chopped salad with chickpeas, tofu, pumpkin seeds and a tahini-lemon dressing. Food facts come from the catalog. Adding a food to Mix does not put it in Fridge or Shopping."
+			: "Fridge is what you have; Shopping is what you need. Choose existing foods in either list. Selecting or removing a recipe ingredient does not move or delete it from those lists.",
 		amounts:
 			"Use the amount and serving controls beside each food. Only supported conversions are used; missing conversion data stays visible instead of being guessed.",
 		nutrition:
@@ -74,7 +78,7 @@
 		}
 	};
 	const loadExample = async () => {
-		if (actionBusy) return;
+		if (!guest || actionBusy) return;
 		error = "";
 		await progress.loadExample("complete");
 	};
@@ -137,9 +141,11 @@
 				<RoundedActionButton
 					disabled={actionBusy}
 					onclick={() => void navigate("/mix/ingredients/add")}
-					>Add salad ingredients</RoundedActionButton
+					>{guest
+						? "Add salad ingredients"
+						: "Choose ingredients"}</RoundedActionButton
 				>
-				{#if progress.state.ingredientCount === 0 || progress.state.exampleMode === "base"}
+				{#if guest && (progress.state.ingredientCount === 0 || progress.state.exampleMode === "base")}
 					<RoundedActionButton
 						variant="soft"
 						disabled={actionBusy}
@@ -193,7 +199,7 @@
 				>
 			{/if}
 		</div>
-		{#if current === "ingredients" && progress.state.ingredientCount > 0 && !progress.state.exampleLoaded}
+		{#if guest && current === "ingredients" && progress.state.ingredientCount > 0 && !progress.state.exampleLoaded}
 			<p class="first-mix-guide__note">
 				Your current Mix stays in place. Start a new Mix to load the {FIRST_MIX_EXAMPLE_NAME.toLowerCase()}
 				example.

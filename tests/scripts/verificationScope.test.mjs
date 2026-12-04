@@ -696,6 +696,7 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 							REF_NAME: "staging",
 							BEFORE_SHA: base,
 							PR_BASE_SHA: "",
+							PR_HEAD_SHA: "",
 							HEAD_REF: "",
 							REQUESTED_SCOPE: "",
 							...overrides,
@@ -720,6 +721,30 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 						.map((line) => JSON.parse(line)),
 				};
 			};
+			const checkoutPullRequest = ({
+				head = git("rev-parse", "HEAD"),
+				tree = git("rev-parse", `${head}^{tree}`),
+			} = {}) => {
+				// GitHub adds this merge even when the PR head already contains its base.
+				const synthetic = git(
+					"commit-tree",
+					tree,
+					"-p",
+					base,
+					"-p",
+					head,
+					"-m",
+					"Synthetic pull request merge",
+				);
+				git("checkout", "--detach", "-q", synthetic);
+				return {
+					EVENT_NAME: "pull_request",
+					HEAD_REF: "release/candidate",
+					REF_NAME: "108/merge",
+					PR_BASE_SHA: base,
+					PR_HEAD_SHA: head,
+				};
+			};
 			check({
 				checkout,
 				git,
@@ -732,6 +757,7 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 				plan,
 				hintFor,
 				useCheckProof,
+				checkoutPullRequest,
 			});
 		} finally {
 			rmSync(root, { recursive: true, force: true });
@@ -760,16 +786,12 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 		});
 	}, 30_000);
 
-	it("discovers the same source through the staging parent of a main promotion merge", () => {
-		withFixture(({ git, base, source, staged, plan }) => {
+	it("discovers the PR head's staging parent behind GitHub's synthetic merge", () => {
+		withFixture(({ git, base, source, staged, plan, checkoutPullRequest }) => {
 			git("checkout", "-qb", "release/main", base);
 			git("merge", "--no-ff", "-qm", "Promote staging fixture", staged);
-			const result = plan({
-				EVENT_NAME: "pull_request",
-				HEAD_REF: "release/main",
-				REF_NAME: "108/merge",
-				PR_BASE_SHA: base,
-			});
+			const production = git("rev-parse", "HEAD");
+			const result = plan(checkoutPullRequest());
 			expect(result.status).toBe(0);
 			expect(result.outputs).toMatchObject({
 				mode: "reuse",
@@ -779,6 +801,44 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 				`repos/${repository}/commits/${staged}/pulls?per_page=10`,
 			);
 			expect(result.calls).toHaveLength(7);
+			expect(result.stderr).toContain(
+				`selected-pull-request-head=${production}`,
+			);
+		});
+	}, 30_000);
+
+	it.each(["missing", "malformed", "unrelated same-tree"])(
+		"refuses a %s PR head before discovering proof",
+		(control) => {
+			withFixture(({ source, plan, checkoutPullRequest }) => {
+				const metadata = checkoutPullRequest();
+				metadata.PR_HEAD_SHA =
+					control === "missing"
+						? ""
+						: control === "malformed"
+							? "--not-a-commit"
+							: source;
+				const result = plan(metadata);
+				expect(result.status).toBe(1);
+				expect(result.outputs).toEqual({});
+				expect(result.calls).toEqual([]);
+				expect(result.stderr).toContain("invalid-pull-request-head-lineage");
+			});
+		},
+		30_000,
+	);
+
+	it("refuses a synthetic merge whose tree differs from its actual PR head", () => {
+		withFixture(({ git, base, plan, checkoutPullRequest }) => {
+			const result = plan(
+				checkoutPullRequest({ tree: git("rev-parse", `${base}^{tree}`) }),
+			);
+			expect(result.status).toBe(1);
+			expect(result.outputs).toEqual({});
+			expect(result.calls).toEqual([]);
+			expect(result.stderr).toContain(
+				"pull-request-head-tree-or-cleanliness-mismatch",
+			);
 		});
 	}, 30_000);
 
@@ -835,22 +895,20 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 		});
 	}, 30_000);
 
-	it("recovers check-index proof through an immediate promotion parent", () => {
-		withFixture(({ git, base, source, useCheckProof, plan }) => {
-			useCheckProof();
-			git("checkout", "-qb", "release/main", base);
-			git("merge", "--no-ff", "-qm", "Promote staging fixture", "staging");
-			const result = plan({
-				EVENT_NAME: "pull_request",
-				HEAD_REF: "release/main",
-				PR_BASE_SHA: base,
-			});
-			expect(result.status).toBe(0);
-			expect(result.outputs).toMatchObject({
-				mode: "reuse",
-				"comparison-base": source,
-			});
-		});
+	it("recovers check-index proof through the actual PR head's promotion parent", () => {
+		withFixture(
+			({ git, base, source, useCheckProof, plan, checkoutPullRequest }) => {
+				useCheckProof();
+				git("checkout", "-qb", "release/main", base);
+				git("merge", "--no-ff", "-qm", "Promote staging fixture", "staging");
+				const result = plan(checkoutPullRequest());
+				expect(result.status).toBe(0);
+				expect(result.outputs).toMatchObject({
+					mode: "reuse",
+					"comparison-base": source,
+				});
+			},
+		);
 	}, 30_000);
 
 	it("caches duplicate direct-run hints and workflow identity", () => {
@@ -1124,18 +1182,16 @@ if (endpoint.pathname === "/" + prefix + "actions/workflows/verify.yml/runs" &&
 	);
 
 	it("refuses release review when no exact full proof exists", () => {
-		withFixture(({ base, proof, plan }) => {
+		withFixture(({ proof, plan, checkoutPullRequest }) => {
 			proof.display_title = "Verify (feature)";
-			const result = plan({
-				EVENT_NAME: "pull_request",
-				HEAD_REF: "release/candidate",
-				PR_BASE_SHA: base,
-			});
+			const result = plan(checkoutPullRequest());
 			expect(result.status).toBe(1);
 			expect(result.outputs).toEqual({});
 			expect(result.stdout).toContain(
 				"Release review requires a successful full dispatch",
 			);
+			expect(result.stderr).toContain("selected-pull-request-head=");
+			expect(result.stderr).toContain("no-full-proof");
 		});
 	}, 30_000);
 });

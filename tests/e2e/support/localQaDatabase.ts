@@ -911,6 +911,20 @@ export const saveLocalQaMixSectionPreferences = async (
 export const restoreLocalQaMixSectionPreferences =
 	saveLocalQaMixSectionPreferences;
 
+/** Read the disposable account inventory without clearing it or rewriting membership. */
+export const captureLocalQaIngredientLists = async (
+	parallelWorkerIndex: number,
+): Promise<LocalQaIngredientListItem[]> => {
+	const supabase =
+		await getAuthenticatedLocalQaDatabaseClient(parallelWorkerIndex);
+	const { data, error } = await supabase
+		.from("user_food_list_items")
+		.select("fdc_id, food, list_type")
+		.order("created_at");
+	if (error) throw error;
+	return data ?? [];
+};
+
 export const captureAndClearLocalQaIngredientLists = async (
 	parallelWorkerIndex: number,
 ): Promise<LocalQaIngredientListItem[]> => {

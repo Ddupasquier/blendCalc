@@ -81,7 +81,10 @@ alongside search on desktop and uses the same totals in its compact presentation
 
 - Show `Mix`, friendly supporting copy, unsaved/loaded state, one circular options
   action, and a labelled Save action. Keep Start new Mix and Open saved recipe visible
-  in the workspace; the empty builder leads with Add ingredient.
+  in the workspace; the empty builder leads with Add ingredient. The recipe-action
+  row stays visible at the top of the Mix scroll surface while the builder scrolls.
+  Mix owns its scrolling pane; the surrounding document stays within the viewport
+  while Mix is mounted.
 - On compact phones and short screens, only the main Mix scroll surface controls header
   retraction. Downward scrolling hides it; a short upward scroll reveals it before the
   page reaches the top.
@@ -101,7 +104,9 @@ stored with stable section identifiers, never visible labels.
 - Users may hide optional information sections and reveal them again in the organizer.
   A current danger warning remains visible even when Warnings was hidden.
 - The first-Mix guide temporarily reveals amount/nutrition sections without changing
-  their saved disclosure preferences; ordinary user choices retain their owner.
+  their saved disclosure preferences; ordinary user choices retain their owner. Account
+  guidance uses existing inventory and does not seed catalog examples. The guest
+  calculator retains the editable example.
 - Empty conditional warning, suggestion, and contribution sections stay absent from the
   normal view.
 - A closed section occupies only the shared summary height and boundary. Body padding
@@ -239,21 +244,29 @@ remain in status summaries and accessible text.
 
 ## Add Ingredients
 
-- Add ingredient opens one shared picker in Mix. Choose Your ingredients or Search foods;
-  scanning and label entry reuse the existing forms and provider/validation boundaries.
+- Account Mix shows the existing ingredient chooser inline: choose Fridge or Shopping,
+  find/filter saved foods locally, and select or unselect them without leaving the recipe.
+  Add ingredient reveals and focuses that chooser. An empty chooser links to Ingredients,
+  which owns catalog search, barcode scanning and manual food creation for accounts.
+- Account scan/manual-entry deep links return to the inline chooser before those controls
+  mount. The guest calculator retains its separate public picker, catalog search, barcode
+  trial and label entry; `/demo` continues to link to that calculator.
 - Adding any food selects a recipe-owned snapshot immediately without saving or moving
   inventory. Search text and results stay open for multiple additions. Editing recipe
   amounts does not edit a saved ingredient. Saving a food to Fridge or Shopping is a
   separate explicit account action; Fridge means HAVE and Shopping means NEED.
-- Label entry's Add to Mix uses the same temporary path. Sharing a valid barcoded product
+- Guest calculator label entry's Add to Mix uses the same temporary path. Sharing a valid barcoded product
   is a separate unchecked Submit product for review choice, with retained evidence
   disclosed. A failed submission keeps editable input and offers retry or use without
   sharing; the server independently qualifies every submission.
 - Start new Mix confirms before clearing an existing draft's foods/amounts, keeps goals
-  and saved recipes, and opens the picker after successful persistence. Open saved recipe
-  opens Saved with `next=add-ingredients`; loading a recipe then opens the same Mix picker.
-- The normal section is a short picker entry, retaining its stable reorder/disclosure ID.
-  The following collection controls live inside the picker:
+  and saved recipes, and reveals the inline chooser after successful persistence. The
+  guest calculator opens its public picker. Open saved recipe
+  opens Saved with `next=add-ingredients`; loading a recipe then reveals the same inline Mix chooser.
+- Keep the inline account chooser's stable reorder/disclosure ID and current controls.
+  Its open state follows the saved preference; Add ingredient can reveal it. The guest
+  calculator keeps its short picker entry. The following collection controls apply to
+  the inline inventory chooser:
 
 - Switch between Fridge and Shopping List with the shared animated segmented control.
 - Use one full-width search control and one adjacent filter/sort trigger. The routed
@@ -269,14 +282,17 @@ remain in status summaries and accessible text.
 - The full card selects. The selection control remains a separate accessible state
   indicator and long text reserves its column.
 - Do not show an edit action in this chooser.
-- If both lists are empty, lead with Search foods in the picker; stay in Mix. Guests
-  receive public search and no private inventory requests.
+- If both account lists are empty, explain that foods must first be saved on Ingredients
+  and offer Go to Ingredients. The guest calculator receives public search and makes no
+  private inventory requests.
 - Manual and barcode sheets receive keyboard focus while open. Closing a sheet keeps
   the picker and draft in place and returns focus to its launcher. Direct manual-entry
   links use the connected label-entry button as their return target.
 
 ## Selected Ingredients
 
+- Hide this section when no foods are selected, preserving its stored section ID,
+  order and disclosure preference. The organizer still exposes the section.
 - Show one amount card per selected food with identity, normalized gram amount, amount
   input, unit selector, details action, remove action, and warning frame when needed.
 - Do not repeat a gram value under the name when that same gram value is already the
