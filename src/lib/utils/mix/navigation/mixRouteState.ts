@@ -207,6 +207,18 @@ export const getMixRouteState = (url: ReadonlyURL): MixRouteState => {
 	return EMPTY_MIX_ROUTE_STATE;
 };
 
+/** Account Mix assembles inventory; public calculator entry remains available to guests. */
+export const getMixIngredientOverlayForContext = (
+	overlay: MixRouteOverlay | null,
+	allowCatalogEntry: boolean,
+): MixRouteOverlay | null =>
+	!allowCatalogEntry &&
+	(overlay === MIX_ROUTE_OVERLAYS.scanIngredient ||
+		overlay === MIX_ROUTE_OVERLAYS.manualIngredient ||
+		overlay === MIX_ROUTE_OVERLAYS.manualIngredientMove)
+		? MIX_ROUTE_OVERLAYS.addIngredients
+		: overlay;
+
 export const buildMixRouteHref = (url: ReadonlyURL, target: MixRouteTarget) => {
 	const nextUrl = new URL(url.href);
 

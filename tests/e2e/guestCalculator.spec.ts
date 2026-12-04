@@ -373,7 +373,9 @@ test("expired, future-dated and corrupt temporary drafts are discarded without a
 		await waitForAppReady(page);
 		await expect(quantityFor(page, name)).toHaveCount(0);
 		await expect(
-			page.getByRole("button", { name: "Add ingredient", exact: true }),
+			page
+				.locator(".mix-entry-actions")
+				.getByRole("button", { name: "Add ingredient", exact: true }),
 		).toBeVisible();
 	}
 });

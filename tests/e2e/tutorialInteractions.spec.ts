@@ -1,9 +1,9 @@
 import type { Tables } from "$lib/types/database.types";
+import { GUEST_MIX_DRAFT_STORAGE_KEY } from "$lib/utils/mix/state/guestMixDraft";
 import { CURRENT_TUTORIAL_VERSION } from "$lib/utils/tutorial/tutorial";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import {
-	captureAndClearLocalQaIngredientLists,
-	restoreLocalQaIngredientLists,
+	captureLocalQaIngredientLists,
 	saveLocalQaMixState,
 	captureLocalQaMixGoalConfiguration,
 	restoreLocalQaMixGoalConfiguration,
@@ -58,7 +58,7 @@ test("first-Mix onboarding can be skipped with a durable preference", async ({
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
 		const guide = page.getByRole("region", {
-			name: "Build a protein-packed chopped salad",
+			name: "Choose ingredients for your Mix",
 		});
 		await expect(guide).toBeVisible();
 		await expect(page.locator(".app-main")).not.toHaveAttribute("inert", "");
@@ -89,6 +89,11 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 	const originalSections = await captureLocalQaMixSectionPreferences(
 		info.parallelIndex,
 	);
+	const originalLists = await captureLocalQaIngredientLists(info.parallelIndex);
+	expect(
+		originalLists.length,
+		"The maintained QA account needs existing inventory for the guide",
+	).toBeGreaterThan(0);
 	const prefix = "QA First Mix Guide";
 	const guideSections = {
 		order: [...originalSections.order].reverse(),
@@ -99,6 +104,13 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 	try {
 		await deleteLocalQaSavedRecipesByNamePrefix(info.parallelIndex, prefix);
 		await saveLocalQaMixSectionPreferences(info.parallelIndex, guideSections);
+		await saveLocalQaMixState(info.parallelIndex, {
+			foods: [],
+			selectedFoodIds: [],
+			servingGrams: {},
+			servingQuantities: {},
+			servingUnits: {},
+		});
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto("/profile");
 		await waitForAppReady(page);
@@ -106,23 +118,28 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			.getByRole("link", { name: "Make a Mix together", exact: true })
 			.click();
 		await page
-			.getByRole("button", { name: "Add salad ingredients", exact: true })
+			.getByRole("button", { name: "Choose ingredients", exact: true })
 			.click();
 		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
-		const picker = page.getByRole("dialog", {
-			name: "Add ingredients",
-			exact: true,
-		});
+		const chooser = page.locator(".ingredient-chooser");
+		await expect(chooser).toBeVisible();
+		await expect(
+			chooser.getByLabel("Find ingredients", { exact: true }),
+		).toBeVisible();
+		if (!originalLists.some((item) => item.list_type === "fridge"))
+			await chooser.getByRole("tab", { name: /^Shopping List/ }).click();
 		// A slow cloud write must not discard the live draft on the next guide step.
 		await page.route("**/rest/v1/rpc/save_mix_preferences", async (route) => {
 			await new Promise((resolve) => setTimeout(resolve, 1000));
 			await route.continue();
 		});
-		await picker
+		await chooser
 			.getByRole("button", { name: /^Add .+ to this mix/ })
 			.first()
 			.click();
-		await picker.getByRole("button", { name: /^Done ·/ }).click();
+		await expect(
+			chooser.getByRole("button", { name: /^Remove .+ from this mix/ }).first(),
+		).toHaveAttribute("aria-pressed", "true");
 		await page.getByRole("button", { name: "Use these ingredients" }).click();
 		const quantity = page
 			.getByRole("spinbutton", { name: /^Quantity for/ })
@@ -186,7 +203,16 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		expect(await fixture.read()).toEqual(fixture.original);
 		expect(
 			await captureLocalQaMixSectionPreferences(info.parallelIndex),
-		).toEqual(guideSections);
+		).toEqual({
+			...guideSections,
+			disclosureState: {
+				...guideSections.disclosureState,
+				"add-ingredients": true,
+			},
+		});
+		expect(await captureLocalQaIngredientLists(info.parallelIndex)).toEqual(
+			originalLists,
+		);
 		await page.goto("/saved");
 		await waitForAppReady(page);
 		await expect(
@@ -205,7 +231,10 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			.getByRole("button", { name: `Load ${prefix} recipe`, exact: true })
 			.click();
 		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
-		await page.getByRole("button", { name: /^Done ·/ }).click();
+		await expect(page.locator(".ingredient-chooser")).toBeVisible();
+		await expect(
+			page.getByRole("dialog", { name: "Add ingredients", exact: true }),
+		).toHaveCount(0);
 		await page
 			.getByRole("button", { name: "Start new Mix", exact: true })
 			.click();
@@ -225,11 +254,19 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		await confirmation
 			.getByRole("button", { name: "Start new Mix", exact: true })
 			.click();
+		await expect(page.locator(".ingredient-chooser")).toBeVisible();
+		await expect(page.locator(".selected-ingredients-panel")).toHaveCount(0);
 		await expect(
-			page.getByRole("button", { name: "Done · 0 ingredients", exact: true }),
-		).toBeVisible();
+			page
+				.locator(".ingredient-chooser")
+				.getByRole("button", { name: /^Remove .+ from this mix/ }),
+		).toHaveCount(0);
+		expect(await captureLocalQaIngredientLists(info.parallelIndex)).toEqual(
+			originalLists,
+		);
 	} finally {
 		await page.unrouteAll({ behavior: "wait" });
+		await page.close();
 		await deleteLocalQaSavedRecipesByNamePrefix(info.parallelIndex, prefix);
 		await restoreLocalQaMixGoalConfiguration(info.parallelIndex, originalMix);
 		await restoreLocalQaMixSectionPreferences(
@@ -240,174 +277,175 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 	}
 });
 
-test("Mix retries public search and keeps catalog foods through scanner cancellation without inventory writes", async ({
-	page,
-	unexpectedBrowserErrors,
-}, info) => {
-	test.skip(
-		info.project.name !== "desktop-chromium",
-		"One local worker owns this list and draft fixture.",
-	);
-	const originalMix = await captureLocalQaMixGoalConfiguration(
-		info.parallelIndex,
-	);
-	const originalLists = await captureAndClearLocalQaIngredientLists(
-		info.parallelIndex,
-	);
-	const database = await getAuthenticatedLocalQaDatabaseClient(
-		info.parallelIndex,
-	);
-	const inventoryRequests: string[] = [];
-	page.on("request", (request) => {
-		if (new URL(request.url()).pathname.startsWith("/api/user-food-lists/"))
-			inventoryRequests.push(`${request.method()} ${request.url()}`);
-	});
-	const searchPattern = "**/api/foods/search?**";
-	let refusedSearchUrl = "";
-	try {
-		const state =
-			originalMix.mixState &&
-			typeof originalMix.mixState === "object" &&
-			!Array.isArray(originalMix.mixState)
-				? originalMix.mixState
-				: {};
-		await saveLocalQaMixState(info.parallelIndex, {
-			...state,
-			foods: [],
-			selectedFoodIds: [],
-			servingGrams: {},
-			servingQuantities: {},
-			servingUnits: {},
+test.describe("guest calculator ingredient entry", () => {
+	test.use({ storageState: { cookies: [], origins: [] } });
+
+	test("Mix retries public search and keeps catalog foods through scanner cancellation without inventory writes", async ({
+		page,
+		unexpectedBrowserErrors,
+	}, info) => {
+		test.skip(
+			info.project.name !== "desktop-chromium",
+			"One local worker owns this list and draft fixture.",
+		);
+		const originalMix = await captureLocalQaMixGoalConfiguration(
+			info.parallelIndex,
+		);
+		const originalLists = await captureLocalQaIngredientLists(
+			info.parallelIndex,
+		);
+		const privateRequests: string[] = [];
+		await page.addInitScript(() => {
+			sessionStorage.setItem(
+				"blendcalc-guest-guide-v1",
+				JSON.stringify({ dismissedAt: Date.now() }),
+			);
 		});
-		await page.route(searchPattern, async (route) => {
+		page.on("request", (request) => {
+			const path = new URL(request.url()).pathname;
 			if (
-				!refusedSearchUrl &&
-				new URL(route.request().url()).searchParams.get("q") === "banana"
-			) {
-				refusedSearchUrl = route.request().url();
-				await route.fulfill({
-					status: 503,
-					contentType: "application/json",
-					body: JSON.stringify({ code: "FOOD_SEARCH_UNAVAILABLE" }),
-				});
-			} else await route.continue();
+				/^\/api\/(?:user-food-lists|custom-foods|saved-recipes|mix-preferences|profile)(?:\/|$)/.test(
+					path,
+				) ||
+				path.startsWith("/rest/v1/")
+			)
+				privateRequests.push(`${request.method()} ${request.url()}`);
 		});
-		await page.goto("/mix/ingredients/add");
-		await waitForAppReady(page);
-		const picker = page.getByRole("dialog", {
-			name: "Add ingredients",
-			exact: true,
-		});
-		const search = picker.getByRole("combobox", { name: "Search ingredients" });
-		await search.fill("banana");
-		await expect(
-			picker.getByText(
-				"We couldn't search foods right now. Wait a moment and try again.",
-				{ exact: true },
-			),
-		).toBeVisible();
-		await expect(
-			picker.getByRole("button", { name: "Done · 0 ingredients", exact: true }),
-		).toBeVisible();
+		const searchPattern = "**/api/foods/search?**";
+		let refusedSearchUrl = "";
+		try {
+			await page.route(searchPattern, async (route) => {
+				if (
+					!refusedSearchUrl &&
+					new URL(route.request().url()).searchParams.get("q") === "banana"
+				) {
+					refusedSearchUrl = route.request().url();
+					await route.fulfill({
+						status: 503,
+						contentType: "application/json",
+						body: JSON.stringify({ code: "FOOD_SEARCH_UNAVAILABLE" }),
+					});
+				} else await route.continue();
+			});
+			await page.goto("/mix/ingredients/add");
+			await waitForAppReady(page);
+			const picker = page.getByRole("dialog", {
+				name: "Add ingredients",
+				exact: true,
+			});
+			const search = picker.getByRole("combobox", {
+				name: "Search ingredients",
+			});
+			await search.fill("banana");
+			await expect(
+				picker.getByText(
+					"We couldn't search foods right now. Wait a moment and try again.",
+					{ exact: true },
+				),
+			).toBeVisible();
+			await expect(
+				picker.getByRole("button", {
+					name: "Done · 0 ingredients",
+					exact: true,
+				}),
+			).toBeVisible();
 
-		// Account for exactly this injected response and its search error. All other
-		// response, page and console errors remain fatal in the shared fixture.
-		const expectedResponse = `response.503: GET ${refusedSearchUrl}`;
-		const responseIndex = unexpectedBrowserErrors.indexOf(expectedResponse);
-		expect(responseIndex).toBeGreaterThanOrEqual(0);
-		unexpectedBrowserErrors.splice(responseIndex, 1);
-		const searchErrors = unexpectedBrowserErrors.filter((message) =>
-			message.startsWith("console.error: [ingredient search] Search failed"),
-		);
-		expect(searchErrors).toHaveLength(1);
-		unexpectedBrowserErrors.splice(
-			unexpectedBrowserErrors.indexOf(searchErrors[0]),
-			1,
-		);
-		const resourceError =
-			"console.error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)";
-		expect(
-			unexpectedBrowserErrors.filter((message) => message === resourceError)
-				.length,
-		).toBeLessThanOrEqual(1);
-		const resourceIndex = unexpectedBrowserErrors.indexOf(resourceError);
-		if (resourceIndex >= 0) unexpectedBrowserErrors.splice(resourceIndex, 1);
+			// Account for exactly this injected response and its search error. All other
+			// response, page and console errors remain fatal in the shared fixture.
+			const expectedResponse = `response.503: GET ${refusedSearchUrl}`;
+			const responseIndex = unexpectedBrowserErrors.indexOf(expectedResponse);
+			expect(responseIndex).toBeGreaterThanOrEqual(0);
+			unexpectedBrowserErrors.splice(responseIndex, 1);
+			const searchErrors = unexpectedBrowserErrors.filter((message) =>
+				message.startsWith("console.error: [ingredient search] Search failed"),
+			);
+			expect(searchErrors).toHaveLength(1);
+			unexpectedBrowserErrors.splice(
+				unexpectedBrowserErrors.indexOf(searchErrors[0]),
+				1,
+			);
+			const resourceError =
+				"console.error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)";
+			expect(
+				unexpectedBrowserErrors.filter((message) => message === resourceError)
+					.length,
+			).toBeLessThanOrEqual(1);
+			const resourceIndex = unexpectedBrowserErrors.indexOf(resourceError);
+			if (resourceIndex >= 0) unexpectedBrowserErrors.splice(resourceIndex, 1);
 
-		await search.fill("");
-		await search.fill("banana");
-		const result = picker
-			.getByRole("row")
-			.filter({
-				has: page.getByRole("button", { name: /^Add to Mix:.*banana/i }),
-			})
-			.first();
-		const foodName = (
-			await result.locator("strong").first().innerText()
-		).trim();
-		await result.getByRole("button", { name: /^Add to Mix:/ }).click();
-		await expect(
-			picker.getByText(`${foodName} is in your Mix.`, { exact: true }),
-		).toBeVisible();
-		await expect(
-			picker.getByRole("button", { name: "Done · 1 ingredient", exact: true }),
-		).toBeVisible();
-		await expect
-			.poll(async () => {
-				const { data, error } = await database
-					.from("mix_preferences")
-					.select("mix_state")
-					.single();
-				if (error) throw error;
-				const mixState = data.mix_state as {
-					selectedFoodIds?: number[];
-					foods?: { description?: string }[];
-				};
-				return {
-					selectedCount: mixState.selectedFoodIds?.length,
-					foods: mixState.foods?.map((food) => food.description),
-				};
-			})
-			.toEqual({ selectedCount: 1, foods: [foodName] });
+			await search.fill("");
+			await search.fill("banana");
+			const result = picker
+				.getByRole("row")
+				.filter({
+					has: page.getByRole("button", { name: /^Add to Mix:.*banana/i }),
+				})
+				.first();
+			const foodName = (
+				await result.locator("strong").first().innerText()
+			).trim();
+			await result.getByRole("button", { name: /^Add to Mix:/ }).click();
+			await expect(
+				picker.getByText(`${foodName} is in your Mix.`, { exact: true }),
+			).toBeVisible();
+			await expect(
+				picker.getByRole("button", {
+					name: "Done · 1 ingredient",
+					exact: true,
+				}),
+			).toBeVisible();
+			await expect
+				.poll(async () =>
+					page.evaluate((key) => {
+						const draft = JSON.parse(localStorage.getItem(key) ?? "null");
+						return {
+							selectedCount: draft?.mixState?.selectedFoodIds?.length,
+							foods: draft?.mixState?.foods?.map(
+								(food: { description?: string }) => food.description,
+							),
+						};
+					}, GUEST_MIX_DRAFT_STORAGE_KEY),
+				)
+				.toEqual({ selectedCount: 1, foods: [foodName] });
 
-		await picker
-			.getByRole("button", { name: "Scan barcode", exact: true })
-			.click();
-		await expect(page).toHaveURL(/\/mix\/ingredients\/barcode-scanner$/);
-		await expect(
-			page.getByRole("dialog", { name: "Scan Barcode", exact: true }),
-		).toBeVisible();
-		await page
-			.getByRole("button", { name: "Close barcode scanner", exact: true })
-			.click();
-		await expect(page).toHaveURL(/\/mix\/ingredients\/manual-entry$/);
-		await expect(page.locator(".barcode-scanner-backdrop")).toHaveCount(0);
-		await expect(
-			page.getByRole("textbox", { name: "Food name", exact: true }),
-		).toBeVisible();
-		await page
-			.getByRole("button", { name: "Close sheet", exact: true })
-			.click();
-		await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
-		await picker
-			.getByRole("button", { name: "Done · 1 ingredient", exact: true })
-			.click();
-		await page.reload();
-		await waitForAppReady(page);
-		await expect(
-			page
-				.locator(".selected-ingredients-panel")
-				.getByText(foodName, { exact: true }),
-		).toBeVisible();
-		const { data: listItems, error } = await database
-			.from("user_food_list_items")
-			.select("fdc_id,list_type");
-		if (error) throw error;
-		expect(listItems).toEqual([]);
-		expect(inventoryRequests).toEqual([]);
-	} finally {
-		await page.unroute(searchPattern);
-		await captureAndClearLocalQaIngredientLists(info.parallelIndex);
-		await restoreLocalQaIngredientLists(info.parallelIndex, originalLists);
-		await restoreLocalQaMixGoalConfiguration(info.parallelIndex, originalMix);
-	}
+			await picker
+				.getByRole("button", { name: "Scan barcode", exact: true })
+				.click();
+			await expect(page).toHaveURL(/\/mix\/ingredients\/barcode-scanner$/);
+			await expect(
+				page.getByRole("dialog", { name: "Scan Barcode", exact: true }),
+			).toBeVisible();
+			await page
+				.getByRole("button", { name: "Close barcode scanner", exact: true })
+				.click();
+			await expect(page).toHaveURL(/\/mix\/ingredients\/manual-entry$/);
+			await expect(page.locator(".barcode-scanner-backdrop")).toHaveCount(0);
+			await expect(
+				page.getByRole("textbox", { name: "Food name", exact: true }),
+			).toBeVisible();
+			await page
+				.getByRole("button", { name: "Close sheet", exact: true })
+				.click();
+			await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
+			await picker
+				.getByRole("button", { name: "Done · 1 ingredient", exact: true })
+				.click();
+			await page.reload();
+			await waitForAppReady(page);
+			await expect(
+				page
+					.locator(".selected-ingredients-panel")
+					.getByText(foodName, { exact: true }),
+			).toBeVisible();
+			expect(await captureLocalQaIngredientLists(info.parallelIndex)).toEqual(
+				originalLists,
+			);
+			expect(
+				await captureLocalQaMixGoalConfiguration(info.parallelIndex),
+			).toEqual(originalMix);
+			expect(privateRequests).toEqual([]);
+		} finally {
+			await page.unroute(searchPattern);
+		}
+	});
 });
