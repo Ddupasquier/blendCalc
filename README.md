@@ -27,8 +27,9 @@ ingredients, adjust amounts, and see the nutrition available for your Mix. An ac
 also lets you organize foods you have in **Fridge**, foods you need in **Shopping List**,
 and recipes you want to make again.
 
-Food information depends on the evidence available. Missing nutrients stay incomplete;
-allergen and recall information is not a guarantee of safety. Check the current package
+Food information depends on the evidence available. Nutrition uses available values and
+flags gaps; a known subtotal is not a complete recipe total. Allergen and recall
+information is not a guarantee of safety. Check the current package
 label and official notices. Read the [User Guide](docs/user/README.md) for data limits,
 [privacy](https://www.blendcalc.food/privacy), and sharing guidance.
 

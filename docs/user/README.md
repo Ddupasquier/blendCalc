@@ -25,7 +25,8 @@ advice.
    label. With an account, choose foods already in your Fridge or Shopping List;
    use [Ingredients](#ingredients) first if those lists are empty.
 2. Set each food's amount and measure. Review the combined nutrition as you make
-   changes. Missing nutrients can leave totals incomplete; check the source details.
+   changes. A **Known subtotal** excludes missing contributions. Open an ingredient's
+   **Nutrition gaps** for the affected nutrients and reasons.
 3. Choose **Save recipe**, then review the **Mix name**. If you are a guest, choose
    **Sign in to save** and sign in or create an account. After returning to the Mix,
    review it and confirm **Save recipe** to keep it in your account.
@@ -61,6 +62,9 @@ Adjust the selected foods' amounts to update the nutrient shape, goals, warnings
 and contribution details. A goal is used only when you or a reviewed preset supplies
 a real target.
 
+Nutrition choices and Goals share your tracked nutrients. Targets are optional; the
+comparison shape includes nutrients with targets.
+
 Suggestions are guidance, not medical advice. Review every adjustment before applying
 it, especially when product data is incomplete.
 
@@ -89,6 +93,10 @@ blendCalc. They are not a guarantee that an unflagged food is safe.
 - **Red** identifies a serious warning such as an active recall or high-severity issue.
 - **Incomplete** means a source did not provide enough evidence for a confident check.
 - **Source details** explain where a field came from and when it was last reviewed.
+
+**Known subtotal** means some contributions are missing; the full total remains
+unknown. **Unknown** means no usable amount is available. Missing information is never
+counted as zero, and other available nutrients from an affected ingredient still count.
 
 Always check the current package label. Product formulas, package sizes, and recall
 coverage can change.
