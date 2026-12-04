@@ -68,6 +68,7 @@
 		onSubmitBarcodeCorrection,
 		onFrontPhotoChange,
 		onImagePlacementChange,
+		onImagePlacementGeometryChange,
 		onNutritionPhotoChange,
 		onBarcodePhotoChange,
 		onSaveDestinationChange,
@@ -333,6 +334,7 @@
 					uploadProgress={evidenceUploadProgress}
 					{onFrontPhotoChange}
 					onPlacementChange={onImagePlacementChange}
+					onGeometryChange={onImagePlacementGeometryChange}
 				/>
 			{/if}
 			{#if requiresNutritionEvidence || nutritionPhoto}
@@ -394,6 +396,7 @@
 					: "No trusted DB/API product image was found for this barcode. You can add a front package photo now; it stays private until a moderator approves it."}
 				{onFrontPhotoChange}
 				onPlacementChange={onImagePlacementChange}
+				onGeometryChange={onImagePlacementGeometryChange}
 			/>
 		</section>
 	{/if}

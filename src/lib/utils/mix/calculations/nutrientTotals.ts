@@ -18,6 +18,7 @@ import type { MixGoalMap, MixNutrientGoal } from "$lib/utils/mix/goals/types";
 import { evaluateMixGoal } from "$lib/utils/mix/goals/goalEvaluation";
 import type { ServingConversion } from "$lib/utils/serving/servingAmount";
 import { formatMixQuantity } from "$lib/utils/mix/formatting/mixQuantity";
+import { getMixNutrientContribution } from "./nutrientAvailability";
 
 export type MixServingConversionMap = Record<number, ServingConversion>;
 
@@ -113,15 +114,23 @@ export const getNutrientContributors = (
 	nutrientId: number,
 	servingGrams: Record<number, number>,
 	servingConversions?: MixServingConversionMap,
+	nutrient?: NutrientMeta,
 ) => {
 	return foods
 		.flatMap((food) => {
-			const amount = getFoodNutrientAmountForMixServing(
-				food,
-				nutrientId,
-				servingGrams,
-				servingConversions,
-			);
+			const amount =
+				nutrient && servingConversions
+					? (getMixNutrientContribution(
+							food,
+							nutrient,
+							servingConversions[food.fdcId],
+						).amount ?? 0)
+					: getFoodNutrientAmountForMixServing(
+							food,
+							nutrientId,
+							servingGrams,
+							servingConversions,
+						);
 			return [
 				{
 					label: food.description,
@@ -154,6 +163,7 @@ export const getNutrientContributionBreakdowns = (
 			nutrientId,
 			servingGrams,
 			servingConversions,
+			nutrient,
 		);
 		const total = contributors.reduce(
 			(sum, contributor) => sum + contributor.amount,

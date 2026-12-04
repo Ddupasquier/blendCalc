@@ -40,7 +40,7 @@
 .share-step__lookup-status {
 	grid-template-columns: auto minmax(0, 1fr);
 	align-items: center;
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 }
 
 .share-step__lookup-status > div {

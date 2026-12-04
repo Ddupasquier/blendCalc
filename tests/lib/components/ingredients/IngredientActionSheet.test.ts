@@ -53,4 +53,50 @@ describe("IngredientActionSheet delete confirmation", () => {
 
 		expect(onRemove).toHaveBeenCalledOnce();
 	});
+
+	it("places the supported favorite action in the menu without unrelated inventory actions", () => {
+		render(IngredientActionSheet, {
+			props: {
+				open: true,
+				title: "Spinach, raw",
+				food: {
+					fdcId: 101,
+					description: "Spinach, raw",
+					foodNutrients: [],
+					favoriteState: { favorite: true },
+				},
+				onClose: vi.fn(),
+			},
+		});
+		expect(
+			screen.getByRole("button", { name: "Remove favorite: Spinach, raw" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			screen.queryByRole("button", { name: "Rename" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Select item" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("keeps meaningful actions while omitting an unsupported favorite", () => {
+		render(IngredientActionSheet, {
+			props: {
+				open: true,
+				title: "Temporary label",
+				food: {
+					fdcId: -1,
+					description: "Temporary label",
+					foodNutrients: [],
+					favoriteState: null,
+				},
+				onClose: vi.fn(),
+				onRename: vi.fn(),
+			},
+		});
+		expect(screen.getByRole("button", { name: "Rename" })).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /Favorite:/ }),
+		).not.toBeInTheDocument();
+	});
 });

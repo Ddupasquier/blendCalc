@@ -1,5 +1,4 @@
-@forward "workspace" show $app-breakpoint-desktop,
-	$app-breakpoint-workspace-split;
+@forward "workspace" show $app-breakpoint-desktop;
 
 // App-wide design tokens
 // -----------------------------------------------------------------------------
@@ -106,6 +105,7 @@ $app-shell-surface-control: var(--app-shell-surface-control);
 $app-shell-surface-soft: var(--app-shell-surface-soft);
 $app-shell-text-primary: var(--app-shell-text-primary);
 $app-shell-text-muted: var(--app-shell-text-muted);
+$app-shell-text-accent: var(--app-shell-text-accent);
 $app-shell-text-on-accent: var(--app-shell-text-on-accent);
 $app-shell-text-on-custom: var(--app-shell-text-on-custom);
 $app-shell-text-on-danger: var(--app-shell-text-on-danger);
@@ -114,6 +114,7 @@ $app-shell-accent-primary: var(--app-shell-accent-primary);
 $app-shell-accent-soft: var(--app-shell-accent-soft);
 $app-shell-accent-info: var(--app-shell-accent-info);
 $app-shell-accent-danger: var(--app-shell-accent-danger);
+$app-shell-favorite-ring: var(--app-shell-favorite-ring);
 $app-brand-google-surface: var(--app-brand-google-surface);
 $app-shell-border-subtle: var(--app-shell-border-subtle);
 $app-shell-overlay-backdrop: var(--app-shell-overlay-backdrop);

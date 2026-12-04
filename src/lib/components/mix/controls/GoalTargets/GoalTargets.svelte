@@ -17,6 +17,7 @@
 	import { formatMixGoalTarget } from "$lib/utils/mix/formatting/mixGoalPresentation";
 	import { formatMixQuantity } from "$lib/utils/mix/formatting/mixQuantity";
 	import type { MixGoalType } from "$lib/utils/mix/goals/types";
+	import type { NutrientMeta } from "$lib/utils/mix/calculations";
 	import type { GoalTargetsProps } from "./types";
 
 	let {
@@ -40,8 +41,11 @@
 		onUpdateGoalType,
 		onAddNutrient,
 		onRemoveNutrient,
+		onRemoveTrackedNutrient,
 		getGoal,
 		getTotal,
+		isTotalIncomplete = () => false,
+		isTotalUnknown = () => false,
 		open = true,
 		onOpenChange,
 	}: GoalTargetsProps = $props();
@@ -58,6 +62,17 @@
 		})),
 	]);
 	let templatePreviewOpen = $state(false);
+	let pendingGoalId = $state<string | null>(null);
+	let pendingTargetValue = $state("");
+	const pendingTargetAmount = $derived(
+		pendingTargetValue.trim() === "" ? null : Number(pendingTargetValue),
+	);
+	const hasValidPendingTarget = $derived(
+		pendingTargetAmount !== null &&
+			Number.isFinite(pendingTargetAmount) &&
+			pendingTargetAmount >= 0,
+	);
+	const configuredGoalCount = $derived(Object.keys(nutrientGoals).length);
 	const selectedTemplate = $derived(
 		goalTemplates.find(
 			(template) => template.selectionId === selectedGoalTemplateId,
@@ -80,7 +95,7 @@
 	const getSliderMax = (defaultGoal: number, goal: number, step: number) =>
 		Math.max(defaultGoal * 2, goal, step * 10);
 	const getSliderTone = (
-		status: ReturnType<typeof getStatus>,
+		status: ReturnType<typeof getStatus> | "incomplete",
 	): RangeInputTone => {
 		if (status === "met") return "success";
 		if (status === "over") return "danger";
@@ -100,6 +115,23 @@
 	const handleApplyTemplate = async () => {
 		const applied = await onApplyTemplate();
 		if (applied) templatePreviewOpen = false;
+	};
+	const cancelGoalSetup = () => {
+		pendingGoalId = null;
+		pendingTargetValue = "";
+	};
+	const beginGoalSetup = (nutrient: NutrientMeta) => {
+		if (getGoal(nutrient)) {
+			if (onAddNutrient(nutrient.id)) cancelGoalSetup();
+			return;
+		}
+		pendingGoalId = String(nutrient.id);
+		pendingTargetValue = "";
+	};
+	const confirmGoalSetup = (event: SubmitEvent, id: string | number) => {
+		event.preventDefault();
+		if (!hasValidPendingTarget || pendingTargetAmount === null) return;
+		if (onAddNutrient(id, pendingTargetAmount)) cancelGoalSetup();
 	};
 </script>
 
@@ -188,6 +220,8 @@
 		<div class="goal-grid" aria-label="Nutrient goals">
 			{#each selectedNutrients as nutrient, index}
 				{@const total = getTotal(Number(nutrient.id))}
+				{@const unknown = isTotalUnknown(Number(nutrient.id))}
+				{@const incomplete = unknown || isTotalIncomplete(Number(nutrient.id))}
 				{@const defaultGoal = getGoal(nutrient)}
 				{@const goal = nutrientGoals[Number(nutrient.id)]}
 				{@const nutrientUnit =
@@ -195,7 +229,7 @@
 				{#if goal}
 					{@const baselineTarget =
 						defaultGoal?.targetAmount ?? goal.targetAmount}
-					{@const status = getStatus(total, goal)}
+					{@const status = incomplete ? "incomplete" : getStatus(total, goal)}
 					{@const sliderStep = getSliderStep(baselineTarget)}
 					{@const sliderMax = getSliderMax(
 						baselineTarget,
@@ -212,23 +246,32 @@
 							<div class="goal-input__heading">
 								<span class="goal-label">{nutrient.label}</span>
 								<span class="goal-current">
-									<span>Current</span>
+									<span
+										>{unknown
+											? "Current"
+											: incomplete
+												? "Known subtotal"
+												: "Current"}</span
+									>
 									<strong
-										>{formatMixQuantity(total, {
-											unit: nutrientUnit,
-										})}</strong
+										>{unknown
+											? "Unknown"
+											: formatMixQuantity(total, {
+													unit: nutrientUnit,
+												})}</strong
 									>
 								</span>
+								{#if incomplete}<span class="goal-input__optional-note"
+										>Full total unknown</span
+									>{/if}
 							</div>
-							<CircleIconButton
-								class="goal-input__remove"
-								label={`Stop tracking ${nutrient.label}`}
-								variant="soft"
-								size="small"
+							<RoundedActionButton
+								ariaLabel={`Clear ${nutrient.label} goal; keep nutrient tracked`}
+								variant="quiet"
 								onclick={() => onRemoveNutrient(nutrient.id)}
 							>
-								<X size={15} />
-							</CircleIconButton>
+								Clear goal
+							</RoundedActionButton>
 						</div>
 						<div class="goal-input__target">
 							<span class="goal-input__target-label">Goal</span>
@@ -288,15 +331,101 @@
 							max={sliderMax}
 							step={sliderStep}
 							value={goal.targetAmount}
-							fillValue={total}
+							fillValue={unknown ? 0 : total}
 							tone={getSliderTone(status)}
 							ariaLabel={`Set ${nutrient.label} goal`}
-							ariaValueText={`${formatMixGoalTarget(goal, nutrientUnit)} goal; ${formatMixQuantity(total, { unit: nutrientUnit })} current`}
+							ariaValueText={`${formatMixGoalTarget(goal, nutrientUnit)} goal; ${unknown ? "current amount unknown" : `${formatMixQuantity(total, { unit: nutrientUnit })} ${incomplete ? "known subtotal; full total unknown" : "current"}`}`}
 							onValueChange={(value) =>
 								onPreviewGoal(nutrient.id, String(value))}
 							onValueCommit={(value) =>
 								onUpdateGoal(nutrient.id, String(value))}
 						/>
+					</div>
+				{:else}
+					<div
+						class="goal-input goal-input--optional"
+						data-nutrient-label={nutrient.label}
+					>
+						<div class="goal-input__header">
+							<div class="goal-input__heading">
+								<span class="goal-label">{nutrient.label}</span>
+								<span class="goal-current">
+									<span
+										>{unknown
+											? "Current"
+											: incomplete
+												? "Known subtotal"
+												: "Current"}</span
+									>
+									<strong
+										>{unknown
+											? "Unknown"
+											: formatMixQuantity(total, {
+													unit: nutrientUnit,
+												})}</strong
+									>
+								</span>
+								{#if incomplete}<span class="goal-input__optional-note"
+										>Full total unknown</span
+									>{/if}
+								<span class="goal-input__optional-note">No goal set</span>
+							</div>
+							{#if onRemoveTrackedNutrient}
+								<CircleIconButton
+									label={`Remove ${nutrient.label} from tracked nutrients`}
+									variant="soft"
+									size="small"
+									onclick={() => onRemoveTrackedNutrient?.(nutrient.id)}
+								>
+									<X size={15} />
+								</CircleIconButton>
+							{/if}
+						</div>
+						{#if pendingGoalId === String(nutrient.id)}
+							<form
+								class="goal-input__optional-setup"
+								onsubmit={(event) => confirmGoalSetup(event, nutrient.id)}
+							>
+								<p class="goal-input__optional-note">
+									No reviewed target is available. Choose the target you want to
+									track.
+								</p>
+								<div class="goal-input__target">
+									<NumberInput
+										id={`new-goal-${nutrient.id}`}
+										name={`new-goal-${nutrient.id}`}
+										class="goal-input__number"
+										min="0"
+										step="any"
+										placeholder={`Target ${nutrientUnit}`}
+										ariaLabel={`Goal value for ${nutrient.label} in ${nutrientUnit}`}
+										value={pendingTargetValue}
+										onValueChange={(value) => (pendingTargetValue = value)}
+									/>
+									<span class="goal-unit">{nutrientUnit}</span>
+									<ActionButton
+										type="submit"
+										size="small"
+										variant="success"
+										disabled={!hasValidPendingTarget || busy}
+										>Set goal</ActionButton
+									>
+									<ActionButton
+										size="small"
+										variant="secondary"
+										onclick={cancelGoalSetup}>Cancel</ActionButton
+									>
+								</div>
+							</form>
+						{:else}
+							<RoundedActionButton
+								variant="outline"
+								ariaLabel={`Set ${nutrient.label} goal`}
+								disabled={busy}
+								onclick={() => beginGoalSetup(nutrient)}
+								>Set goal</RoundedActionButton
+							>
+						{/if}
 					</div>
 				{/if}
 			{/each}
@@ -310,12 +439,12 @@
 			variant="outline"
 			fullWidth
 			onclick={onSaveCurrentTemplate}
-			disabled={selectedNutrients.length === 0 || busy}
+			disabled={configuredGoalCount === 0 || busy}
 			>Save current goals as a preset</RoundedActionButton
 		>
-		{#if selectedNutrients.length === 0}
+		{#if configuredGoalCount === 0}
 			<MetadataPill
-				label="Add at least one nutrient to build a shape"
+				label="Set an optional goal to compare your Mix with a target"
 				tone="warning"
 			/>
 		{/if}

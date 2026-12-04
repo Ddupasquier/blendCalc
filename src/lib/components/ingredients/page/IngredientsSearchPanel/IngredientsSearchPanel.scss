@@ -14,26 +14,27 @@
 
 .search-toolbar {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) $app-shell-control-height;
-	grid-template-areas: "search filter";
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-areas: "add" "saved";
 	align-items: center;
 	gap: $app-gap-md;
 }
 
-.search-toolbar__input {
-	grid-area: search;
+.search-toolbar__add {
+	grid-area: add;
 	min-width: 0;
 }
 
-.search-toolbar :global(.filter-button) {
-	grid-area: filter;
-	align-self: stretch;
-	height: auto;
+.search-toolbar__saved {
+	grid-area: saved;
+	min-width: 0;
 }
 
-:global(.filter-button__icon) {
-	width: $app-shell-control-icon-size;
-	height: $app-shell-control-icon-size;
+@media (min-width: $app-breakpoint-desktop) {
+	.search-toolbar {
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-areas: "add saved";
+	}
 }
 
 @media (max-width: $app-breakpoint-xs),
@@ -43,14 +44,6 @@
 	}
 
 	.search-toolbar {
-		grid-template-columns: minmax(0, 1fr) $app-shell-control-height-narrow;
-		grid-template-areas: "search filter";
 		gap: $app-gap-sm;
-	}
-
-	.search-toolbar :global(.filter-button) {
-		width: $app-shell-control-height-narrow;
-		height: $app-shell-control-height-narrow;
-		min-height: $app-shell-control-height-narrow;
 	}
 }

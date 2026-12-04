@@ -75,7 +75,7 @@ describe("ingredient warning card architecture", () => {
 		);
 	});
 
-	it("shares full-height image and fallback media without circular card wrappers", () => {
+	it("shares one image and category-fallback media owner across compact cards", () => {
 		expect(savedCard).toContain("<IngredientCardMedia {food} />");
 		expect(searchCards).toContain("<IngredientCardMedia {food} />");
 		expect(cardMedia).toContain("<IngredientCardMediaLane");

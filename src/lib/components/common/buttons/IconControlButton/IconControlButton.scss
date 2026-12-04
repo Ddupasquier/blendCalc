@@ -22,7 +22,7 @@
 
 	&:hover:not(:disabled),
 	&--active {
-		color: $app-shell-accent-primary;
+		color: $app-shell-text-accent;
 		background: $app-shell-accent-soft;
 	}
 
@@ -41,7 +41,8 @@
 	}
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.icon-control-button {
 		width: $app-shell-control-height-narrow;
 		height: $app-shell-control-height-narrow;

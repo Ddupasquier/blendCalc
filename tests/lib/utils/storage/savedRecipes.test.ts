@@ -9,6 +9,7 @@ import type { FoodItem } from "$lib/utils/food/types";
 const cloudData = vi.hoisted(() => ({
 	deleteCloudSavedRecipe: vi.fn(),
 	readCloudSavedRecipeById: vi.fn(),
+	readCloudMixPreferences: vi.fn(),
 	readCloudIngredientListIndex: vi.fn(),
 	saveCloudSavedRecipeWithResult: vi.fn(),
 	saveCloudMixGoalConfiguration: vi.fn(),
@@ -47,6 +48,7 @@ import {
 	deleteSavedRecipe,
 	normalizeSavedRecipe,
 	readLoadedSavedRecipe,
+	readSavedRecipeLoadGuard,
 	restoreSavedRecipeToMix,
 	saveExistingSavedRecipe,
 	saveNewSavedRecipe,
@@ -111,6 +113,7 @@ describe("database-backed saved recipes", () => {
 			input().nutrientGoals,
 		);
 		cloudData.saveCloudMixPreferences.mockResolvedValue(true);
+		cloudData.readCloudMixPreferences.mockResolvedValue({ mixState: {} });
 		listData.addFoodsToIngredientList.mockResolvedValue("added");
 	});
 
@@ -242,6 +245,131 @@ describe("database-backed saved recipes", () => {
 		expect(readLoadedSavedRecipe()).toBeNull();
 	});
 
+	it("opens an empty authoritative Mix without confirmation or mutations", async () => {
+		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
+			status: "ready",
+		});
+		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
+		expect(cloudData.saveCloudMixGoalConfiguration).not.toHaveBeenCalled();
+	});
+
+	it("protects a nonempty new draft before any replacement", async () => {
+		cloudData.readCloudMixPreferences.mockResolvedValue({
+			mixState: { version: 1, selectedFoodIds: [food.fdcId], foods: [food] },
+		});
+		const result = await readSavedRecipeLoadGuard();
+		expect(result).toMatchObject({ status: "confirmation-required" });
+		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
+		expect(cloudData.saveCloudMixGoalConfiguration).not.toHaveBeenCalled();
+		expect(readLoadedSavedRecipe()).toBeNull();
+	});
+
+	it("skips confirmation for a clean loaded recipe only when its cloud snapshot still matches", async () => {
+		const recipe = { ...input(), id: "recipe-1", createdAt: 123 };
+		await restoreSavedRecipeToMix(recipe);
+		const mixState = JSON.parse(
+			localStorage.getItem(getScopedStorageKey(MIX_STORAGE_KEYS.mixState))!,
+		);
+		cloudData.readCloudMixPreferences.mockResolvedValue({
+			mixState,
+			nutrientGoals: recipe.nutrientGoals,
+			goalBasis: recipe.goalBasis,
+		});
+		cloudData.readCloudSavedRecipeById.mockResolvedValue(recipe);
+		vi.clearAllMocks();
+		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
+			status: "ready",
+		});
+		expect(cloudData.readCloudSavedRecipeById.mock.calls[0][1]).toBe(
+			cloudData.readCloudMixPreferences.mock.calls[0][0],
+		);
+		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
+
+		cloudData.readCloudMixPreferences.mockResolvedValue({
+			mixState: { ...mixState, servingQuantities: { 1: 25 } },
+			nutrientGoals: recipe.nutrientGoals,
+			goalBasis: recipe.goalBasis,
+		});
+		await expect(readSavedRecipeLoadGuard()).resolves.toMatchObject({
+			status: "confirmation-required",
+		});
+	});
+
+	it("detects dirty loaded recipes and changes to the confirmation snapshot", async () => {
+		writeLoadedSavedRecipe({
+			id: "recipe-1",
+			name: "Working recipe",
+			isDirty: true,
+		});
+		cloudData.readCloudMixPreferences.mockResolvedValue({
+			mixState: {
+				version: 1,
+				selectedFoodIds: [1],
+				foods: [food],
+				servingCount: 1,
+			},
+		});
+		const before = await readSavedRecipeLoadGuard();
+		cloudData.readCloudMixPreferences.mockResolvedValue({
+			mixState: {
+				version: 1,
+				selectedFoodIds: [1],
+				foods: [food],
+				servingCount: 2,
+			},
+		});
+		const after = await readSavedRecipeLoadGuard();
+		expect(before.status).toBe("confirmation-required");
+		expect(after.status).toBe("confirmation-required");
+		expect(after).not.toEqual(before);
+		expect(cloudData.readCloudSavedRecipeById).not.toHaveBeenCalled();
+		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
+	});
+
+	it("leaves unreadable or malformed authoritative drafts untouched", async () => {
+		cloudData.readCloudMixPreferences.mockResolvedValue(null);
+		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
+			status: "unavailable",
+		});
+		cloudData.readCloudMixPreferences.mockResolvedValue({
+			mixState: { selectedFoodIds: [1] },
+		});
+		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
+			status: "unavailable",
+		});
+		writeLoadedSavedRecipe({
+			id: "unavailable-recipe",
+			name: "Current recipe",
+			isDirty: false,
+		});
+		cloudData.readCloudMixPreferences.mockResolvedValue({
+			mixState: { version: 1, selectedFoodIds: [1], foods: [food] },
+		});
+		cloudData.readCloudSavedRecipeById.mockResolvedValue(null);
+		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
+			status: "unavailable",
+		});
+		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
+		expect(cloudData.saveCloudMixGoalConfiguration).not.toHaveBeenCalled();
+	});
+
+	it("rejects a late draft response after the account changes", async () => {
+		let release!: (value: { mixState: object }) => void;
+		cloudData.readCloudMixPreferences.mockReturnValue(
+			new Promise((resolve) => {
+				release = resolve;
+			}),
+		);
+		const result = readSavedRecipeLoadGuard();
+		await vi.waitFor(() =>
+			expect(cloudData.readCloudMixPreferences).toHaveBeenCalledOnce(),
+		);
+		setActiveStorageUserId("user-2");
+		release({ mixState: {} });
+		await expect(result).resolves.toEqual({ status: "unavailable" });
+		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
+	});
+
 	it("restores recipe-only foods without adding them to either inventory list", async () => {
 		const kale = { ...food, fdcId: 2, description: "Kale, Raw" };
 		const recipe = {
@@ -296,6 +424,9 @@ describe("database-backed saved recipes", () => {
 		await expect(
 			restoreSavedRecipeToMix({ ...input(), id: "recipe-1", createdAt: 1 }),
 		).resolves.toBe(false);
+		// The two cloud operations are independent: this proves browser preservation,
+		// not an unchanged cloud draft after a partial write failure.
+		expect(cloudData.saveCloudMixGoalConfiguration).toHaveBeenCalledOnce();
 		expect(
 			localStorage.getItem(getScopedStorageKey(MIX_STORAGE_KEYS.mixState)),
 		).toBe("original draft");

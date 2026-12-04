@@ -463,122 +463,116 @@ test("Add ingredient groups search, barcode and manual entry in one routed view"
 });
 
 test(
-	"empty Fridge and Shopping views keep a prominent, usable scan action",
+	"empty ingredient lists explain the unified Add ingredient flow",
 	{ tag: "@mobile" },
 	async ({ page }, testInfo) => {
 		test.skip(
 			testInfo.project.name !== "desktop-chromium",
 			"One deterministic Chromium project owns the empty-list state matrix.",
 		);
-
 		await signInLocalQaAccount({
 			page,
 			email: "qa-empty@blendcalc.local",
 			nextPath: "/ingredients/fridge",
 		});
-		await page.evaluate(() =>
-			localStorage.removeItem("blendcalc:ingredients:empty-scan-emphasis-seen"),
-		);
-		await page.reload();
 		await waitForAppReady(page);
-
 		for (const viewport of [
 			{ width: 390, height: 844 },
 			{ width: 1280, height: 800 },
 		]) {
 			await page.setViewportSize(viewport);
 			const emptyState = page.locator(".ingredient-empty-state");
-			const scanAction = emptyState.getByRole("button", {
-				name: "Scan barcode",
+			await expect(emptyState).toContainText("foods you have");
+			await expect(emptyState).toContainText("Choose Add ingredient");
+			await expect(emptyState.getByRole("button")).toHaveCount(0);
+			const add = page.getByRole("button", {
+				name: "Add ingredient",
+				exact: true,
 			});
-			await expect(scanAction).toBeVisible();
-			await expect(scanAction).toContainText("Scan a barcode");
-			const bounds = await scanAction.boundingBox();
+			await expect(add).toBeVisible();
+			const bounds = await add.boundingBox();
 			expect(bounds).not.toBeNull();
 			expect(bounds!.height).toBeGreaterThanOrEqual(44);
-			const scanContentBounds = await scanAction.evaluate((button) => {
-				const label = button.querySelector(".barcode-scan-button__label");
-				const icon = button.querySelector(".barcode-scan-button__icon");
-				if (!(label instanceof HTMLElement) || !(icon instanceof HTMLElement)) {
-					throw new Error(
-						"The labeled scan action is missing its icon or label.",
-					);
-				}
-				const buttonBounds = button.getBoundingClientRect();
-				const labelBounds = label.getBoundingClientRect();
-				const iconBounds = icon.getBoundingClientRect();
-				return {
-					buttonLeft: buttonBounds.left,
-					buttonRight: buttonBounds.right,
-					iconWidth: iconBounds.width,
-					labelLeft: labelBounds.left,
-					labelRight: labelBounds.right,
-				};
-			});
-			expect(scanContentBounds.iconWidth).toBeLessThanOrEqual(24);
-			expect(scanContentBounds.labelLeft).toBeGreaterThanOrEqual(
-				scanContentBounds.buttonLeft,
-			);
-			expect(scanContentBounds.labelRight).toBeLessThanOrEqual(
-				scanContentBounds.buttonRight,
-			);
-			const centeredContent = await emptyState.evaluate((element) => {
-				const containerBounds = element.getBoundingClientRect();
-				const visibleChildren = Array.from(element.children)
-					.map((child) => child.getBoundingClientRect())
-					.filter((childBounds) => childBounds.height > 0);
-				const contentTop = Math.min(
-					...visibleChildren.map((childBounds) => childBounds.top),
-				);
-				const contentBottom = Math.max(
-					...visibleChildren.map((childBounds) => childBounds.bottom),
-				);
-				return {
-					containerCenter: containerBounds.top + containerBounds.height / 2,
-					contentCenter: contentTop + (contentBottom - contentTop) / 2,
-				};
-			});
-			expect(
-				Math.abs(
-					centeredContent.containerCenter - centeredContent.contentCenter,
-				),
-			).toBeLessThanOrEqual(8);
 			expect(
 				await page.evaluate(() => document.documentElement.scrollWidth),
 			).toBeLessThanOrEqual(viewport.width);
 		}
-
-		const emptyScan = page
-			.locator(".ingredient-empty-state")
-			.getByRole("button", { name: "Scan barcode" });
-		await emptyScan.click();
-		await expect(page).toHaveURL(/\/ingredients\/fridge\/barcode-scanner$/);
+		await page
+			.getByRole("button", { name: "Add ingredient", exact: true })
+			.click();
+		const entry = page.getByRole("dialog", {
+			name: "Add ingredient",
+			exact: true,
+		});
 		await expect(
-			page.getByRole("dialog", { name: "Scan Barcode" }),
+			entry.getByRole("button", { name: "Search foods", exact: true }),
 		).toBeVisible();
-		await page.getByRole("button", { name: "Close barcode scanner" }).click();
-		await page.getByRole("button", { name: "Close sheet" }).click();
-
-		await page.reload();
-		await waitForAppReady(page);
-		await expect(page.locator(".ingredient-empty-state__scan")).toHaveAttribute(
-			"data-scan-emphasis",
-			"settled",
+		await entry
+			.getByRole("button", { name: "Scan barcode", exact: true })
+			.click();
+		await expect(page).toHaveURL(
+			/\/ingredients\/fridge\/search\/barcode-scanner$/,
 		);
-
+		const scanner = page.getByRole("dialog", { name: "Scan Barcode" });
+		await expect(scanner).toBeVisible();
+		await scanner
+			.getByRole("button", { name: "Close barcode scanner" })
+			.click();
+		await expect(scanner).toBeHidden();
+		await expect(page).toHaveURL(/\/ingredients\/fridge\/search$/);
+		await expect(entry).toBeVisible();
+		await expect(
+			entry.getByRole("button", { name: "Scan barcode", exact: true }),
+		).toBeFocused();
+		await entry
+			.getByRole("button", { name: "Back to ingredients", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
+		await expect(entry).toBeHidden();
 		await page.getByRole("tab", { name: /Shopping List/ }).click();
 		await expect(
 			page.getByRole("heading", { name: "Your shopping list is empty" }),
 		).toBeVisible();
+		await expect(page.locator(".ingredient-empty-state")).toContainText(
+			"foods you need",
+		);
 		await expect(
-			page
-				.locator(".ingredient-empty-state")
-				.getByRole("button", { name: "Scan barcode" }),
-		).toBeVisible();
+			page.locator(".ingredient-empty-state").getByRole("button"),
+		).toHaveCount(0);
 	},
 );
 
-test("Ingredients keeps Filters level with Add ingredient across the compact breakpoint", async ({
+test("saved-ingredient search stays separate from adding catalog foods", async ({
+	page,
+}) => {
+	await page.goto("/ingredients/fridge");
+	await waitForAppReady(page);
+	const cards = page.locator(".saved-ingredient-card");
+	const firstFood = await cards.first().locator("strong").innerText();
+	const search = page.getByRole("searchbox", {
+		name: "Search your ingredients",
+	});
+	await search.fill(firstFood);
+	await expect(cards.first().locator("strong")).toHaveText(firstFood);
+	await expect(page).toHaveURL(/\/ingredients\/fridge$/);
+	await search.fill("no-saved-ingredient-matches-this-query");
+	await expect(
+		page.getByRole("heading", { name: "No matching ingredients" }),
+	).toBeVisible();
+	await page
+		.getByRole("button", { name: "Clear search your ingredients" })
+		.click();
+	await expect(search).toHaveValue("");
+	await expect(cards.first()).toBeVisible();
+	await page
+		.getByRole("button", { name: "Add ingredient", exact: true })
+		.click();
+	await expect(
+		page.getByRole("dialog", { name: "Add ingredient", exact: true }),
+	).toBeVisible();
+});
+
+test("Ingredients keeps saved-list search and Filters aligned across the compact breakpoint", async ({
 	page,
 }, testInfo) => {
 	test.skip(
@@ -595,8 +589,8 @@ test("Ingredients keeps Filters level with Add ingredient across the compact bre
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
 
-		const manualEntryBounds = await page
-			.getByRole("button", { name: "Add ingredient" })
+		const savedSearchBounds = await page
+			.getByRole("searchbox", { name: "Search your ingredients" })
 			.boundingBox();
 		const filterBounds = await page
 			.getByRole("button", {
@@ -605,16 +599,16 @@ test("Ingredients keeps Filters level with Add ingredient across the compact bre
 			})
 			.boundingBox();
 
-		expect(manualEntryBounds).not.toBeNull();
+		expect(savedSearchBounds).not.toBeNull();
 		expect(filterBounds).not.toBeNull();
 		expect(
-			Math.abs(manualEntryBounds!.height - filterBounds!.height),
+			Math.abs(savedSearchBounds!.height - filterBounds!.height),
 			`${viewport.width}px toolbar controls should have matching heights`,
 		).toBeLessThanOrEqual(1);
 	}
 });
 
-test("ingredient-card copy never occupies the trailing action area", async ({
+test("ingredient-card identity stays above its explicit inventory actions", async ({
 	page,
 }) => {
 	await page.goto("/ingredients/fridge");
@@ -631,9 +625,12 @@ test("ingredient-card copy never occupies the trailing action area", async ({
 
 	expect(copyBounds).not.toBeNull();
 	expect(trailingActionBounds).not.toBeNull();
-	expect(copyBounds!.x + copyBounds!.width).toBeLessThanOrEqual(
-		trailingActionBounds!.x,
+	expect(copyBounds!.y + copyBounds!.height).toBeLessThanOrEqual(
+		trailingActionBounds!.y,
 	);
+	await expect(
+		firstCard.getByRole("button", { name: /^Move to Shopping List:/ }),
+	).toHaveText("Move to Shopping List");
 });
 
 test("selection mode exposes the complete card surface, stable geometry, keyboard focus, and announcements", async ({

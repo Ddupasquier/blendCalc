@@ -8,6 +8,8 @@
 
 	let {
 		loadedName = null,
+		recipeName = null,
+		guest = false,
 		delightMessage = null,
 		isDirty = false,
 		canSave,
@@ -19,13 +21,18 @@
 
 <header class="mix-header">
 	<div class="mix-header__copy">
-		<h1>Mix.</h1>
+		<h1>{recipeName || loadedName || "New Mix"}</h1>
 		{#if isDirty}
 			<div class="mix-header__status">
-				<MetadataPill label="Unsaved changes" tone="warning" />
+				<MetadataPill
+					label={guest ? "Temporary draft · 24h" : "Unsaved changes"}
+					tone={guest ? "neutral" : "warning"}
+				/>
 			</div>
 		{/if}
-		{#if loadedName}
+		{#if guest}
+			<p>Use Save recipe to keep this draft in an account.</p>
+		{:else if loadedName}
 			<p>
 				Fine-tune <strong>{loadedName}</strong> and make it work for you.
 			</p>

@@ -174,7 +174,7 @@ $liquid-motion-easing: cubic-bezier(0.22, 0.72, 0.22, 1);
 }
 
 .segmented-control[data-variant="progress"] .segmented-control__button--active {
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 }
 
 @keyframes segmented-control-liquid-forward {

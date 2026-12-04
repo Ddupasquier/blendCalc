@@ -5,6 +5,7 @@
 
 	let {
 		breakdowns = [],
+		incompleteNutrientIds = [],
 		open = false,
 		onOpenChange,
 	}: IngredientContributionBreakdownProps = $props();
@@ -14,10 +15,14 @@
 	<MixPanelSection
 		class="contribution-breakdown"
 		ariaLabel="Ingredient contribution breakdown"
-		title="What is driving this shape"
+		title="Where the nutrition comes from"
 		{open}
 		{onOpenChange}
 	>
+		<p>
+			Ingredient contributions to the whole Mix. Known values do not fill gaps
+			in missing nutrition.
+		</p>
 		<div class="contribution-breakdown__grid">
 			{#each breakdowns as breakdown}
 				<article
@@ -32,6 +37,9 @@
 							})}
 						</span>
 					</div>
+					{#if incompleteNutrientIds.some((id) => String(id) === String(breakdown.nutrientId))}
+						<p>Known subtotal only · the full total is incomplete.</p>
+					{/if}
 
 					<ul>
 						{#each breakdown.contributors as contributor}

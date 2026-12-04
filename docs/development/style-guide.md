@@ -74,7 +74,7 @@ token already owns the decision.
 
 ## Visual Direction
 
-- Design mobile-first for a calm, narrow, single-column experience.
+- Design a calm task-focused desktop workspace that collapses into a clear compact flow. Keep ingredient editing visible beside contextual nutrition when space permits.
 - Use light neutral surfaces, dark navy text, muted blue-gray supporting text, and green
   for the primary action/active state.
 - Reserve amber for warnings and privileged emphasis, and red for actual errors or
@@ -127,11 +127,12 @@ These are the primary colors for new and rebuilt views.
 | Control                | `$app-shell-surface-control`  | `#e9e9ed`             | Quiet controls, inactive tabs, neutral inputs           |
 | Soft surface           | `$app-shell-surface-soft`     | `#f8f7f5`             | Subtle active or grouped content surface                |
 | Primary text           | `$app-shell-text-primary`     | `#1a1a2e`             | Titles, labels, important values                        |
-| Muted text             | `$app-shell-text-muted`       | `#70758d`             | Descriptions, metadata, helper text                     |
+| Muted text             | `$app-shell-text-muted`       | `#626779`             | Descriptions, metadata, helper text                     |
 | Text on primary accent | `$app-shell-text-on-accent`   | `#11141c`             | Copy and icons on primary green actions                 |
 | Text on custom accent  | `$app-shell-text-on-custom`   | `#fff`                | Copy and icons on custom/private accents                |
 | Text on danger accent  | `$app-shell-text-on-danger`   | `#fff`                | Copy and icons on destructive accents                   |
 | Text on media          | `$app-shell-text-on-media`    | `#fff`                | Copy over fixed dark camera or image media              |
+| Accent text            | `$app-shell-text-accent`      | `#2d7143`             | Legible green text on neutral and soft surfaces         |
 | Primary accent         | `$app-shell-accent-primary`   | `#57a773`             | Primary action, active state, success emphasis          |
 | Soft accent            | `$app-shell-accent-soft`      | `#e8f5ee`             | Active soft state, fallback-media lane, success surface |
 | Informational accent   | `$app-shell-accent-info`      | `#347b99`             | Informational icon or source treatment                  |
@@ -275,6 +276,10 @@ is semantically tighter or broader—not because a screenshot is a few pixels di
 | Privileged desktop side gutter | `$app-privileged-desktop-gutter`   | Responsive to `15rem`   |
 | Privileged queue-card width    | `$app-privileged-card-grid-*`      | `32rem`–`40rem`         |
 | Width breakpoints              | `$app-breakpoint-xs/sm/md`         | `420px / 520px / 680px` |
+| Desktop workspace breakpoint   | `$app-breakpoint-desktop`          | `64rem`                 |
+| Desktop navigation width       | `$app-desktop-nav-width`           | `11rem`                 |
+| Desktop content max width      | `$app-desktop-content-max-width`   | `88rem`                 |
+| Desktop summary width cap      | `$app-desktop-summary-width`       | `21rem`                 |
 | Compact-height breakpoint      | `$app-breakpoint-height-compact`   | `700px`                 |
 
 Account for `env(safe-area-inset-*)`, keep a `vh` fallback before `dvh`, and do not
@@ -357,7 +362,7 @@ same calculator frame and header/navigation dimensions, with Calculator, Help an
 Sign in replacing private destinations. On compact layouts, only
 that view's main content scroller controls header direction: deliberate downward movement
 retracts its complete top region, and a short upward movement reveals it before returning
-to the top. Ingredients retracts its title, search toolbar, and manual-entry launcher;
+to the top. Ingredients retracts its title, Add ingredient, saved-list search and filters;
 Mix retracts its title, supporting copy, status, and actions; Saved Recipes retracts its
 title and search/sort controls; Profile retracts its title and supporting copy. Switching
 an Ingredients list or changing a Saved filter restores the top region. Scrolling inside
@@ -371,10 +376,13 @@ than around the whole collapse. A closed section therefore occupies only the sha
 summary control height and section border; opening it restores the normal tokenized body
 inset without changing the summary target or introducing a second panel shell.
 
-Ingredients leads with a green Add ingredient action and adjacent saved-list filter.
-Its right-side view groups search, Scan barcode and Enter from a label, with complete
-accessible labels. Mix opens its picker directly and reuses the same search/form owners. Its desktop
-picker shares the working canvas with the recipe and a compact live nutrition summary;
+Ingredients keeps a green Add ingredient action separate from Search your ingredients
+and its adjacent saved-list filter. Desktop places these controls in one toolbar;
+compact layouts place Add ingredient above the search/filter row. Saved-list search
+uses `ListControls`; catalog search stays inside the Add ingredient view alongside
+Scan barcode and Enter from a label, with complete accessible labels. Mix opens its
+picker directly and reuses the same search/form owners. Its desktop picker shares the
+working canvas with the recipe and a compact live nutrition summary;
 compact layouts retain the accessible sheet. Search and label entry stay available
 to guests, while barcode entry clearly communicates the one-successful-lookup trial
 and subsequent sign-in requirement. Cancellation, denied camera access and failed
@@ -391,9 +399,14 @@ change immediate.
 
 Treat `360px × 740px` as the reference compact portrait viewport and continue supporting
 `320px × 568px` phones plus short landscape windows. Widths between the shared
-breakpoints remain fluid. At `64rem`, primary views expand into a desktop workspace with persistent left
-navigation and responsive card grids. At `76rem`, Mix gains a live recipe summary beside
-the builder. Shared settings live in `src/styles/_workspace.scss` and are exposed through
+breakpoints remain fluid. At `64rem`, primary views expand into a desktop workspace
+with persistent left navigation and responsive card grids. Mix uses an adaptive live
+summary beside the editor from that same tier. Ingredient editing stays above the
+customizable analysis panels, including when an older saved layout placed charts first.
+Its picker takes the contextual column
+while a compact overview stays with the editor; smaller layouts use the compact
+overview above the editor. Summary grids wrap to their available width. Shared settings
+live in `src/styles/_workspace.scss` and are exposed through
 the CSS token layer in `app.scss`/`_variables.scss`: navigation width, content cap, summary
 width and sheet/form caps. Keep form text readable inside the wider workspace and
 Profile grid cards at their natural height. Do not add device-brand breakpoints;
@@ -566,6 +579,10 @@ Overlay rules:
   status.
 - An empty list uses `IngredientEmptyState`; an empty search explains what was searched
   and offers a useful next action when available.
+- Truly empty Fridge and Shopping views explain what the list holds and point to the
+  existing Add ingredient control. They do not add a separate emphasized scanner.
+  Filtered-empty views say No matching ingredients and suggest changing the search or
+  clearing filters, without claiming the underlying list is empty.
 - Disabled controls remain readable and expose the actual disabled state.
 - Loading must not replace valid existing content with a blank surface unless the
   content is no longer usable.
@@ -581,69 +598,104 @@ Overlay rules:
 - Open manual entry and filters through the path-backed sheet flow. An overlay must not
   resize or rerender the list beneath it.
 
-The shared `FavoriteButton` uses the existing small soft `CircleIconButton`, a
-current-color outlined/filled star, accessible Favorite/Remove favorite labels and
-`aria-pressed`. It stays in the foreground card action layer and is independent of
-preview or selection. Pending writes disable repeats; failure copy uses semantic error
-text. Ingredients and Saved reuse it without a new accent, button shape or motion.
+The shared `FavoriteButton` owns Favorite/Remove favorite labels, `aria-pressed`, and
+the existing bounded mutation, rollback, and retry behavior. Food cards place its
+labeled action inside the meaningful `…` menu; Food check details and Saved recipes
+retain their compact outlined/filled star controls. Favorite actions remain independent
+of preview, selection, list movement, sharing, and publication. A subtle gold media ring
+supplements confirmed food-favorite state; it never replaces an accessible action or
+status description and uses `$app-shell-favorite-ring`, separate from warning amber.
+Confirmed Favorites use a 3px ring plus a thin surface-colored inset separator so
+product images cannot obscure the state; neutral rings remain 2px without layout shift.
 
 ### Ingredient Cards
 
-Saved and search cards share the `IngredientCardLayout` mixins and media components.
-They remain separate behavior components because their actions differ.
+Saved-ingredient and catalog-search cards share the `IngredientCardLayout` frame,
+media and interaction layers. Each component owns its action layout because their
+tasks differ; the shared frame's minimum height is not a fixed total card height.
 
 Current card rules:
 
-- White panel, `1rem` radius, `5.25rem` standard minimum height, and `0.85rem`
-  compact padding. Compact food cards reserve a transparent `3px` border so warning
-  state changes never shift card geometry or content.
-- At `420px` and below—or at the compact-height breakpoint—the shared card shell uses a
-  local `4.1rem` minimum height, `$app-gap-sm` padding, tighter shared gaps, `0.88rem`
-  ingredient names, `0.76rem` supporting copy, and `2rem` visual card controls without
-  changing media placement.
+- A circular image or category symbol overlaps the left edge of an inset panel with
+  the shared card radius. The shared frame reserves the media, copy, and action
+  columns; its complete rectangular bounds remain the semantic hit area. A transparent
+  `3px` border keeps warning and selection changes from shifting content.
+- At `420px` and below—or at the compact-height breakpoint—the shared shell reduces
+  the circle and spacing, uses the existing compact type, and keeps `2rem` visual card
+  controls. At the narrower action-reflow breakpoint, trailing controls move to their
+  own row instead of overlapping the name or amount controls.
 - Compact card controls may be visually smaller than toolbar controls, but must remain
   distinct, operable, non-overlapping, and at least the WCAG minimum target size.
 - No default green border or tinted search-card background.
 - Ingredient names use heavy `1rem` interface type normally and the shared compact-card
   size on narrow or short screens, with one-line ellipsis in both states.
 - Category/supporting copy uses muted `0.88rem` medium type and one-line ellipsis.
+- A saved ingredient gives its name and category the full identity row above its
+  inventory actions. Move uses a quiet `RoundedActionButton` with the visible
+  destination, followed by the existing Favorite, menu and confirmed Remove controls.
+  At narrow widths the move action and secondary controls use separate rows. Selection
+  keeps those row tracks reserved, hides the actions and shows a non-color selection
+  cue beside the identity.
 - When a card has one dominant action, its native primary target covers the full card
   surface rather than only its title, image, or copy. Visible copy remains
   presentational, and explicit add, move, menu, delete, share, or disclosure controls
   stay in the foreground action layer and retain priority.
 - Static cards and form cards with multiple equal controls do not receive a synthetic
   full-card action.
+- Card actions reflect their context: inventory cards keep movement, options, and
+  two-step removal; Favorite foods keep details and options; selected Mix cards keep
+  details, amount controls, and removal. A menu appears only when it contains a real
+  account action. Selection-only cards and guests do not receive empty menus.
 - A custom-food tint indicates a private unmatched item; it is not selection.
 - Selection mode uses the reserved card border and an honest selected state. Do not show
   always-present checkboxes outside selection mode.
-- Compact food-card conflicts use a shared `3px` rounded semantic frame with full amber or
-  danger color through the left `16%`, just beyond the `28cqw` media lane's midpoint,
-  then fade completely into the card surface by `55%` of the card width. Its shared
-  gradient axis tips downward so the color ends sooner along the top edge and
-  extends farther along the bottom edge.
+- Compact food-card conflicts use the shared `3px` rounded semantic frame around the
+  inset panel. Its amber or danger gradient is strongest on the right edge and fades
+  toward the left, remaining distinct from the supplementary gold Favorite ring.
   They do not add a separate left fill, compact warning icon, or warning text. The
   card's accessible label includes the warning.
 
-The card shell and shared primary-target interaction layers live in
-`IngredientCardMediaLane/_IngredientCardLayout.scss`. Change shared card geometry or
-target layering there, not separately in saved, search, or Mix option cards.
+The card frame, media inset and shared primary-target interaction layers live in
+`IngredientCardMediaLane/_IngredientCardLayout.scss`. Change those shared responsibilities
+there; keep task-specific grid tracks and action arrangement with the owning card.
+
+### Recipe Library Cards
+
+`SavedRecipeCard` uses the shared disclosure and controls rather than the ingredient
+media frame. Its title can wrap. Ingredient/serving counts, a labeled Goal match when
+supported, and the dominant Open in Mix action stay visible while details are closed.
+The expanded body holds the date, ingredient/goal details and compact Favorite, Share
+and confirmed Delete controls. Do not place its primary action inside the disclosure
+summary. [Saved Recipes](ui-functionality/saved-recipes.md#recipe-cards) owns the loading,
+confirmation and recipe-state behavior.
 
 ### Ingredient Card Media
 
 `IngredientCardMedia` resolves the selected DB image, saved placement, alt text,
-image-failure state, and category fallback. `IngredientCardMediaLane` owns clipping,
-width, fallback surface, and the curved fade. Cards and image-placement previews use the
-same lane and placement renderer so a saved preview matches the real card.
+image-failure state, and category fallback. `IngredientCardMediaLane` owns the circular
+clip, fallback surface, and border ring, without an image fade. Saved foods, search, Favorite
+foods, Mix options, selected amount cards, and image-placement previews reuse that
+presentation while retaining their own behavior.
 The shared placement editor offers full-image and fill-card presets, clockwise
 90-degree rotation, direct manipulation, range controls, and restore. Rotation is part
 of the saved placement and the preview must use the same rotated geometry as the
 rendered card.
 
-Images without a stored placement, and explicitly untouched source-default images,
-use the existing aspect-aware Fill card geometry. Do not stretch them or save a
-viewport-specific crop. Manual, moderator-approved, accepted automatic and unknown
-legacy placements remain unchanged. Full image and Restore default are deliberate
-contained choices; their saved results are not mistaken for an unplaced source default.
+New unplaced images use a centered product fallback without stretching. Confident
+product-label placement is reusable crop metadata; uncertain detection keeps the
+product-centered fallback and manual adjustment available. The circle uses transparent
+padding when the photo remains narrower than its viewport at the existing zoom limit.
+The same padded geometry serves rendering, previews, manipulation and explicit saving,
+so a narrow image does not require adjustment before Save. Padding changes the visual
+position of some older underfilled version-2 crops; their crop values and rotation are
+preserved. Other authoritative manual, moderator-approved, accepted automatic,
+personal and unknown legacy placements retain their established coordinate meaning.
+
+Resolve new fallback versus saved provenance in local display state; do not infer it
+from an authoritative saved crop's coordinates. `CardImagePlacementValue` is ephemeral
+card/editor state, while `ImagePlacementValue` contains only durable crop fields.
+Never put display movement metadata or viewport-specific pixels in food snapshots,
+moderation DTOs or request payloads.
 
 The same editor serves personal placement and optional shared suggestions. Keep the
 personal save primary, explain that it affects only this account, and keep sharing a
@@ -654,36 +706,29 @@ proposed placements with the existing measured card preview and stored attributi
 
 Current local geometry:
 
-- Media lane width: `28cqw`.
-- Copy inset: `18cqw` plus `$app-gap-xs`.
-- Ingredient title: shifted toward the media by `$app-gap-lg`.
-- Category/supporting copy: begins `$app-gap-sm` to the right of the ingredient title.
-- Fade: radial ellipse from the left, solid through `35%`, soft at `55%`, transparent
-  at `80%`.
-- Fade shape: `100%` horizontal mask radius and `140%` vertical mask radius.
-- Contained or left-shifted images dynamically shorten that horizontal radius so the
-  fade reaches transparency at least `3px` before the rendered image edge. Never expose
-  a rectangular source-image seam or persist a viewport-specific pixel crop to hide it.
-- Left corners follow the card; right corners remain square beneath the fade.
+- Circle diameter: `4.75rem`, reduced to `3.75rem` at the shared narrow/short breakpoint.
+- The inset panel begins halfway across the circle. The shared frame places copy after
+  the complete circle plus the shared gap; card-specific copy adds no second inset.
+- The circle clips the image and its fallback without a fading edge. The image stays
+  fully opaque inside the circle and cannot expose rectangular corners beyond it.
 - Images and fallback symbols preserve aspect ratio and never stretch.
-- Fallback symbols use the same media lane rather than a circular container.
-- Fallback symbols are centered between the card's left edge and the ingredient title's
-  actual shifted start, using the shared card-geometry calculation rather than a
-  one-off offset.
-- The shared warning frame surrounds card media without changing its clipping or
-  placement and stays above it through an explicit z-index.
+- Fallback symbols are centered inside the same circular media owner.
+- Confirmed Favorite state supplies the media ring through the card's `data-favorite`
+  state and shared semantic token. Unknown public state adds no ring or per-card request.
+- The shared warning frame follows the inset panel without changing image placement.
 - The complete placement-preview card is the drag/pinch/wheel surface. Do not limit
-  interaction to the masked media lane or let copy and fade layers create dead zones.
+  interaction to the circle or let presentational layers create dead zones.
 
 These are intentionally component-local values in
 `IngredientCardMediaLane.scss` and `_IngredientCardLayout.scss`. They are not app-wide
-tokens. When tuning the fade, update the shared lane so saved cards, search cards, Mix
-option cards, and placement previews remain identical.
+tokens. When tuning the circle or clipping, update the shared owner so every food-card
+family and placement preview stays consistent. The placement editor reproduces the
+saved card's circular identity viewport, independently of trailing action rows.
 
 ### Search Results
 
-- Search cards use the saved-card shell and media treatment, but retain search-specific
-  add/open behavior.
+- Search cards use the shared ingredient-card frame and media treatment, with their own
+  add/open action layout rather than the saved ingredient's inventory-action rows.
 - Results already in Fridge or Shopping do not show an add button.
 - Verification may appear before adding because it informs the user's choice.
 - Preference conflicts use the shared rounded warning frame in search results and after
@@ -807,9 +852,13 @@ photo` actions. Only the camera action carries the rear-camera hint; cancelling 
 
 The first-Mix guide is a compact inline region above the real working recipe. Its
 four-step checklist communicates Add foods, Adjust amounts, Review nutrition and Save.
-Use the shared typography, buttons, information icon controls, status messages and
-loading indicator. Keep supporting explanations behind accessible information actions;
-the current short instruction remains visible. The checklist wraps safely rather than
+Use the shared typography, buttons, status messages and loading indicator. The current
+step and its primary action stay visible. At narrow widths or short heights, a working
+Instructions disclosure reveals the checklist, longer explanation and example/replay
+actions; keep Skip or Close compact and available. Information actions need actual
+relevant content and a working callback; omit an empty action. Ordinary Help is
+contextual, while explicit Replay restarts the first-recipe lesson. Decorative status
+icons remain noninteractive. The checklist wraps safely rather than
 crowding the instruction or creating horizontal scrolling.
 
 The header keeps its established height with either a profile control or guest sign-in

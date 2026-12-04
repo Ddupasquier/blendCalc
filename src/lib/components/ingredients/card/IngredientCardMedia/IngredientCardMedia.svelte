@@ -32,6 +32,7 @@
 			suggestionConfidence: food.image?.suggestionConfidence,
 			suggestionAcceptedAt: food.image?.suggestionAcceptedAt,
 			cropSource: food.image?.cropSource,
+			personalPlacement: food.image?.personalPlacement,
 			approvedBy: food.image?.approvedBy,
 			approvedAt: food.image?.approvedAt,
 		}),

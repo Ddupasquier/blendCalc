@@ -546,13 +546,43 @@ test("@mobile a reviewed product correction reveals sharing evidence without a v
 	const destination = dialog.getByRole("combobox", {
 		name: "Add after saving",
 	});
+	const destinationListbox = dialog.locator(
+		"#custom-ingredient-save-destination-listbox",
+	);
+	const expectClosedDestination = async () => {
+		await expect(destination).toHaveAttribute("aria-expanded", "false");
+		await expect(destinationListbox).toHaveAttribute("hidden", "");
+		await expect(destinationListbox).toHaveCSS("display", "none");
+		expect(
+			await destinationListbox.evaluate(
+				(element) => element.getClientRects().length,
+			),
+		).toBe(0);
+	};
+	await expectClosedDestination();
 	await destination.click();
-	await expect(
-		dialog.getByRole("option", { name: "Shopping List", exact: true }),
-	).toBeVisible();
-	await dialog
-		.getByRole("option", { name: "Shopping List", exact: true })
-		.click();
+	await expect(destinationListbox).toBeVisible();
+	expect(
+		await destinationListbox.evaluate(
+			(element) => element.getClientRects().length,
+		),
+	).toBeGreaterThan(0);
+	const shoppingOption = destinationListbox.getByRole("option", {
+		name: "Shopping List",
+		exact: true,
+	});
+	await expect(shoppingOption).toBeVisible();
+	await shoppingOption.click();
+	await expect(destination).toContainText("Shopping List");
+	await expect(destination).toBeFocused();
+	await expectClosedDestination();
+	await destination.press("ArrowDown");
+	await expect(destinationListbox).toBeVisible();
+	await expect(shoppingOption).toHaveAttribute("aria-selected", "true");
+	await destination.press("Escape");
+	await expectClosedDestination();
+	await expect(destination).toBeFocused();
+	await expect(dialog).toBeVisible();
 	await expect(
 		dialog.getByRole("button", { name: "Move to Shopping List" }),
 	).toBeEnabled();

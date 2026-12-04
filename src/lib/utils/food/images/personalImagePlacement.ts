@@ -1,5 +1,6 @@
 import type { FoodImageAsset } from "$lib/utils/food/types";
 import type { ImagePlacementValue } from "./types";
+import { normalizeImagePlacement } from "./imagePlacement";
 import {
 	createUserFacingErrorFromResponse,
 	createUserFacingIssueError,
@@ -30,7 +31,7 @@ export const savePersonalImagePlacement = async (
 			imageUrl: image.imageUrl,
 			baseRevision: image.placementRevision,
 			action,
-			placement,
+			placement: normalizeImagePlacement(placement),
 		}),
 	});
 	if (!response.ok)

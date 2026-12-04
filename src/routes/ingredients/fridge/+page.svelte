@@ -6,7 +6,7 @@
 	} from "$lib/utils/favorites/types";
 	import FavoriteFoodsList from "$lib/components/ingredients/list/FavoriteFoodsList/FavoriteFoodsList.svelte";
 	import { page } from "$app/state";
-	import { tick } from "svelte";
+	import { getContext, onDestroy, tick } from "svelte";
 	import ViewBody from "$lib/components/common/view/ViewBody/ViewBody.svelte";
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
 	import ViewHeader from "$lib/components/common/view/ViewHeader/ViewHeader.svelte";
@@ -89,6 +89,16 @@
 	import { onMount } from "svelte";
 	import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 	import { reportAppPerformanceTiming } from "$lib/utils/analytics/performanceObservability";
+	import {
+		FIRST_MIX_CONTEXT,
+		type FirstMixProgress,
+		type InventoryAvailability,
+	} from "$lib/utils/tutorial/firstMixProgress.svelte";
+
+	const firstMixProgress = getContext<FirstMixProgress | undefined>(
+		FIRST_MIX_CONTEXT,
+	);
+	const inventoryOwnerUserId = page.data.authUser?.id ?? null;
 
 	const initialIngredientData = page.data.ingredientData;
 	const initialIngredientRouteState = getIngredientRouteState(page.url);
@@ -134,6 +144,12 @@
 	let barcodeScannerReturnFocusTarget: HTMLElement | null = null;
 	let barcodeLookupBusy = $state(false);
 	let listQuery = $state("");
+	let listQueryTimeout: ReturnType<typeof setTimeout> | null = null;
+	const cancelListQueryTimeout = () => {
+		if (listQueryTimeout !== null) clearTimeout(listQueryTimeout);
+		listQueryTimeout = null;
+	};
+	onDestroy(cancelListQueryTimeout);
 	let listFavoritesOnly = $state(false);
 	const sourceFilter = "all";
 	const trustFilter = "any";
@@ -260,9 +276,6 @@
 			? onHandTotalCount
 			: shoppingListTotalCount,
 	);
-	const showListLoadingIndicator = $derived(
-		listLoading && onHand.length === 0 && shoppingList.length === 0,
-	);
 	const selectedActiveItemIds = $derived.by(
 		() => selectedListItemIds[activeList] ?? [],
 	);
@@ -309,6 +322,63 @@
 			selectedFood !== null ||
 			correctionFood !== null,
 	);
+
+	const readInventoryAvailability = (): InventoryAvailability => {
+		if (
+			!inventoryOwnerUserId ||
+			page.data.authUser?.id !== inventoryOwnerUserId
+		)
+			return "unknown";
+		const indexes = [
+			listIndex[MIX_STORAGE_KEYS.fridge],
+			listIndex[MIX_STORAGE_KEYS.shoppingList],
+		];
+		if (
+			onHand.length > 0 ||
+			shoppingList.length > 0 ||
+			onHandTotalCount > 0 ||
+			shoppingListTotalCount > 0 ||
+			indexes.some(
+				(index) =>
+					index.foodIds.length > 0 || index.foodIdentityKeys.length > 0,
+			)
+		)
+			return "available";
+		if (
+			!initialIngredientData ||
+			listLoading ||
+			listQueryTimeout !== null ||
+			loadingMoreList !== null ||
+			listLoadingError ||
+			deferredDataError ||
+			provenanceOptionsError
+		)
+			return "unknown";
+
+		// Both initial totals are unfiltered, even before supporting data loads.
+		const emptyUnfilteredCounts =
+			!listQuery.trim() &&
+			!listFavoritesOnly &&
+			listSafetyFilter === FOOD_SAFETY_FILTER_VALUES.all &&
+			onHandTotalCount === 0 &&
+			shoppingListTotalCount === 0;
+		const completeEmptyIndex =
+			!deferredDataPending &&
+			indexes.every(
+				(index) =>
+					index.foodIds.length === 0 && index.foodIdentityKeys.length === 0,
+			);
+		return emptyUnfilteredCounts || completeEmptyIndex ? "empty" : "unknown";
+	};
+
+	$effect(() => {
+		if (
+			!inventoryOwnerUserId ||
+			page.data.authUser?.id !== inventoryOwnerUserId
+		)
+			return;
+		return firstMixProgress?.registerInventoryReader(readInventoryAvailability);
+	});
 
 	$effect(() => {
 		const routeList = activeList;
@@ -1185,8 +1255,11 @@
 		safetyFilter,
 		favoritesOnly = false,
 	}: IngredientFilterApplyPayload) => {
+		const pendingQuery = listQueryTimeout !== null;
+		cancelListQueryTimeout();
 		const nextSort = sortValue as FoodListSort;
 		const unchanged =
+			!pendingQuery &&
 			listQuery === query &&
 			listSort === nextSort &&
 			listSafetyFilter === safetyFilter &&
@@ -1200,6 +1273,21 @@
 
 		if (unchanged || favoritesOnly) return;
 		void loadLists({ resetViewport: true });
+	};
+
+	const changeListQuery = (query: string) => {
+		if (listQuery === query) return;
+		listQuery = query;
+		cancelListQueryTimeout();
+		// Ignore any earlier result while the next bounded search is scheduled.
+		listLoadRequestId++;
+		if (listFavoritesOnly) return;
+		listLoading = true;
+		listLoadingError = "";
+		listQueryTimeout = setTimeout(() => {
+			listQueryTimeout = null;
+			void loadLists({ resetViewport: true });
+		}, 250);
 	};
 
 	$effect(() => {
@@ -1360,6 +1448,8 @@
 		/>
 
 		<IngredientsSearchPanel
+			query={listQuery}
+			onQueryChange={changeListQuery}
 			filtersActive={activeSheet === "filters" ||
 				listFavoritesOnly ||
 				listSafetyFilter !== FOOD_SAFETY_FILTER_VALUES.all}
@@ -1381,7 +1471,7 @@
 				{activeList}
 				fridgeCount={onHandTotalCount}
 				shoppingListCount={shoppingListTotalCount}
-				listLoading={showListLoadingIndicator}
+				{listLoading}
 				{listActionError}
 				listLoadingError={listLoadingError || provenanceOptionsError}
 			>
@@ -1389,6 +1479,8 @@
 					{activeList}
 					foods={activeVisibleList}
 					activeRawCount={activeRawList.length}
+					filtered={Boolean(listQuery.trim()) ||
+						listSafetyFilter !== FOOD_SAFETY_FILTER_VALUES.all}
 					{listLoading}
 					{loadingMoreList}
 					canRevealMore={canRevealMoreActiveItems}
@@ -1400,7 +1492,6 @@
 					moving={movingItem !== null}
 					revealPaused={ingredientOverlayOpen}
 					resetKey={listViewResetKey}
-					scanning={barcodeLookupBusy}
 					{allowPlayfulMessages}
 					onSelectAll={selectAllActiveItems}
 					onEnterSelection={enterSelectionMode}
@@ -1412,7 +1503,6 @@
 					onActions={(food) => openActionSheet(activeList, food)}
 					onRemove={(foodId) => removeFromList(activeList, foodId)}
 					onRevealMore={revealMoreActiveItems}
-					onScan={startBarcodeScan}
 					onScrollDirectionChange={handleListScrollDirectionChange}
 				>
 					{#snippet footer()}
@@ -1494,3 +1584,7 @@
 	onSearchSelect={handleSearchSelect}
 	onImagePlacementSave={handleImagePlacementSave}
 />
+
+<style lang="scss">
+	@use "./page.scss";
+</style>

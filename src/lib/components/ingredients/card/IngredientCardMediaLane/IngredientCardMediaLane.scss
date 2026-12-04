@@ -1,34 +1,31 @@
 @use "../../../../../styles/variables" as *;
-$media-lane-fade-solid: 35%;
-$media-lane-fade-soft: 55%;
-$media-lane-fade-end: 80%;
-$media-lane-mask-horizontal-radius: 100%;
-$media-lane-mask-vertical-radius: 140%;
-$media-lane-mask: radial-gradient(
-	ellipse
-		var(
-			--ingredient-card-media-mask-horizontal-radius,
-			#{$media-lane-mask-horizontal-radius}
-		)
-		$media-lane-mask-vertical-radius at left center,
-	#000 0%,
-	#000 $media-lane-fade-solid,
-	rgb(0 0 0 / 35%) $media-lane-fade-soft,
-	transparent $media-lane-fade-end
-);
 
 .ingredient-card-media-lane {
 	position: absolute;
 	z-index: 0;
-	inset-block: 0;
+	inset-block-start: var(--ingredient-card-media-offset);
 	inset-inline-start: 0;
 	display: block;
-	width: var(--ingredient-card-media-lane-width);
+	box-sizing: border-box;
+	width: var(--ingredient-card-media-size);
+	height: var(--ingredient-card-media-size);
 	overflow: hidden;
 	pointer-events: none;
-	border-radius: $app-shell-radius-card 0 0 0;
-	mask-image: $media-lane-mask;
-	-webkit-mask-image: $media-lane-mask;
+	background: $app-shell-surface-panel;
+	border-radius: $app-radius-circle;
+
+	&::after {
+		position: absolute;
+		inset: 0;
+		box-sizing: border-box;
+		content: "";
+		border: var(--ingredient-card-media-ring-width, 2px) solid
+			var(--ingredient-card-media-ring-color, #{$app-shell-border-subtle});
+		border-radius: inherit;
+		box-shadow: inset 0 0 0
+			var(--ingredient-card-media-ring-separator-width, 0px)
+			#{$app-shell-surface-panel};
+	}
 }
 
 .ingredient-card-media-lane--fallback {

@@ -1,4 +1,5 @@
 import { openIngredientSearch } from "./support/ingredientEntry";
+import { writeFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import { expectPaintedMediaContainment } from "./support/ingredientCardContainment";
 import {
@@ -119,7 +120,7 @@ const expectRoundedGradientFrame = async (
 	expect(treatment.borderWidthPixels).toBe(3);
 	expect(treatment.cardBorderWidthPixels).toBe(3);
 	expect(treatment.borderRadiusPixels).toBeGreaterThan(0);
-	expect(treatment.fadeAngle).toBe("45deg");
+	expect(treatment.fadeAngle).toBe("-45deg");
 	expect(treatment.solidColorStop).toBe("16%");
 	expect(treatment.fadeMidpoint).toBe("32%");
 	expect(treatment.fadeEnd).toBe("55%");
@@ -133,7 +134,7 @@ const readCardMediaPresentation = (card: Locator) =>
 		const card = mediaLane.parentElement;
 		const cardBounds = card?.getBoundingClientRect();
 		const cardStyles = card ? getComputedStyle(card) : null;
-		// Container query units resolve against the card's content box.
+		// Keep the text workspace usable independently of the fixed media size.
 		const cardContentWidth =
 			cardBounds && cardStyles
 				? cardBounds.width -
@@ -145,23 +146,17 @@ const readCardMediaPresentation = (card: Locator) =>
 		const mediaBounds = mediaLane.getBoundingClientRect();
 		const image = mediaLane.querySelector("img");
 		const imageBounds = image?.getBoundingClientRect();
-		const maskHorizontalRadiusPixels = Number.parseFloat(
-			getComputedStyle(mediaLane).getPropertyValue(
-				"--ingredient-card-media-mask-horizontal-radius",
-			),
-		);
-		const maskImage = getComputedStyle(mediaLane).maskImage;
-		const maskFadeEndPixels = maskHorizontalRadiusPixels * 0.8;
+		const mediaStyles = getComputedStyle(mediaLane);
 		return {
-			cardHeight: cardBounds?.height ?? 0,
 			cardContentWidthPixels: cardContentWidth,
 			mediaHeight: mediaBounds.height,
 			mediaWidthPixels: mediaBounds.width,
-			mediaWidthRatio:
-				cardContentWidth > 0 ? mediaBounds.width / cardContentWidth : 0,
-			maskGradientTemplate: maskImage.replace(
-				/radial-gradient\([\d.]+px/,
-				"radial-gradient(<horizontal-radius>",
+			mediaSizePixels: Number.parseFloat(mediaStyles.width),
+			mediaRadius: mediaStyles.borderTopLeftRadius,
+			mediaOverflow: [mediaStyles.overflowX, mediaStyles.overflowY],
+			maskImage: mediaStyles.maskImage,
+			bodyInlineInset: Number.parseFloat(
+				card ? getComputedStyle(card, "::before").left : "0",
 			),
 			imageSource: image?.getAttribute("src") ?? "",
 			imageRightEdgePixels: imageBounds
@@ -181,9 +176,6 @@ const readCardMediaPresentation = (card: Locator) =>
 						),
 					) || 0
 				: 0,
-			maskFadeEndPixels,
-			maskFadeEndRatio:
-				mediaBounds.width > 0 ? maskFadeEndPixels / mediaBounds.width : 0,
 		};
 	});
 
@@ -217,7 +209,28 @@ const checkPicturedAndFallbackCorners = async (
 			(element as HTMLElement).dataset.theme = theme;
 		}, theme);
 		const body = await expectPaintedMediaContainment(pictured, captureScale);
-		await expectPaintedMediaContainment(fallback, captureScale);
+		const fallbackBody = await expectPaintedMediaContainment(
+			fallback,
+			captureScale,
+		);
+		const viewport = page.viewportSize();
+		if (
+			viewport &&
+			(viewport.width === 390 ||
+				viewport.width === 1280 ||
+				captureScale === "device")
+		) {
+			const route = new URL(page.url()).pathname
+				.split("/")
+				.filter(Boolean)
+				.join("-");
+			const name = `ingredient-warning-${route}-${viewport.width}x${viewport.height}-${theme}-${captureScale}`;
+			await writeFile(test.info().outputPath(`${name}-pictured.png`), body);
+			await writeFile(
+				test.info().outputPath(`${name}-fallback.png`),
+				fallbackBody,
+			);
+		}
 		captures.push({ theme, body });
 	}
 	return captures;
@@ -234,16 +247,188 @@ test("pictured and fallback cards keep rounded corners across widths @compatibil
 		email: preferenceQaEmail,
 		nextPath: "/ingredients/fridge",
 	});
-	for (const width of [320, 390, 430, 1280]) {
-		await page.setViewportSize({ width, height: 900 });
+	for (const viewport of [
+		{ width: 320, height: 900 },
+		{ width: 390, height: 900 },
+		{ width: 430, height: 900 },
+		{ width: 1280, height: 900 },
+		{ width: 390, height: 667 },
+		{ width: 320, height: 568 },
+	]) {
+		const { width, height } = viewport;
+		await page.setViewportSize(viewport);
+		const expectListWorkspace = async (stage: "initial" | "after-paint") => {
+			if (width > 390) return;
+			try {
+				await expect
+					.poll(() =>
+						getIngredientList(page, "Fridge").evaluate((list) => {
+							const bounds = list.getBoundingClientRect();
+							const frameElement = list.closest(".ingredients-page")!;
+							const frame = frameElement.getBoundingClientRect();
+							const frameStyles = getComputedStyle(frameElement);
+							const navigation = document
+								.querySelector('nav[aria-label="Main navigation"]')!
+								.getBoundingClientRect();
+							const frameContentBottom =
+								frame.bottom -
+								Number.parseFloat(frameStyles.paddingBottom) -
+								Number.parseFloat(frameStyles.borderBottomWidth);
+							const availableBottom = Math.min(
+								frameContentBottom,
+								navigation.top,
+							);
+							const availableHeight = availableBottom - bounds.top;
+							return {
+								reservesMinimum: list.clientHeight >= 3 * 44,
+								containedHorizontally:
+									list.scrollWidth <= list.clientWidth + 1 &&
+									bounds.left >= frame.left &&
+									bounds.right <= frame.right,
+								fillsAvailable:
+									availableHeight < 3 * 44 ||
+									Math.abs(availableBottom - bounds.bottom) <= 1,
+							};
+						}),
+					)
+					.toEqual({
+						reservesMinimum: true,
+						containedHorizontally: true,
+						fillsAvailable: true,
+					});
+			} catch (error) {
+				try {
+					const geometry = await page.evaluate(() => {
+						const selectors = [
+							".ingredients-page",
+							".ingredients-page .view-top",
+							".ingredients-page .view-body",
+							".saved-ingredient-list-layout",
+							".saved-ingredient-list-layout__body",
+							".saved-ingredient-list",
+							".saved-ingredient-list__body",
+							".saved-ingredient-list__cards",
+							'nav[aria-label="Main navigation"]',
+						];
+						const chain = selectors.map((selector) => {
+							const element = document.querySelector<HTMLElement>(selector);
+							if (!element) return { selector, missing: true };
+							const box = element.getBoundingClientRect();
+							const styles = getComputedStyle(element);
+							return {
+								selector,
+								rect: {
+									top: box.top,
+									bottom: box.bottom,
+									left: box.left,
+									right: box.right,
+									width: box.width,
+									height: box.height,
+								},
+								clientHeight: element.clientHeight,
+								scrollHeight: element.scrollHeight,
+								clientWidth: element.clientWidth,
+								scrollWidth: element.scrollWidth,
+								scrollTop: element.scrollTop,
+								scrollLeft: element.scrollLeft,
+								maximumScrollTop: element.scrollHeight - element.clientHeight,
+								styles: {
+									display: styles.display,
+									flexDirection: styles.flexDirection,
+									flexGrow: styles.flexGrow,
+									flexShrink: styles.flexShrink,
+									flexBasis: styles.flexBasis,
+									height: styles.height,
+									minHeight: styles.minHeight,
+									minWidth: styles.minWidth,
+									alignItems: styles.alignItems,
+									alignSelf: styles.alignSelf,
+									overflowX: styles.overflowX,
+									overflowY: styles.overflowY,
+									paddingTop: styles.paddingTop,
+									paddingBottom: styles.paddingBottom,
+								},
+							};
+						});
+						const list = document.querySelector<HTMLElement>(
+							".saved-ingredient-list__cards",
+						)!;
+						const frame =
+							document.querySelector<HTMLElement>(".ingredients-page")!;
+						const navigation = document.querySelector(
+							'nav[aria-label="Main navigation"]',
+						)!;
+						const listBounds = list.getBoundingClientRect();
+						const frameBorderBoxBottom = frame.getBoundingClientRect().bottom;
+						const frameStyles = getComputedStyle(frame);
+						const framePaddingBottom = Number.parseFloat(
+							frameStyles.paddingBottom,
+						);
+						const frameBorderBottomWidth = Number.parseFloat(
+							frameStyles.borderBottomWidth,
+						);
+						const frameContentBottom =
+							frameBorderBoxBottom -
+							framePaddingBottom -
+							frameBorderBottomWidth;
+						const availableBottom = Math.min(
+							frameContentBottom,
+							navigation.getBoundingClientRect().top,
+						);
+						return {
+							viewport: {
+								width: innerWidth,
+								height: innerHeight,
+								devicePixelRatio,
+							},
+							documentScrollTop: document.documentElement.scrollTop,
+							bodyScrollTop: document.body.scrollTop,
+							frameScrollTop: frame.scrollTop,
+							frameBorderBoxBottom,
+							framePaddingBottom,
+							frameBorderBottomWidth,
+							frameContentBottom,
+							availableHeight: availableBottom - listBounds.top,
+							availableBottom,
+							listBottomGap: availableBottom - listBounds.bottom,
+							chain,
+						};
+					});
+					const path = testInfo.outputPath(
+						`ingredient-workspace-${width}x${height}-${stage}.json`,
+					);
+					await writeFile(
+						path,
+						JSON.stringify(
+							{ stage, requestedViewport: viewport, ...geometry },
+							null,
+							2,
+						),
+					);
+					await testInfo.attach(
+						`ingredient-workspace-${width}x${height}-${stage}`,
+						{ path, contentType: "application/json" },
+					);
+				} catch (diagnosticError) {
+					throw new AggregateError(
+						[error, diagnosticError],
+						"Ingredient workspace assertion and diagnostic capture failed.",
+						{ cause: diagnosticError },
+					);
+				}
+				throw error;
+			}
+		};
+		await expectListWorkspace("initial");
 		for (const { theme, body } of await checkPicturedAndFallbackCorners(page)) {
 			if (width === 390) {
-				await testInfo.attach(`pictured-card-${theme}`, {
+				await testInfo.attach(`pictured-card-${width}x${height}-${theme}`, {
 					body,
 					contentType: "image/png",
 				});
 			}
 		}
+		await expectListWorkspace("after-paint");
 	}
 });
 
@@ -262,6 +447,11 @@ test.describe("200% layout and paint emulation", () => {
 			email: preferenceQaEmail,
 			nextPath: "/ingredients/fridge",
 		});
+		await expect
+			.poll(() =>
+				getIngredientList(page, "Fridge").evaluate((list) => list.clientHeight),
+			)
+			.toBeGreaterThanOrEqual(3 * 44);
 		for (const { theme, body } of await checkPicturedAndFallbackCorners(
 			page,
 			"device",
@@ -405,12 +595,12 @@ test("search and Mix cards use the same warning frame @compatibility", async ({
 		.poll(
 			async () =>
 				(await readCardMediaPresentation(picturedWarningCard))
-					.maskFadeEndPixels,
+					.imageNaturalWidth,
 		)
-		.not.toBeNaN();
+		.toBeGreaterThan(0);
 	const savedCardMedia = await readCardMediaPresentation(picturedWarningCard);
-	expect(savedCardMedia.maskFadeEndPixels).toBeLessThanOrEqual(
-		savedCardMedia.imageRightEdgePixels - 2.5,
+	expect(savedCardMedia.imageRightEdgePixels).toBeGreaterThanOrEqual(
+		savedCardMedia.mediaWidthPixels - 1 / 64,
 	);
 
 	await page.goto("/ingredients/fridge/search");
@@ -458,22 +648,19 @@ test("search and Mix cards use the same warning frame @compatibility", async ({
 	await expect(
 		recalledOptionCard.locator(".ingredient-card-media-lane"),
 	).toBeVisible();
-	expect(mixCardMedia.cardHeight).toBeCloseTo(savedCardMedia.cardHeight, 0);
 	expect(mixCardMedia.mediaHeight).toBeCloseTo(savedCardMedia.mediaHeight, 0);
-	expect(mixCardMedia.mediaWidthRatio).toBeCloseTo(
-		savedCardMedia.mediaWidthRatio,
-		2,
+	expect(mixCardMedia.mediaWidthPixels).toBeCloseTo(
+		savedCardMedia.mediaWidthPixels,
+		0,
 	);
-	expect(mixCardMedia.maskGradientTemplate).toBe(
-		savedCardMedia.maskGradientTemplate,
-	);
+	expect(mixCardMedia.maskImage).toBe(savedCardMedia.maskImage);
 	expect(mixCardMedia.imageSource).toBe(savedCardMedia.imageSource);
 	expect(mixCardMedia.imageLeftEdgePixels).toBeCloseTo(
 		savedCardMedia.imageLeftEdgePixels,
 		1,
 	);
-	// The unplaced fixture now fills each actual lane. Different card widths
-	// require different pixel extents, not different crop rules or stretching.
+	// Saved cards have an extra action row; both families retain the same
+	// square image viewport and crop rather than stretching with the card body.
 	expect(mixCardMedia.imageRotationDegrees).toBe(
 		savedCardMedia.imageRotationDegrees,
 	);
@@ -484,6 +671,12 @@ test("search and Mix cards use the same warning frame @compatibility", async ({
 		2,
 	);
 	for (const media of [savedCardMedia, mixCardMedia]) {
+		expect(media.mediaWidthPixels).toBe(media.mediaHeight);
+		expect(media.mediaSizePixels).toBe(media.mediaWidthPixels);
+		expect(media.mediaRadius).toBe("50%");
+		expect(media.mediaOverflow).toEqual(["hidden", "hidden"]);
+		expect(media.bodyInlineInset).toBeCloseTo(media.mediaWidthPixels / 2, 5);
+		expect(media.maskImage).toBe("none");
 		expect(media.cardContentWidthPixels).toBeGreaterThan(0);
 		expect(media.imageNaturalWidth).toBeGreaterThan(0);
 		expect(media.imageNaturalHeight).toBeGreaterThan(0);
@@ -510,8 +703,4 @@ test("search and Mix cards use the same warning frame @compatibility", async ({
 			);
 		}
 	}
-	expect(mixCardMedia.maskFadeEndRatio).toBeCloseTo(
-		savedCardMedia.maskFadeEndRatio,
-		2,
-	);
 });

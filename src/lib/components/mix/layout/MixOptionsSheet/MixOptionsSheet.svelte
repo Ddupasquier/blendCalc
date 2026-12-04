@@ -12,6 +12,7 @@
 		canResetGoals,
 		canClearIngredients,
 		canResetAll,
+		returnFocusTarget,
 		onClose,
 		onReorganize,
 		onResetGoals,
@@ -20,7 +21,7 @@
 	}: MixOptionsSheetProps = $props();
 </script>
 
-<BottomSheet {open} title="Mix options" onClose={onClose}>
+<BottomSheet {open} title="Mix options" {returnFocusTarget} {onClose}>
 	<div class="mix-options-sheet__actions">
 		<BottomSheetAction label="Reorganize" onSelect={onReorganize}>
 			{#snippet icon()}<GripVertical size={19} />{/snippet}

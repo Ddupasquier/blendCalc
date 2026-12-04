@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
 	constrainCardImagePlacement,
+	createCustomCardImagePlacement,
 	createFillImagePlacement,
 	createFullImagePlacement,
 	createDefaultCardImagePlacement,
 	getCardImagePlacement,
+	getCardImageHorizontalMovement,
+	materializeCardImagePlacementForSave,
+	normalizeImagePlacement,
 	getImagePlacementGeometry,
 	getStoredImagePlacement,
 	moveImagePlacement,
@@ -92,7 +96,7 @@ describe("image placement geometry", () => {
 		expect(getOffset(100)).toBe(-50);
 	});
 
-	it("keeps card images flush left and only permits shifting them farther left", () => {
+	it("pads underfilled card media while retaining the durable movement range", () => {
 		const getGeometry = (cropX: number) =>
 			getImagePlacementGeometry({
 				...squareFrame,
@@ -110,12 +114,12 @@ describe("image placement geometry", () => {
 		const disallowedRightGeometry = getGeometry(0);
 
 		expect(flushGeometry.canMoveX).toBe(true);
-		expect(flushGeometry.offsetX).toBe(-25);
-		expect(shiftedGeometry.offsetX).toBe(-50);
+		expect(flushGeometry.offsetX).toBe(25);
+		expect(shiftedGeometry.offsetX).toBe(-25);
 		expect(disallowedRightGeometry.offsetX).toBe(flushGeometry.offsetX);
 	});
 
-	it("maps card dragging to left-only movement and allows returning to the edge", () => {
+	it("maps padded card dragging to durable coordinates and allows returning", () => {
 		const geometry = getImagePlacementGeometry({
 			...squareFrame,
 			naturalWidth: 50,
@@ -136,7 +140,7 @@ describe("image placement geometry", () => {
 			deltaY: 0,
 		});
 
-		expect(shifted.cropX).toBe(75);
+		expect(shifted.cropX).toBe(62.5);
 		expect(returned.cropX).toBe(50);
 	});
 
@@ -262,7 +266,7 @@ describe("image placement geometry", () => {
 });
 
 describe("otherwise-unplaced card fallback", () => {
-	it("preserves the existing manual zoom bound while an unplaced source fills the lane", () => {
+	it("keeps unplaced and manual rendering within the existing zoom bound", () => {
 		const frame = {
 			naturalWidth: 40,
 			naturalHeight: 200,
@@ -280,7 +284,7 @@ describe("otherwise-unplaced card fallback", () => {
 				...frame,
 				value: createDefaultCardImagePlacement(),
 			}).effectiveZoom,
-		).toBeGreaterThan(8);
+		).toBe(8);
 	});
 	it.each([undefined, null, {}])(
 		"uses Fill card when no geometry was stored",
@@ -356,7 +360,7 @@ describe("otherwise-unplaced card fallback", () => {
 		[200, 40],
 		[1000, 1000],
 	])(
-		"covers the measured lane without stretching a %i×%i source",
+		"uses bounded fill without stretching a %i×%i source",
 		(naturalWidth, naturalHeight) => {
 			const geometry = getImagePlacementGeometry({
 				naturalWidth,
@@ -366,15 +370,555 @@ describe("otherwise-unplaced card fallback", () => {
 				value: createDefaultCardImagePlacement(),
 			});
 			expect(geometry.ready).toBe(true);
-			expect(
-				geometry.baseWidth * geometry.effectiveZoom,
-			).toBeGreaterThanOrEqual(160 - 0.001);
-			expect(
-				geometry.baseHeight * geometry.effectiveZoom,
-			).toBeGreaterThanOrEqual(75 - 0.001);
+			expect(geometry.effectiveZoom).toBeLessThanOrEqual(8);
+			if (geometry.coverZoom < 8) {
+				expect(
+					geometry.baseWidth * geometry.effectiveZoom,
+				).toBeGreaterThanOrEqual(160 - 0.001);
+				expect(
+					geometry.baseHeight * geometry.effectiveZoom,
+				).toBeGreaterThanOrEqual(75 - 0.001);
+			}
 			expect(geometry.baseWidth / geometry.baseHeight).toBeCloseTo(
 				naturalWidth / naturalHeight,
 			);
 		},
 	);
+});
+
+describe("centered card default editing", () => {
+	const dimensions = {
+		naturalWidth: 200,
+		naturalHeight: 100,
+		frameWidth: 80,
+		frameHeight: 80,
+	};
+	const defaultValue = createDefaultCardImagePlacement();
+	const centeredGeometry = getImagePlacementGeometry({
+		...dimensions,
+		value: defaultValue,
+		horizontalMovement: "symmetric",
+	});
+	const savedGeometryFor = (
+		value: ReturnType<typeof createCustomCardImagePlacement>,
+	) =>
+		getImagePlacementGeometry({
+			...dimensions,
+			value,
+			horizontalMovement: "left-only",
+		});
+
+	it("converts the default to existing saved coordinates without moving the visible image", () => {
+		const custom = createCustomCardImagePlacement(
+			defaultValue,
+			centeredGeometry,
+		);
+		const savedGeometry = savedGeometryFor(custom);
+
+		expect(custom.cropX).toBe(75);
+		expect(custom.cropZoom).toBe(centeredGeometry.effectiveZoom);
+		expect(custom.fitMode).toBe("custom");
+		expect(custom.placementMethod).toBe("manual");
+		expect(savedGeometry.offsetX).toBe(centeredGeometry.offsetX);
+		expect(savedGeometry.offsetY).toBe(centeredGeometry.offsetY);
+		expect(savedGeometry.effectiveZoom).toBe(centeredGeometry.effectiveZoom);
+		expect(defaultValue).toEqual(createDefaultCardImagePlacement());
+	});
+
+	it.each([
+		[200, 100],
+		[100, 200],
+	])(
+		"keeps the first zoom centered for a %i×%i image",
+		(naturalWidth, naturalHeight) => {
+			const frame = { ...dimensions, naturalWidth, naturalHeight };
+			const geometry = getImagePlacementGeometry({
+				...frame,
+				value: defaultValue,
+				horizontalMovement: "symmetric",
+			});
+			const custom = createCustomCardImagePlacement(defaultValue, geometry, {
+				cropZoom: geometry.effectiveZoom + 0.5,
+			});
+			const rendered = getImagePlacementGeometry({
+				...frame,
+				value: custom,
+				horizontalMovement: "left-only",
+			});
+
+			expect(rendered.offsetX).toBe(0);
+			expect(rendered.offsetY).toBe(0);
+		},
+	);
+
+	it("uses the already displayed saved coordinate for the first horizontal slider change", () => {
+		const displayed = createCustomCardImagePlacement(
+			defaultValue,
+			centeredGeometry,
+		);
+		const custom = createCustomCardImagePlacement(
+			defaultValue,
+			centeredGeometry,
+			{ cropX: displayed.cropX + 5 },
+		);
+
+		expect(custom.cropX).toBe(80);
+		expect(savedGeometryFor(custom).offsetX).toBe(-8);
+	});
+
+	it("keeps the first rotation centered while preserving effective zoom", () => {
+		const custom = createCustomCardImagePlacement(
+			defaultValue,
+			centeredGeometry,
+			{ rotationDegrees: 90 },
+		);
+		const rendered = savedGeometryFor(custom);
+
+		expect(custom.rotationDegrees).toBe(90);
+		expect(rendered.offsetX).toBe(0);
+		expect(rendered.offsetY).toBe(0);
+		expect(rendered.effectiveZoom).toBe(centeredGeometry.effectiveZoom);
+	});
+
+	it.each(["full", "fill"])(
+		"keeps a centered %s crop continuous through repeated padded/fill zoom crossings",
+		(preset) => {
+			const dimensions = {
+				naturalWidth: 80,
+				naturalHeight: 160,
+				frameWidth: 80,
+				frameHeight: 80,
+			};
+			let value =
+				preset === "full"
+					? { ...createFullImagePlacement(), cropX: 75 }
+					: createFillImagePlacement(2);
+			for (const zoom of [1.95, 2, 2.05, 1.99, 2.1, 1]) {
+				const before = getImagePlacementGeometry({
+					...dimensions,
+					value,
+					horizontalMovement: "left-only",
+				});
+				value = createCustomCardImagePlacement(value, before, {
+					cropZoom: zoom,
+				});
+				const after = getImagePlacementGeometry({
+					...dimensions,
+					value,
+					horizontalMovement: "left-only",
+				});
+				expect(after.offsetX).toBeCloseTo(0, 3);
+				expect(after.offsetY).toBeCloseTo(0, 3);
+				expect(after.effectiveZoom).toBe(zoom);
+			}
+		},
+	);
+
+	it("preserves an off-center chosen source point through both padded/fill boundaries", () => {
+		const dimensions = {
+			naturalWidth: 80,
+			naturalHeight: 160,
+			frameWidth: 80,
+			frameHeight: 80,
+		};
+		let value = { ...createFullImagePlacement(), cropX: 87.5 };
+		for (const zoom of [1.9, 2.1, 1.8]) {
+			const before = getImagePlacementGeometry({
+				...dimensions,
+				value,
+				horizontalMovement: "left-only",
+			});
+			value = createCustomCardImagePlacement(value, before, { cropZoom: zoom });
+			const after = getImagePlacementGeometry({
+				...dimensions,
+				value,
+				horizontalMovement: "left-only",
+			});
+			expect(after.offsetX / after.effectiveZoom).toBeCloseTo(-10, 3);
+		}
+	});
+
+	it.each([
+		{ rotation: 90 as const, offsetX: 24, offsetY: -8 },
+		{ rotation: 180 as const, offsetX: 8, offsetY: 24 },
+		{ rotation: 270 as const, offsetX: -24, offsetY: 8 },
+	])(
+		"rotates the chosen manual focal point into the correct axes at $rotation degrees",
+		({ rotation, offsetX, offsetY }) => {
+			const dimensions = {
+				naturalWidth: 100,
+				naturalHeight: 200,
+				frameWidth: 80,
+				frameHeight: 80,
+			};
+			const value = {
+				...createFullImagePlacement(),
+				fitMode: "custom" as const,
+				placementMethod: "manual" as const,
+				cropZoom: 4,
+				cropX: 80,
+				cropY: 60,
+			};
+			const before = getImagePlacementGeometry({
+				...dimensions,
+				value,
+				horizontalMovement: "left-only",
+			});
+			const edited = createCustomCardImagePlacement(value, before, {
+				rotationDegrees: rotation,
+			});
+			const after = getImagePlacementGeometry({
+				...dimensions,
+				value: edited,
+				horizontalMovement: "left-only",
+			});
+			expect(after.offsetX).toBeCloseTo(offsetX, 3);
+			expect(after.offsetY).toBeCloseTo(offsetY, 3);
+			expect(edited.cropZoom).toBe(4);
+			expect(edited.rotationDegrees).toBe(rotation);
+		},
+	);
+
+	it("keeps a centered padded Full image centered on its first quarter-turn", () => {
+		const dimensions = {
+			naturalWidth: 80,
+			naturalHeight: 160,
+			frameWidth: 80,
+			frameHeight: 80,
+		};
+		const value = { ...createFullImagePlacement(), cropX: 75 };
+		const before = getImagePlacementGeometry({
+			...dimensions,
+			value,
+			horizontalMovement: "left-only",
+		});
+		const edited = createCustomCardImagePlacement(value, before, {
+			rotationDegrees: 90,
+		});
+		const after = getImagePlacementGeometry({
+			...dimensions,
+			value: edited,
+			horizontalMovement: "left-only",
+		});
+		expect(after.offsetX).toBe(0);
+		expect(after.offsetY).toBe(0);
+		expect(edited.cropZoom).toBe(1);
+	});
+
+	it("clamps an unreachable off-center point to existing bounds without changing zoom limits", () => {
+		const dimensions = {
+			naturalWidth: 80,
+			naturalHeight: 160,
+			frameWidth: 80,
+			frameHeight: 80,
+		};
+		const value = { ...createFullImagePlacement(), cropX: 62.5 };
+		const before = getImagePlacementGeometry({
+			...dimensions,
+			value,
+			horizontalMovement: "left-only",
+		});
+		const edited = createCustomCardImagePlacement(value, before, {
+			cropZoom: 2,
+		});
+		const after = getImagePlacementGeometry({
+			...dimensions,
+			value: edited,
+			horizontalMovement: "left-only",
+		});
+		expect(edited.cropX).toBe(50);
+		expect(after.offsetX).toBe(0);
+		expect(after.effectiveZoom).toBe(2);
+	});
+
+	it("leaves existing saved coordinates unchanged and retains zoom before image measurement", () => {
+		const value = {
+			...normalizeImagePlacement(defaultValue),
+			cropX: 80,
+			cropY: 30,
+			cropZoom: 3,
+			placementMethod: "manual" as const,
+			fitMode: "custom" as const,
+		};
+		const geometry = savedGeometryFor(value);
+		expect(createCustomCardImagePlacement(value, geometry)).toMatchObject(
+			value,
+		);
+		expect(
+			createCustomCardImagePlacement(value, {
+				...geometry,
+				ready: false,
+				effectiveZoom: 1,
+			}),
+		).toMatchObject(value);
+	});
+});
+
+describe("card placement provenance and explicit saves", () => {
+	const dimensions = {
+		naturalWidth: 200,
+		naturalHeight: 100,
+		frameWidth: 80,
+		frameHeight: 80,
+	};
+	const geometryFor = (value: ReturnType<typeof getCardImagePlacement>) =>
+		getImagePlacementGeometry({
+			...dimensions,
+			value,
+			horizontalMovement: getCardImageHorizontalMovement(value),
+		});
+
+	it.each([
+		{ cropSource: "user" as const },
+		{ cropSource: "moderator" as const },
+		{ personalPlacement: true },
+	])(
+		"preserves an authoritative saved default+cover instead of recentering it",
+		(provenance) => {
+			const source = {
+				...normalizeImagePlacement(createDefaultCardImagePlacement()),
+				...provenance,
+			};
+			const value = getCardImagePlacement(source);
+
+			expect(getCardImageHorizontalMovement(value)).toBe("left-only");
+			expect(geometryFor(value).offsetX).toBe(40);
+			expect(normalizeImagePlacement(value)).toEqual(
+				normalizeImagePlacement(source),
+			);
+		},
+	);
+
+	it("does not reinterpret a bare durable default as a new centered display draft", () => {
+		const stored = normalizeImagePlacement(createDefaultCardImagePlacement());
+		expect(getCardImageHorizontalMovement(stored)).toBe("left-only");
+		expect(stored).not.toHaveProperty("displayHorizontalMovement");
+		expect(
+			getCardImageHorizontalMovement(createDefaultCardImagePlacement()),
+		).toBe("symmetric");
+	});
+
+	it("materializes a centered untouched default only on explicit save, and reload preserves its position", () => {
+		const value = getCardImagePlacement();
+		const before = { ...value };
+		const geometry = geometryFor(value);
+		const saved = materializeCardImagePlacementForSave(value, geometry)!;
+		const reloaded = getCardImagePlacement({
+			...saved,
+			personalPlacement: true,
+		});
+
+		expect(value).toEqual(before);
+		expect(saved).not.toHaveProperty("displayHorizontalMovement");
+		expect(saved.placementVersion).toBe(2);
+		expect(geometryFor(reloaded).offsetX).toBe(geometry.offsetX);
+		expect(geometryFor(reloaded).offsetY).toBe(geometry.offsetY);
+		expect(geometryFor(reloaded).effectiveZoom).toBe(geometry.effectiveZoom);
+		expect(getCardImageHorizontalMovement(reloaded)).toBe("left-only");
+	});
+
+	it("preserves fractional cover scale through explicit save instead of rounding below the frame", () => {
+		const dimensions = {
+			naturalWidth: 1000,
+			naturalHeight: 1000,
+			frameWidth: 160,
+			frameHeight: 75,
+		};
+		const value = getCardImagePlacement();
+		const geometry = getImagePlacementGeometry({
+			...dimensions,
+			value,
+			horizontalMovement: getCardImageHorizontalMovement(value),
+		});
+		const saved = materializeCardImagePlacementForSave(value, geometry);
+		const reloaded = getCardImagePlacement({
+			...saved,
+			personalPlacement: true,
+		});
+		const rendered = getImagePlacementGeometry({
+			...dimensions,
+			value: reloaded,
+			horizontalMovement: getCardImageHorizontalMovement(reloaded),
+		});
+		expect(rendered.baseWidth * rendered.effectiveZoom).toBeGreaterThanOrEqual(
+			160 - 0.00001,
+		);
+		expect(rendered.effectiveZoom).toBe(geometry.effectiveZoom);
+		expect(rendered.offsetX).toBeCloseTo(geometry.offsetX, 3);
+	});
+
+	it.each([50, 80])(
+		"keeps an authoritative fractional Fill crop at X%i in place on its first edit",
+		(cropX) => {
+			const dimensions = {
+				naturalWidth: 1000,
+				naturalHeight: 1000,
+				frameWidth: 160,
+				frameHeight: 75,
+			};
+			const value = { ...createFillImagePlacement(160 / 75), cropX };
+			const before = getImagePlacementGeometry({
+				...dimensions,
+				value,
+				horizontalMovement: "left-only",
+			});
+			const edited = createCustomCardImagePlacement(value, before);
+			const after = getImagePlacementGeometry({
+				...dimensions,
+				value: edited,
+				horizontalMovement: "left-only",
+			});
+			expect(edited.cropX).toBe(cropX);
+			expect(after.offsetX).toBeCloseTo(before.offsetX, 3);
+			expect(after.offsetY).toBeCloseTo(before.offsetY, 3);
+			expect(after.effectiveZoom).toBe(before.effectiveZoom);
+		},
+	);
+
+	it("saves the requested durable values before measurement without adding a save hurdle", () => {
+		const value = getCardImagePlacement();
+		expect(
+			materializeCardImagePlacementForSave(value, {
+				...geometryFor(value),
+				ready: false,
+			}),
+		).toEqual(normalizeImagePlacement(value));
+		expect(value).toEqual(createDefaultCardImagePlacement());
+	});
+
+	it("strips display-only metadata without changing an existing saved crop", () => {
+		const value = {
+			...getCardImagePlacement({
+				...normalizeImagePlacement(createDefaultCardImagePlacement()),
+				cropSource: "moderator",
+			}),
+			displayHorizontalMovement: "left-only" as const,
+		};
+		const saved = materializeCardImagePlacementForSave(
+			value,
+			geometryFor(value),
+		)!;
+		expect(saved).toEqual(normalizeImagePlacement(value));
+		expect(saved).not.toHaveProperty("displayHorizontalMovement");
+	});
+});
+
+describe("bounded extreme card-image defaults", () => {
+	const dimensionsFor = (naturalWidth: number, naturalHeight: number) => ({
+		naturalWidth,
+		naturalHeight,
+		frameWidth: 80,
+		frameHeight: 80,
+	});
+	const render = (
+		value: ReturnType<typeof getCardImagePlacement>,
+		dimensions: ReturnType<typeof dimensionsFor>,
+	) =>
+		getImagePlacementGeometry({
+			...dimensions,
+			value,
+			horizontalMovement: getCardImageHorizontalMovement(value),
+		});
+
+	it.each([
+		[16, 80],
+		[8, 80],
+		[800, 80],
+		[88, 80],
+	])(
+		"keeps a %i×%i default stable through first edit and explicit save/reload",
+		(naturalWidth, naturalHeight) => {
+			const dimensions = dimensionsFor(naturalWidth, naturalHeight);
+			const value = getCardImagePlacement();
+			const initial = render(value, dimensions);
+			const edited = createCustomCardImagePlacement(value, initial);
+			const saved = materializeCardImagePlacementForSave(value, initial)!;
+			const reloaded = getCardImagePlacement({
+				...saved,
+				personalPlacement: true,
+			});
+
+			expect(initial.effectiveZoom).toBeLessThanOrEqual(8);
+			for (const result of [edited, reloaded]) {
+				const geometry = render(result, dimensions);
+				expect(geometry.offsetX).toBeCloseTo(initial.offsetX, 3);
+				expect(geometry.offsetY).toBeCloseTo(initial.offsetY, 3);
+				expect(geometry.effectiveZoom).toBe(initial.effectiveZoom);
+			}
+			expect(saved).not.toHaveProperty("displayHorizontalMovement");
+		},
+	);
+
+	it("saves an underfilled portrait centered without changing scale or requiring a prior adjustment", () => {
+		const dimensions = dimensionsFor(8, 80);
+		const value = getCardImagePlacement();
+		const initial = render(value, dimensions);
+		const firstEdit = createCustomCardImagePlacement(value, initial);
+		const saved = materializeCardImagePlacementForSave(value, initial);
+		const reloaded = getCardImagePlacement({
+			...saved,
+			personalPlacement: true,
+		});
+
+		expect(initial.effectiveZoom).toBe(8);
+		expect(initial.baseWidth * initial.effectiveZoom).toBeLessThan(80);
+		expect(saved.cropX).toBe(75);
+		expect(saved).not.toHaveProperty("displayHorizontalMovement");
+		for (const result of [firstEdit, reloaded]) {
+			const geometry = render(result, dimensions);
+			expect(geometry.offsetX).toBe(0);
+			expect(geometry.offsetY).toBe(0);
+			expect(geometry.effectiveZoom).toBe(initial.effectiveZoom);
+		}
+	});
+
+	it.each([-10, 10])(
+		"round-trips a narrow first drag by %i pixels without requiring a different crop",
+		(deltaX) => {
+			const dimensions = dimensionsFor(8, 80);
+			const value = getCardImagePlacement();
+			const initial = render(value, dimensions);
+			const editable = createCustomCardImagePlacement(value, initial);
+			const editableGeometry = render(editable, dimensions);
+			const moved = moveImagePlacement({
+				value: editable,
+				geometry: editableGeometry,
+				deltaX,
+				deltaY: 0,
+			});
+			const saved = materializeCardImagePlacementForSave(
+				moved,
+				render(moved, dimensions),
+			);
+			const reloaded = getCardImagePlacement({
+				...saved,
+				personalPlacement: true,
+			});
+			expect(render(reloaded, dimensions).offsetX).toBeCloseTo(deltaX, 3);
+			expect(saved.cropZoom).toBe(8);
+		},
+	);
+
+	it("round-trips an explicitly shifted narrow portrait through the padded plane", () => {
+		const dimensions = dimensionsFor(8, 80);
+		const value = getCardImagePlacement();
+		const initial = render(value, dimensions);
+		const shifted = createCustomCardImagePlacement(value, initial, {
+			cropX: 87.5,
+		});
+		const shiftedGeometry = render(shifted, dimensions);
+		const saved = materializeCardImagePlacementForSave(
+			shifted,
+			shiftedGeometry,
+		)!;
+		const reloaded = getCardImagePlacement({
+			...saved,
+			personalPlacement: true,
+		});
+
+		expect(shiftedGeometry.offsetX).toBe(-16);
+		expect(shiftedGeometry.effectiveZoom).toBe(8);
+		expect(render(reloaded, dimensions).offsetX).toBe(shiftedGeometry.offsetX);
+		expect(saved).not.toHaveProperty("displayHorizontalMovement");
+	});
 });

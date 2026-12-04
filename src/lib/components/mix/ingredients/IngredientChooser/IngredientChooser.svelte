@@ -39,6 +39,7 @@
 	let activeListKey = $state<IngredientListKey>(MIX_STORAGE_KEYS.fridge);
 	let query = $state("");
 	let filter = $state("all");
+	let favoritesOnly = $state(false);
 	let sort = $state<FoodListSort>("recent");
 	let visibleCount = $state<number>(LIST_PAGE_SIZES.mixChooser);
 	let listElement = $state<HTMLElement | null>(null);
@@ -49,6 +50,8 @@
 	const filteredItems = $derived.by(() => {
 		const filtered = filterItemsByQuery(
 			activeItems.filter((food) => {
+				if (favoritesOnly && food.favoriteState?.favorite !== true)
+					return false;
 				if (filter === "selected") return selectedFoodIds.includes(food.fdcId);
 				if (filter === "custom") return isPrivateCustomFood(food);
 				if (filter === FOOD_SAFETY_FILTER_VALUES.warnings) {
@@ -123,9 +126,14 @@
 			listElement?.scrollTo({ top: 0, behavior: "auto" });
 		});
 	};
-	const applyListControls = (nextSort: string, nextFilter?: string) => {
+	const applyListControls = (
+		nextSort: string,
+		nextFilter?: string,
+		nextFavoritesOnly = false,
+	) => {
 		sort = nextSort as FoodListSort;
 		filter = nextFilter ?? filter;
+		favoritesOnly = nextFavoritesOnly;
 		resetVisibleItems();
 		onCloseFilters();
 	};
@@ -140,6 +148,8 @@
 	options={FOOD_LIST_SORT_OPTIONS}
 	filterValue={filter}
 	{filterOptions}
+	{favoritesOnly}
+	showFavorites
 	onApply={applyListControls}
 	onClose={onCloseFilters}
 />
@@ -201,7 +211,10 @@
 				filterLabel="Filter and sort ingredients"
 				filterValue={filter}
 				{filterOptions}
-				filtersActive={filtersOpen || filter !== "all" || sort !== "recent"}
+				filtersActive={filtersOpen ||
+					favoritesOnly ||
+					filter !== "all" ||
+					sort !== "recent"}
 				filterControlsId="mix-ingredient-filter-sheet-title"
 				onFilterOpen={onOpenFilters}
 			/>
@@ -231,7 +244,7 @@
 					scrollContainer={listElement}
 					{hasMoreItems}
 					loadMoreLabel="Load more ingredients"
-					contentVersion={`${activeListKey}:${query}:${filter}:${sort}:${visibleItems.length}`}
+					contentVersion={`${activeListKey}:${query}:${filter}:${sort}:${favoritesOnly}:${visibleItems.length}`}
 					containerElement="div"
 					onLoadMore={revealMoreItems}
 				/>

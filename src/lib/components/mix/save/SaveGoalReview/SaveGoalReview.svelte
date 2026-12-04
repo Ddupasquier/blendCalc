@@ -7,7 +7,7 @@
 	} from "$lib/utils/mix/formatting/mixGoalPresentation";
 	import type { SaveGoalReviewProps } from "./types";
 
-	let { diffs }: SaveGoalReviewProps = $props();
+	let { diffs, nutritionRows = [] }: SaveGoalReviewProps = $props();
 
 	const formatGoal = (diff: SaveGoalReviewProps["diffs"][number]) =>
 		formatMixGoalTarget(
@@ -32,23 +32,33 @@
 	<p>Current ingredients compared with your selected nutrient goals:</p>
 	<div class="save-goal-review__list">
 		{#each diffs as diff}
+			{@const row = nutritionRows.find(
+				(row) => row.id === String(diff.nutrientId),
+			)}
+			{@const incomplete = row && row.completeness !== "complete"}
 			<div
 				class="save-goal-review__row"
 				data-nutrient-label={diff.label}
-				data-goal-status={diff.status}
+				data-goal-status={incomplete ? "incomplete" : diff.status}
 			>
 				<div>
 					<strong>{diff.label}</strong>
 					<span>
-						Actual {formatMixQuantity(diff.total, { unit: diff.unit })} · Goal
-						{formatGoal(diff)} · {formatMixQuantity(diff.percentOfGoal, {
-							unit: "%",
-						})}
+						{incomplete
+							? row.completeness === "unknown"
+								? "Unknown"
+								: `Known subtotal ${row.value}`
+							: `Actual ${formatMixQuantity(diff.total, { unit: diff.unit })}`} ·
+						Goal
+						{formatGoal(diff)}{#if !incomplete}
+							· {formatMixQuantity(diff.percentOfGoal, {
+								unit: "%",
+							})}{/if}
 					</span>
 				</div>
 				<MetadataPill
-					label={formatStatus(diff)}
-					tone={getMixGoalStatusTone(diff.status)}
+					label={incomplete ? "Full total unknown" : formatStatus(diff)}
+					tone={incomplete ? "neutral" : getMixGoalStatusTone(diff.status)}
 				/>
 			</div>
 		{/each}

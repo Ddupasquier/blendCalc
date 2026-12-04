@@ -1,9 +1,10 @@
 import { test, expect, waitForAppReady } from "./support/browserTest";
+import { LIST_PAGE_LIMITS, LIST_PAGE_SIZES } from "$lib/config/listPagination";
 
 test(
 	"food favorites survive list moves and removal and are privately discoverable",
 	{ tag: "@compatibility" },
-	async ({ page, unexpectedBrowserErrors }) => {
+	async ({ page, unexpectedBrowserErrors }, info) => {
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
 		const original = await (
@@ -11,28 +12,96 @@ test(
 		).json();
 		const food = original.foods[0];
 		expect(food).toBeTruthy();
+		const originalFavoriteResponse = await page.request.get(
+			`/api/favorites?kind=food&id=${food.fdcId}`,
+		);
+		expect(originalFavoriteResponse.ok()).toBeTruthy();
+		const originalFavorite = (await originalFavoriteResponse.json()).state
+			.favorite;
+		const card = page.locator(
+			`li[data-food-id="${food.fdcId}"] .saved-ingredient-card`,
+		);
+		const menu = page.getByRole("dialog", {
+			name: food.description,
+			exact: true,
+		});
 		const favorite = () =>
-			page.getByRole("button", {
+			menu.getByRole("button", {
 				name: `Favorite: ${food.description}`,
 				exact: true,
 			});
 		const removeFavorite = () =>
-			page.getByRole("button", {
+			menu.getByRole("button", {
 				name: `Remove favorite: ${food.description}`,
 				exact: true,
 			});
+		let releaseRead: (() => void) | undefined;
+		let holdRead: Promise<void> | undefined;
 		await page.request.post("/api/favorites", {
 			data: { kind: "food", targetId: String(food.fdcId), favorite: false },
 		});
 		try {
 			await page.reload();
 			await waitForAppReady(page);
+			await expect(card).not.toHaveAttribute("data-favorite", "true");
+			const media = card.locator(".ingredient-card-media-lane");
+			const ordinaryRing = await media.evaluate(
+				(element) => getComputedStyle(element, "::after").borderTopColor,
+			);
+			expect(
+				await media.evaluate(
+					(element) => getComputedStyle(element, "::after").borderTopWidth,
+				),
+			).toBe("2px");
+			await card
+				.getByRole("button", {
+					name: `Open actions for ${food.description}`,
+					exact: true,
+				})
+				.press("Enter");
+			await expect(menu).toBeVisible();
 			await favorite().press("Enter");
 			await expect(removeFavorite()).toHaveAttribute("aria-pressed", "true");
 			await expect(removeFavorite()).toBeEnabled();
+			await expect(card).toHaveAttribute("data-favorite", "true");
+			await expect
+				.poll(() =>
+					media.evaluate(
+						(element) => getComputedStyle(element, "::after").borderTopColor,
+					),
+				)
+				.not.toBe(ordinaryRing);
+			await expect(media).toHaveCSS("border-radius", "50%");
+			expect(
+				await media.evaluate(
+					(element) => getComputedStyle(element, "::after").borderTopWidth,
+				),
+			).toBe("3px");
+			expect(
+				await media.evaluate(
+					(element) => getComputedStyle(element, "::after").boxShadow,
+				),
+			).toContain("1px");
+			await page.keyboard.press("Escape");
+			await expect(menu).toBeHidden();
+			await expect(
+				card.getByRole("button", {
+					name: `Open actions for ${food.description}`,
+					exact: true,
+				}),
+			).toBeFocused();
 			await page.reload();
 			await waitForAppReady(page);
+			await expect(card).toHaveAttribute("data-favorite", "true");
+			await card
+				.getByRole("button", {
+					name: `Open actions for ${food.description}`,
+					exact: true,
+				})
+				.press("Enter");
 			await expect(removeFavorite()).toHaveAttribute("aria-pressed", "true");
+			await page.keyboard.press("Escape");
+			await expect(menu).toBeHidden();
 			const moved = await page.request.post(
 				"/api/user-food-lists/shopping-list",
 				{ data: { food, allowMove: true } },
@@ -65,7 +134,10 @@ test(
 						contentType: "application/json",
 						body: '{"error":"synthetic favorite read refusal"}',
 					});
-				else await route.continue();
+				else {
+					if (holdRead) await holdRead;
+					await route.continue();
+				}
 			});
 			await page
 				.getByRole("button", {
@@ -97,31 +169,69 @@ test(
 			}
 			unexpectedBrowserErrors.splice(0);
 			refuseRead = false;
+			holdRead = new Promise<void>((resolve) => {
+				releaseRead = resolve;
+			});
 			await collection
 				.getByRole("button", { name: "Retry favorites", exact: true })
 				.click();
+			await expect(collection.getByRole("status")).toHaveText(
+				"Loading favorite foods",
+			);
+			await expect(
+				collection.getByText("0 favorite foods", { exact: true }),
+			).toHaveCount(0);
+			await expect(collection.getByText(/No favorite foods match/)).toHaveCount(
+				0,
+			);
+			await page.screenshot({
+				path: info.outputPath("favorites-filter-loading.png"),
+				animations: "disabled",
+			});
+			releaseRead?.();
+			holdRead = undefined;
 			await expect(
 				collection.getByRole("button", {
 					name: `Preview ${food.description}`,
 					exact: true,
 				}),
 			).toBeVisible();
-			await collection
+			const favoriteCard = collection
+				.locator(".favorite-foods-list__card")
+				.filter({ hasText: food.description });
+			await expect(favoriteCard).toHaveAttribute("data-favorite", "true");
+			await page.screenshot({
+				path: info.outputPath("favorite-gold-ring.png"),
+				animations: "disabled",
+			});
+			await favoriteCard
 				.getByRole("button", {
-					name: `Remove favorite: ${food.description}`,
+					name: `Open actions for ${food.description}`,
 					exact: true,
 				})
-				.click();
+				.press("Enter");
+			await expect(removeFavorite()).toHaveAttribute("aria-pressed", "true");
+			await removeFavorite().press("Enter");
 			await expect(
 				collection.getByRole("button", {
 					name: `Preview ${food.description}`,
 					exact: true,
 				}),
 			).toHaveCount(0);
+			await expect(favorite()).toHaveAttribute("aria-pressed", "false");
+			await page.keyboard.press("Escape");
+			await expect(menu).toBeHidden();
+			await expect(
+				collection.getByRole("heading", {
+					name: "Favorite foods",
+					exact: true,
+				}),
+			).toBeFocused();
 			await expect(
 				collection.getByText(/No favorite foods match/),
 			).toBeVisible();
 		} finally {
+			releaseRead?.();
 			await page.unroute("**/api/favorites?**");
 			expect(
 				(
@@ -129,7 +239,7 @@ test(
 						data: {
 							kind: "food",
 							targetId: String(food.fdcId),
-							favorite: false,
+							favorite: originalFavorite,
 						},
 					})
 				).ok(),
@@ -243,6 +353,158 @@ test(
 					})
 				).ok(),
 			).toBeTruthy();
+		}
+	},
+);
+
+test(
+	"favorite ingredients are available on the first Mix load and in empty-query search",
+	{ tag: "@compatibility" },
+	async ({ page }) => {
+		await page.goto("/ingredients/fridge");
+		await waitForAppReady(page);
+		const inventoryResponse = await page.request.get(
+			`/api/user-food-lists/fridge?limit=${LIST_PAGE_LIMITS.userFoodListRequest}&sort=recent`,
+		);
+		expect(inventoryResponse.ok()).toBeTruthy();
+		const inventory = await inventoryResponse.json();
+		expect(inventory.foods.length).toBeGreaterThan(LIST_PAGE_SIZES.mixChooser);
+		const food = inventory.foods[LIST_PAGE_SIZES.mixChooser];
+		expect(food).toBeTruthy();
+		const original = await (
+			await page.request.get(`/api/favorites?kind=food&id=${food.fdcId}`)
+		).json();
+		const setFavorite = async (favorite: boolean) => {
+			const response = await page.request.post("/api/favorites", {
+				data: { kind: "food", targetId: String(food.fdcId), favorite },
+			});
+			expect(response.ok()).toBeTruthy();
+		};
+		const announceFavorite = (favorite: boolean) =>
+			page.evaluate(
+				({ targetId, favorite }) => {
+					window.dispatchEvent(
+						new CustomEvent("blendcalc-favorites-changed", {
+							detail: { kind: "food", targetId, favorite },
+						}),
+					);
+				},
+				{ targetId: String(food.fdcId), favorite },
+			);
+		try {
+			await setFavorite(true);
+			await page.goto("/mix/ingredients/add");
+			await waitForAppReady(page);
+			const chooser = page.locator(".ingredient-chooser");
+			await expect(chooser).toBeVisible();
+			await expect(chooser.locator(":scope > details")).toHaveAttribute(
+				"open",
+				"",
+			);
+			await expect(
+				page.getByRole("dialog", { name: "Add ingredients", exact: true }),
+			).toHaveCount(0);
+			await expect(
+				chooser.getByRole("tab", { name: "Search foods", exact: true }),
+			).toHaveCount(0);
+			await chooser.getByRole("tab", { name: /^Fridge\b/ }).click();
+			const list = chooser.getByLabel("Mix fridge ingredients", {
+				exact: true,
+			});
+			await expect(list.locator(".mix-ingredient-option")).toHaveCount(
+				LIST_PAGE_SIZES.mixChooser,
+			);
+			await expect(
+				list.getByText(food.description, { exact: true }),
+			).toHaveCount(0);
+			await chooser
+				.getByRole("button", {
+					name: "Filter and sort ingredients",
+					exact: true,
+				})
+				.click();
+			const mixFilters = page.locator(
+				'[role="dialog"][aria-labelledby="mix-ingredient-filter-sheet-title"]',
+			);
+			await expect(mixFilters).toBeVisible();
+			await mixFilters
+				.getByRole("button", { name: "Favorites only", exact: true })
+				.click();
+			await mixFilters
+				.getByRole("button", { name: "Apply", exact: true })
+				.click();
+			await expect(mixFilters).toBeHidden();
+			// The favorite lies beyond the initial slice: filtering must precede pagination.
+			await expect(
+				list.getByText(food.description, { exact: true }),
+			).toBeVisible();
+
+			const inventoryRequests: string[] = [];
+			page.on("request", (request) => {
+				const pathname = new URL(request.url()).pathname;
+				if (pathname.startsWith("/api/user-food-lists/"))
+					inventoryRequests.push(pathname);
+			});
+			// Confirmed changes synchronize the mounted full inventory without reloading it.
+			await setFavorite(false);
+			await announceFavorite(false);
+			await expect(
+				list.getByText(food.description, { exact: true }),
+			).toHaveCount(0);
+			await setFavorite(true);
+			await announceFavorite(true);
+			await expect(
+				list.getByText(food.description, { exact: true }),
+			).toBeVisible();
+			expect(inventoryRequests).toEqual([]);
+
+			// Catalog/favorite discovery belongs to Ingredients, outside the account Mix.
+			await page.goto("/ingredients/fridge/search");
+			await waitForAppReady(page);
+			await page
+				.getByRole("button", { name: "Search foods", exact: true })
+				.click();
+			await page
+				.getByRole("button", {
+					name: "Filter and sort ingredients",
+					exact: true,
+				})
+				.click();
+			const ingredientFilters = page.locator(
+				'[role="dialog"][aria-labelledby="ingredient-filter-sheet-title"]',
+			);
+			await expect(ingredientFilters).toBeVisible();
+			await ingredientFilters
+				.getByRole("button", { name: "Favorites only", exact: true })
+				.click();
+			const favoriteResponse = page.waitForResponse((response) => {
+				const url = new URL(response.url());
+				return (
+					response.request().method() === "GET" &&
+					url.pathname === "/api/favorites" &&
+					url.searchParams.get("kind") === "food" &&
+					!url.searchParams.has("id") &&
+					(url.searchParams.get("q") ?? "") === ""
+				);
+			});
+			await ingredientFilters
+				.getByRole("button", { name: "Apply", exact: true })
+				.click();
+			await expect(ingredientFilters).toBeHidden();
+			expect((await favoriteResponse).ok()).toBeTruthy();
+			await expect(
+				page.getByRole("combobox", {
+					name: "Search favorite ingredients",
+					exact: true,
+				}),
+			).toHaveValue("");
+			await expect(
+				page.locator(".ingredient-search-card").filter({
+					has: page.getByText(food.description, { exact: true }),
+				}),
+			).toBeVisible();
+		} finally {
+			await setFavorite(original.state?.favorite === true);
 		}
 	},
 );

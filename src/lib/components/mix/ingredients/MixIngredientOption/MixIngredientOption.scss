@@ -13,8 +13,7 @@
 }
 
 .mix-ingredient-option--selected:not(.mix-ingredient-option--warning) {
-	background: $app-shell-surface-panel;
-	border-color: $app-shell-accent-primary;
+	--ingredient-card-border-color: #{$app-shell-accent-primary};
 }
 
 .mix-ingredient-option__select {
@@ -34,8 +33,4 @@
 	@include ingredient-card-layout.presentation-layer;
 
 	box-sizing: border-box;
-}
-
-.mix-ingredient-option--media .mix-ingredient-option__copy {
-	@include ingredient-card-layout.media-content-inset;
 }

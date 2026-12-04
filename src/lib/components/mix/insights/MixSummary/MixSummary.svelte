@@ -1,5 +1,4 @@
 <script lang="ts">
-	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import SegmentedControl from "$lib/components/common/buttons/SegmentedControl/SegmentedControl.svelte";
 	import NumberInput from "$lib/components/common/forms/NumberInput/NumberInput.svelte";
@@ -16,15 +15,15 @@
 		onServingCountChange,
 		onNutritionViewChange,
 		selectedNutrientIds = [],
+		nutrientChoices,
+		goalNutrientIds = [],
 		onAddNutrient,
 		onRemoveNutrient,
 		name = null,
 		ingredientCount,
 		rows,
-		canSave,
-		onSave,
 	}: MixSummaryProps = $props();
-	let nutritionChoicesOpen = $state(false);
+	let settingsOpen = $state(false);
 </script>
 
 <aside
@@ -34,110 +33,164 @@
 	tabindex="-1"
 >
 	<div class="mix-summary__heading">
-		<p class="mix-summary__eyebrow">YOUR RECIPE</p>
-		<h2 id={`${idPrefix}-title`}>{name ?? "New Mix"}</h2>
+		<h2 id={`${idPrefix}-title`}>Nutrition</h2>
 		<p>
 			{ingredientCount}
-			{ingredientCount === 1 ? "ingredient" : "ingredients"}
+			{ingredientCount === 1 ? "ingredient" : "ingredients"} · {nutritionView ===
+			"per_serving"
+				? `Per serving · ${servingCount} ${servingCount === 1 ? "serving" : "servings"}`
+				: "Whole Mix"}
 		</p>
+		{#if name}<p class="sr-only">{name}</p>{/if}
 	</div>
-	{#if ingredientCount > 0 && onNutritionViewChange}
-		<SegmentedControl
-			label="Nutrition amounts"
-			variant="compact"
-			value={nutritionView}
-			options={[
-				{ value: "per_mix", label: "Whole Mix" },
-				{ value: "per_serving", label: "Per serving" },
-			]}
-			onSelect={(value) =>
-				onNutritionViewChange?.(
-					value === "per_serving" ? "per_serving" : "per_mix",
-				)}
-		/>
-	{/if}
-	{#if ingredientCount > 0 && onServingCountChange}
-		<label class="mix-summary__servings" for={`${idPrefix}-serving-count`}>
-			<span>Recipe serves</span>
-			<NumberInput
-				class="mix-summary__serving-input"
-				id={`${idPrefix}-serving-count`}
-				name="serving-count"
-				placeholder="Servings"
-				ariaLabel="Number of recipe servings"
-				min={1}
-				max={1000}
-				step={1}
-				value={servingCount}
-				onValueChange={(_value, amount) => {
-					if (
-						amount !== null &&
-						Number.isInteger(amount) &&
-						amount >= 1 &&
-						amount <= 1000
-					)
-						onServingCountChange?.(amount);
-				}}
-			/>
-		</label>
-	{/if}
 	{#if ingredientCount > 0}
-		<section aria-labelledby={`${idPrefix}-nutrition-title`}>
-			<h3 id={`${idPrefix}-nutrition-title`}>
-				{nutritionView === "per_serving"
-					? "Nutrition per serving"
-					: "Nutrition so far"}
-			</h3>
-			<dl class="mix-summary__nutrients">
-				{#each rows as row (row.id)}
-					<div>
+		<dl
+			class="mix-summary__nutrients"
+			aria-label={nutritionView === "per_serving"
+				? "Nutrition per serving"
+				: "Nutrition so far"}
+		>
+			{#each rows as row (row.id)}
+				<div>
+					{#if compact && row.id === "1005" && row.label === "Total Carbohydrates"}
+						<dt title={row.label}>
+							<span class="mix-summary__label-full sr-only">{row.label}</span>
+							<span class="mix-summary__label-short" aria-hidden="true"
+								>Carbs</span
+							>
+						</dt>
+					{:else}
 						<dt>{row.label}</dt>
-						<dd>{row.value}</dd>
-					</div>
-				{/each}
-			</dl>
-		</section>
-		<p class="mix-summary__note">
-			Totals update as you change amounts. Missing or incompatible nutrition
-			stays incomplete.
-		</p>
+					{/if}
+					<dd
+						class:mix-summary__value--incomplete={row.completeness ===
+							"unknown"}
+					>
+						{row.value}
+						{#if row.completeness === "partial"}<span
+								class="mix-summary__subtotal-label">Known subtotal</span
+							>{/if}
+					</dd>
+					{#if row.missingFoodNames?.length}
+						<details class="mix-summary__missing">
+							<summary
+								>{row.completeness === "partial"
+									? "Missing contributions"
+									: "Why unknown?"}</summary
+							>
+							<p>
+								The full total is unknown. Missing a value or exact serving
+								conversion for {row.missingFoodNames.join(", ")}.
+							</p>
+						</details>
+					{/if}
+				</div>
+			{/each}
+		</dl>
 	{:else}
-		<p class="mix-summary__empty">
-			Start with the foods you want to use. Your recipe’s nutrition will appear
-			here.
+		<p class="mix-summary__note">
+			Add a food to see what your recipe provides.
 		</p>
 	{/if}
-	{#if onAddNutrient && onRemoveNutrient}
+	{#if compact && rows.some((row) => row.missingFoodNames?.length)}
+		<details class="mix-summary__missing mix-summary__compact-gaps">
+			<summary>Review nutrition gaps</summary>
+			<p>
+				Known subtotals exclude missing contributions. Full totals remain
+				unknown.
+			</p>
+			<ul>
+				{#each rows.filter((row) => row.missingFoodNames?.length) as row (row.id)}<li
+					>
+						<strong>{row.label}:</strong>
+						{row.missingFoodNames?.join(", ")}.
+					</li>{/each}
+			</ul>
+		</details>
+	{/if}
+	{#if onServingCountChange || onNutritionViewChange || (onAddNutrient && onRemoveNutrient)}
 		<CollapsibleSection
-			title="Choose nutrition to show"
-			open={nutritionChoicesOpen}
-			onOpenChange={(open) => (nutritionChoicesOpen = open)}
+			title="Servings and nutrition choices"
+			open={settingsOpen}
+			onOpenChange={(open) => (settingsOpen = open)}
 		>
-			<div class="mix-summary__choices">
-				{#each rows as row (row.id)}
-					<div>
-						<span>{row.label}</span><CircleIconButton
-							label={`Hide ${row.label} from overview`}
-							size="small"
-							variant="ghost"
-							onclick={() => onRemoveNutrient?.(row.id)}
-							><X size={14} /></CircleIconButton
-						>
+			<div class="mix-summary__settings">
+				{#if ingredientCount > 0 && onNutritionViewChange}
+					<SegmentedControl
+						label="Nutrition amounts"
+						variant="compact"
+						value={nutritionView}
+						options={[
+							{ value: "per_mix", label: "Whole Mix" },
+							{ value: "per_serving", label: "Per serving" },
+						]}
+						onSelect={(value) =>
+							onNutritionViewChange?.(
+								value === "per_serving" ? "per_serving" : "per_mix",
+							)}
+					/>
+				{/if}
+				{#if ingredientCount > 0 && onServingCountChange}
+					<label
+						class="mix-summary__servings"
+						for={`${idPrefix}-serving-count`}
+					>
+						<span>Recipe serves</span>
+						<NumberInput
+							class="mix-summary__serving-input"
+							id={`${idPrefix}-serving-count`}
+							name="serving-count"
+							placeholder="Servings"
+							ariaLabel="Number of recipe servings"
+							min={1}
+							max={1000}
+							step={1}
+							value={servingCount}
+							onValueChange={(_value, amount) => {
+								if (
+									amount !== null &&
+									Number.isInteger(amount) &&
+									amount >= 1 &&
+									amount <= 1000
+								)
+									onServingCountChange?.(amount);
+							}}
+						/>
+					</label>
+				{/if}
+				{#if onAddNutrient && onRemoveNutrient}
+					<div class="mix-summary__choices">
+						{#each nutrientChoices ?? rows as row (row.id)}
+							<div>
+								<span>{row.label}</span><CircleIconButton
+									label={goalNutrientIds.some(
+										(id) => String(id) === String(row.id),
+									)
+										? `Remove ${row.label} and its goal`
+										: `Remove ${row.label} from tracked nutrients`}
+									size="small"
+									variant="ghost"
+									onclick={() => onRemoveNutrient?.(row.id)}
+									><X size={14} /></CircleIconButton
+								>
+							</div>
+						{/each}
+						<NutrientPicker
+							idPrefix={`${idPrefix}-nutrients`}
+							allowWithoutGoal
+							excludedIds={selectedNutrientIds}
+							getGoal={() => null}
+							onSelect={(id) => onAddNutrient?.(id) ?? false}
+						/>
 					</div>
-				{/each}
-				<NutrientPicker
-					idPrefix={`${idPrefix}-nutrients`}
-					allowWithoutGoal
-					excludedIds={selectedNutrientIds}
-					getGoal={() => null}
-					onSelect={(id) => onAddNutrient?.(id) ?? false}
-				/>
+				{/if}
+				<p class="mix-summary__note">
+					Estimates use the food records and amounts you choose. Missing
+					information is never counted as zero.
+				</p>
 			</div>
 		</CollapsibleSection>
 	{/if}
-	<RoundedActionButton fullWidth disabled={!canSave} onclick={onSave}
-		>Save recipe</RoundedActionButton
-	>
 </aside>
 
 <style lang="scss">

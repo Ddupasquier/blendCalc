@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from "svelte";
+	import { EMPTY_IMAGE_PLACEMENT_GEOMETRY } from "$lib/utils/food/images/imagePlacement";
 	import {
 		SERVING_MEASURE_OPTIONS,
 		type ServingMeasureUnit,
@@ -89,7 +90,15 @@
 		value: option.value,
 		label: option.label,
 	}));
+	let imagePlacementGeometry = $state({ ...EMPTY_IMAGE_PLACEMENT_GEOMETRY });
+	let measuredImageSource: File | string | null = null;
 	const form = createManualEntryFormState();
+	$effect(() => {
+		const nextSource = form.data.frontPhoto ?? form.data.image?.imageUrl ?? "";
+		if (nextSource === measuredImageSource) return;
+		measuredImageSource = nextSource;
+		imagePlacementGeometry = { ...EMPTY_IMAGE_PLACEMENT_GEOMETRY };
+	});
 	const referenceData = createManualEntryReferenceDataController();
 
 	let labelDetailsElement: HTMLDetailsElement | null = null;
@@ -243,6 +252,7 @@
 		outcome,
 		onReset: resetForm,
 		getCatalogSubmissionOnly: () => catalogSubmissionOnly,
+		getImagePlacementGeometry: () => imagePlacementGeometry,
 		getCatalogCorrectionEvidenceRoles: () => catalogCorrectionEvidenceRoles,
 		getDestinationAction: () => destinationAction,
 		getTemporaryUse: () => Boolean(onUseFood),
@@ -659,6 +669,9 @@
 		},
 		onImagePlacementChange: (value) => {
 			form.data.imagePlacement = value;
+		},
+		onImagePlacementGeometryChange: (geometry) => {
+			imagePlacementGeometry = geometry;
 		},
 		onNutritionPhotoChange: (file) => {
 			form.data.nutritionPhoto = file;

@@ -1,6 +1,6 @@
 import { normalizeBarcode } from "$lib/utils/barcode/barcode";
 import type { FoodItem, FoodImageAsset } from "$lib/utils/food/types";
-import { getCardImagePlacement } from "$lib/utils/food/images/imagePlacement";
+import { getStoredImagePlacement } from "$lib/utils/food/images/imagePlacement";
 import type { ImagePlacementValue } from "$lib/utils/food/images/types";
 
 type FoodImageAssetRow = {
@@ -312,8 +312,8 @@ export const hydrateFoodsWithCachedImages = async (
 			...food,
 			image: {
 				...image,
-				...preference.placement,
-				sharedPlacement: getCardImagePlacement(image),
+				...getStoredImagePlacement(preference.placement),
+				sharedPlacement: getStoredImagePlacement(image),
 				personalPlacement: true,
 			},
 		};

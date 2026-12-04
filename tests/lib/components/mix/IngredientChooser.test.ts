@@ -152,6 +152,74 @@ describe("IngredientChooser custom filtering", () => {
 	});
 });
 
+describe("IngredientChooser favorite filtering", () => {
+	it("filters complete initial inventory before its visible page and combines safety", async () => {
+		const ingredients = Array.from({ length: 22 }, (_, index) =>
+			food({
+				fdcId: 200 + index,
+				description: `Stored food ${index}`,
+				favoriteState: { favorite: index === 0 || index === 21 },
+				...(index === 0
+					? {
+							preferenceWarnings: [
+								{
+									id: "warning",
+									level: "warning" as const,
+									category: "allergen" as const,
+									label: "Warning",
+									code: "FOOD_ALLERGEN_CONTAINS",
+									params: {},
+								},
+							],
+						}
+					: {}),
+			}),
+		);
+		renderChooser(ingredients, true);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Favorites only" }),
+		);
+		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+		const list = screen.getByLabelText("Mix fridge ingredients");
+		expect(within(list).getByText("Stored food 0")).toBeVisible();
+		expect(within(list).getByText("Stored food 21")).toBeVisible();
+		expect(within(list).queryByText("Stored food 20")).not.toBeInTheDocument();
+		expect(screen.getByText("2 available · 0 selected")).toBeVisible();
+		await fireEvent.click(screen.getByRole("button", { name: "Warnings" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+		expect(within(list).getByText("Stored food 0")).toBeVisible();
+		expect(within(list).queryByText("Stored food 21")).not.toBeInTheDocument();
+	});
+
+	it("responds to favorite metadata changes without changing inventory membership", async () => {
+		const first = food({
+			fdcId: 301,
+			description: "Favorite beans",
+			favoriteState: { favorite: true },
+		});
+		const { rerender } = renderChooser([first], true);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Favorites only" }),
+		);
+		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+		expect(screen.getByText("Favorite beans")).toBeVisible();
+		await rerender({
+			fridgeItems: [{ ...first, favoriteState: { favorite: false } }],
+			shoppingItems: [],
+			selectedFoodIds: [],
+			onToggleFood: vi.fn(),
+			filtersOpen: true,
+			onOpenFilters: vi.fn(),
+			onCloseFilters: vi.fn(),
+		});
+		expect(screen.queryByText("Favorite beans")).not.toBeInTheDocument();
+		expect(
+			screen.getByText("No ingredients match these controls."),
+		).toBeVisible();
+		expect(screen.getByRole("tab", { name: /Fridge/ })).toHaveTextContent("1");
+	});
+});
+
 describe("IngredientChooser progressive loading", () => {
 	it("appends more ingredients without replacing the current results", async () => {
 		const ingredients = Array.from({ length: 12 }, (_, index) =>

@@ -12,10 +12,10 @@ $selection-border-color: color-mix(
 	@include ingredient-card-layout.frame;
 	@include ingredient-card-layout.action-button;
 
-	--saved-ingredient-card-surface: #{$app-shell-surface-panel};
+	--ingredient-card-surface: #{$app-shell-surface-panel};
 
-	grid-template-columns: minmax(0, 1fr) auto auto;
-	background: var(--saved-ingredient-card-surface);
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-rows: minmax(var(--ingredient-card-identity-row-height), auto);
 	transition:
 		border-color motion.$duration-state motion.$easing-standard,
 		background-color motion.$duration-state motion.$easing-standard,
@@ -23,11 +23,11 @@ $selection-border-color: color-mix(
 }
 
 .saved-ingredient-card--active:not(.saved-ingredient-card--selection-mode) {
-	--saved-ingredient-card-surface: #{$app-shell-surface-panel};
+	--ingredient-card-surface: #{$app-shell-surface-panel};
 }
 
 .saved-ingredient-card--custom:not(.saved-ingredient-card--selection-mode) {
-	--saved-ingredient-card-surface: color-mix(
+	--ingredient-card-surface: color-mix(
 		in srgb,
 		#{$app-custom-bg} 30%,
 		#{$app-shell-surface-panel}
@@ -35,22 +35,22 @@ $selection-border-color: color-mix(
 }
 
 .saved-ingredient-card--checked {
-	--saved-ingredient-card-surface: color-mix(
+	--ingredient-card-surface: color-mix(
 		in srgb,
 		#{$app-shell-accent-soft} 65%,
 		#{$app-shell-surface-panel}
 	);
 }
 
-.saved-ingredient-card--selection-mode {
+.saved-ingredient-card.saved-ingredient-card--selection-mode {
 	@include ingredient-card-layout.selection-layout;
+	grid-template-rows: minmax(var(--ingredient-card-identity-row-height), auto);
 }
 
 .saved-ingredient-card--selection-mode.saved-ingredient-card--checked:not(
 		.saved-ingredient-card--warning
 	) {
-	border-color: $selection-border-color;
-	background: var(--saved-ingredient-card-surface);
+	--ingredient-card-border-color: #{$selection-border-color};
 }
 
 .saved-ingredient-card__select {
@@ -70,10 +70,6 @@ $selection-border-color: color-mix(
 	@include ingredient-card-layout.presentation-layer;
 }
 
-.saved-ingredient-card--media .saved-ingredient-card__copy {
-	@include ingredient-card-layout.media-content-inset;
-}
-
 .saved-ingredient-card__title-row {
 	@include ingredient-card-layout.title-row;
 }
@@ -84,16 +80,21 @@ $selection-border-color: color-mix(
 	z-index: 4;
 }
 
-.saved-ingredient-card__move-action {
-	@include ingredient-card-layout.action-layer;
-
-	z-index: 2;
-}
-
 .saved-ingredient-card__actions {
 	@include ingredient-card-layout.action-row;
 
 	z-index: 2;
+	justify-self: end;
+	pointer-events: none;
+}
+
+// Empty action-track space belongs to the full-card primary target.
+.saved-ingredient-card__actions :global(button) {
+	pointer-events: auto;
+}
+
+.saved-ingredient-card--selection-mode .saved-ingredient-card__copy {
+	grid-column: auto;
 }
 
 .saved-ingredient-card :global(.two-step-confirmation__message) {
@@ -102,8 +103,15 @@ $selection-border-color: color-mix(
 	max-inline-size: calc(100% - var(--ingredient-card-copy-start-offset));
 }
 
-@media (max-width: $app-breakpoint-xs) {
-	.saved-ingredient-card {
-		grid-template-columns: minmax(0, 1fr) auto auto;
+@media (max-width: ingredient-card-layout.$card-action-reflow-breakpoint) {
+	.saved-ingredient-card:not(.saved-ingredient-card--selection-mode) {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows:
+			minmax(var(--ingredient-card-identity-row-height), auto)
+			auto;
+	}
+
+	.saved-ingredient-card__actions {
+		justify-self: end;
 	}
 }

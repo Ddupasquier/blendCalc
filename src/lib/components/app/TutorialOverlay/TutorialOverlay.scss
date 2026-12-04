@@ -1,11 +1,11 @@
 @use "../../../../styles/variables" as *;
 .first-mix-guide {
 	display: grid;
-	gap: $app-gap-md;
+	gap: $app-gap-sm;
 	flex: 0 0 auto;
 	width: min(100%, $app-desktop-content-max-width);
 	margin-inline: auto;
-	padding: $app-gap-md $app-shell-padding-x;
+	padding: $app-gap-sm $app-shell-padding-x;
 	background: $app-shell-surface-panel;
 	border-bottom: 1px solid $app-shell-border-subtle;
 }
@@ -14,7 +14,7 @@
 	gap: $app-gap-xs;
 	min-width: 0;
 	h2 {
-		font-size: $app-font-size-lg;
+		font-size: $app-font-size-md;
 		&:focus-visible {
 			outline: $app-focus-outline;
 			outline-offset: $app-focus-outline-offset;
@@ -22,13 +22,13 @@
 	}
 	p {
 		font-size: $app-font-size-sm;
+		line-height: $app-line-height-body;
 	}
 }
 .first-mix-guide__checklist {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	grid-column: 1 / -1;
-	gap: $app-gap-sm;
+	display: flex;
+	flex-wrap: wrap;
+	gap: $app-gap-xs $app-gap-md;
 	list-style: none;
 	font-size: $app-font-size-xs;
 	line-height: $app-line-height-ui;
@@ -38,35 +38,17 @@
 		align-items: baseline;
 		gap: $app-gap-xs;
 		min-width: 0;
-		padding-bottom: $app-gap-xs;
-		border-bottom: 2px solid $app-shell-border-subtle;
 	}
 	.first-mix-guide__step--current {
 		color: $app-shell-text-primary;
 		font-weight: $app-font-weight-bold;
-		border-bottom-color: $app-shell-accent-primary;
 	}
 	.first-mix-guide__step--complete {
-		border-bottom-color: $app-shell-accent-primary;
+		color: $app-shell-text-primary;
 	}
 }
-.first-mix-guide__heading {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
-}
-.first-mix-guide__help,
-.first-mix-guide__note {
+.first-mix-guide__feedback {
 	grid-column: 1 / -1;
-}
-.first-mix-guide__note {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-}
-.first-mix-guide__progress {
-	color: $app-shell-accent-primary;
-	font-weight: $app-font-weight-bold;
 }
 .first-mix-guide__actions {
 	display: flex;
@@ -74,16 +56,72 @@
 	align-items: center;
 	gap: $app-gap-sm;
 }
+.first-mix-guide__details-toggle {
+	display: none;
+}
+.first-mix-guide__secondary {
+	display: contents;
+}
 @media (min-width: $app-breakpoint-desktop) {
 	.first-mix-guide {
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		padding-inline: clamp(1rem, 2.5vw, 2.5rem);
+		column-gap: $app-gap-lg;
+	}
+	.first-mix-guide__actions {
+		justify-content: end;
+		max-width: $app-desktop-summary-width;
 	}
 }
 
 @media (max-height: $app-breakpoint-height-compact) {
 	.first-mix-guide {
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		max-height: 42vh;
 		max-height: 42dvh;
 		overflow-y: auto;
+	}
+}
+
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
+	.first-mix-guide__details-toggle {
+		display: contents;
+	}
+	.first-mix-guide:not(.first-mix-guide--expanded) {
+		.first-mix-guide__checklist,
+		.first-mix-guide__copy p,
+		.first-mix-guide__secondary {
+			display: none;
+		}
+	}
+	.first-mix-guide__actions {
+		max-width: none;
+		gap: $app-gap-xs;
+	}
+	.first-mix-guide--expanded {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: $app-breakpoint-xs) {
+	.first-mix-guide {
+		gap: $app-gap-xs;
+		padding: $app-gap-xs $app-gap-md;
+	}
+	.first-mix-guide__actions :global(.rounded-action-button) {
+		min-width: $app-shell-control-height-narrow;
+		min-height: $app-shell-control-height-narrow;
+		padding-inline: $app-gap-sm;
+		font-size: $app-font-size-sm;
+	}
+	.first-mix-guide__actions
+		:global(.rounded-action-button[data-variant="link"]) {
+		font-size: $app-font-size-xs;
+	}
+	.first-mix-guide:not(.first-mix-guide--expanded) .first-mix-guide__actions {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
 	}
 }

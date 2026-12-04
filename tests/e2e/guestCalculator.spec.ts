@@ -1,3 +1,4 @@
+import { openSavedRecipeInMix } from "./support/savedRecipeNavigation";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import { getLocalQaAccountForWorker } from "./support/localQaAccounts";
@@ -125,7 +126,7 @@ test("guest search changes live nutrition without touching private account featu
 		.poll(() => firstNutrientAmount(summary))
 		.toBeCloseTo(initialAmount * 2, 0);
 	await expect(
-		page.getByRole("button", { name: "Clear Mix", exact: true }),
+		page.getByRole("button", { name: "Open mix options", exact: true }),
 	).toBeVisible();
 	expect(
 		await page.evaluate(
@@ -146,7 +147,7 @@ test("the editable vegan example loads ten catalog foods including its dressing"
 	await page.goto("/mix");
 	await waitForAppReady(page);
 	const guide = page.getByRole("region", {
-		name: "Build a protein-packed chopped salad",
+		name: /Build on your salad base|Make this salad your own|Build your Mix/,
 	});
 	await expect(guide).toBeVisible();
 	await guide
@@ -154,9 +155,9 @@ test("the editable vegan example loads ten catalog foods including its dressing"
 		.click();
 	const summary = visibleSummary(page);
 	await expect(summary).toContainText("10 ingredients");
-	await expect(summary).toContainText("Protein-packed chopped salad");
+	await expect(summary).toContainText("Vegan chopped salad");
 	await guide
-		.getByRole("button", { name: "Use these ingredients", exact: true })
+		.getByRole("button", { name: "Adjust amounts", exact: true })
 		.click();
 	const ingredients = page.getByRole("region", {
 		name: "Selected ingredients",
@@ -181,12 +182,13 @@ test("the editable vegan example loads ten catalog foods including its dressing"
 	const wholeAmount = await firstNutrientAmount(summary);
 	expect(wholeAmount).toBeGreaterThan(0);
 	await summary
+		.getByText("Servings and nutrition choices", { exact: true })
+		.click();
+	await summary
 		.getByRole("spinbutton", { name: "Number of recipe servings" })
 		.fill("2");
 	await summary.getByRole("tab", { name: "Per serving", exact: true }).click();
-	await expect(
-		summary.getByRole("heading", { name: "Nutrition per serving" }),
-	).toBeVisible();
+	await expect(summary.getByText(/Per serving · 2 servings/)).toBeVisible();
 	await expect
 		.poll(() => firstNutrientAmount(summary))
 		.toBeCloseTo(wholeAmount / 2, 0);
@@ -321,7 +323,12 @@ test("temporary Mix recovery survives refresh and a second tab, then Clear Mix r
 	} finally {
 		await secondTab.close();
 	}
-	await page.getByRole("button", { name: "Clear Mix", exact: true }).click();
+	await page
+		.getByRole("button", { name: "Open mix options", exact: true })
+		.click();
+	await page
+		.getByRole("button", { name: "Clear all ingredients", exact: true })
+		.click();
 	const confirmation = page.getByRole("alertdialog", {
 		name: "Clear selected ingredients?",
 		exact: true,
@@ -399,14 +406,14 @@ test("blocked browser storage keeps the guest calculator usable in memory", asyn
 	await page.goto("/mix");
 	await waitForAppReady(page);
 	const guide = page.getByRole("region", {
-		name: "Build a protein-packed chopped salad",
+		name: /Build on your salad base|Make this salad your own|Build your Mix/,
 	});
 	await guide
 		.getByRole("button", { name: "Load complete example", exact: true })
 		.click();
 	await expect(visibleSummary(page)).toContainText("10 ingredients");
 	await guide
-		.getByRole("button", { name: "Use these ingredients", exact: true })
+		.getByRole("button", { name: "Adjust amounts", exact: true })
 		.click();
 	await expect(
 		page.getByText("Temporary recovery unavailable", { exact: true }),
@@ -418,7 +425,7 @@ test("blocked browser storage keeps the guest calculator usable in memory", asyn
 	await quantity.blur();
 	await expect(quantity).toHaveValue("135");
 	await page
-		.getByRole("region", { name: "Make it your serving", exact: true })
+		.getByRole("region", { name: "Adjust ingredient amounts", exact: true })
 		.getByRole("button", { name: "Skip for now", exact: true })
 		.click();
 	await expect(page.locator(".first-mix-guide")).toHaveCount(0);
@@ -482,6 +489,18 @@ test("guest Save returns through real email sign-in for explicit saving while pr
 			name: "Review & Save Mix",
 			exact: true,
 		});
+		await expect(
+			save.getByText("Whole Mix nutrition · estimates", { exact: true }),
+		).toBeVisible();
+		await save.getByText("Review ingredient amounts", { exact: true }).click();
+		await expect(save.getByText(name, { exact: true })).toBeVisible();
+		await expect(save.getByText("137 g", { exact: true })).toBeVisible();
+		await expect(
+			save.getByText(
+				"Current ingredients compared with your selected nutrient goals:",
+				{ exact: true },
+			),
+		).toHaveCount(0);
 		await save.getByLabel("Mix name", { exact: true }).fill(recipeName);
 		await save
 			.getByRole("button", { name: "Sign in to save", exact: true })
@@ -530,9 +549,7 @@ test("guest Save returns through real email sign-in for explicit saving while pr
 			.locator(".saved-recipe-card")
 			.filter({ has: page.getByText(recipeName, { exact: true }) });
 		await card.locator("summary").first().click();
-		await card
-			.getByRole("button", { name: `Load ${recipeName}`, exact: true })
-			.click();
+		await openSavedRecipeInMix(page, recipeName);
 		await expect(page).toHaveURL(/\/mix$/);
 		await expect(quantityFor(page, name)).toHaveValue("137");
 		expect(await readLists()).toEqual(originalLists);
@@ -688,9 +705,7 @@ test("fresh registration confirms in a new tab and returns to the guest Mix for 
 		await expect(card).toBeVisible();
 		expect(await readRecipes()).toHaveLength(1);
 		await card.locator("summary").first().click();
-		await card
-			.getByRole("button", { name: `Load ${recipeName}`, exact: true })
-			.click();
+		await openSavedRecipeInMix(confirmationTab, recipeName);
 		await expect(confirmationTab).toHaveURL(/\/mix$/);
 		await expect(quantityFor(confirmationTab, foodName)).toHaveValue("149");
 		expect(confirmationErrors).toEqual([]);

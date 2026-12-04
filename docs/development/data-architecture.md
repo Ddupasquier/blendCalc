@@ -11,7 +11,11 @@ Authenticated image hydration uses `read_food_image_placement_preferences`; its
 Personal geometry, shared geometry and revision remain separate in the internal food
 model. Optional suggestions and moderator decisions use the server-owned workflow in
 [Moderation](moderation.md#community-image-placement), without changing public API
-image serialization or original image bytes.
+image serialization or original image bytes. Card/editor fallback movement belongs to
+local `CardImagePlacementValue` state, separate from durable `ImagePlacementValue`.
+Hydrated food snapshots, moderation DTOs and crop request payloads contain only durable
+placement fields. A measured centered draft is converted to those existing coordinates
+only for an explicit save; rendering and opening an editor do not write a placement.
 
 ## Quick Navigation
 
@@ -141,10 +145,19 @@ writes to `set_user_favorite`; the browser never supplies ownership. Entity-spec
 foreign keys retain catalog, generic-food, private-food and saved-recipe identities.
 There is no durable browser mirror or separate favorite snapshot of food data.
 
-Initial ingredient pages and saved recipes carry account favorite state from the server.
+Initial ingredient pages, Mix inventory lists and saved recipes carry account favorite
+state from the server.
 Subsequent detail requests and favorites discovery cross authenticated app routes.
 The Ingredients Favorites filter reads all favorite foods, including those absent from
 both lists. Current safety evidence is hydrated before safety-filtered totals/pagination.
+Add ingredient and the account Mix search reuse this private collection for favorite
+browsing, including an empty query. Their search-page adapter preserves the server's
+ordered foods and total count. Source/trust preferences do not filter favorite pages;
+favorite mode explicitly covers all sources. The Mix inventory chooser filters the
+complete server-annotated active list before its local progressive display slice,
+independently of its safety/selection filters. Successful favorite events synchronize
+those inventory annotations without changing membership or saving a browser mirror.
+
 `/api/saved-recipes` owns filtered favorites counts and deterministic recipe ordering.
 Known mutations use one favorites event to synchronize mounted controls and the active
 favorites collection; window focus never causes a reload. The shared star control gives

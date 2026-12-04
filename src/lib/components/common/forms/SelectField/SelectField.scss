@@ -145,6 +145,10 @@
 	pointer-events: none;
 }
 
+.select-field__listbox[hidden] {
+	display: none;
+}
+
 .select-field__listbox[data-open="true"] {
 	opacity: 1;
 	pointer-events: auto;
@@ -178,7 +182,7 @@
 
 .select-field__option--active,
 .select-field__option[aria-selected="true"] {
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	background: $app-shell-accent-soft;
 }
 

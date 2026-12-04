@@ -86,6 +86,7 @@
 
 <IngredientActionSheet
 	open={actionSheetItem !== null}
+	food={actionSheetItem?.food}
 	title={actionSheetItem?.food.description ?? ""}
 	removeLabel={actionSheetItem
 		? `Remove from ${getIngredientListLabel(actionSheetItem.key)}`
@@ -160,7 +161,9 @@
 >
 	<IngredientSearchView
 		scanning={barcodeLookupBusy}
-		filtersActive={activeSheet === "filters" || listSafetyFilter !== "all"}
+		filtersActive={activeSheet === "filters" ||
+			listFavoritesOnly ||
+			listSafetyFilter !== "all"}
 		onSelect={onSearchSelect}
 		onManualEntry={onOpenManualEntry}
 		onAdd={onAddSearchResult}
@@ -170,6 +173,8 @@
 		{otherListFoodIdentityKeys}
 		{provenanceOptions}
 		safetyFilter={listSafetyFilter}
+		favoritesOnly={listFavoritesOnly}
+		favoriteSort={listSort}
 		{onScan}
 		onFilter={onFilterFromSearch}
 		onClose={onCloseSearch}

@@ -10,8 +10,15 @@
 	import ImagePlacementEditor from "$lib/components/common/images/ImagePlacementEditor/ImagePlacementEditor.svelte";
 	import ModeratorReviewCard from "$lib/components/moderation/ModeratorReviewCard/ModeratorReviewCard.svelte";
 	import ModeratorReviewList from "$lib/components/moderation/ModeratorReviewList/ModeratorReviewList.svelte";
-	import type { ImagePlacementValue } from "$lib/utils/food/images/types";
+	import type {
+		CardImagePlacementValue,
+		ImagePlacementGeometry,
+	} from "$lib/utils/food/images/types";
 	import type { ProductSubmissionReviewListProps } from "./types";
+	import {
+		EMPTY_IMAGE_PLACEMENT_GEOMETRY,
+		materializeCardImagePlacementForSave,
+	} from "$lib/utils/food/images/imagePlacement";
 
 	let {
 		submissions,
@@ -20,7 +27,10 @@
 	}: ProductSubmissionReviewListProps = $props();
 	let pendingSubmissionId = $state<string | null>(null);
 	let imagePlacementBySubmissionId = $state<
-		Record<string, ImagePlacementValue>
+		Record<string, CardImagePlacementValue>
+	>({});
+	let imageGeometryBySubmissionId = $state<
+		Record<string, ImagePlacementGeometry>
 	>({});
 	let decisionBySubmissionId = $state<
 		Record<string, "" | "approve" | "reject">
@@ -33,13 +43,21 @@
 
 	const setImagePlacement = (
 		submission: ProductSubmissionReviewListProps["submissions"][number],
-		value: ImagePlacementValue,
+		value: CardImagePlacementValue,
 	) => {
 		imagePlacementBySubmissionId = {
 			...imagePlacementBySubmissionId,
 			[submission.id]: value,
 		};
 	};
+	const getSavedImagePlacement = (
+		submission: ProductSubmissionReviewListProps["submissions"][number],
+	) =>
+		materializeCardImagePlacementForSave(
+			getImagePlacement(submission),
+			imageGeometryBySubmissionId[submission.id] ??
+				EMPTY_IMAGE_PLACEMENT_GEOMETRY,
+		);
 	const getDecision = (submissionId: string) =>
 		decisionBySubmissionId[submissionId] ?? "";
 	const setDecision = (submissionId: string, decision: string) => {
@@ -104,6 +122,7 @@
 	>
 		{#each submissions as submission (submission.id)}
 			{@const decision = getDecision(submission.id)}
+			{@const savedPlacement = getSavedImagePlacement(submission)}
 			<ModeratorReviewCard
 				title={submission.productName}
 				subtitle={submission.brandOwner ?? "Brand not provided"}
@@ -249,6 +268,9 @@
 							description="Drag the image in the card preview or use the controls before approving."
 							value={getImagePlacement(submission)}
 							onChange={(value) => setImagePlacement(submission, value)}
+							onGeometryChange={(geometry) => {
+								imageGeometryBySubmissionId[submission.id] = geometry;
+							}}
 						/>
 					</CollapsibleSection>
 				{/if}
@@ -328,48 +350,47 @@
 							<input
 								type="hidden"
 								name="imageCropX"
-								value={getImagePlacement(submission).cropX}
+								value={savedPlacement.cropX}
 							/>
 							<input
 								type="hidden"
 								name="imageCropY"
-								value={getImagePlacement(submission).cropY}
+								value={savedPlacement.cropY}
 							/>
 							<input
 								type="hidden"
 								name="imageCropZoom"
-								value={getImagePlacement(submission).cropZoom}
+								value={savedPlacement.cropZoom}
 							/>
 							<input
 								type="hidden"
 								name="imageRotationDegrees"
-								value={getImagePlacement(submission).rotationDegrees}
+								value={savedPlacement.rotationDegrees}
 							/>
 							<input
 								type="hidden"
 								name="imageFitMode"
-								value={getImagePlacement(submission).fitMode}
+								value={savedPlacement.fitMode}
 							/>
 							<input
 								type="hidden"
 								name="imagePlacementVersion"
-								value={getImagePlacement(submission).placementVersion}
+								value={savedPlacement.placementVersion}
 							/>
 							<input
 								type="hidden"
 								name="imagePlacementMethod"
-								value={getImagePlacement(submission).placementMethod ??
-									"manual"}
+								value={savedPlacement.placementMethod ?? "manual"}
 							/>
 							<input
 								type="hidden"
 								name="imageSuggestionVersion"
-								value={getImagePlacement(submission).suggestionVersion ?? ""}
+								value={savedPlacement.suggestionVersion ?? ""}
 							/>
 							<input
 								type="hidden"
 								name="imageSuggestionConfidence"
-								value={getImagePlacement(submission).suggestionConfidence ?? ""}
+								value={savedPlacement.suggestionConfidence ?? ""}
 							/>
 							<ActionButton
 								type="submit"

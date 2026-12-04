@@ -89,6 +89,9 @@
 		return manageDialogFocus(
 			sheetElement,
 			explicitReturnFocusTarget ?? returnFocusTarget,
+			{
+				preserveOutsideFocus: !modal && explicitReturnFocusTarget === undefined,
+			},
 		);
 	});
 

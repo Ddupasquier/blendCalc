@@ -10,6 +10,8 @@ describe("Mix quantity formatting", () => {
 		expect(formatMixQuantity(8.25, { unit: "g" })).toBe("8.25 g");
 		expect(formatMixQuantity(25.4, { unit: "g" })).toBe("25.4 g");
 		expect(formatMixQuantity(1250, { unit: "mg" })).toBe("1,250 mg");
+		expect(formatMixQuantity(773.353, { unit: "kcal" })).toBe("773.4 kcal");
+		expect(formatMixQuantity(60.595, { unit: "g" })).toBe("60.6 g");
 	});
 
 	it("handles signs, percentages, missing units, and invalid values consistently", () => {
@@ -17,7 +19,7 @@ describe("Mix quantity formatting", () => {
 			"+1.25 g",
 		);
 		expect(formatMixQuantity(-0.0004, { unit: "g" })).toBe("−<0.001 g");
-		expect(formatMixQuantity(33.3333, { unit: "%" })).toBe("33.333%");
+		expect(formatMixQuantity(33.3333, { unit: "%" })).toBe("33.3%");
 		expect(formatMixQuantity(12.5)).toBe("12.5");
 		expect(formatMixQuantity(Number.NaN, { unit: "g" })).toBe("—");
 	});

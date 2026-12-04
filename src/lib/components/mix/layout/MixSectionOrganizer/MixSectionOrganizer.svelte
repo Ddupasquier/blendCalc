@@ -12,8 +12,10 @@
 	} from "$lib/utils/animation/motion";
 	import { MOTION_EASING_FUNCTION } from "$lib/utils/animation/transitions";
 	import {
+		getMixAnalysisSectionOrder,
 		getMixSectionLabel,
 		isMixSectionId,
+		mergeMixAnalysisSectionOrder,
 		moveMixSection,
 		moveMixSectionRelative,
 		normalizeMixSectionOrder,
@@ -27,6 +29,8 @@
 
 	let {
 		order,
+		fixedSections = [],
+		unavailableSections = {},
 		hiddenSections = [],
 		onVisibilityChange,
 		busy = false,
@@ -37,7 +41,18 @@
 	}: MixSectionOrganizerProps = $props();
 
 	// svelte-ignore state_referenced_locally -- the effect below keeps the controlled draft synchronized after initialization
-	let draftOrder = $state<MixSectionId[]>(normalizeMixSectionOrder(order));
+	let draftOrder = $state<MixSectionId[]>(getMixAnalysisSectionOrder(order));
+	const fixedOrder = $derived([...new Set(fixedSections)]);
+	const availableOrder = $derived(
+		draftOrder.filter(
+			(id) => !fixedOrder.includes(id) && !unavailableSections[id],
+		),
+	);
+	const unavailableOrder = $derived(
+		draftOrder.filter(
+			(id) => !fixedOrder.includes(id) && Boolean(unavailableSections[id]),
+		),
+	);
 	let draggedSectionId = $state<MixSectionId | null>(null);
 	let activePointerId = $state<number | null>(null);
 	let dragPosition = $state<MixSectionDragPosition | null>(null);
@@ -47,29 +62,39 @@
 
 	$effect(() => {
 		if (draggedSectionId === null) {
-			draftOrder = normalizeMixSectionOrder(order);
+			draftOrder = getMixAnalysisSectionOrder(order);
 		}
 	});
 
 	const announcePosition = (sectionId: MixSectionId) => {
-		announcement = `${getMixSectionLabel(sectionId)} moved to position ${draftOrder.indexOf(sectionId) + 1} of ${draftOrder.length}.`;
+		announcement = `${getMixSectionLabel(sectionId)} moved to position ${availableOrder.indexOf(sectionId) + 1} of ${availableOrder.length}.`;
 	};
 
 	const updateDraft = (nextOrder: MixSectionId[], sectionId: MixSectionId) => {
-		if (nextOrder.every((id, index) => id === draftOrder[index])) return false;
-		draftOrder = nextOrder;
-		onOrderChange([...nextOrder]);
+		const nextAnalysisOrder = mergeMixAnalysisSectionOrder(
+			draftOrder,
+			nextOrder,
+		);
+		if (nextAnalysisOrder.every((id, index) => id === draftOrder[index]))
+			return false;
+		draftOrder = nextAnalysisOrder;
+		onOrderChange(
+			normalizeMixSectionOrder(["selected-ingredients", ...draftOrder]),
+		);
 		announcePosition(sectionId);
 		return true;
 	};
 
-	const commitDraft = () => onOrderCommit([...draftOrder]);
+	const commitDraft = () =>
+		onOrderCommit(
+			normalizeMixSectionOrder(["selected-ingredients", ...draftOrder]),
+		);
 
 	const moveBy = (sectionId: MixSectionId, offset: number) => {
-		const currentIndex = draftOrder.indexOf(sectionId);
+		const currentIndex = availableOrder.indexOf(sectionId);
 		if (currentIndex < 0) return;
 		const nextOrder = moveMixSection(
-			draftOrder,
+			availableOrder,
 			sectionId,
 			currentIndex + offset,
 		);
@@ -77,7 +102,7 @@
 	};
 
 	const moveTo = (sectionId: MixSectionId, targetIndex: number) => {
-		const nextOrder = moveMixSection(draftOrder, sectionId, targetIndex);
+		const nextOrder = moveMixSection(availableOrder, sectionId, targetIndex);
 		if (updateDraft(nextOrder, sectionId)) commitDraft();
 	};
 
@@ -96,7 +121,7 @@
 		}
 		if (event.key === "End") {
 			event.preventDefault();
-			moveTo(sectionId, draftOrder.length - 1);
+			moveTo(sectionId, availableOrder.length - 1);
 		}
 	};
 
@@ -162,7 +187,7 @@
 			dragCenterY > target.bounds.top + target.bounds.height / 2;
 		updateDraft(
 			moveMixSectionRelative(
-				draftOrder,
+				availableOrder,
 				draggedSectionId,
 				target.sectionId,
 				placeAfter,
@@ -199,8 +224,8 @@
 		<div class="mix-section-organizer__copy">
 			<h2 id="mix-section-organizer-title">Reorganize sections</h2>
 			<p id="mix-section-organizer-instructions">
-				Drag the headers into place, or use the arrow controls. Your Mix will
-				follow this order. Important safety warnings stay visible.
+				Your ingredient workspace stays first. Drag an analysis section by its
+				name or grip, or use the arrows. Important safety warnings stay visible.
 			</p>
 		</div>
 		<RoundedActionButton {busy} onclick={onDone}>Done</RoundedActionButton>
@@ -212,79 +237,152 @@
 		</StatusMessage>
 	{/if}
 
-	<ol
-		bind:this={listElement}
-		class="mix-section-organizer__list"
-		aria-describedby="mix-section-organizer-instructions"
-	>
-		{#each draftOrder as sectionId, index (sectionId)}
-			<li
-				class="mix-section-organizer__slot"
-				class:mix-section-organizer__slot--dragging={draggedSectionId ===
-					sectionId}
-				class:mix-section-organizer__slot--displacing={draggedSectionId !==
-					null && draggedSectionId !== sectionId}
-				data-mix-section-id={sectionId}
-				style:height={draggedSectionId === sectionId && dragPosition
-					? `${dragPosition.height}px`
-					: undefined}
-				animate:flip={{
-					duration: getMotionSafeDuration(MOTION_DURATION_MS.layout),
-					easing: MOTION_EASING_FUNCTION.spatial,
-				}}
-			>
-				<div
-					class="mix-section-organizer__item"
-					class:mix-section-organizer__item--placeholder={draggedSectionId ===
-						sectionId}
-				>
-					<CircleIconButton
-						class="mix-section-organizer__drag-handle"
-						label={`Drag ${getMixSectionLabel(sectionId)} to reorder`}
-						variant="ghost"
-						size="small"
-						disabled={busy}
-						onkeydown={(event) => handleDragKeydown(event, sectionId)}
-						onpointerdown={(event) => handlePointerDown(event, sectionId)}
+	{#if fixedOrder.length > 0}
+		<div class="mix-section-organizer__group">
+			<h3>Ingredient workspace</h3>
+			<ul class="mix-section-organizer__list" aria-label="Ingredient workspace">
+				{#each fixedOrder as sectionId (sectionId)}
+					<li
+						class="mix-section-organizer__fixed-item"
+						data-fixed-mix-section-id={sectionId}
 					>
-						<GripVertical size={18} />
-					</CircleIconButton>
-					<span class="mix-section-organizer__label">
-						{getMixSectionLabel(sectionId)}
-					</span>
-					<div class="mix-section-organizer__actions">
+						<span class="mix-section-organizer__label"
+							>{getMixSectionLabel(sectionId)}</span
+						>
+						<span class="mix-section-organizer__fixed-note">Fixed</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+
+	<div class="mix-section-organizer__group">
+		<h3>Analysis sections</h3>
+		{#if availableOrder.length === 0}
+			<p class="mix-section-organizer__note">
+				No analysis sections are available for this Mix yet.
+			</p>
+		{/if}
+		<ol
+			bind:this={listElement}
+			class="mix-section-organizer__list"
+			aria-label="Available analysis sections"
+			aria-describedby="mix-section-organizer-instructions"
+		>
+			{#each availableOrder as sectionId, index (sectionId)}
+				<li
+					class="mix-section-organizer__slot"
+					class:mix-section-organizer__slot--dragging={draggedSectionId ===
+						sectionId}
+					class:mix-section-organizer__slot--displacing={draggedSectionId !==
+						null && draggedSectionId !== sectionId}
+					data-mix-section-id={sectionId}
+					style:height={draggedSectionId === sectionId && dragPosition
+						? `${dragPosition.height}px`
+						: undefined}
+					animate:flip={{
+						duration: getMotionSafeDuration(MOTION_DURATION_MS.layout),
+						easing: MOTION_EASING_FUNCTION.spatial,
+					}}
+				>
+					<div
+						class="mix-section-organizer__item"
+						class:mix-section-organizer__item--placeholder={draggedSectionId ===
+							sectionId}
+					>
+						<button
+							type="button"
+							class="mix-section-organizer__drag-handle"
+							aria-label={`Drag ${getMixSectionLabel(sectionId)} to reorder`}
+							disabled={busy}
+							onkeydown={(event) => handleDragKeydown(event, sectionId)}
+							onpointerdown={(event) => handlePointerDown(event, sectionId)}
+						>
+							<GripVertical size={18} />
+							<span class="mix-section-organizer__label">
+								{getMixSectionLabel(sectionId)}
+							</span>
+						</button>
+						<div class="mix-section-organizer__actions">
+							{#if onVisibilityChange}
+								<CheckboxField
+									checked={!hiddenSections.includes(sectionId)}
+									disabled={busy}
+									onchange={(event) =>
+										onVisibilityChange?.(
+											sectionId,
+											event.currentTarget.checked,
+										)}
+									><span aria-hidden="true"
+										>{hiddenSections.includes(sectionId)
+											? "Hidden"
+											: "Shown"}</span
+									><span class="visually-hidden"
+										>Show {getMixSectionLabel(sectionId)}</span
+									></CheckboxField
+								>
+							{/if}
+							<CircleIconButton
+								label={`Move ${getMixSectionLabel(sectionId)} up`}
+								variant="ghost"
+								size="small"
+								disabled={index === 0 || busy}
+								onclick={() => moveBy(sectionId, -1)}
+							>
+								<Chevron direction="up" size={15} />
+							</CircleIconButton>
+							<CircleIconButton
+								label={`Move ${getMixSectionLabel(sectionId)} down`}
+								variant="ghost"
+								size="small"
+								disabled={index === availableOrder.length - 1 || busy}
+								onclick={() => moveBy(sectionId, 1)}
+							>
+								<Chevron direction="down" size={15} />
+							</CircleIconButton>
+						</div>
+					</div>
+				</li>
+			{/each}
+		</ol>
+	</div>
+
+	{#if unavailableOrder.length > 0}
+		<div class="mix-section-organizer__group">
+			<h3>Not currently shown</h3>
+			<ul
+				class="mix-section-organizer__list"
+				aria-label="Unavailable analysis sections"
+			>
+				{#each unavailableOrder as sectionId (sectionId)}
+					<li
+						class="mix-section-organizer__unavailable-item"
+						data-unavailable-section-id={sectionId}
+					>
+						<div class="mix-section-organizer__unavailable-copy">
+							<span class="mix-section-organizer__label"
+								>{getMixSectionLabel(sectionId)}</span
+							>
+							<p class="mix-section-organizer__note">
+								{unavailableSections[sectionId]}
+							</p>
+						</div>
 						{#if onVisibilityChange}
 							<CheckboxField
 								checked={!hiddenSections.includes(sectionId)}
 								disabled={busy}
 								onchange={(event) =>
 									onVisibilityChange?.(sectionId, event.currentTarget.checked)}
-								>Show {getMixSectionLabel(sectionId)}</CheckboxField
+								>Show when available <span class="visually-hidden"
+									>{getMixSectionLabel(sectionId)}</span
+								></CheckboxField
 							>
 						{/if}
-						<CircleIconButton
-							label={`Move ${getMixSectionLabel(sectionId)} up`}
-							variant="ghost"
-							size="small"
-							disabled={index === 0 || busy}
-							onclick={() => moveBy(sectionId, -1)}
-						>
-							<Chevron direction="up" size={15} />
-						</CircleIconButton>
-						<CircleIconButton
-							label={`Move ${getMixSectionLabel(sectionId)} down`}
-							variant="ghost"
-							size="small"
-							disabled={index === draftOrder.length - 1 || busy}
-							onclick={() => moveBy(sectionId, 1)}
-						>
-							<Chevron direction="down" size={15} />
-						</CircleIconButton>
-					</div>
-				</div>
-			</li>
-		{/each}
-	</ol>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 
 	{#if draggedSectionId !== null && dragPosition !== null}
 		<div
@@ -297,17 +395,16 @@
 			inert
 			aria-hidden="true"
 		>
-			<CircleIconButton
+			<button
+				type="button"
 				class="mix-section-organizer__drag-handle"
-				label={`Drag ${getMixSectionLabel(draggedSectionId)} to reorder`}
-				variant="ghost"
-				size="small"
+				tabindex="-1"
 			>
 				<GripVertical size={18} />
-			</CircleIconButton>
-			<span class="mix-section-organizer__label">
-				{getMixSectionLabel(draggedSectionId)}
-			</span>
+				<span class="mix-section-organizer__label">
+					{getMixSectionLabel(draggedSectionId)}
+				</span>
+			</button>
 			<div class="mix-section-organizer__actions">
 				<CircleIconButton
 					label={`Move ${getMixSectionLabel(draggedSectionId)} up`}

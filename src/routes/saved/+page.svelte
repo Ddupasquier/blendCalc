@@ -7,12 +7,13 @@
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 	import { flip } from "svelte/animate";
-	import { onDestroy, onMount } from "svelte";
+	import { onDestroy, onMount, tick } from "svelte";
 	import {
 		captureAccountRequestOwner,
 		createAccountRequestContext,
 	} from "$lib/utils/storage/client/accountRequestContext";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
+	import ConfirmationDialog from "$lib/components/common/dialogs/ConfirmationDialog/ConfirmationDialog.svelte";
 	import LoadingSpinner from "$lib/components/common/feedback/LoadingSpinner/LoadingSpinner.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import ListControls from "$lib/components/common/lists/ListControls/ListControls.svelte";
@@ -47,6 +48,7 @@
 	import {
 		deleteSavedRecipe,
 		normalizeSavedRecipe,
+		readSavedRecipeLoadGuard,
 		restoreSavedRecipeToMix,
 		SAVED_RECIPES_CHANGED_EVENT,
 		type SavedRecipe,
@@ -77,13 +79,17 @@
 	let safetyFilter = $state<FoodSafetyFilter>(FOOD_SAFETY_FILTER_VALUES.all);
 	let visibleCount = $state<number>(LIST_PAGE_SIZES.savedRecipes);
 	let deletingRecipeId = $state<string | null>(null);
+	let loadOpener: HTMLElement | null = null;
 	let loadingRecipeId = $state<string | null>(null);
+	let pendingRecipe = $state<{ recipe: SavedRecipe; draftKey: string } | null>(
+		null,
+	);
 	let deleteError = $state("");
 	let loadError = $state(initialSavedData?.loadError ?? "");
 	let loadingRecipes = $state(false);
 	let scrollContainer = $state<HTMLElement | null>(null);
 	const headerVisibility = createScrollAwareHeaderVisibilityController({
-		isEnabled: () => !sortSheetOpen,
+		isEnabled: () => !sortSheetOpen && !pendingRecipe,
 	});
 
 	const sortOptions = [
@@ -191,31 +197,60 @@
 		}
 	};
 
-	const loadRecipe = async (recipe: SavedRecipe) => {
+	const loadRecipe = async (
+		recipe: SavedRecipe,
+		confirmedDraftKey?: string,
+	) => {
 		if (loadingRecipeId || deletingRecipeId) return;
+		if (!pendingRecipe)
+			loadOpener = document.getElementById(`open-saved-recipe-${recipe.id}`);
 		loadError = "";
 		loadingRecipeId = recipe.id;
 
 		try {
+			const guard = await readSavedRecipeLoadGuard({ owner: requestOwner });
+			if (!requestOwner.isCurrent()) return;
+			if (guard.status === "unavailable") {
+				loadError =
+					"Your current Mix could not be checked. Open Mix to review your work, then try again.";
+				return;
+			}
+			if (
+				guard.status === "confirmation-required" &&
+				guard.draftKey !== confirmedDraftKey
+			) {
+				pendingRecipe = { recipe, draftKey: guard.draftKey };
+				return;
+			}
 			const restored = await restoreSavedRecipeToMix(recipe, {
 				owner: requestOwner,
 			});
 			if (!requestOwner.isCurrent()) return;
 			if (!restored) {
+				pendingRecipe = null;
 				loadError =
-					"This recipe could not be loaded. Your recipe and ingredient lists are unchanged. Try again.";
+					"We could not finish opening this recipe. Your saved recipes and ingredient lists are unchanged. Review Mix before trying again.";
 				return;
 			}
+			pendingRecipe = null;
 			await goto(
 				page.url.searchParams.get("next") === "add-ingredients"
 					? "/mix/ingredients/add"
 					: "/mix",
 			);
 		} catch {
-			loadError = "We couldn't open that mix. Please try again.";
+			pendingRecipe = null;
+			loadError =
+				"We could not finish opening this recipe. Review Mix before trying again.";
 		} finally {
 			loadingRecipeId = null;
 		}
+	};
+
+	const cancelRecipeLoad = async () => {
+		pendingRecipe = null;
+		await tick();
+		if (loadOpener?.isConnected) loadOpener.focus({ preventScroll: true });
 	};
 
 	const removeRecipe = async (recipe: SavedRecipe) => {
@@ -335,6 +370,21 @@
 	<title>{documentTitle}</title>
 </svelte:head>
 
+<ConfirmationDialog
+	open={pendingRecipe !== null}
+	title="Replace your current Mix?"
+	description={`Opening “${pendingRecipe?.recipe.name ?? "this recipe"}” replaces your unsaved working Mix. To keep your work, cancel and save it in Mix first. Your saved recipes and ingredient lists stay as they are.`}
+	confirmLabel="Open saved recipe"
+	cancelLabel="Keep current Mix"
+	busy={loadingRecipeId !== null}
+	error={loadError}
+	onConfirm={() => {
+		if (pendingRecipe)
+			void loadRecipe(pendingRecipe.recipe, pendingRecipe.draftKey);
+	}}
+	onCancel={() => void cancelRecipeLoad()}
+/>
+
 <ListSortSheet
 	open={sortSheetOpen}
 	{favoritesOnly}
@@ -367,7 +417,7 @@
 			title="Saved Recipes"
 			subtitle={page.url.searchParams.get("next") === "add-ingredients"
 				? "Choose a recipe, then add ingredients to make it yours."
-				: "Revisit combinations you’ve saved and load them back into Mix whenever you need them."}
+				: "Open a recipe in Mix to use it again or try a variation."}
 		/>
 
 		{#if recipes.length > 0}
