@@ -68,6 +68,7 @@ const createFixture = (changedPaths) => {
 			BEFORE_SHA: "",
 			EVENT_NAME: "pull_request",
 			PR_BASE_SHA: git(root, "rev-parse", "staging"),
+			PR_HEAD_SHA: "",
 			REF_NAME: "fixture-change",
 			REQUESTED_SCOPE: "",
 			GITHUB_OUTPUT: join(root, "plan-output"),
@@ -140,6 +141,31 @@ if (endpoint.pathname.endsWith("/actions/workflows/verify.yml/runs")) {
 	};
 };
 
+const checkoutReleasePullRequest = (fixture) => {
+	const head = git(fixture.root, "rev-parse", "HEAD");
+	const base = fixture.env.BEFORE_SHA;
+	const synthetic = git(
+		fixture.root,
+		"commit-tree",
+		`${head}^{tree}`,
+		"-p",
+		base,
+		"-p",
+		head,
+		"-m",
+		"Synthetic release pull request merge",
+	);
+	git(fixture.root, "checkout", "--quiet", "--detach", synthetic);
+	return {
+		...fixture.env,
+		EVENT_NAME: "pull_request",
+		HEAD_REF: "release/fixture-candidate",
+		REF_NAME: "130/merge",
+		PR_BASE_SHA: base,
+		PR_HEAD_SHA: head,
+	};
+};
+
 afterEach(() => {
 	for (const root of temporaryRepositories.splice(0)) {
 		rmSync(root, { recursive: true, force: true });
@@ -163,17 +189,18 @@ describe("real workflow browser routing", () => {
 			contents: "read",
 			"pull-requests": "read",
 		});
+		expect(
+			workflow.jobs["verification-plan"].steps.find(
+				(step) => step.id === "plan",
+			).env.PR_HEAD_SHA,
+		).toBe("${{ github.event.pull_request.head.sha }}");
 	});
 
 	it("makes release PR checks reuse a full dispatch without another matrix", () => {
 		const fixture = createSquashedFixture();
 		const result = spawnSync("bash", ["-e", "-c", planningShell], {
 			cwd: fixture.root,
-			env: {
-				...fixture.env,
-				EVENT_NAME: "pull_request",
-				HEAD_REF: "release/fixture-candidate",
-			},
+			env: checkoutReleasePullRequest(fixture),
 			encoding: "utf8",
 		});
 		expect(result.status, result.stderr).toBe(0);
@@ -198,15 +225,16 @@ describe("real workflow browser routing", () => {
 			}
 			const result = spawnSync("bash", ["-e", "-c", planningShell], {
 				cwd: fixture.root,
-				env: {
-					...fixture.env,
-					EVENT_NAME: "pull_request",
-					HEAD_REF: "release/fixture-candidate",
-				},
+				env: checkoutReleasePullRequest(fixture),
 				encoding: "utf8",
 			});
 			expect(result.status).not.toBe(0);
 			expect(result.stdout).toContain("Release review requires");
+			expect(result.stderr).toContain(
+				control === "dirty"
+					? "pull-request-head-tree-or-cleanliness-mismatch"
+					: "selected-pull-request-head=",
+			);
 		},
 	);
 
