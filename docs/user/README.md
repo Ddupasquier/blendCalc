@@ -1,8 +1,8 @@
 # blendCalc User Guide
 
-blendCalc helps you organize food, understand available nutrition information, monitor
-recall notices, and surface allergen or dietary concerns based on preferences you
-choose. You can also compare food combinations with your nutrition goals. It does not
+blendCalc helps you combine foods, understand available nutrition information, and
+review recall notices or allergen and dietary concerns based on preferences you
+choose. An account also lets you organize ingredients and save recipes. It does not
 replace the current package label, an official recall notice, or professional medical
 advice.
 
@@ -10,17 +10,42 @@ advice.
 
 | Need                             | Go to                                                         |
 | -------------------------------- | ------------------------------------------------------------- |
+| Get a first nutrition result     | [Make Your First Mix](#make-your-first-mix)                   |
 | Find or save food                | [Ingredients](#ingredients)                                   |
 | Build a combination              | [Mix](#mix)                                                   |
 | Reuse a saved recipe             | [Saved Recipes](#saved-recipes)                               |
 | Change preferences or appearance | [Profile](#profile)                                           |
 | Understand a warning             | [Warnings And Data Confidence](#warnings-and-data-confidence) |
+| Understand privacy or sharing    | [Privacy And Sharing](#privacy-and-sharing)                   |
+
+## Make Your First Mix
+
+1. Open the [recipe calculator](https://www.blendcalc.food/mix) and choose **Add
+   ingredient**. Without an account, search for foods or enter information from a
+   label. With an account, choose foods already in your Fridge or Shopping List;
+   use [Ingredients](#ingredients) first if those lists are empty.
+2. Set each food's amount and measure. Review the combined nutrition as you make
+   changes. Missing nutrients can leave totals incomplete; check the source details.
+3. Choose **Save recipe**, then review the **Mix name**. If you are a guest, choose
+   **Sign in to save** and sign in or create an account. After returning to the Mix,
+   review it and confirm **Save recipe** to keep it in your account.
+
+A guest Mix can be recovered in the same browser for up to 24 hours after the last
+change when browser storage is available. **Clear Mix** or clearing browser data
+removes that recovery copy. If storage is unavailable, keep the page open to retain
+work in memory.
+
+Guests can try the barcode scanner for one successful product lookup per browser.
+Cancelling, denying camera access, or a failed lookup does not spend that trial. Sign
+in to continue scanning after a successful lookup; text search and label entry remain
+available without an account.
 
 ## Ingredients
 
-Use **Ingredients** to search foods and products, scan a barcode, or enter an item from
-its label. Save items to your **Fridge** when you have them or to your **Shopping List**
-when you plan to get them. Moving an item between lists does not duplicate it.
+Sign in to organize your ingredient lists. Choose **Add ingredient** to search foods
+and products, scan a barcode, or enter an item from its label. Save items to your
+**Fridge** when you have them or to your **Shopping List** when you need them. Moving
+an item between lists does not duplicate it.
 
 Open a food's nutrition details to review every available nutrient, ingredients,
 allergen statements, servings, barcode, brand, source attribution, recall information,
@@ -28,18 +53,25 @@ and revision details. Missing information is shown as unknown rather than guesse
 
 ## Mix
 
-Use **Mix** to combine saved ingredients and adjust their amounts. The nutrient shape,
-goals, warnings, and contribution details update from the selected foods and serving
-amounts. A goal is used only when you or a reviewed preset supplies a real target.
+For an account Mix, **Add ingredient** selects existing Fridge or Shopping items.
+Search, barcode scanning, and new label entries belong on Ingredients. Guests can
+search or enter foods directly in their temporary calculator Mix.
+
+Adjust the selected foods' amounts to update the nutrient shape, goals, warnings,
+and contribution details. A goal is used only when you or a reviewed preset supplies
+a real target.
 
 Suggestions are guidance, not medical advice. Review every adjustment before applying
 it, especially when product data is incomplete.
 
 ## Saved Recipes
 
-Save a Mix when you want to use it again. **Saved Recipes** lets you search, sort, open,
-load, share, or remove those combinations. Loading a recipe does not overwrite its
-saved copy unless you explicitly save the updated version.
+An account keeps the Mix recipes you save. **Saved Recipes** lets you search, sort,
+open, load, share, or remove those combinations. Save your current Mix before loading
+another if you want to keep its changes.
+
+Loading a recipe leaves its saved copy unchanged. When saving edits, choose **Save as
+New** to keep the original, or **Overwrite existing** to replace it intentionally.
 
 ## Profile
 
@@ -63,7 +95,11 @@ coverage can change.
 
 ## Privacy And Sharing
 
-Private foods and personal image placement stay connected to your account. A community
-submission becomes shared only through the catalog's evidence and publication rules.
-Private user details, moderation evidence, and private image paths are not exposed by
-the public data contract.
+Private foods and personal image placement stay connected to your account. Choosing
+to submit a product to the community catalog is separate from using it in a Mix;
+shared submissions go through evidence, review, and publication checks. Private user
+details, moderation evidence, and private image paths are not published in the public
+catalog.
+
+Read [Privacy & advertising](https://www.blendcalc.food/privacy) and the
+[Terms of service](https://www.blendcalc.food/terms) for the full policies.

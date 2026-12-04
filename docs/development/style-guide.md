@@ -873,9 +873,8 @@ reporting interface for every warning in the default view.
   box shadows, marketing copy, or disclosures. Unsupported rounded corners and other
   enhancements must degrade to a readable rectangular message.
 - Treat the source-controlled Auth templates and application email renderer as one
-  visual family. When DEV-055 approves the public landing-page direction, apply its
-  shared brand treatment to both email owners in one coordinated review rather than
-  creating a third style system.
+  visual family. Apply shared blendCalc brand changes consistently to both email
+  owners, preserving their email-client compatibility and security requirements.
 
 ## Badges And Privileged Actions
 

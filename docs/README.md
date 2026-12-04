@@ -1,17 +1,21 @@
 # blendCalc Documentation
 
-Preview the branded site with `npm run docs` at
-[http://localhost:4178](http://localhost:4178). See
-[Maintaining this site](development/documentation-site.md) for page metadata and builds.
+Find help for the task you want to complete. Product help comes first; contributor
+references explain how to maintain the application and its documentation.
 
-Choose the documentation collection that matches what you need. Product help and
-development contracts stay separate so each audience can find useful information
-without searching through unrelated material.
+| Use blendCalc                        | Start here                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| Calculate a recipe's nutrition       | [Make Your First Mix](user/README.md#make-your-first-mix)                   |
+| Organize foods you have or need      | [Ingredients](user/README.md#ingredients)                                   |
+| Adjust amounts and nutrition goals   | [Mix](user/README.md#mix)                                                   |
+| Reuse a recipe                       | [Saved Recipes](user/README.md#saved-recipes)                               |
+| Understand missing data or a warning | [Warnings And Data Confidence](user/README.md#warnings-and-data-confidence) |
+| Understand privacy and sharing       | [Privacy And Sharing](user/README.md#privacy-and-sharing)                   |
 
-| Collection                                 | Use it for                                                                                                            |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| [User Guide](user/README.md)               | Everyday help with food organization, nutrition, recalls, allergens, dietary preferences, recipes, and source details |
-| [Development Guide](development/README.md) | Engineering rules, architecture, testing, deployment, database, provider, and API contracts                           |
+For local setup, start with the repository [README](../README.md). For a code change,
+use the [Development Guide](development/README.md) to find the owning contract.
+[Repository Scripts](../scripts/README.md) explains task-specific commands and safety.
 
-Repository setup and stable commands begin in the root [README](../README.md). Script
-ownership and direct execution guidance live in [Repository Scripts](../scripts/README.md).
+To preview or change this documentation site, follow
+[Maintaining the Documentation Site](development/documentation-site.md). It needs no
+application credentials or database.
