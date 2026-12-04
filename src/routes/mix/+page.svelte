@@ -13,6 +13,7 @@
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
 	import GoalTargets from "$lib/components/mix/controls/GoalTargets/GoalTargets.svelte";
+	import IngredientChooser from "$lib/components/mix/ingredients/IngredientChooser/IngredientChooser.svelte";
 	import LazyIngredientPicker from "$lib/components/mix/ingredients/LazyIngredientPicker/LazyIngredientPicker.svelte";
 	import type { IngredientPickerMode } from "$lib/components/mix/ingredients/IngredientPicker/types";
 	import MixPanelSection from "$lib/components/mix/layout/MixPanelSection/MixPanelSection.svelte";
@@ -48,6 +49,7 @@
 		buildMixRouteHref,
 		getActiveMixRouteHref,
 		getActiveMixRouteState,
+		getMixIngredientOverlayForContext,
 		MIX_ROUTE_OVERLAYS,
 		type MixRouteTarget,
 	} from "$lib/utils/mix/navigation/mixRouteState";
@@ -119,7 +121,7 @@
 	} from "$lib/utils/storage/supabase";
 	import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 
-	import { getContext, onDestroy, onMount, tick } from "svelte";
+	import { getContext, onDestroy, onMount, tick, untrack } from "svelte";
 	import { setAnimatedDetailsOpen } from "$lib/utils/animation/animatedDetails";
 	import {
 		FIRST_MIX_CONTEXT,
@@ -252,9 +254,16 @@
 	const activeMixRouteHref = $derived(
 		getActiveMixRouteHref(page.url, page.state.mixRouteHref),
 	);
-	const mixRouteState = $derived(
+	const requestedMixRouteState = $derived(
 		getActiveMixRouteState(page.url, page.state.mixRouteHref),
 	);
+	const mixRouteState = $derived({
+		...requestedMixRouteState,
+		overlay: getMixIngredientOverlayForContext(
+			requestedMixRouteState.overlay,
+			isGuest,
+		),
+	});
 	const headerVisibility = createScrollAwareHeaderVisibilityController({
 		isEnabled: () => mixRouteState.overlay === null,
 	});
@@ -278,13 +287,14 @@
 		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.reorganize,
 	);
 	const ingredientPickerOpen = $derived(
-		[
-			MIX_ROUTE_OVERLAYS.addIngredients,
-			MIX_ROUTE_OVERLAYS.scanIngredient,
-			MIX_ROUTE_OVERLAYS.manualIngredient,
-			MIX_ROUTE_OVERLAYS.manualIngredientMove,
-			MIX_ROUTE_OVERLAYS.ingredientFilters,
-		].some((overlay) => overlay === mixRouteState.overlay),
+		isGuest &&
+			[
+				MIX_ROUTE_OVERLAYS.addIngredients,
+				MIX_ROUTE_OVERLAYS.scanIngredient,
+				MIX_ROUTE_OVERLAYS.manualIngredient,
+				MIX_ROUTE_OVERLAYS.manualIngredientMove,
+				MIX_ROUTE_OVERLAYS.ingredientFilters,
+			].some((overlay) => overlay === mixRouteState.overlay),
 	);
 	const ingredientPickerMode = $derived<IngredientPickerMode>(
 		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.scanIngredient
@@ -310,7 +320,12 @@
 		target: MixRouteTarget,
 		{ replaceState = false } = {},
 	) => {
-		const href = buildMixRouteHref(page.url, target);
+		const permittedTarget: MixRouteTarget =
+			getMixIngredientOverlayForContext(target.overlay, isGuest) !==
+			target.overlay
+				? { overlay: MIX_ROUTE_OVERLAYS.addIngredients }
+				: target;
+		const href = buildMixRouteHref(page.url, permittedTarget);
 		if (href === activeMixRouteHref) return;
 		navigateShallowRoute({
 			href,
@@ -433,6 +448,9 @@
 		mergeMixRecipeFoods(recipeFoods, fridgeItems, shoppingItems),
 	);
 	const hasAvailableIngredients = $derived(allIngredientItems.length > 0);
+	const hasInventoryIngredients = $derived(
+		fridgeItems.length + shoppingItems.length > 0,
+	);
 	const guideSection = $derived<MixSectionId | null>(
 		firstMixProgress?.state.active
 			? firstMixProgress.state.step === "amounts"
@@ -445,6 +463,17 @@
 	const selectedFoods = $derived(
 		recipeFoods.filter((item) => selectedFoodIds.includes(item.fdcId)),
 	);
+	const inventorySelectionIds = $derived.by(() => {
+		const selectedKeys = new Set(selectedFoods.map(getFoodIdentityKey));
+		return [
+			...new Set([
+				...selectedFoodIds,
+				...[...fridgeItems, ...shoppingItems]
+					.filter((food) => selectedKeys.has(getFoodIdentityKey(food)))
+					.map((food) => food.fdcId),
+			]),
+		];
+	});
 	const servingConversions = $derived(
 		getServingConversionsFromState(
 			selectedFoods,
@@ -908,9 +937,77 @@
 		saveMixState();
 	};
 
-	const openIngredientPicker = () =>
-		navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.addIngredients });
+	const revealInventoryChooser = async () => {
+		if (hiddenSections.includes("add-ingredients")) {
+			hiddenSections = hiddenSections.filter((id) => id !== "add-ingredients");
+			void saveMixState();
+		}
+		sectionPreferences.setDisclosure("add-ingredients", true);
+		await tick();
+		const chooser = mixScrollContainer?.querySelector<HTMLElement>(
+			".ingredient-chooser",
+		);
+		const details = chooser?.querySelector<HTMLDetailsElement>("details");
+		if (details) setAnimatedDetailsOpen(details, true);
+		await tick();
+		const target =
+			chooser?.querySelector<HTMLElement>("#mix-ingredient-search") ??
+			chooser?.querySelector<HTMLElement>("summary");
+		target?.focus({ preventScroll: true });
+		const scroller = mixScrollContainer;
+		if (!scroller || !target) return;
+		const toolbar = scroller.querySelector<HTMLElement>(".mix-entry-actions");
+		const toolbarInset = toolbar
+			? Math.max(
+					0,
+					Number.parseFloat(getComputedStyle(toolbar).insetBlockStart) || 0,
+				)
+			: 0;
+		const clearance = Math.min(
+			scroller.clientHeight,
+			(toolbar?.getBoundingClientRect().height ?? 0) + toolbarInset,
+		);
+		const targetBounds = target.getBoundingClientRect();
+		const targetInset =
+			clearance +
+			Math.max(
+				0,
+				(scroller.clientHeight - clearance - targetBounds.height) / 2,
+			);
+		const nextScrollTop =
+			scroller.scrollTop +
+			targetBounds.top -
+			scroller.getBoundingClientRect().top -
+			scroller.clientTop -
+			targetInset;
+		scroller.scrollTo({
+			top: Math.max(
+				0,
+				Math.min(scroller.scrollHeight - scroller.clientHeight, nextScrollTop),
+			),
+			behavior: "instant",
+		});
+	};
+	const openIngredientPicker = () => {
+		if (isGuest)
+			navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.addIngredients });
+		else void revealInventoryChooser();
+	};
+	$effect(() => {
+		if (isGuest) return;
+		if (requestedMixRouteState.overlay !== mixRouteState.overlay)
+			navigateMixRoute(
+				{ overlay: MIX_ROUTE_OVERLAYS.addIngredients },
+				{ replaceState: true },
+			);
+		if (mixRouteState.overlay === MIX_ROUTE_OVERLAYS.addIngredients)
+			void untrack(revealInventoryChooser);
+	});
 	const changeIngredientPickerMode = (mode: IngredientPickerMode) => {
+		if (!isGuest) {
+			void revealInventoryChooser();
+			return;
+		}
 		if (mode === "barcode" && isGuest && !guestBarcodeTrialAvailable) {
 			if (guestBarcodeTrialUnavailable) {
 				navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.addIngredients });
@@ -949,7 +1046,7 @@
 		else await savedRecipeController.saveAsNew(name);
 	};
 	const pickIngredient = async (food: FoodItem) => {
-		if (ingredientAddBusy || resetActionBusy) return false;
+		if (!isGuest || ingredientAddBusy || resetActionBusy) return false;
 		ingredientAddBusy = true;
 		const userId = page.data.authUser?.id;
 		const stillOwned = () =>
@@ -1088,7 +1185,7 @@
 	};
 
 	const loadExample = async (mode: FirstMixExampleMode) => {
-		if (!firstMixProgress?.state.active) return false;
+		if (!isGuest || !firstMixProgress?.state.active) return false;
 		const currentSignature = JSON.stringify(getCurrentMixState());
 		if (
 			selectedFoods.length > 0 &&
@@ -1172,7 +1269,7 @@
 		return true;
 	};
 	const tryExample = async () => {
-		if (exampleLaunchBusy || !firstMixProgress) return;
+		if (!isGuest || exampleLaunchBusy || !firstMixProgress) return;
 		exampleLaunchBusy = true;
 		autoExampleAttempted = true;
 		try {
@@ -1217,8 +1314,9 @@
 			if (importingGuestDraft) goalConfiguration.state.goals = {};
 			if (importingGuestDraft) persistGuestRecovery();
 		}
-		const unregisterExample =
-			firstMixProgress?.registerExampleLoader(loadExample);
+		const unregisterExample = isGuest
+			? firstMixProgress?.registerExampleLoader(loadExample)
+			: undefined;
 		mixStateReady = true;
 		window.addEventListener(
 			GUEST_BARCODE_TRIAL_CHANGED_EVENT,
@@ -1244,6 +1342,7 @@
 
 	$effect(() => {
 		if (
+			!isGuest ||
 			!mixStateReady ||
 			autoExampleAttempted ||
 			!firstMixProgress?.state.active
@@ -1475,16 +1574,17 @@
 						{#if selectedFoods.length === 0}
 							<div class="mix-empty-guidance">
 								<p>
-									Choose foods, adjust their amounts, and see what your recipe
-									provides.
+									{isGuest
+										? "Choose foods, adjust their amounts, and see what your recipe provides."
+										: "Choose foods from Fridge or Shopping below, then adjust their amounts."}
 								</p>
-								<RoundedActionButton
-									variant="quiet"
-									busy={exampleLaunchBusy ||
-										firstMixProgress?.state.exampleBusy}
-									onclick={() => void tryExample()}
-									>Try the example</RoundedActionButton
-								>
+								{#if isGuest}<RoundedActionButton
+										variant="quiet"
+										busy={exampleLaunchBusy ||
+											firstMixProgress?.state.exampleBusy}
+										onclick={() => void tryExample()}
+										>Try the example</RoundedActionButton
+									>{/if}
 							</div>
 						{/if}
 						<MixSummary
@@ -1562,7 +1662,7 @@
 										onOpenChange={(open) =>
 											sectionPreferences.setDisclosure(sectionId, open)}
 									/>
-								{:else if sectionId === "selected-ingredients"}
+								{:else if sectionId === "selected-ingredients" && selectedFoods.length > 0}
 									<SelectedIngredientsPanel
 										{selectedFoods}
 										{fridgeItems}
@@ -1587,22 +1687,48 @@
 											sectionPreferences.setDisclosure(sectionId, open)}
 									/>
 								{:else if sectionId === "add-ingredients"}
-									<MixPanelSection
-										title="Add ingredients"
-										titleId="mix-add-ingredients-title"
-										ariaLabel="Add ingredients"
-										open={hasAvailableIngredients
-											? sectionPreferences.state.disclosureState[sectionId]
-											: true}
-										onOpenChange={(open) =>
-											sectionPreferences.setDisclosure(sectionId, open)}
-									>
-										<p>
-											Choose foods, adjust their amounts, and see what your
-											recipe provides. Saving ingredients to Fridge or Shopping
-											is optional.
-										</p>
-									</MixPanelSection>
+									{#if isGuest}
+										<MixPanelSection
+											title="Add ingredients"
+											titleId="mix-add-ingredients-title"
+											ariaLabel="Add ingredients"
+											open={hasAvailableIngredients
+												? sectionPreferences.state.disclosureState[sectionId]
+												: true}
+											onOpenChange={(open) =>
+												sectionPreferences.setDisclosure(sectionId, open)}
+										>
+											<p>
+												Search foods and add them to this Mix, then adjust their
+												amounts.
+											</p>
+											<RoundedActionButton
+												variant="outline"
+												onclick={openIngredientPicker}
+											>
+												Add ingredient
+											</RoundedActionButton>
+										</MixPanelSection>
+									{:else}
+										<IngredientChooser
+											{fridgeItems}
+											{shoppingItems}
+											selectedFoodIds={inventorySelectionIds}
+											onToggleFood={toggleFood}
+											filtersOpen={mixRouteState.overlay ===
+												MIX_ROUTE_OVERLAYS.ingredientFilters}
+											onOpenFilters={() =>
+												navigateMixRoute({
+													overlay: MIX_ROUTE_OVERLAYS.ingredientFilters,
+												})}
+											onCloseFilters={closeMixOverlay}
+											open={hasInventoryIngredients
+												? sectionPreferences.state.disclosureState[sectionId]
+												: true}
+											onOpenChange={(open) =>
+												sectionPreferences.setDisclosure(sectionId, open)}
+										/>
+									{/if}
 								{:else if sectionId === "warnings"}
 									<MixWarnings
 										warnings={mixAnalysis.warnings}
@@ -1650,21 +1776,21 @@
 						!!cloudLoadError}
 				/>
 			</div>
-			<LazyIngredientPicker
-				open={ingredientPickerOpen}
-				mode={ingredientPickerMode}
-				{fridgeItems}
-				{shoppingItems}
-				{selectedFoodIds}
-				recipeFoods={selectedFoods}
-				{isGuest}
-				canScan={!isGuest || guestBarcodeTrialAvailable}
-				scannerUnavailable={isGuest && guestBarcodeTrialUnavailable}
-				onPick={pickIngredient}
-				onToggleFood={toggleFood}
-				onModeChange={changeIngredientPickerMode}
-				onClose={closeMixOverlay}
-			/>
+			{#if isGuest}<LazyIngredientPicker
+					open={ingredientPickerOpen}
+					mode={ingredientPickerMode}
+					{fridgeItems}
+					{shoppingItems}
+					{selectedFoodIds}
+					recipeFoods={selectedFoods}
+					{isGuest}
+					canScan={!isGuest || guestBarcodeTrialAvailable}
+					scannerUnavailable={isGuest && guestBarcodeTrialUnavailable}
+					onPick={pickIngredient}
+					onToggleFood={toggleFood}
+					onModeChange={changeIngredientPickerMode}
+					onClose={closeMixOverlay}
+				/>{/if}
 			{#if !ingredientPickerOpen}
 				<MixSummary
 					name={recipeName || loadedSavedRecipe?.name}

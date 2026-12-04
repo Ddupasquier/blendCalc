@@ -4,6 +4,7 @@ import {
 	getActiveMixRouteHref,
 	getActiveMixRouteState,
 	getMixRouteState,
+	getMixIngredientOverlayForContext,
 	getMixRouteTitle,
 	MIX_ROUTE_OVERLAYS,
 } from "$lib/utils/mix/navigation/mixRouteState";
@@ -143,5 +144,27 @@ describe("mix route state", () => {
 		expect(getMixRouteTitle(url("/mix/goals/presets/save"))).toBe(
 			"Save Goal Preset",
 		);
+	});
+});
+
+describe("Mix ingredient entry context", () => {
+	it.each([
+		MIX_ROUTE_OVERLAYS.scanIngredient,
+		MIX_ROUTE_OVERLAYS.manualIngredient,
+		MIX_ROUTE_OVERLAYS.manualIngredientMove,
+	])("returns account %s entry to its inventory chooser", (overlay) => {
+		expect(getMixIngredientOverlayForContext(overlay, false)).toBe(
+			MIX_ROUTE_OVERLAYS.addIngredients,
+		);
+		expect(getMixIngredientOverlayForContext(overlay, true)).toBe(overlay);
+	});
+	it.each([
+		null,
+		MIX_ROUTE_OVERLAYS.addIngredients,
+		MIX_ROUTE_OVERLAYS.ingredientFilters,
+		MIX_ROUTE_OVERLAYS.save,
+		MIX_ROUTE_OVERLAYS.conversionDetails,
+	])("keeps supported existing ingredient/recipe surface %s", (overlay) => {
+		expect(getMixIngredientOverlayForContext(overlay, false)).toBe(overlay);
 	});
 });

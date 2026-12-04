@@ -76,12 +76,11 @@ test("@mobile ingredient cards use thumbnails while visible details prioritize t
 		.locator(".mix-entry-actions")
 		.getByRole("button", { name: "Add ingredient", exact: true })
 		.click();
-	const picker = page.locator(".ingredient-picker");
-	await expect(picker).toBeVisible();
-	await picker
-		.getByRole("tab", { name: "Your ingredients", exact: true })
-		.click();
-	await picker
+	const chooser = page.locator(".ingredient-chooser");
+	await expect(chooser).toBeVisible();
+	await expect(chooser.locator(":scope > details")).toHaveAttribute("open", "");
+	await chooser.getByRole("tab", { name: /^Fridge\b/ }).click();
+	await chooser
 		.getByRole("searchbox", { name: "Find ingredients", exact: true })
 		.fill(product.name);
 	const mixOption = page

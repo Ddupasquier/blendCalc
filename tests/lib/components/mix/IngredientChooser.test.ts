@@ -201,4 +201,23 @@ describe("IngredientChooser empty guidance", () => {
 			screen.queryByText("No ingredients selected"),
 		).not.toBeInTheDocument();
 	});
+	it("takes an empty account inventory to Ingredients instead of exposing new-food entry in Mix", () => {
+		render(IngredientChooser, {
+			props: {
+				fridgeItems: [],
+				shoppingItems: [],
+				selectedFoodIds: [],
+				onToggleFood: vi.fn(),
+			},
+		});
+		expect(
+			screen.getByText("Your ingredient lists are empty"),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: "Go to Ingredients" }),
+		).toHaveAttribute("href", "/ingredients/fridge");
+		expect(
+			screen.queryByRole("button", { name: "Find foods" }),
+		).not.toBeInTheDocument();
+	});
 });
