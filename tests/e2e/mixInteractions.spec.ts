@@ -2715,6 +2715,16 @@ test("Mix shows available nutrition and ingredient-specific gaps across servings
 			/2 g\s*Known subtotal/,
 		);
 		await expect(row("Total Fat").locator("dd")).toHaveText("0 g");
+		// The visible calculation updates before its queued cloud write completes.
+		// Verify durable state before reload so navigation does not cancel that write.
+		await expect
+			.poll(async () => {
+				const saved = await captureLocalQaMixGoalConfiguration(
+					info.parallelIndex,
+				);
+				return saved.mixState;
+			})
+			.toMatchObject({ nutritionView: "per_serving", servingCount: 2 });
 		await page.reload();
 		await waitForAppReady(page);
 		await expect(row("Protein").locator("dd")).toHaveText(
