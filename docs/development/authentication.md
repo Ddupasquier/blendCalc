@@ -208,9 +208,10 @@ Run `npm run auth:configure-hosted -- --templates --dry-run` before applying tem
 changes. After review, repeat with the reported `--confirm-project=<project-ref>` value.
 The write verifies every subject, HTML body, and notification toggle exactly. The hosted
 security audit treats any later difference from the tracked catalog as configuration
-drift. Template styling follows the shared blendCalc visual language and must be reviewed
-with the final public landing-page direction in DEV-055; the delivery contract and Auth
-variables remain independent of that visual pass.
+drift. Template styling follows the shared blendCalc
+[transactional-email visual contract](style-guide.md#transactional-email). Keep the Auth
+templates and application email renderer consistent when shared brand treatment changes;
+the delivery contract and Auth variables remain independent of presentation changes.
 
 CAPTCHA requires dashboard secrets and a public site key, so it must not be enabled in
 Supabase until both values are configured and the deployed token flow has passed a

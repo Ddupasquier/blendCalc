@@ -57,7 +57,8 @@ function renderHero(base) {
 				<p class="eyebrow">A little clarity. A better blend.</p>
 				<h1 id="hero-title">BlendCalc,<br />well documented.</h1>
 				<p class="hero-description">
-					Find the guide you need. Everything in one place.
+					Make your first Mix, understand its nutrition, and save a recipe you
+					can use again.
 				</p>
 				<div class="hero-actions">
 					<a class="button button--primary" href="${base}user/"
@@ -66,21 +67,6 @@ function renderHero(base) {
 					<a class="button button--outline" href="#guides"
 						>Browse guides ${icon("book")}</a
 					>
-				</div>
-				<div class="setup-snippet code-block">
-					<div class="code-toolbar">
-						<span>Project setup · Node 24</span
-						><button
-							class="copy-button"
-							type="button"
-							aria-label="Copy setup command"
-						>
-							Copy
-						</button>
-					</div>
-					<pre tabindex="0" aria-label="Setup command"><code>nvm use 24
-npm ci --ignore-scripts</code></pre>
-					<span class="copy-status sr-only" role="status"></span>
 				</div>
 			</div>
 			<div class="hero-art" aria-hidden="true">
@@ -108,22 +94,22 @@ npm ci --ignore-scripts</code></pre>
 				<h2 id="pathways-title">Quick links</h2>
 			</div>
 			<div class="pathway-grid">
-				<a class="pathway" href="${base}user/"
+				<a class="pathway" href="${base}user/#make-your-first-mix"
 					><span class="pathway-icon">${icon("leaf")}</span>
-					<h3>Using BlendCalc</h3>
-					<p>Ingredients, Mix and saved recipes.</p>
+					<h3>Make your first Mix</h3>
+					<p>Add foods, set amounts, and see the nutrition.</p>
 					<span class="pathway-action">View guide ${icon("arrow")}</span></a
 				>
-				<a class="pathway" href="${base}development/data-architecture/"
+				<a class="pathway" href="${base}user/#ingredients"
 					><span class="pathway-icon pathway-icon--lilac">${icon("code")}</span>
-					<h3>Architecture</h3>
-					<p>Data, boundaries and ownership.</p>
+					<h3>Organize your ingredients</h3>
+					<p>Keep foods you have and foods you need.</p>
 					<span class="pathway-action">View guide ${icon("arrow")}</span></a
 				>
-				<a class="pathway" href="${base}development/style-guide/"
+				<a class="pathway" href="${base}user/#saved-recipes"
 					><span class="pathway-icon pathway-icon--peach">${icon("book")}</span>
-					<h3>Design system</h3>
-					<p>Colors, typography and components.</p>
+					<h3>Use a saved recipe</h3>
+					<p>Reopen a combination and make it your own.</p>
 					<span class="pathway-action">View guide ${icon("arrow")}</span></a
 				>
 			</div>
@@ -152,6 +138,32 @@ function renderDirectory(sections, base) {
 					</section>`,
 			)
 			.join("")}
+		<section aria-labelledby="developer-setup-title">
+			<h2 id="developer-setup-title">Developing BlendCalc?</h2>
+			<p>
+				Use Node.js 24 and the committed lockfile. Start with the
+				<a
+					href="https://github.com/Ddupasquier/blendCalc/blob/main/README.md#start-developing"
+					>repository setup guide</a
+				>
+				before choosing an application environment.
+			</p>
+			<div class="setup-snippet code-block">
+				<div class="code-toolbar">
+					<span>Project setup · Node 24</span
+					><button
+						class="copy-button"
+						type="button"
+						aria-label="Copy setup command"
+					>
+						Copy
+					</button>
+				</div>
+				<pre tabindex="0" aria-label="Setup command"><code>nvm use 24
+npm ci --ignore-scripts</code></pre>
+				<span class="copy-status sr-only" role="status"></span>
+			</div>
+		</section>
 	</div>`;
 }
 

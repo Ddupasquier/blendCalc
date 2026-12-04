@@ -1,8 +1,9 @@
 # blendCalc Documentation
 
-This directory contains the maintained rules, contracts, architecture, operations, and
-testing references for blendCalc. Each subject has one owner. Supporting documents should
-link to that owner instead of repeating its content.
+Use this index when changing or operating blendCalc. Choose your task below, then read
+the guide that owns that subject. Each subject has one owner; supporting documents link
+to that owner instead of repeating its content. For everyday app help, use the
+[User Guide](../user/README.md).
 
 The root [README](../../README.md) owns repository setup and the stable command guide.
 [Repository Scripts](../../scripts/README.md) owns script organization and script-specific

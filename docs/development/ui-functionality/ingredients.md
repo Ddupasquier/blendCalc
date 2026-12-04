@@ -215,14 +215,10 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   photo and manual-entry fallback, and apply no recognized value until the user reviews
   and confirms the suggestions. Do not add OpenCV or remote generative image analysis
   without a measured need and separate approval;
-- use Tesseract sparse-text page segmentation for the bounded nutrition crop. The
-  September 2026 development baseline compared automatic, block, column, and sparse
-  modes with color, grayscale, and contrast copies from three representative label
-  captures plus a derived faint-label case. Bounded grayscale/contrast with sparse-text
-  segmentation tied the best observed parse accuracy and had the fastest median warm
-  recognition time (about 190 ms). Treat that result as a regression baseline, not as
-  proof for every physical package; direct mobile review must still include clear,
-  sideways, skewed, faint, low-contrast, dense, and partial labels;
+- use Tesseract sparse-text page segmentation for the bounded grayscale/contrast
+  nutrition crop. Recognition is not guaranteed for every physical package; direct
+  mobile review must still include clear, sideways, skewed, faint, low-contrast, dense,
+  and partial labels;
 - after a successful add, an applicable reviewed food-symbol trigger may add one quiet
   broad-audience line beneath the factual outcome; unknown foods simply omit it;
 - reuse an existing matching private food rather than ending in a duplicate-name error;

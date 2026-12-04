@@ -35,44 +35,36 @@ unacceptable.
 
 ## Current Hosted Baseline
 
-The linked production project was verified on **August 11, 2026**:
+These are required controls, not certification of the current hosted settings. Verify
+them with the [hosted audit](#read-only-hosted-audit),
+[recovery drill](#recovery-drill), and direct Auth checks. Keep dated results and
+outstanding corrections in private operational evidence.
 
-- Direct Postgres and pooler connections accept one trusted operator network rather
-  than all internet addresses. This does not block the app's normal HTTPS calls to
-  Auth, Storage, or the data API.
-- GitHub Actions has no production database credentials or direct migration workflow.
-- Eight completed daily physical backups were visible, the newest less than one day
-  old. Point-in-time recovery was disabled.
-- A protected logical backup restored **88 public tables and 1,098,271 rows** into the
-  disposable local stack with exact row-count agreement and valid foreign keys.
-- All **5 Storage objects** were downloaded, checksum-verified, restored locally, and
-  checksum-verified again. Database backups alone do not contain those file bytes.
-- The protected backup was exercised again through the maintained two-database drill
-  on **August 31, 2026**: all 88 tables and 1,098,271 rows matched exactly, 14 local
-  non-login Auth placeholders satisfied the public foreign-key graph, all 5 Storage
-  objects matched, and the isolated read model rebuilt 6 products, 27 revisions, 1,863
-  categories, and 1 attribution before a generation rollback restored the verified
-  catalog hash.
-- Email confirmation, 15-character passwords, breached-password screening, secure
-  password changes, refresh-token rotation/reuse detection, hosted rate limits, and
-  TOTP capability are enabled.
-- The application includes Turnstile token handling for email Auth plus TOTP
-  enrollment, challenge, safe lost-factor guidance, and AAL2 enforcement at every
-  current privileged application and database boundary.
-- Production, local development, isolated browser testing, and restricted Vercel
-  preview Auth callbacks are allowed.
-- Authentication controls were reverified on **September 8, 2026**: Turnstile is
-  enabled, the elevated account has a verified TOTP factor, and custom SMTP uses the
-  provider-verified `noreply.blendcalc.food` sender domain.
-
-The following direct or operational launch checks remain active:
-
-- Complete the full real-inbox desktop/mobile registration, confirmation, recovery,
-  and Turnstile corpus even while the provider reports the sender ready.
-- Complete one protected-action challenge for every elevated production account before
+- Restrict direct Postgres and pooler connections to trusted operator networks. Normal
+  application HTTPS access to Auth, Storage, and the data API remains available.
+- Keep production database credentials and direct migration workflows out of GitHub
+  Actions.
+- Verify that the newest completed daily physical backup is less than one day old.
+  Exercise protected logical backups through the disposable recovery drill, requiring
+  exact row-count agreement, valid foreign keys, Storage checksum agreement, publication
+  rebuild parity, and generation rollback. Database backups alone do not contain
+  Storage file bytes.
+- Require email confirmation, 15-character passwords, breached-password screening,
+  secure password changes, refresh-token rotation/reuse detection, hosted rate limits,
+  and TOTP capability.
+- Preserve browser Turnstile token handling for email Auth, TOTP enrollment and
+  challenge, safe lost-factor guidance, and AAL2 enforcement at every privileged
+  application and database boundary. Verify the deployed token flow before enabling
+  hosted CAPTCHA.
+- Restrict Auth callbacks to the approved production, local development, isolated
+  browser testing, and Vercel preview destinations.
+- Verify custom SMTP against the provider-verified `noreply.blendcalc.food` sender
+  domain. Exercise real-inbox desktop/mobile registration, confirmation, recovery, and
+  Turnstile behavior even when the provider reports the sender ready.
+- Verify a protected-action challenge for every elevated production account before
   launch. Lost-factor removal remains a trusted, identity-verified administrator
   recovery procedure rather than a password-only self-service action.
-- Hosted Auth log retention must be confirmed against the active Supabase plan.
+- Confirm hosted Auth log retention against the active Supabase plan.
 
 ## Read-Only Hosted Audit
 
