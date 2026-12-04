@@ -202,8 +202,11 @@ Release integration branches (`release/**`) use one explicit `Verify` dispatch w
 `scope=full`, rather than duplicate push and PR matrices. Keep their PRs draft until
 that exact clean tree passes. Marking the PR ready then runs eligible PR checks that
 verify and reuse the successful full proof; a missing, changed or dirty proof refuses
-review. Reuse examines the exact commit and its immediate parents, then the source heads
-of their associated merged PRs when those commits share the promoted tree. This retains
+review. For PR checks, reuse anchors to the actual PR head after proving that it is an
+immediate parent of GitHub's synthetic merge checkout and has the same clean tree.
+It examines that head and its immediate parents; other events use the checked-out
+commit and its immediate parents. Reuse then examines the source heads of their
+associated merged PRs when those commits share the promoted tree. This retains
 the candidate link after a protected squash merge changes its commit ID, without
 searching unrelated recent runs or walking arbitrary history. Each source head must
 have a successful exact-SHA full dispatch and the same clean tree. Discovery is bounded;

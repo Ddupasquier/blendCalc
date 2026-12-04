@@ -69,6 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REF_NAME: ${{ github.ref_name }}
           REQUESTED_SCOPE: ${{ inputs.scope }}
         run: |
@@ -199,9 +200,24 @@ jobs:
             if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository ?? "")) {
               throw new DiscoveryError("invalid-repository-identity");
             }
-            const lineage = run("git", ["show", "-s", "--format=%H %P", "HEAD"]).split(/\s+/);
-            if (lineage.length > 9 || lineage.some((sha) => !shaPattern.test(sha))) {
-              throw new DiscoveryError("invalid-or-excessive-immediate-lineage");
+            const readLineage = (reference) => {
+              const lineage = run("git", ["show", "-s", "--format=%H %P", reference]).split(/\s+/);
+              if (lineage.length > 9 || lineage.some((sha) => !shaPattern.test(sha))) {
+                throw new DiscoveryError("invalid-or-excessive-immediate-lineage");
+              }
+              return lineage;
+            };
+            const checkoutLineage = readLineage("HEAD");
+            let lineage = checkoutLineage;
+            if (process.env.EVENT_NAME === "pull_request") {
+              const head = process.env.PR_HEAD_SHA;
+              if (!shaPattern.test(head ?? "") || !checkoutLineage.slice(1).includes(head)) {
+                throw new DiscoveryError("invalid-pull-request-head-lineage");
+              }
+              try { verifyMatchingGitTrees(process.cwd(), head); }
+              catch { throw new DiscoveryError("pull-request-head-tree-or-cleanliness-mismatch"); }
+              lineage = readLineage(head);
+              diagnostic("selected-pull-request-head=" + head);
             }
             diagnostic(`selected-lineage-count=${lineage.length}`);
             let verified;
