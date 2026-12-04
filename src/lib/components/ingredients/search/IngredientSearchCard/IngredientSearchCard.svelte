@@ -6,6 +6,7 @@
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import CardWarningFrame from "$lib/components/common/display/CardWarningFrame/CardWarningFrame.svelte";
 	import IngredientCardMedia from "$lib/components/ingredients/card/IngredientCardMedia/IngredientCardMedia.svelte";
+	import { createFoodFavoriteState } from "$lib/utils/favorites/foodFavoriteState.svelte";
 	import IngredientProvenanceBadges from "$lib/components/ingredients/provenance/IngredientProvenanceBadges/IngredientProvenanceBadges.svelte";
 	import {
 		getFoodDisplayCategory,
@@ -34,6 +35,7 @@
 	}: IngredientSearchCardProps = $props();
 
 	const category = $derived(getFoodDisplayCategory(food));
+	const favorite = createFoodFavoriteState(() => food);
 	const warning = $derived(getPrimaryFoodWarning(food));
 	const warningFrameTone = $derived(getFoodWarningFrameTone(food));
 	const destinationListLabel = $derived(
@@ -63,9 +65,10 @@
 	class:ingredient-search-card--warning={warningFrameTone !== null}
 	class:ingredient-search-card--without-placement-action={alreadyInDestinationList}
 	data-warning-tone={warningFrameTone ?? undefined}
+	data-favorite={favorite.favoriteState?.favorite || undefined}
 	role="row"
 	tabindex="-1"
-	aria-label={`${food.description}, ${category}${listMembershipDescription ? `, ${listMembershipDescription}` : ""}${warning ? `, warning: ${warning}` : ""}`}
+	aria-label={`${food.description}, ${category}${listMembershipDescription ? `, ${listMembershipDescription}` : ""}${warning ? `, warning: ${warning}` : ""}${favorite.favoriteState?.favorite ? ", Favorite" : ""}`}
 	aria-selected={active}
 	onmouseenter={() => onActivate(index)}
 >
@@ -77,7 +80,7 @@
 		<button
 			class="ingredient-search-card__main"
 			type="button"
-			aria-label={`${selectionActionLabel} ${food.description}${listMembershipDescription ? `, ${listMembershipDescription}` : ""}${warning ? `. Warning: ${warning}` : ""}`}
+			aria-label={`${selectionActionLabel} ${food.description}${listMembershipDescription ? `, ${listMembershipDescription}` : ""}${warning ? `. Warning: ${warning}` : ""}${favorite.favoriteState?.favorite ? ". Favorite" : ""}`}
 			onfocus={() => onActivate(index)}
 			onclick={() => onSelect(food)}
 		></button>

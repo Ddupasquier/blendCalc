@@ -12,10 +12,12 @@ import type {
 	SmartImageTextRegion,
 } from "$lib/utils/food/images/types";
 
-export const SMART_IMAGE_PLACEMENT_VERSION = "tesseract-product-label-v3";
+export const SMART_IMAGE_PLACEMENT_VERSION = "tesseract-product-label-v4";
 export const AUTOMATIC_IMAGE_PLACEMENT_MINIMUM_CONFIDENCE = 68;
 
 const MAX_SUGGESTED_ZOOM = Math.min(4.5, IMAGE_PLACEMENT_MAX_ZOOM);
+// Geometry offsets use four decimals; ignore only their scaled rounding envelope.
+const LABEL_CENTERING_TOLERANCE = 0.0001 * (MAX_SUGGESTED_ZOOM + 1);
 const STOP_WORDS = new Set([
 	"a",
 	"an",
@@ -51,12 +53,13 @@ const normalizeText = (value: string) =>
 		.replace(/\s+/g, " ")
 		.trim();
 
-const tokenize = (value: string) =>
-	[...new Set(
+const tokenize = (value: string) => [
+	...new Set(
 		normalizeText(value)
 			.split(" ")
 			.filter((token) => token.length > 1 && !STOP_WORDS.has(token)),
-	)];
+	),
+];
 
 const getBoundsWidth = (bounds: SmartImageTextBounds) =>
 	Math.max(1, bounds.x1 - bounds.x0);
@@ -76,7 +79,10 @@ const mergeBounds = (
 const combineRegions = (
 	regions: SmartImageTextRegion[],
 ): SmartImageTextRegion => ({
-	text: regions.map((region) => region.text.trim()).filter(Boolean).join(" "),
+	text: regions
+		.map((region) => region.text.trim())
+		.filter(Boolean)
+		.join(" "),
 	confidence:
 		regions.reduce((total, region) => total + region.confidence, 0) /
 		regions.length,
@@ -86,9 +92,9 @@ const combineRegions = (
 const buildCandidates = (regions: SmartImageTextRegion[]) => {
 	const ordered = regions
 		.filter((region) => region.text.trim())
-		.sort((left, right) =>
-			left.bounds.y0 - right.bounds.y0 ||
-			left.bounds.x0 - right.bounds.x0
+		.sort(
+			(left, right) =>
+				left.bounds.y0 - right.bounds.y0 || left.bounds.x0 - right.bounds.x0,
 		);
 	const candidates = [...ordered];
 
@@ -106,10 +112,9 @@ const buildCandidates = (regions: SmartImageTextRegion[]) => {
 			const verticalGap =
 				last.bounds.y0 -
 				first.bounds.y1 -
-				group.slice(1, -1).reduce(
-					(total, region) => total + getBoundsHeight(region.bounds),
-					0,
-				);
+				group
+					.slice(1, -1)
+					.reduce((total, region) => total + getBoundsHeight(region.bounds), 0);
 			if (verticalGap <= averageHeight * count * 1.5) {
 				candidates.push(combineRegions(group));
 			}
@@ -120,7 +125,10 @@ const buildCandidates = (regions: SmartImageTextRegion[]) => {
 };
 
 const getTokenEditDistance = (left: string, right: string) => {
-	const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+	const previous = Array.from(
+		{ length: right.length + 1 },
+		(_, index) => index,
+	);
 	for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
 		const current = [leftIndex];
 		for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
@@ -139,7 +147,8 @@ const getTokenEditDistance = (left: string, right: string) => {
 const tokensLikelyMatch = (candidate: string, expected: string) => {
 	if (candidate === expected) return true;
 	if (candidate.length < 4 || expected.length < 4) return false;
-	const maximumDistance = Math.max(candidate.length, expected.length) <= 6 ? 1 : 2;
+	const maximumDistance =
+		Math.max(candidate.length, expected.length) <= 6 ? 1 : 2;
 	return getTokenEditDistance(candidate, expected) <= maximumDistance;
 };
 
@@ -148,10 +157,9 @@ const getTokenOverlap = (candidate: string[], expected: string[]) => {
 	return (
 		expected.filter((expectedToken) =>
 			candidate.some((candidateToken) =>
-				tokensLikelyMatch(candidateToken, expectedToken)
-			)
-		).length /
-		expected.length
+				tokensLikelyMatch(candidateToken, expectedToken),
+			),
+		).length / expected.length
 	);
 };
 
@@ -192,14 +200,15 @@ const scoreCandidate = ({
 		(centerY - document.height / 2) / (document.height / 2),
 	);
 	const centralityScore = Math.max(0, 1 - distanceFromCenter) * 12;
-	const textHeightScore = Math.min(1, boundsHeight / (document.height * 0.08)) * 12;
-	const areaScore = Math.min(
-		1,
-		Math.sqrt(
-			(boundsWidth * boundsHeight) /
-				(document.width * document.height),
-		) / 0.25,
-	) * 8;
+	const textHeightScore =
+		Math.min(1, boundsHeight / (document.height * 0.08)) * 12;
+	const areaScore =
+		Math.min(
+			1,
+			Math.sqrt(
+				(boundsWidth * boundsHeight) / (document.width * document.height),
+			) / 0.25,
+		) * 8;
 	const confidenceScore = clamp(region.confidence, 0, 100) * 0.12;
 	const nutritionPenalty = NUTRITION_TEXT.test(region.text) ? 80 : 0;
 	const disclaimerPenalty = DISCLAIMER_TEXT.test(region.text) ? 24 : 0;
@@ -207,8 +216,7 @@ const scoreCandidate = ({
 		(region.text.match(/\d/g)?.length ?? 0) > region.text.length * 0.25
 			? 18
 			: 0;
-	const tinyTextPenalty =
-		boundsHeight < document.height * 0.012 ? 22 : 0;
+	const tinyTextPenalty = boundsHeight < document.height * 0.012 ? 22 : 0;
 	const score =
 		textMatchScore +
 		centralityScore +
@@ -230,9 +238,7 @@ const scoreCandidate = ({
 };
 
 const positionFromOffset = (offset: number, maxOffset: number) =>
-	maxOffset > 0.5
-		? round(clamp(50 - (offset / maxOffset) * 50, 0, 100))
-		: 50;
+	maxOffset > 0.5 ? round(clamp(50 - (offset / maxOffset) * 50, 0, 100)) : 50;
 
 const buildPlacement = ({
 	document,
@@ -251,7 +257,7 @@ const buildPlacement = ({
 		naturalHeight: geometry.naturalHeight,
 		frameWidth: geometry.frameWidth,
 		frameHeight: geometry.frameHeight,
-		horizontalMovement: geometry.horizontalMovement,
+		horizontalMovement: "left-only",
 		value: {
 			cropX: 50,
 			cropY: 50,
@@ -278,44 +284,84 @@ const buildPlacement = ({
 		Math.max(1, orientedGeometry.coverZoom * 1.15),
 		MAX_SUGGESTED_ZOOM,
 	);
-	const cropZoom = round(
+	let cropZoom = round(
 		clamp(
 			Math.min(widthZoom, heightZoom),
 			minimumUsefulZoom,
 			MAX_SUGGESTED_ZOOM,
 		),
 	);
-	const suggestionGeometry = getImagePlacementGeometry({
-		naturalWidth: document.width,
-		naturalHeight: document.height,
-		frameWidth: orientedGeometry.frameWidth,
-		frameHeight: orientedGeometry.frameHeight,
-		horizontalMovement: orientedGeometry.horizontalMovement,
-		value: {
-			cropX: 50,
-			cropY: 50,
-			cropZoom,
-			rotationDegrees,
-			fitMode: "custom",
-			placementVersion: 2,
-		},
-	});
+	const geometryAtZoom = (zoom: number) =>
+		getImagePlacementGeometry({
+			naturalWidth: geometry.naturalWidth,
+			naturalHeight: geometry.naturalHeight,
+			frameWidth: orientedGeometry.frameWidth,
+			frameHeight: orientedGeometry.frameHeight,
+			horizontalMovement: "left-only",
+			value: {
+				cropX: 50,
+				cropY: 50,
+				cropZoom: zoom,
+				rotationDegrees,
+				fitMode: "custom",
+				placementVersion: 2,
+			},
+		});
 	const targetCenterX = (region.bounds.x0 + region.bounds.x1) / 2;
 	const targetCenterY = (region.bounds.y0 + region.bounds.y1) / 2;
+	let suggestionGeometry = geometryAtZoom(cropZoom);
+	const initialOffsetX =
+		-(targetCenterX - document.width / 2) * scale * cropZoom;
+	const initialOffsetY =
+		-(targetCenterY - document.height / 2) * scale * cropZoom;
+	const needsMoreHorizontalRoom =
+		initialOffsetX <
+			suggestionGeometry.horizontalOriginOffsetX -
+				suggestionGeometry.maxOffsetX -
+				LABEL_CENTERING_TOLERANCE ||
+		initialOffsetX >
+			suggestionGeometry.horizontalOriginOffsetX + LABEL_CENTERING_TOLERANCE;
+	const needsMoreVerticalRoom =
+		Math.abs(initialOffsetY) >
+		suggestionGeometry.maxOffsetY + LABEL_CENTERING_TOLERANCE;
+	// Increase only a clamped label crop, enough to make its center reachable.
+	// Round upward at the stored suggestion precision, within the existing zoom cap.
+	const centeringZoom = Math.max(
+		cropZoom,
+		needsMoreHorizontalRoom
+			? orientedGeometry.frameWidth /
+					(2 *
+						Math.max(
+							1,
+							Math.min(targetCenterX, document.width - targetCenterX),
+						) *
+						scale)
+			: cropZoom,
+		needsMoreVerticalRoom
+			? orientedGeometry.frameHeight /
+					(2 *
+						Math.max(
+							1,
+							Math.min(targetCenterY, document.height - targetCenterY),
+						) *
+						scale)
+			: cropZoom,
+	);
+	if (centeringZoom > cropZoom) {
+		cropZoom = Math.min(
+			MAX_SUGGESTED_ZOOM,
+			Math.ceil(centeringZoom * 10_000) / 10_000,
+		);
+		suggestionGeometry = geometryAtZoom(cropZoom);
+	}
 	const desiredOffsetX =
 		-(targetCenterX - document.width / 2) * scale * cropZoom;
 	const desiredOffsetY =
 		-(targetCenterY - document.height / 2) * scale * cropZoom;
 
 	return {
-		cropX: getImagePlacementCropXFromOffset(
-			suggestionGeometry,
-			desiredOffsetX,
-		),
-		cropY: positionFromOffset(
-			desiredOffsetY,
-			suggestionGeometry.maxOffsetY,
-		),
+		cropX: getImagePlacementCropXFromOffset(suggestionGeometry, desiredOffsetX),
+		cropY: positionFromOffset(desiredOffsetY, suggestionGeometry.maxOffsetY),
 		cropZoom,
 		rotationDegrees,
 		fitMode: "custom",
@@ -362,8 +408,8 @@ export const isConfidentAutomaticImagePlacementSuggestion = (
 ): suggestion is SmartImagePlacementSuggestion =>
 	Boolean(
 		suggestion &&
-			suggestion.confidence >= AUTOMATIC_IMAGE_PLACEMENT_MINIMUM_CONFIDENCE &&
-			suggestion.productTokenOverlap > 0,
+		suggestion.confidence >= AUTOMATIC_IMAGE_PLACEMENT_MINIMUM_CONFIDENCE &&
+		suggestion.productTokenOverlap > 0,
 	);
 
 export const suggestImagePlacementFromText = ({
@@ -393,7 +439,7 @@ export const suggestImagePlacementFromText = ({
 				document,
 				productName,
 				brandName,
-			})
+			}),
 		)
 		.sort((left, right) => right.score - left.score);
 	const winner = ranked[0];

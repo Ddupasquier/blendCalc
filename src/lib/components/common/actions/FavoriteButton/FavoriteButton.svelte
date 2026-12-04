@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from "svelte";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import Star from "$lib/assets/icons/Star/Star.svelte";
 	import {
 		FAVORITES_CHANGED_EVENT,
@@ -14,6 +15,7 @@
 		name,
 		initialState,
 		disabled = false,
+		presentation = "icon",
 	}: FavoriteButtonProps = $props();
 	let favoriteState = $state<FavoriteState | undefined>(
 		untrack(() => initialState),
@@ -118,18 +120,37 @@
 </script>
 
 {#if favoriteState !== null}
-	<span class="favorite-button">
-		<CircleIconButton
-			label={`${favoriteState?.favorite ? "Remove favorite" : "Favorite"}: ${name}`}
-			variant="soft"
-			size="small"
-			pressed={favoriteState?.favorite ?? false}
-			{busy}
-			disabled={disabled || busy}
-			onclick={() => void toggle()}
-		>
-			<Star filled={favoriteState?.favorite ?? false} size={16} />
-		</CircleIconButton>
+	<span
+		class="favorite-button"
+		class:favorite-button--menu={presentation === "menu"}
+	>
+		{#if presentation === "menu"}
+			<RoundedActionButton
+				variant="neutral"
+				fullWidth
+				contentAlign="start"
+				ariaLabel={`${favoriteState?.favorite ? "Remove favorite" : "Favorite"}: ${name}`}
+				aria-pressed={favoriteState?.favorite ?? false}
+				{busy}
+				disabled={disabled || busy}
+				onclick={() => void toggle()}
+			>
+				<Star filled={favoriteState?.favorite ?? false} size={18} />
+				{favoriteState?.favorite ? "Remove favorite" : "Favorite"}
+			</RoundedActionButton>
+		{:else}
+			<CircleIconButton
+				label={`${favoriteState?.favorite ? "Remove favorite" : "Favorite"}: ${name}`}
+				variant="soft"
+				size="small"
+				pressed={favoriteState?.favorite ?? false}
+				{busy}
+				disabled={disabled || busy}
+				onclick={() => void toggle()}
+			>
+				<Star filled={favoriteState?.favorite ?? false} size={16} />
+			</CircleIconButton>
+		{/if}
 		{#if error}<span class="favorite-button__error" role="alert">{error}</span
 			>{/if}
 	</span>

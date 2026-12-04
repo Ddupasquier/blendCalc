@@ -43,6 +43,46 @@ describe("catalog intake client", () => {
 		expect(body.get("food")).toBe(JSON.stringify(food));
 	});
 
+	it("serializes only durable image placement fields at the intake boundary", async () => {
+		const fetchMock = vi.fn().mockResolvedValue(
+			new Response(
+				JSON.stringify({
+					status: "pending",
+					message: "Waiting for review.",
+				}),
+				{ status: 201 },
+			),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+		const placement = {
+			cropX: 67,
+			cropY: 24,
+			cropZoom: 1.8,
+			rotationDegrees: 90 as const,
+			fitMode: "custom" as const,
+			placementVersion: 2,
+			placementMethod: "manual" as const,
+			displayHorizontalMovement: "symmetric" as const,
+			unexpectedDraftField: "local only",
+		};
+		await submitSharedProduct(
+			food,
+			{ frontImageCrop: placement },
+			{ consentToShare: true },
+		);
+		const body = fetchMock.mock.calls[0][1].body as FormData;
+		expect(JSON.parse(String(body.get("frontImageCrop")))).toEqual({
+			cropX: 67,
+			cropY: 24,
+			cropZoom: 1.8,
+			rotationDegrees: 90,
+			fitMode: "custom",
+			placementVersion: 2,
+			placementMethod: "manual",
+		});
+		expect(placement.displayHorizontalMovement).toBe("symmetric");
+	});
+
 	it("reports real request upload progress when the caller asks for it", async () => {
 		const progress = vi.fn();
 		class XMLHttpRequestMock {

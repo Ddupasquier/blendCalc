@@ -1,22 +1,38 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import MixSectionOrganizer from "$lib/components/mix/layout/MixSectionOrganizer/MixSectionOrganizer.svelte";
-import { DEFAULT_MIX_SECTION_ORDER } from "$lib/utils/mix/ui/mixSectionOrder";
+import type { MixSectionId } from "$lib/utils/mix/ui/mixSectionOrder";
+
+// Preserve the stored analysis order while ingredients remain the fixed workspace.
+const storedOrder: MixSectionId[] = [
+	"nutrient-shape",
+	"goals",
+	"selected-ingredients",
+	"add-ingredients",
+	"warnings",
+	"suggested-adjustments",
+	"nutrient-contributions",
+];
 
 const labels = () =>
 	screen
 		.getAllByRole("listitem")
-		.map((item) => item.querySelector(".mix-section-organizer__label")?.textContent);
+		.map(
+			(item) =>
+				item.querySelector(".mix-section-organizer__label")?.textContent,
+		);
 
 describe("MixSectionOrganizer", () => {
-	it("shows only compact section headers with accessible move controls", async () => {
+	it("keeps ingredients fixed and emits the complete persisted order for analysis moves", async () => {
 		const onOrderChange = vi.fn();
 		const onOrderCommit = vi.fn();
+		const onVisibilityChange = vi.fn();
 		render(MixSectionOrganizer, {
 			props: {
-				order: [...DEFAULT_MIX_SECTION_ORDER],
+				order: [...storedOrder],
 				onOrderChange,
 				onOrderCommit,
+				onVisibilityChange,
 				onDone: vi.fn(),
 			},
 		});
@@ -24,12 +40,28 @@ describe("MixSectionOrganizer", () => {
 		expect(labels()).toEqual([
 			"Nutrient shape",
 			"Goals",
-			"Selected ingredients",
-			"Add ingredients",
 			"Warnings",
 			"Suggested adjustments",
-			"What is driving this shape",
+			"Where the nutrition comes from",
 		]);
+		expect(
+			screen.getByText(/Your ingredient workspace stays first/),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /Selected ingredients/ }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("checkbox", { name: "Show Selected ingredients" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /Add ingredients/ }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("checkbox", { name: "Show Add ingredients" }),
+		).not.toBeInTheDocument();
+		expect(onOrderChange).not.toHaveBeenCalled();
+		expect(onOrderCommit).not.toHaveBeenCalled();
+		expect(onVisibilityChange).not.toHaveBeenCalled();
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Move Nutrient shape down" }),
@@ -38,6 +70,162 @@ describe("MixSectionOrganizer", () => {
 		expect(labels().slice(0, 2)).toEqual(["Goals", "Nutrient shape"]);
 		expect(onOrderChange).toHaveBeenCalledOnce();
 		expect(onOrderCommit).toHaveBeenCalledOnce();
+		const expectedOrder = [
+			"selected-ingredients",
+			"goals",
+			"nutrient-shape",
+			"warnings",
+			"suggested-adjustments",
+			"nutrient-contributions",
+			"add-ingredients",
+		];
+		expect(onOrderChange).toHaveBeenCalledWith(expectedOrder);
+		expect(onOrderCommit).toHaveBeenCalledWith(expectedOrder);
+	});
+
+	it("keeps keyboard moves and announcements relative to the analysis panels", async () => {
+		const onOrderCommit = vi.fn();
+		render(MixSectionOrganizer, {
+			props: {
+				order: [...storedOrder],
+				onOrderChange: vi.fn(),
+				onOrderCommit,
+				onDone: vi.fn(),
+			},
+		});
+		const handle = screen.getByRole("button", {
+			name: "Drag Nutrient shape to reorder",
+		});
+		await fireEvent.keyDown(handle, { key: "End" });
+		expect(labels().at(-1)).toBe("Nutrient shape");
+		expect(
+			screen.getByText("Nutrient shape moved to position 5 of 5."),
+		).toBeInTheDocument();
+		expect(onOrderCommit).toHaveBeenLastCalledWith([
+			"selected-ingredients",
+			"goals",
+			"warnings",
+			"suggested-adjustments",
+			"nutrient-contributions",
+			"nutrient-shape",
+			"add-ingredients",
+		]);
+		await fireEvent.keyDown(handle, { key: "Home" });
+		expect(labels()[0]).toBe("Nutrient shape");
+		expect(
+			screen.getByText("Nutrient shape moved to position 1 of 5."),
+		).toBeInTheDocument();
+		expect(onOrderCommit).toHaveBeenCalledTimes(2);
+	});
+
+	it("offers visibility changes only for analysis panels", async () => {
+		const onVisibilityChange = vi.fn();
+		render(MixSectionOrganizer, {
+			props: {
+				order: [...storedOrder],
+				hiddenSections: ["selected-ingredients", "warnings"],
+				onVisibilityChange,
+				onOrderChange: vi.fn(),
+				onOrderCommit: vi.fn(),
+				onDone: vi.fn(),
+			},
+		});
+		expect(screen.getAllByRole("checkbox")).toHaveLength(5);
+		expect(
+			screen.getByRole("checkbox", { name: "Show Warnings" }),
+		).not.toBeChecked();
+		await fireEvent.click(screen.getByRole("checkbox", { name: "Show Goals" }));
+		expect(onVisibilityChange).toHaveBeenCalledExactlyOnceWith("goals", false);
+	});
+
+	it("represents fixed ingredients and explains unavailable suggestions without offering inert moves", async () => {
+		const onOrderChange = vi.fn();
+		const onOrderCommit = vi.fn();
+		const onVisibilityChange = vi.fn();
+		render(MixSectionOrganizer, {
+			props: {
+				order: [
+					"selected-ingredients",
+					"add-ingredients",
+					"goals",
+					"nutrient-shape",
+					"suggested-adjustments",
+					"nutrient-contributions",
+					"warnings",
+				],
+				fixedSections: ["selected-ingredients", "add-ingredients"],
+				unavailableSections: {
+					"suggested-adjustments":
+						"No goal-safe adjustments are available for this Mix.",
+				},
+				onOrderChange,
+				onOrderCommit,
+				onVisibilityChange,
+				onDone: vi.fn(),
+			},
+		});
+		const fixed = within(
+			screen.getByRole("list", { name: "Ingredient workspace" }),
+		);
+		expect(fixed.getByText("Selected ingredients")).toBeInTheDocument();
+		expect(fixed.getByText("Add ingredients")).toBeInTheDocument();
+		expect(fixed.queryByRole("button")).not.toBeInTheDocument();
+		expect(fixed.queryByRole("checkbox")).not.toBeInTheDocument();
+		const unavailable = within(
+			screen.getByRole("list", { name: "Unavailable analysis sections" }),
+		);
+		expect(
+			unavailable.getByText(
+				"No goal-safe adjustments are available for this Mix.",
+			),
+		).toBeInTheDocument();
+		expect(unavailable.queryByRole("button")).not.toBeInTheDocument();
+		const futureVisibility = unavailable.getByRole("checkbox", {
+			name: "Show when available Suggested adjustments",
+		});
+		expect(futureVisibility).toBeChecked();
+		await fireEvent.click(futureVisibility);
+		expect(onVisibilityChange).toHaveBeenCalledExactlyOnceWith(
+			"suggested-adjustments",
+			false,
+		);
+		expect(onOrderChange).not.toHaveBeenCalled();
+		expect(onOrderCommit).not.toHaveBeenCalled();
+		expect(
+			screen.queryByRole("button", {
+				name: "Drag Suggested adjustments to reorder",
+			}),
+		).not.toBeInTheDocument();
+		const available = within(
+			screen.getByRole("list", { name: "Available analysis sections" }),
+		);
+		await fireEvent.click(
+			available.getByRole("button", { name: "Move Nutrient shape down" }),
+		);
+		expect(
+			available
+				.getAllByRole("listitem")
+				.map(
+					(item) =>
+						item.querySelector(".mix-section-organizer__label")?.textContent,
+				),
+		).toEqual([
+			"Goals",
+			"Where the nutrition comes from",
+			"Nutrient shape",
+			"Warnings",
+		]);
+		const expectedOrder = [
+			"selected-ingredients",
+			"goals",
+			"nutrient-contributions",
+			"suggested-adjustments",
+			"nutrient-shape",
+			"warnings",
+			"add-ingredients",
+		];
+		expect(onOrderChange).toHaveBeenCalledExactlyOnceWith(expectedOrder);
+		expect(onOrderCommit).toHaveBeenCalledExactlyOnceWith(expectedOrder);
 	});
 
 	it("keeps a fast pointer drag captured by the stable organizer", async () => {
@@ -45,13 +233,15 @@ describe("MixSectionOrganizer", () => {
 		const onOrderCommit = vi.fn();
 		const { container } = render(MixSectionOrganizer, {
 			props: {
-				order: [...DEFAULT_MIX_SECTION_ORDER],
+				order: [...storedOrder],
 				onOrderChange,
 				onOrderCommit,
 				onDone: vi.fn(),
 			},
 		});
-		const organizer = container.querySelector<HTMLElement>(".mix-section-organizer");
+		const organizer = container.querySelector<HTMLElement>(
+			".mix-section-organizer",
+		);
 		if (!organizer) throw new Error("Organizer did not render");
 		const setPointerCapture = vi.fn();
 		const releasePointerCapture = vi.fn();
@@ -108,7 +298,7 @@ describe("MixSectionOrganizer", () => {
 		const onOrderChange = vi.fn();
 		const { container } = render(MixSectionOrganizer, {
 			props: {
-				order: [...DEFAULT_MIX_SECTION_ORDER],
+				order: [...storedOrder],
 				onOrderChange,
 				onOrderCommit: vi.fn(),
 				onDone: vi.fn(),

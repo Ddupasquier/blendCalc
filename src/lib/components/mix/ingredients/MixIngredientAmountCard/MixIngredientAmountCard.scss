@@ -1,44 +1,28 @@
 @use "../../../../../styles/variables" as *;
 
+@use "../../../ingredients/card/IngredientCardMediaLane/IngredientCardLayout" as
+	ingredient-card-layout;
+
 .mix-ingredient-amount-card {
-	position: relative;
-	isolation: isolate;
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto;
+	@include ingredient-card-layout.frame;
+
+	--ingredient-card-surface: #{$app-shell-surface-soft};
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-rows:
+		minmax(var(--ingredient-card-identity-row-height), auto)
+		auto;
 	grid-template-areas:
-		"symbol copy actions"
-		". amount amount"
-		"details details details";
-	align-items: center;
-	gap: $app-gap-sm;
-	min-width: 0;
-	padding: $app-gap-sm;
-	overflow: hidden;
-	background: $app-shell-surface-soft;
-	border: 3px solid transparent;
-	border-radius: $app-shell-radius-card;
+		"copy actions"
+		"amount amount"
+		"details details";
 }
 
 .mix-ingredient-amount-card--custom {
-	background: color-mix(in srgb, $app-custom-bg 24%, $app-shell-surface-soft);
-}
-
-.mix-ingredient-amount-card__symbol {
-	grid-area: symbol;
-	display: grid;
-	width: 2.25rem;
-	height: 2.25rem;
-	place-items: center;
-	overflow: hidden;
-	background: $app-shell-accent-soft;
-	border-radius: $app-radius-circle;
-	font-size: $app-font-size-lg;
-}
-
-:global(.mix-ingredient-amount-card__symbol .food-symbol__image),
-:global(.mix-ingredient-amount-card__symbol .food-symbol__fallback) {
-	width: 100%;
-	height: 100%;
+	--ingredient-card-surface: color-mix(
+		in srgb,
+		#{$app-custom-bg} 24%,
+		#{$app-shell-surface-soft}
+	);
 }
 
 .mix-ingredient-amount-card__copy {
@@ -65,16 +49,33 @@
 
 .mix-ingredient-amount-card__amount {
 	grid-area: amount;
+	position: relative;
+	z-index: 1;
 	display: flex;
+	flex-wrap: wrap;
+	margin-inline-start: calc(
+		var(--ingredient-card-body-inset) - var(--ingredient-card-content-inset) +
+			#{$app-gap-sm}
+	);
 	align-items: center;
 	justify-content: flex-start;
 	gap: $app-gap-xs;
 	min-width: 0;
 }
+.mix-ingredient-amount-card__gaps {
+	font-weight: $app-font-weight-semibold;
+}
+.mix-ingredient-amount-card__gap-details {
+	display: grid;
+	gap: $app-gap-xs;
+	ul {
+		padding-inline-start: $app-gap-md;
+	}
+}
 
 .mix-ingredient-amount-card__actions {
 	grid-area: actions;
-	display: flex;
+	@include ingredient-card-layout.action-row;
 	align-items: center;
 	gap: $app-gap-xs;
 }
@@ -116,7 +117,13 @@
 
 .mix-ingredient-amount-card__details {
 	grid-area: details;
+	position: relative;
+	z-index: 1;
 	display: grid;
+	margin-inline-start: calc(
+		var(--ingredient-card-body-inset) - var(--ingredient-card-content-inset) +
+			#{$app-gap-sm}
+	);
 	gap: $app-gap-xs;
 	padding-top: $app-gap-sm;
 	border-top: 1px solid $app-shell-border-subtle;
@@ -139,25 +146,23 @@
 	}
 }
 
-.mix-ingredient-amount-card__inventory-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: $app-gap-sm;
-}
-
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
-	.mix-ingredient-amount-card {
-		gap: $app-gap-xs;
-		padding: $app-gap-xs;
-	}
-
-	.mix-ingredient-amount-card__symbol {
-		width: 2rem;
-		height: 2rem;
-	}
-
 	:global(.mix-ingredient-amount-card__quantity-input) {
 		width: 3.5rem;
+	}
+}
+
+@media (max-width: ingredient-card-layout.$card-action-reflow-breakpoint) {
+	.mix-ingredient-amount-card {
+		grid-template-areas:
+			"copy copy"
+			"actions actions"
+			"amount amount"
+			"details details";
+	}
+
+	.mix-ingredient-amount-card__actions {
+		justify-self: end;
 	}
 }

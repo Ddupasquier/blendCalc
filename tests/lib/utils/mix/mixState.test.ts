@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	MIX_STATE_STORAGE_VERSION,
 	getDefaultMixState,
+	getMixRecipeContentKey,
 	getStateWithServingAmount,
 	getStateWithToggledFood,
 	normalizeMixStateSnapshot,
@@ -29,6 +30,28 @@ const state = {
 };
 
 describe("mix serving state", () => {
+	it("keeps example ownership across display choices but detects changed recipe amounts", () => {
+		const original = { ...state, foods: [food] };
+		const displayOnly = {
+			...original,
+			nutritionView: "per_serving" as const,
+			servingCount: 2,
+			hiddenSections: ["warnings" as const],
+		};
+		expect(getMixRecipeContentKey(displayOnly)).toBe(
+			getMixRecipeContentKey(original),
+		);
+		expect(
+			getMixRecipeContentKey({ ...original, servingQuantities: { 1: 50 } }),
+		).not.toBe(getMixRecipeContentKey(original));
+		expect(
+			getMixRecipeContentKey({
+				...original,
+				foods: [{ ...food, description: "Different food" }],
+			}),
+		).not.toBe(getMixRecipeContentKey(original));
+	});
+
 	afterEach(() => vi.unstubAllGlobals());
 	beforeEach(() => {
 		localStorage.clear();

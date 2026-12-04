@@ -1,7 +1,12 @@
 <script lang="ts">
 	import type { FoodItem } from "$lib/utils/food/types";
 	import { CUSTOM_FOODS_CHANGED_EVENT } from "$lib/utils/food/custom/customFoods";
+	import {
+		FAVORITES_CHANGED_EVENT,
+		type FavoriteChange,
+	} from "$lib/utils/favorites/types";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import LoadingSpinner from "$lib/components/common/feedback/LoadingSpinner/LoadingSpinner.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import Search from "$lib/assets/icons/Search/Search.svelte";
@@ -29,6 +34,8 @@
 		sourceFilter = "all",
 		trustFilter = "any",
 		safetyFilter = "all",
+		favoritesOnly = false,
+		favoriteSort = "recent",
 		actions,
 	}: IngredientSearchProps = $props();
 	let activeResultIndex = $state(-1);
@@ -40,6 +47,8 @@
 		getSourceFilter: () => sourceFilter,
 		getTrustFilter: () => trustFilter,
 		getSafetyFilter: () => safetyFilter,
+		getFavoritesOnly: () => favoritesOnly,
+		getFavoriteSort: () => favoriteSort,
 		onResultsChanged: (results, query) => {
 			activeResultIndex = -1;
 			dispatch("results", { results, query });
@@ -72,7 +81,7 @@
 			searchRequest.state.results.length > 0,
 	);
 	const showEmptySearchMessage = $derived(
-		searchRequest.state.completedQuery.length > 0 &&
+		searchRequest.state.completed &&
 			searchRequest.state.completedQuery === searchRequest.state.query.trim() &&
 			searchRequest.state.results.length === 0 &&
 			!searchRequest.state.loading &&
@@ -89,7 +98,9 @@
 	});
 
 	$effect(() => {
-		const filterSignature = `${sourceFilter}:${trustFilter}:${safetyFilter}`;
+		const filterSignature = favoritesOnly
+			? `favorites:${favoriteSort}:${safetyFilter}`
+			: `${sourceFilter}:${trustFilter}:${safetyFilter}`;
 		searchRequest.synchronizeFilters(filterSignature);
 	});
 
@@ -180,6 +191,12 @@
 			searchRequest.triggerSearch();
 		};
 
+		const refreshFavorites = (event: Event) => {
+			const change = (event as CustomEvent<FavoriteChange>).detail;
+			if (favoritesOnly && change.kind === "food")
+				searchRequest.triggerSearch();
+		};
+		window.addEventListener(FAVORITES_CHANGED_EVENT, refreshFavorites);
 		window.addEventListener(CUSTOM_FOODS_CHANGED_EVENT, refreshCustomResults);
 		window.addEventListener("keydown", handleWindowKeydown);
 		return () => {
@@ -188,13 +205,18 @@
 				CUSTOM_FOODS_CHANGED_EVENT,
 				refreshCustomResults,
 			);
+			window.removeEventListener(FAVORITES_CHANGED_EVENT, refreshFavorites);
 			window.removeEventListener("keydown", handleWindowKeydown);
 		};
 	});
 </script>
 
 <div bind:this={searchWrapElement} class="search-wrap">
-	<label class="sr-only" for="ingredient-search">Search ingredients</label>
+	<label class="sr-only" for="ingredient-search"
+		>{favoritesOnly
+			? "Search favorite ingredients"
+			: "Search ingredients"}</label
+	>
 	<p id="ingredient-search-keyboard-help" class="sr-only">
 		Use the up and down arrow keys to choose a result, then press Enter to
 		select it.
@@ -221,7 +243,9 @@
 				spellcheck={false}
 				role="combobox"
 				class="search-input"
-				placeholder="Search ingredients..."
+				placeholder={favoritesOnly
+					? "Search your favorites..."
+					: "Search ingredients..."}
 				bind:value={searchRequest.state.query}
 				onfocus={onSearchFocus}
 				oninput={handleInput}
@@ -263,19 +287,30 @@
 			</div>
 		{/if}
 	</div>
-	{#if sortedResults().length > 0}
-		<p class="search-hints" aria-hidden="true">
-			<span>↑↓ choose result</span>
-			<span>↵ {keyboardSelectionHint}</span>
+	{#if favoritesOnly || sortedResults().length > 0}
+		<p class="search-hints" aria-hidden={!favoritesOnly}>
+			{#if favoritesOnly}<span
+					>Your favorite foods from all sources. Search by name or browse below.</span
+				>{/if}
+			{#if sortedResults().length > 0}
+				<span>↑↓ choose result</span>
+				<span>↵ {keyboardSelectionHint}</span>
+			{/if}
 		</p>
 	{/if}
 	{#if searchRequest.state.error}
 		<StatusMessage tone="danger" message={searchRequest.state.error} />
+		{#if favoritesOnly}<RoundedActionButton
+				onclick={searchRequest.triggerSearch}
+				>Retry favorites</RoundedActionButton
+			>{/if}
 	{:else if showEmptySearchMessage}
 		<StatusMessage
 			tone="info"
-			title="Nothing found"
-			message={`We couldn't find a match for “${searchRequest.state.completedQuery}”. Try another name, brand, category, ingredient, or barcode.`}
+			title={favoritesOnly ? "No matching favorites" : "Nothing found"}
+			message={favoritesOnly
+				? "No favorite foods match these controls. Star a food to keep it here, or change the filters."
+				: `We couldn't find a match for “${searchRequest.state.completedQuery}”. Try another name, brand, category, ingredient, or barcode.`}
 		/>
 	{/if}
 	<SearchDropdown
@@ -284,7 +319,7 @@
 		{addingFoodId}
 		hasMoreResults={searchRequest.state.hasMoreResults}
 		loadingMore={searchRequest.state.loadingMore}
-		contentVersion={`${searchRequest.state.query.trim()}:${searchRequest.state.results.length}`}
+		contentVersion={`${favoritesOnly}:${favoriteSort}:${safetyFilter}:${searchRequest.state.query.trim()}:${searchRequest.state.results.length}`}
 		{destinationListKey}
 		{destinationLabel}
 		{selectionActionLabel}

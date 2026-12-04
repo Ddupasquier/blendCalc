@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
-import { render, screen } from "@testing-library/svelte";
+import { act, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import MixIngredientOption from "$lib/components/mix/ingredients/MixIngredientOption/MixIngredientOption.svelte";
 import type { FoodItem } from "$lib/utils/food/types";
+import { FAVORITES_CHANGED_EVENT } from "$lib/utils/favorites/types";
 
 const food: FoodItem = {
 	fdcId: 1,
@@ -151,5 +152,41 @@ describe("MixIngredientOption", () => {
 		});
 
 		expect(screen.queryByText("Custom")).not.toBeInTheDocument();
+	});
+
+	it("describes confirmed favorite state while retaining the selection action", async () => {
+		const props = {
+			food: { ...food, favoriteState: { favorite: true } },
+			selected: false,
+			onSelect: vi.fn(),
+		};
+		const { rerender } = render(MixIngredientOption, { props });
+		expect(
+			screen.getByRole("button", {
+				name: "Add Pork Chorizo to this mix. Favorite",
+			}),
+		).toHaveAttribute("aria-pressed", "false");
+		await act(() => {
+			window.dispatchEvent(
+				new CustomEvent(FAVORITES_CHANGED_EVENT, {
+					detail: { kind: "food", targetId: "1", favorite: false },
+				}),
+			);
+		});
+		expect(
+			screen.getByRole("button", {
+				name: "Add Pork Chorizo to this mix",
+			}),
+		).toBeInTheDocument();
+		await rerender({
+			...props,
+			food: { ...food, fdcId: 2, favoriteState: null },
+			selected: true,
+		});
+		expect(
+			screen.getByRole("button", {
+				name: "Remove Pork Chorizo from this mix",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
 	});
 });

@@ -1,5 +1,12 @@
 import type { FoodItem } from "$lib/utils/food/types";
 import type { FirstMixExampleIngredient } from "$lib/utils/tutorial/firstMixExample";
+import type { NutrientMeta } from "$lib/utils/mix/calculations";
+import {
+	resolveFoodNutrient,
+	getNutrientAmountForServingConversion,
+} from "$lib/utils/food/nutrients/foodNutrients";
+import { normalizeNutrientUnitName } from "$lib/utils/food/nutrients/nutrientUnitNames";
+import { convertServingAmount } from "$lib/utils/serving/servingAmount";
 
 // Match the deliberately selected single-food example ingredients, not a prepared
 // product that merely mentions one of them. These rules never infer safety status.
@@ -27,21 +34,43 @@ const normalizeExampleName = (name: string) =>
 export const selectFirstMixExampleFood = (
 	ingredient: FirstMixExampleIngredient,
 	foods: readonly FoodItem[],
+	preferredNutrients: readonly NutrientMeta[] = [],
 ): FoodItem | null => {
 	const match = genericExampleNames[ingredient.key];
 	if (!match) return null;
+	const eligible = foods.filter(
+		(food) =>
+			food.foodIdentityType === "generic" &&
+			!food.customFood &&
+			!food.brandOwner?.trim() &&
+			!food.barcode &&
+			!food.gtinUpc &&
+			match.test(
+				normalizeExampleName(food.canonicalDescription ?? food.description),
+			) &&
+			food.foodNutrients.length > 0,
+	);
 	return (
-		foods.find(
-			(food) =>
-				food.foodIdentityType === "generic" &&
-				!food.customFood &&
-				!food.brandOwner?.trim() &&
-				!food.barcode &&
-				!food.gtinUpc &&
-				match.test(
-					normalizeExampleName(food.canonicalDescription ?? food.description),
-				) &&
-				food.foodNutrients.length > 0,
-		) ?? null
+		eligible.find((food) => {
+			const conversion = convertServingAmount(ingredient.grams, "g", food);
+			return preferredNutrients.every((nutrient) => {
+				const source = resolveFoodNutrient(food, Number(nutrient.id)).nutrient;
+				if (
+					!source ||
+					!nutrient.unit ||
+					normalizeNutrientUnitName(source.unitName) !==
+						normalizeNutrientUnitName(nutrient.unit)
+				)
+					return false;
+				const amount = getNutrientAmountForServingConversion(
+					source,
+					conversion,
+					food,
+				);
+				return amount !== null && Number.isFinite(amount) && amount >= 0;
+			});
+		}) ??
+		eligible[0] ??
+		null
 	);
 };

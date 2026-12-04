@@ -9,7 +9,9 @@ import {
 	getNutrientContributors,
 	getNutrientProgress,
 	getNutrientTotal,
+	getMixAnalysis,
 } from "$lib/utils/mix/calculations";
+import { convertServingAmount } from "$lib/utils/serving/servingAmount";
 import { configureAppReferenceCatalog } from "$lib/utils/food/reference/appReferenceCatalog";
 import { resolveFoodNutrient } from "$lib/utils/food/nutrients/foodNutrients";
 import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
@@ -816,4 +818,101 @@ describe("mix calculations", () => {
 		expect(suggestions).toHaveLength(1);
 		expect(suggestions[0].food).toEqual(safeFood);
 	});
+});
+
+describe("exact available nutrition across analysis consumers", () => {
+	it("excludes unconvertible and incompatible contributions consistently from charts, goals and breakdowns", () => {
+		const incompatible: FoodItem = {
+			...milk,
+			fdcId: 991,
+			description: "Incompatible unit",
+			foodNutrients: [
+				{ ...milk.foodNutrients[0], unitName: "MG", value: 1000 },
+			],
+		};
+		const unconvertible: FoodItem = {
+			...milk,
+			fdcId: 992,
+			description: "Volume only",
+			foodNutrients: [
+				{
+					...milk.foodNutrients[0],
+					measurementBasis: { kind: "volume", quantity: 100, unitKey: "ml" },
+				},
+			],
+		};
+		const missing: FoodItem = {
+			...milk,
+			fdcId: 993,
+			description: "Unknown label",
+			foodNutrients: [],
+		};
+		const foods = [milk, incompatible, unconvertible, missing];
+		const analysis = getMixAnalysis({
+			nutrients: [{ id: 1003, label: "Protein", unit: "g" }],
+			foods,
+			goals: { 1003: exactGoal(1003, 3.33) },
+			servingGrams: Object.fromEntries(foods.map((food) => [food.fdcId, 100])),
+			servingConversions: Object.fromEntries(
+				foods.map((food) => [food.fdcId, convertServingAmount(100, "g", food)]),
+			),
+		});
+		expect(analysis.diffs[0].total).toBe(3.33);
+		expect(analysis.chartValues).toEqual(analysis.goalValues);
+		expect(analysis.contributionBreakdowns[0]).toMatchObject({
+			total: 3.33,
+			contributors: [{ label: "2% milk", amount: 3.33, percentOfTotal: 100 }],
+		});
+	});
+});
+
+describe("partial nutrition goal warning bounds", () => {
+	it.each(["maximum", "exact", "range"] as const)(
+		"retains a provable %s overage while naming the known subtotal",
+		(goalType) => {
+			const missing: FoodItem = {
+				...milk,
+				fdcId: 994,
+				description: "Missing protein",
+				foodNutrients: [],
+			};
+			const foods = [milk, missing];
+			const input = {
+				nutrients: [{ id: 1003, label: "Protein", unit: "g" }],
+				foods,
+				servingGrams: { 2: 100, 994: 100 },
+				servingConversions: Object.fromEntries(
+					foods.map((food) => [
+						food.fdcId,
+						convertServingAmount(100, "g", food),
+					]),
+				),
+			};
+			const over = getMixAnalysis({
+				...input,
+				goals: {
+					1003: {
+						...exactGoal(1003, 2),
+						goalType,
+						upperAmount: goalType === "range" ? 3 : null,
+					},
+				},
+			});
+			expect(over.warnings).toHaveLength(1);
+			expect(over.warnings[0]).toMatchObject({
+				severity: "danger",
+				id: "over-1003",
+			});
+			expect(over.warnings[0].message).toContain(
+				"Known subtotal for Protein already exceeds goal by at least",
+			);
+			expect(over.warnings[0].message).toContain("full total is unknown");
+			const uncertain = getMixAnalysis({
+				...input,
+				goals: { 1003: { ...exactGoal(1003, 10), goalType } },
+			});
+			expect(uncertain.warnings).toEqual([]);
+			expect(uncertain.adjustmentSuggestions).toEqual([]);
+		},
+	);
 });

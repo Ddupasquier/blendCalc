@@ -3,4 +3,5 @@ import type { MixSectionDisclosureProps } from "$lib/utils/mix/ui/mixSectionOrde
 
 export type IngredientContributionBreakdownProps = MixSectionDisclosureProps & {
 	breakdowns?: NutrientContributionBreakdown[];
+	incompleteNutrientIds?: (string | number)[];
 };

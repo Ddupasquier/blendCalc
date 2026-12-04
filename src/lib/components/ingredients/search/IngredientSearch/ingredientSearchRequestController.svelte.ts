@@ -3,6 +3,7 @@ import { getUserFacingErrorMessage } from "$lib/utils/errors/userFacingErrors";
 import { searchFoodPage } from "$lib/utils/food/sources/fdc";
 import type { FoodItem } from "$lib/utils/food/types";
 import type { FoodSafetyFilter } from "$lib/utils/food/safety/foodSafetyFilters";
+import type { FoodListSort } from "$lib/utils/list/listNavigation";
 import {
 	INGREDIENT_SEARCH_LOAD_MORE_PAGE_SIZE,
 	INGREDIENT_SEARCH_PAGE_SIZE,
@@ -12,6 +13,8 @@ type IngredientSearchRequestControllerOptions = {
 	getSourceFilter: () => string;
 	getTrustFilter: () => string;
 	getSafetyFilter?: () => FoodSafetyFilter;
+	getFavoritesOnly?: () => boolean;
+	getFavoriteSort?: () => FoodListSort;
 	onResultsChanged: (results: FoodItem[], query: string) => void;
 };
 
@@ -19,6 +22,8 @@ export const createIngredientSearchRequestController = ({
 	getSourceFilter,
 	getTrustFilter,
 	getSafetyFilter,
+	getFavoritesOnly,
+	getFavoriteSort,
 	onResultsChanged,
 }: IngredientSearchRequestControllerOptions) => {
 	const state = $state({
@@ -30,6 +35,7 @@ export const createIngredientSearchRequestController = ({
 		nextOffset: null as number | null,
 		error: "",
 		completedQuery: "",
+		completed: false,
 		ready: false,
 	});
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -58,6 +64,7 @@ export const createIngredientSearchRequestController = ({
 		state.hasMoreResults = false;
 		state.nextOffset = null;
 		state.completedQuery = "";
+		state.completed = false;
 	};
 
 	const triggerSearch = () => {
@@ -67,22 +74,24 @@ export const createIngredientSearchRequestController = ({
 		const currentRequestVersion = ++requestVersion;
 		clearRequestState();
 		const searchQuery = state.query.trim();
-		if (!searchQuery) {
+		if (!searchQuery && !getFavoritesOnly?.()) {
 			state.results = [];
 			return;
 		}
 
+		state.loading = true;
 		debounceTimer = setTimeout(async () => {
 			debounceTimer = null;
 			const abortController = new AbortController();
 			activeSearchAbortController = abortController;
-			state.loading = true;
 			try {
 				const page = await searchFoodPage(searchQuery, {
 					offset: 0,
 					limit: INGREDIENT_SEARCH_PAGE_SIZE,
-					sourceFilter: getSourceFilter(),
-					trustFilter: getTrustFilter(),
+					sourceFilter: getFavoritesOnly?.() ? "all" : getSourceFilter(),
+					trustFilter: getFavoritesOnly?.() ? "any" : getTrustFilter(),
+					favoritesOnly: getFavoritesOnly?.() ?? false,
+					favoriteSort: getFavoriteSort?.() ?? "recent",
 					safetyFilter: getSafetyFilter?.() ?? "all",
 					signal: abortController.signal,
 				});
@@ -91,6 +100,7 @@ export const createIngredientSearchRequestController = ({
 				state.hasMoreResults = page.hasMore;
 				state.nextOffset = page.nextOffset;
 				state.completedQuery = searchQuery;
+				state.completed = true;
 				onResultsChanged(state.results, searchQuery);
 			} catch (searchError) {
 				if (
@@ -127,7 +137,7 @@ export const createIngredientSearchRequestController = ({
 		const searchQuery = state.query.trim();
 		const offset = state.nextOffset;
 		if (
-			!searchQuery ||
+			(!searchQuery && !getFavoritesOnly?.()) ||
 			offset === null ||
 			!state.hasMoreResults ||
 			state.loading ||
@@ -145,8 +155,10 @@ export const createIngredientSearchRequestController = ({
 			const page = await searchFoodPage(searchQuery, {
 				offset,
 				limit: INGREDIENT_SEARCH_LOAD_MORE_PAGE_SIZE,
-				sourceFilter: getSourceFilter(),
-				trustFilter: getTrustFilter(),
+				sourceFilter: getFavoritesOnly?.() ? "all" : getSourceFilter(),
+				trustFilter: getFavoritesOnly?.() ? "any" : getTrustFilter(),
+				favoritesOnly: getFavoritesOnly?.() ?? false,
+				favoriteSort: getFavoriteSort?.() ?? "recent",
 				safetyFilter: getSafetyFilter?.() ?? "all",
 				signal: abortController.signal,
 			});
@@ -186,6 +198,7 @@ export const createIngredientSearchRequestController = ({
 		state.query = "";
 		state.results = [];
 		clearRequestState();
+		if (getFavoritesOnly?.()) triggerSearch();
 	};
 
 	const synchronizeFilters = (filterSignature: string) => {

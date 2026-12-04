@@ -65,26 +65,44 @@ write fails.
 
 ## Desktop Workspace
 
-At `64rem`, use the persistent left navigation and wider workspace. At `76rem`, show
-an independently scrollable recipe summary beside the builder. Reuse selected nutrients,
-canonical serving conversions and quantity formatting. Report incomplete source/conversion
-data or inconsistent nutrient units as Incomplete rather than a falsely complete total; reported zero stays zero.
-Save recipe uses the same review/error flow as the header. Smaller widths retain the
-single-column builder and bottom navigation.
+At `64rem`, use persistent navigation and an adaptive editor/nutrition split. Size the
+summary from the available workspace rather than introducing a second later desktop
+breakpoint. Ingredient amounts stay the primary working surface. The account inventory chooser stays inline after the amount editor. The guest
+public picker uses the contextual column; the editor retains a compact live overview while
+picking. Smaller windows use that same compact overview above the editor. Summary grids
+wrap to their own available width, with bounded scrolling for additional information.
 
-The nutrition overview starts with energy, protein, carbohydrate and fat independently
-of optional goals. Users choose additional totals and switch Whole Mix/Per serving;
-the recipe serving count is a positive integer. The picker keeps a compact live overview
-alongside search on desktop and uses the same totals in its compact presentation.
+The overview starts with energy, protein, carbohydrate and fat. Overview, nutrition
+choices and Goals share one tracked nutrient list; targets remain optional.
+On compact phones, the normalized Total Carbohydrates overview label is shortened to
+Carbs; its full accessible name and title, desktop label and settings name remain
+Total Carbohydrates. Keep the four default values aligned in one row.
+Serving count, Whole Mix/Per serving and additional nutrient choices live in the
+labelled nutrition settings disclosure; recipe serving count is a positive integer.
+Common choices use the existing reviewed display profiles before the searchable full
+catalog. Scientific names and units remain available and wrap instead of disappearing
+behind ellipses. There is one prominent Save action in the recipe header.
+
+Show available numeric nutrition immediately. If a selected food lacks a nutrient
+value, compatible unit or exact serving conversion, label the displayed sum Known
+subtotal and explain its missing contributions. Entirely unknown totals show Unknown;
+reported zero stays numeric. Flag affected selected ingredient cards and list the
+specific nutrient gaps and reasons in their details. A gap for one nutrient does not
+exclude the food's other calculable nutrients. Contributions state their whole-recipe
+basis and mark partial known subtotals. On compact phones, align nutrient values first
+and collect missing-contribution explanations in one Review nutrition gaps disclosure
+outside the bounded numeric grid, so tall explanations cannot hide another value. Keep calculation precision separate from restrained, shared display precision.
 
 ## Header
 
-- Show `Mix`, friendly supporting copy, unsaved/loaded state, one circular options
-  action, and a labelled Save action. Keep Start new Mix and Open saved recipe visible
-  in the workspace; the empty builder leads with Add ingredient. The recipe-action
-  row stays visible at the top of the Mix scroll surface while the builder scrolls.
-  Mix owns its scrolling pane; the surrounding document stays within the viewport
-  while Mix is mounted.
+- Show the recipe name or `New Mix`, concise supporting copy, unsaved/loaded state, one circular options
+  action, and a labelled Save action. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. Keep Start new Mix and Open saved recipe visible
+  in the workspace; the empty builder leads with Add ingredient.
+- On short windows, omit the repeated header paragraph while retaining the recipe,
+  temporary draft/24-hour label and Save action. Contextual Help retains the detailed
+  recovery lifetime and account benefit.
+- The recipe-action row stays visible at the top of the Mix scroll surface. Mix owns
+  its scrolling pane; the surrounding document stays within the viewport while Mix is mounted.
 - On compact phones and short screens, only the main Mix scroll surface controls header
   retraction. Downward scrolling hides it; a short upward scroll reveals it before the
   page reaches the top.
@@ -95,10 +113,19 @@ alongside search on desktop and uses the same totals in its compact presentation
 
 ## Section Organization
 
-Every visible top-level section uses the shared animated collapse. The normal order is
-stored with stable section identifiers, never visible labels.
+Ingredient editing is the fixed first workspace when the recipe contains foods. Its
+collapse state remains available, but it cannot be moved below analysis or hidden in
+the organizer. An empty recipe leads with Add ingredient and omits an empty editor.
+Analysis panels retain their saved order and visibility. Stored order payloads keep
+the complete existing set of stable identifiers for compatibility; opening the page
+does not rewrite those preferences. The account Add ingredients section contains the live Fridge/Shopping chooser, follows
+the selected editor and stays above analysis. Its stable identifier and disclosure
+preference are retained. The organizer represents both as fixed workspace rows above
+the movable analysis panels.
+The guest uses the workspace Add ingredient action instead of a duplicate empty panel.
+Every visible section uses the shared collapse.
 
-- `Warnings`, `Suggested adjustments`, and `What is driving this shape` default closed.
+- `Warnings`, `Suggested adjustments`, and `Where the nutrition comes from` default closed.
 - Other established sections default open unless the account has saved another state.
 - Later open/closed choices persist across sessions.
 - Users may hide optional information sections and reveal them again in the organizer.
@@ -117,14 +144,28 @@ stored with stable section identifiers, never visible labels.
 
 `Reorganize` in the options sheet opens the route-backed organizer:
 
-- Replace each body with one compact header row and show every supported section.
-- Pointer and touch users drag from a dedicated handle. The active row follows the
+- Show the current ingredient workspace first as read-only rows in the same sequence
+  as Mix. Ingredient drag and visibility controls are absent.
+- List currently available analysis sections in their page order. Keep unavailable
+  panels in a separate `Not currently shown` group with the reason and a `Show when
+available` preference; a checked preference must not imply that an empty panel is
+  currently on Mix. Do not add empty panels to the normal page to fill the organizer.
+- Available-panel checkboxes show only `Shown` or `Hidden` beside the section name.
+  Keep the complete section label available to assistive technology without repeating
+  it visually.
+- Reordering available panels replaces only their saved analysis slots. Keep unavailable
+  panel positions and visibility preferences for when their content becomes available.
+- Pointer and touch users drag from the section name or its adjacent grip, which form
+  one dedicated handle. Visibility and arrow controls remain separate. The active row follows the
   pointer freely and keeps capture during fast movement; sibling rows move aside only
   when the active row's center crosses them.
 - Keyboard users reorder with Arrow Up, Arrow Down, Home, and End. Visible move-up and
   move-down controls remain available.
+- Opening the organizer from Mix options transfers focus into its controls. The closing
+  options sheet must not reclaim focus from an organizer control the user has chosen.
 - Announce the new position in one polite live region.
-- Save only a complete validated set. Failed saves keep the user in organize mode with
+- Persist the complete validated set with the fixed ingredient identifier first when
+  the user changes analysis order. Failed saves keep the user in organize mode with
   useful feedback.
 - Append newly introduced sections to older saved orders.
 - Reduced motion keeps all reordering controls functional without sibling animation.
@@ -150,11 +191,20 @@ Every Mix section uses one unit-aware formatter:
 
 - retain reported zero;
 - show nonzero values below `0.001` as `<0.001` rather than zero;
-- use one precision rule for the same nutrient and unit everywhere;
+- use the shared magnitude-aware precision rule everywhere: up to three decimals below one, two from one to below one hundred, and one for larger values or percentages;
 - display the canonical unit with the value;
 - keep calculation precision separate from display rounding.
 
 ## Nutrient Goals
+
+- Preserve the union of existing displayed nutrients and configured goals when loading.
+  Adding or applying a goal includes its nutrient in the tracked list. Clear goal keeps
+  that nutrient visible; explicitly removing a tracked nutrient removes its optional
+  target too, with that effect named in the action. Presets preserve chosen totals and
+  include their newly targeted nutrients. Do not invent targets for untargeted nutrients.
+- Goals and shape comparisons use whole-Mix amounts. Per-serving overview presentation
+  does not silently rescale configured per-Mix targets. Partial amounts have neutral
+  comparison status, and cannot establish goal satisfaction or justify adjustment advice.
 
 - Account goals are optional. Nutrition totals work without a goal; adding a goal
   requires a reviewed default or explicit user target. The guest calculator presents
@@ -195,7 +245,11 @@ Goal presets are DB-backed, versioned, and immutable after review.
 
 ## Nutrient Shape
 
-The nutrient shape remains a prominent summary, not a health score.
+The nutrient shape remains a prominent summary, not a health score. Plot target-backed
+tracked nutrients in their shared selection order. Explicitly list tracked nutrients
+without a goal and explain how to include them; never invent a chart scale or target.
+Use known amounts for incomplete nutrients, name their missing full totals, and keep
+point/status presentation neutral. Entirely unknown values remain labelled Unknown.
 
 Render three layers:
 
@@ -263,20 +317,21 @@ remain in status summaries and accessible text.
   and saved recipes, and reveals the inline chooser after successful persistence. The
   guest calculator opens its public picker. Open saved recipe
   opens Saved with `next=add-ingredients`; loading a recipe then reveals the same inline Mix chooser.
-- Keep the inline account chooser's stable reorder/disclosure ID and current controls.
+- Keep the inline account chooser's stable disclosure ID and persisted section identifier and current controls.
   Its open state follows the saved preference; Add ingredient can reveal it. The guest
-  calculator keeps its short picker entry. The following collection controls apply to
+  calculator keeps its workspace Add ingredient action and public picker. The following collection controls apply to
   the inline inventory chooser:
 
 - Switch between Fridge and Shopping List with the shared animated segmented control.
 - Use one full-width search control and one adjacent filter/sort trigger. The routed
   filter sheet owns Show and Sort choices, including separate views for items with
-  current warnings and items in active recalls.
+  current warnings, items in active recalls and Favorites.
 - Use progressive `Load more` and `Return to top`; keep earlier results mounted.
 - At either inner-scroll boundary, continued wheel or touch scrolling passes to the
   main Mix page instead of trapping the user.
-- Use selectable cards with food identity, the exact shared Ingredients card height,
-  image placement, media lane, fade, warning frame, and selection state. Category and
+- Use selectable cards with the shared Ingredients identity/media treatment, image
+  placement, circular clipping, warning frame and selection state. Keep picker actions compact
+  rather than reserving unrelated inventory-action rows. Category and
   private-custom status remain searchable but are not repeated as resting-card metadata
   or badges.
 - The full card selects. The selection control remains a separate accessible state
@@ -285,16 +340,22 @@ remain in status summaries and accessible text.
 - If both account lists are empty, explain that foods must first be saved on Ingredients
   and offer Go to Ingredients. The guest calculator receives public search and makes no
   private inventory requests.
-- Manual and barcode sheets receive keyboard focus while open. Closing a sheet keeps
+- Guest manual and barcode sheets receive keyboard focus while open. Closing a sheet keeps
   the picker and draft in place and returns focus to its launcher. Direct manual-entry
   links use the connected label-entry button as their return target.
 
 ## Selected Ingredients
 
 - Hide this section when no foods are selected, preserving its stored section ID,
-  order and disclosure preference. The organizer still exposes the section.
+  order and disclosure preference. Its organizer row has no move or visibility controls.
 - Show one amount card per selected food with identity, normalized gram amount, amount
   input, unit selector, details action, remove action, and warning frame when needed.
+- Reuse the shared circular image/category media and inset card body. Keep amount
+  controls independent of details, options, and removal. The `…` menu offers Favorite
+  only for a supported known account identity; recipe-only foods also offer the explicit
+  Save to Fridge and Add to Shopping actions there. Saving to either inventory leaves
+  recipe foods, amounts, and nutrition unchanged. Guests and cards without meaningful
+  menu actions omit the menu. A confirmed Favorite uses the shared gold media ring.
 - Do not repeat a gram value under the name when that same gram value is already the
   editable amount.
 - Weight is primary. Volume is available only with explicit, evidence-backed conversion
@@ -303,7 +364,9 @@ remain in status summaries and accessible text.
   without a reusable unit conversion. The selector represents one complete reported
   serving, such as one medium banana at 118 grams; it must not invent a generic item,
   density, or volume unit.
-- Nutrition math uses normalized per-100g values scaled by the selected gram amount.
+- Nutrition math uses each value's exact compatible mass, volume or reported serving
+  basis. Do not invent mass conversions. Missing contributions remain visible as
+  ingredient-specific nutrition gaps while other available contributions still count.
 - Use one identity row followed by one amount-control row on compact and wider layouts.
   Names, actions, units, and inputs must not compete for the same space.
 - Step controls use the shared accelerating circular buttons and the numeric input uses
@@ -349,13 +412,14 @@ taste pairings from names or categories in the client.
 
 ## Contribution Details
 
-`What is driving this shape` starts closed. For each active nutrient, show the leading
+`Where the nutrition comes from` starts closed outside the guide's nutrition step. For each active nutrient, show the leading
 food contributors, their amount, and their share of the total. Keep this explanation
 compact and do not repeat warning wording.
 
 ## Save Review
 
 - Open the route-backed review dialog from Save.
+- Show the ingredient and recipe-serving counts, with ingredient amounts available in a labelled disclosure. For a guest or a Mix without goals, show the chosen nutrition totals with their whole-Mix/per-serving basis and estimates label; omit the empty goals introduction. Keep the existing bounded desktop sheet and editable name.
 - On direct `/mix/save` entry, recover the recipe name and amounts before opening the
   dialog. Keep edits made after it opens.
 - Compare each current nutrient total with its goal and label the result honestly.

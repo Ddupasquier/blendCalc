@@ -40,6 +40,7 @@ describe("ProductImageEvidenceInput", () => {
 
 	it("attributes and exposes placement for a stored trusted image without duplicate upload", async () => {
 		const onPlacementChange = vi.fn();
+		const onGeometryChange = vi.fn();
 		render(ProductImageEvidenceInput, {
 			props: {
 				trustedImage: {
@@ -58,9 +59,15 @@ describe("ProductImageEvidenceInput", () => {
 				category: "Dairy Alternatives",
 				onFrontPhotoChange: vi.fn(),
 				onPlacementChange,
+				onGeometryChange,
 			},
 		});
 
+		await waitFor(() =>
+			expect(onGeometryChange).toHaveBeenCalledWith(
+				expect.objectContaining({ ready: false }),
+			),
+		);
 		expect(
 			screen.getByText("Image: Example image contributors"),
 		).toBeInTheDocument();

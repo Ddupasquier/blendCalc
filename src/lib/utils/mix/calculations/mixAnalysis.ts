@@ -22,11 +22,11 @@ import { getNutrientAdjustmentSuggestions } from "./nutrientSuggestions";
 import {
 	getNutrientContributionBreakdowns,
 	getNutrientContributors,
-	getNutrientGoalEvaluations,
 	getNutrientTotal,
 	type MixServingConversionMap,
 } from "./nutrientTotals";
 import type { NutrientMeta } from "./nutrientTypes";
+import { getMixNutrientContribution } from "./nutrientAvailability";
 
 type MixAnalysisInput = {
 	nutrients: NutrientMeta[];
@@ -48,14 +48,44 @@ export const getMixAnalysis = ({
 	const goalNutrients = nutrients.filter(
 		(nutrient) => goals[Number(nutrient.id)] !== undefined,
 	);
+	const incompleteGoalIds = new Set(
+		servingConversions
+			? goalNutrients
+					.filter((nutrient) =>
+						foods.some(
+							(food) =>
+								getMixNutrientContribution(
+									food,
+									nutrient,
+									servingConversions[food.fdcId],
+								).amount === null,
+						),
+					)
+					.map((nutrient) => Number(nutrient.id))
+			: [],
+	);
+	const exactTotals = servingConversions
+		? Object.fromEntries(
+				nutrients.map((nutrient) => [
+					Number(nutrient.id),
+					foods.reduce(
+						(sum, food) =>
+							sum +
+							(getMixNutrientContribution(
+								food,
+								nutrient,
+								servingConversions[food.fdcId],
+							).amount ?? 0),
+						0,
+					),
+				]),
+			)
+		: undefined;
 	const totalFor = (nutrientId: number) =>
+		exactTotals?.[nutrientId] ??
 		getNutrientTotal(foods, nutrientId, servingGrams, servingConversions);
-	const evaluations = getNutrientGoalEvaluations(
-		goalNutrients,
-		foods,
-		goals,
-		servingGrams,
-		servingConversions,
+	const evaluations = goalNutrients.map((nutrient) =>
+		evaluateMixGoal(goals[Number(nutrient.id)], totalFor(Number(nutrient.id))),
 	);
 	const chartMetrics = getNutrientChartMetrics(
 		goalNutrients,
@@ -63,6 +93,7 @@ export const getMixAnalysis = ({
 		goals,
 		servingGrams,
 		servingConversions,
+		exactTotals,
 	);
 	const diffs: SaveGoalDiff[] = goalNutrients.flatMap((nutrient) => {
 		const nutrientId = Number(nutrient.id);
@@ -106,6 +137,7 @@ export const getMixAnalysis = ({
 						nutrientId,
 						servingGrams,
 						servingConversions,
+						nutrient,
 					),
 				},
 			];
@@ -123,6 +155,7 @@ export const getMixAnalysis = ({
 								unit: nutrient.unit ?? "",
 								total: totalFor(Number(nutrient.id)),
 								goal,
+								knownSubtotalOnly: incompleteGoalIds.has(Number(nutrient.id)),
 							},
 						]
 					: [];
@@ -156,16 +189,18 @@ export const getMixAnalysis = ({
 			2,
 			servingConversions,
 		),
-		adjustmentSuggestions: Object.values(servingConversions ?? {}).some(
-			(conversion) => conversion.grams === null,
-		)
-			? []
-			: getNutrientAdjustmentSuggestions({
-					nutrients: goalNutrients,
-					selectedFoods: foods,
-					nutrientGoals: goals,
-					servingGrams,
-				}),
+		adjustmentSuggestions:
+			incompleteGoalIds.size > 0 ||
+			Object.values(servingConversions ?? {}).some(
+				(conversion) => conversion.grams === null,
+			)
+				? []
+				: getNutrientAdjustmentSuggestions({
+						nutrients: goalNutrients,
+						selectedFoods: foods,
+						nutrientGoals: goals,
+						servingGrams,
+					}),
 		warnings,
 	};
 };

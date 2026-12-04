@@ -23,7 +23,7 @@ describe("script smart image placement", () => {
 	it("normalizes encoded orientation and keeps raw OCR text out of persistence", () => {
 		expect(scriptUtility).toContain("autoOrient: true");
 		expect(scriptUtility).toContain("tessedit_pageseg_mode: PSM.SPARSE_TEXT");
-		expect(scriptUtility).toContain("REPRESENTATIVE_CARD_MEDIA_LANE_WIDTH = 96");
+		expect(scriptUtility).toContain("REPRESENTATIVE_CARD_MEDIA_DIAMETER = 80");
 		expect(scriptUtility).toContain('resolve("scripts/output/tesseract")');
 		expect(scriptUtility).toContain('placement_method: "automatic-ocr"');
 		expect(scriptUtility).not.toMatch(/ocr_(?:text|result)/);

@@ -69,7 +69,7 @@ $saved-ingredient-symbol-size: 1.15rem;
 	gap: $app-gap-xs;
 	min-height: 1.7rem;
 	padding: $app-gap-xs $app-gap-sm;
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	background: $app-shell-accent-soft;
 	border-radius: $app-shell-radius-pill;
 	font-size: $app-font-size-xs;
@@ -108,7 +108,8 @@ $saved-ingredient-symbol-size: 1.15rem;
 	padding-top: $app-gap-sm;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.saved-recipe-ingredients__overflow summary {
 		padding: $app-gap-xs $app-gap-sm;
 	}

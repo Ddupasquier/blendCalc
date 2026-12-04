@@ -1,11 +1,11 @@
 export const MIX_SECTION_DEFINITIONS = [
+	{ id: "selected-ingredients", label: "Selected ingredients" },
 	{ id: "nutrient-shape", label: "Nutrient shape" },
 	{ id: "goals", label: "Goals" },
-	{ id: "selected-ingredients", label: "Selected ingredients" },
 	{ id: "add-ingredients", label: "Add ingredients" },
 	{ id: "warnings", label: "Warnings" },
 	{ id: "suggested-adjustments", label: "Suggested adjustments" },
-	{ id: "nutrient-contributions", label: "What is driving this shape" },
+	{ id: "nutrient-contributions", label: "Where the nutrition comes from" },
 ] as const;
 
 export type MixSectionId = (typeof MIX_SECTION_DEFINITIONS)[number]["id"];
@@ -50,16 +50,40 @@ export const normalizeMixSectionOrder = (value: unknown): MixSectionId[] => {
 	];
 };
 
-export const getMixSectionOrderForIngredientAvailability = (
-	order: readonly MixSectionId[],
-	hasAvailableIngredients: boolean,
-): MixSectionId[] => {
-	const normalizedOrder = normalizeMixSectionOrder(order);
-	if (hasAvailableIngredients) return normalizedOrder;
+export const getMixAnalysisSectionOrder = (order: readonly MixSectionId[]) =>
+	normalizeMixSectionOrder(order).filter(
+		(id) => id !== "selected-ingredients" && id !== "add-ingredients",
+	);
 
+/** Reorder available analysis panels without moving inactive panels' saved slots. */
+export const mergeMixAnalysisSectionOrder = (
+	order: readonly MixSectionId[],
+	reorderedSections: readonly MixSectionId[],
+): MixSectionId[] => {
+	const analysisOrder = getMixAnalysisSectionOrder(order);
+	const analysisIds = new Set<MixSectionId>(analysisOrder);
+	const reordered = reorderedSections.filter(
+		(id, index) =>
+			analysisIds.has(id) && reorderedSections.indexOf(id) === index,
+	);
+	const movableIds = new Set(reordered);
+	let nextIndex = 0;
+	return analysisOrder.map((id) =>
+		movableIds.has(id) ? reordered[nextIndex++] : id,
+	);
+};
+
+/** Keep the recipe workspace first without rewriting saved analysis preferences. */
+export const getMixWorkspaceSectionOrder = (
+	order: readonly MixSectionId[],
+	hasSelectedIngredients: boolean,
+	showInventoryChooser = true,
+): MixSectionId[] => {
+	const analysisOrder = getMixAnalysisSectionOrder(order);
 	return [
-		"add-ingredients",
-		...normalizedOrder.filter((sectionId) => sectionId !== "add-ingredients"),
+		...(hasSelectedIngredients ? ["selected-ingredients" as const] : []),
+		...(showInventoryChooser ? ["add-ingredients" as const] : []),
+		...analysisOrder,
 	];
 };
 

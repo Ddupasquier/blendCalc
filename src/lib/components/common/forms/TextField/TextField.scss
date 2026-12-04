@@ -64,7 +64,7 @@ input {
 
 	&:hover:not(:disabled),
 	&[aria-pressed="true"] {
-		color: $app-shell-accent-primary;
+		color: $app-shell-text-accent;
 	}
 
 	&:focus-visible {

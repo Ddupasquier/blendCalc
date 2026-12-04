@@ -1,5 +1,6 @@
 import type { FoodItem } from "$lib/utils/food/types";
 import type { NutrientChip } from "$lib/utils/mix/ui/mixUi";
+import type { MixNutrientGap } from "$lib/utils/mix/calculations/nutrientAvailability";
 import type { ServingMeasureUnit } from "$lib/utils/serving/servingMeasureCatalog";
 
 export type MixIngredientAmountCardProps = {
@@ -15,6 +16,7 @@ export type MixIngredientAmountCardProps = {
 	servingConversionBasis?: string | null;
 	servingConversionWarningMessage?: string | null;
 	nutrientContributionChips?: NutrientChip[];
+	nutritionGaps?: MixNutrientGap[];
 	isServingConversionDetailsOpen?: boolean;
 	onOpenConversionDetails: (foodId: number) => void;
 	onCloseConversionDetails: () => void;

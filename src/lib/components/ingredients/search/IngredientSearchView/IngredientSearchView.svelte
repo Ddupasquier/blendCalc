@@ -26,6 +26,8 @@
 		sourceFilter = "all",
 		trustFilter = "any",
 		safetyFilter = "all",
+		favoritesOnly = false,
+		favoriteSort = "recent",
 		onScan,
 		onManualEntry,
 		onFilter,
@@ -74,7 +76,7 @@
 	</ViewTop>
 
 	<ViewBody>
-		{#if searchOpen}
+		{#if searchOpen || favoritesOnly}
 			<IngredientSearch
 				autofocus
 				{onSelect}
@@ -87,6 +89,8 @@
 				{sourceFilter}
 				{trustFilter}
 				{safetyFilter}
+				{favoritesOnly}
+				{favoriteSort}
 				onSearchFocus={() => {}}
 			>
 				{#snippet actions()}

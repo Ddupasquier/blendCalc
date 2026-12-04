@@ -846,7 +846,10 @@ placement beside the current nutrition-label and barcode evidence.
   product does not already have an eligible canonical front image.
 - **Trusted source image placement:** when an exact-barcode provider supplies a new
   licensed front image, the server caches it with the honest Full image default and
-  schedules bounded OCR placement. A confident result may update only that untouched,
+  schedules bounded OCR placement. A confident product-label match produces reusable
+  crop metadata for the shared circular card viewport; uncertain detection leaves the
+  centered product fallback available, with padding for unusually narrow images and
+  manual adjustment at any time. A confident result may update only untouched,
   unapproved placement metadata; it does not verify the product, approve a community
   image, or overwrite any user-adjusted or moderator-approved crop.
 - **Canonical image admission:** every shared product may have one selected canonical

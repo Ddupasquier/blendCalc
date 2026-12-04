@@ -14,6 +14,7 @@ import {
 } from "./support/localQaDatabase";
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
 import type { Json } from "$lib/types/database.types";
+import { openSavedRecipeInMix } from "./support/savedRecipeNavigation";
 
 type InventorySnapshot = Awaited<
 	ReturnType<typeof captureLocalQaIngredientLists>
@@ -137,7 +138,7 @@ const loadSavedRecipe = async (page: Page, name: string) => {
 				.map((animation) => animation.finished.catch(() => undefined)),
 		);
 	});
-	await card.getByRole("button", { name: `Load ${name}`, exact: true }).click();
+	await openSavedRecipeInMix(page, name);
 	await expect(page).toHaveURL(/\/mix$/);
 	await waitForAppReady(page);
 };

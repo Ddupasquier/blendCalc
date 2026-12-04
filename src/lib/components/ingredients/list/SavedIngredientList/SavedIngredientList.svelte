@@ -28,6 +28,7 @@
 		activeList,
 		foods,
 		activeRawCount = 0,
+		filtered = false,
 		listLoading = false,
 		loadingMoreList = null,
 		canRevealMore = false,
@@ -39,7 +40,6 @@
 		moving = false,
 		revealPaused = false,
 		resetKey = 0,
-		scanning = false,
 		allowPlayfulMessages = true,
 		onSelectAll,
 		onEnterSelection,
@@ -51,7 +51,6 @@
 		onActions,
 		onRemove,
 		onRevealMore,
-		onScan = () => {},
 		onScrollDirectionChange = () => {},
 		footer,
 	}: SavedIngredientListProps = $props();
@@ -357,10 +356,8 @@
 		{:else}
 			<IngredientEmptyState
 				{activeList}
-				hasItems={activeRawCount > 0}
-				{scanning}
+				hasItems={activeRawCount > 0 || filtered}
 				{allowPlayfulMessages}
-				{onScan}
 			/>
 		{/if}
 	</div>

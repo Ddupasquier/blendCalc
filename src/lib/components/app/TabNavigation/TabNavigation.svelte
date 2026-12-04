@@ -46,9 +46,11 @@
 			<a class="tab-btn active" href="/mix" aria-current="page">
 				<Bolt class="tab-btn__icon" /><span>Calculator</span>
 			</a>
-			<button type="button" class="tab-btn" onclick={onHelp}>
-				<Info class="tab-btn__icon" /><span>Help</span>
-			</button>
+			{#if onHelp}
+				<button type="button" class="tab-btn" onclick={onHelp}>
+					<Info class="tab-btn__icon" /><span>Help</span>
+				</button>
+			{/if}
 			<a class="tab-btn" href="/auth?next=%2Fmix">
 				<User class="tab-btn__icon" /><span>Sign in</span>
 			</a>

@@ -3,7 +3,7 @@
 .ingredient-card-media__fallback {
 	display: grid;
 	box-sizing: border-box;
-	width: min(100%, var(--ingredient-card-copy-start-offset));
+	width: 100%;
 	height: 100%;
 	place-items: center;
 	font-size: $app-font-size-xl;

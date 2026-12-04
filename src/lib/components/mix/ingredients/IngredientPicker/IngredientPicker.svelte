@@ -47,6 +47,7 @@
 			}
 		}),
 	);
+	let searchFavoritesOnly = $state(false);
 	let addingFoodId = $state<number | null>(null);
 	let error = $state("");
 	let notice = $state("");
@@ -165,36 +166,14 @@
 				<p>Choose foods for the recipe you’re making.</p>
 			</div>
 		</div>
-		<SegmentedControl
-			label="Where to find ingredients"
-			options={sourceOptions}
-			value={activeSource}
-			onSelect={selectSource}
-		/>
-		<div class="ingredient-picker__methods">
-			{#if canScan}<RoundedActionButton
-					bind:element={barcodeEntryButton}
-					variant="soft"
-					onclick={() => openEntry("barcode", barcodeEntryButton)}
-					>Scan barcode</RoundedActionButton
-				>{:else if scannerUnavailable}<p role="status">
-					Barcode scanning is temporarily unavailable. Search foods or enter a
-					label.
-				</p>{:else}<RoundedActionLink
-					variant="soft"
-					href="/auth?next=%2Fmix%2Fingredients%2Fbarcode-scanner"
-					>Sign in to scan again</RoundedActionLink
-				>{/if}
-			<RoundedActionButton
-				bind:element={manualEntryButton}
-				variant="outline"
-				onclick={() => openEntry("manual", manualEntryButton)}
-				>Enter from a label</RoundedActionButton
-			>
-		</div>
-		{#if isGuest && canScan}<p class="ingredient-picker__hint">
-				Try one successful barcode lookup before creating an account.
-			</p>{/if}
+		{#if !isGuest}
+			<SegmentedControl
+				label="Where to find ingredients"
+				options={sourceOptions}
+				value={activeSource}
+				onSelect={selectSource}
+			/>
+		{/if}
 		{#if error}<StatusMessage tone="danger">{error}</StatusMessage>{/if}
 		{#if selectedFoodIds.length >= MAX_MIX_RECIPE_FOODS}<StatusMessage
 				tone="info"
@@ -220,10 +199,17 @@
 				/>
 			</div>
 		{:else}
-			<p class="ingredient-picker__hint">
-				Add foods to this recipe. Saving ingredients to Fridge or Shopping is
-				your choice.
-			</p>
+			{#if !isGuest}<p class="ingredient-picker__hint">
+					Add to this recipe without changing Fridge or Shopping.
+				</p>{/if}
+			{#snippet favoriteSearchAction()}
+				<RoundedActionButton
+					variant={searchFavoritesOnly ? "primary" : "outline"}
+					aria-pressed={searchFavoritesOnly}
+					onclick={() => (searchFavoritesOnly = !searchFavoritesOnly)}
+					>Favorites only</RoundedActionButton
+				>
+			{/snippet}
 			<IngredientSearch
 				autofocus={mode === "choose"}
 				onSelect={(food) => void pick(food)}
@@ -236,9 +222,35 @@
 				clearOnSelect={false}
 				keyboardSelectionHint="add to Mix"
 				destinationListFoodIdentityKeys={selectedKeys}
+				favoritesOnly={!isGuest && searchFavoritesOnly}
+				actions={isGuest ? undefined : favoriteSearchAction}
 			/>
 		{/if}
 	</ViewBody>
+	<div class="ingredient-picker__methods">
+		{#if canScan}<RoundedActionButton
+				bind:element={barcodeEntryButton}
+				variant="soft"
+				onclick={() => openEntry("barcode", barcodeEntryButton)}
+				>Scan barcode</RoundedActionButton
+			>{:else if scannerUnavailable}<p role="status">
+				Barcode scanning is temporarily unavailable. Search foods or enter a
+				label.
+			</p>{:else}<RoundedActionLink
+				variant="soft"
+				href="/auth?next=%2Fmix%2Fingredients%2Fbarcode-scanner"
+				>Sign in to scan again</RoundedActionLink
+			>{/if}
+		<RoundedActionButton
+			bind:element={manualEntryButton}
+			variant="outline"
+			onclick={() => openEntry("manual", manualEntryButton)}
+			>Enter from a label</RoundedActionButton
+		>
+	</div>
+	{#if isGuest && canScan}<p class="ingredient-picker__hint">
+			One successful scan is included. Search and label entry stay available.
+		</p>{/if}
 	<RoundedActionButton fullWidth onclick={onClose}
 		>Done · {selectedFoodIds.length}
 		{selectedFoodIds.length === 1

@@ -276,3 +276,83 @@ describe("ingredient search request", () => {
 		);
 	});
 });
+
+describe("private favorite ingredient search", () => {
+	it("browses an empty query using server counts, safety and cancellation", async () => {
+		const signal = new AbortController().signal;
+		const favorite = {
+			fdcId: 71,
+			description: "Favorite lentils",
+			foodNutrients: [],
+		};
+		const fetcher = vi
+			.fn()
+			.mockResolvedValue(
+				new Response(JSON.stringify({ foods: [favorite], totalCount: 6 })),
+			);
+		vi.stubGlobal("fetch", fetcher);
+		await expect(
+			searchFoodPage("", {
+				favoritesOnly: true,
+				favoriteSort: "name-asc",
+				safetyFilter: "warnings",
+				offset: 3,
+				limit: 1,
+				signal,
+			}),
+		).resolves.toEqual({
+			foods: [favorite],
+			total: 6,
+			hasMore: true,
+			nextOffset: 4,
+		});
+		const [path, options] = fetcher.mock.calls[0];
+		const url = new URL(path, "https://example.test");
+		expect(url.pathname).toBe("/api/favorites");
+		expect(Object.fromEntries(url.searchParams)).toEqual({
+			kind: "food",
+			q: "",
+			sort: "name-asc",
+			safety: "warnings",
+			limit: "1",
+			offset: "3",
+		});
+		expect(options).toEqual(
+			expect.objectContaining({ cache: "no-store", signal }),
+		);
+	});
+
+	it("keeps the final server page intact and does not invent a next offset", async () => {
+		const favorite = {
+			fdcId: 81,
+			description: "Favorite tofu",
+			foodNutrients: [],
+		};
+		vi.stubGlobal(
+			"fetch",
+			vi
+				.fn()
+				.mockResolvedValue(
+					new Response(JSON.stringify({ foods: [favorite], totalCount: 4 })),
+				),
+		);
+		await expect(
+			searchFoodPage("tofu", { favoritesOnly: true, offset: 3, limit: 2 }),
+		).resolves.toEqual({
+			foods: [favorite],
+			total: 4,
+			hasMore: false,
+			nextOffset: null,
+		});
+	});
+
+	it("does not fall back to public catalog search when the private read is refused", async () => {
+		const fetcher = vi
+			.fn()
+			.mockResolvedValue(new Response(null, { status: 401 }));
+		vi.stubGlobal("fetch", fetcher);
+		await expect(searchFoodPage("", { favoritesOnly: true })).rejects.toThrow();
+		expect(fetcher).toHaveBeenCalledTimes(1);
+		expect(fetcher.mock.calls[0][0]).toMatch(/^\/api\/favorites\?/);
+	});
+});

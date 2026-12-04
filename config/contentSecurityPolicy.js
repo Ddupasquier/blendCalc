@@ -173,10 +173,20 @@ export const createWorkerSources = (mode = readViteMode()) => [
 	...(SAFE_LOCAL_MODES.has(mode) ? [] : ["https://cdn.jsdelivr.net"]),
 ];
 
-export const createSvelteKitOutputDirectory = (mode = readViteMode()) =>
-	mode === "rehearsal" ? ".svelte-kit-rehearsal" : ".svelte-kit";
+const SVELTEKIT_OUTPUT_DIRECTORIES = [
+	".svelte-kit",
+	".svelte-kit-test",
+	".svelte-kit-rehearsal",
+];
 
-export const createInactiveSvelteKitOutputWatchPattern = (
+export const createSvelteKitOutputDirectory = (mode = readViteMode()) => {
+	if (mode === "test") return ".svelte-kit-test";
+	return mode === "rehearsal" ? ".svelte-kit-rehearsal" : ".svelte-kit";
+};
+
+export const createInactiveSvelteKitOutputWatchPatterns = (
 	mode = readViteMode(),
 ) =>
-	mode === "rehearsal" ? "**/.svelte-kit/**" : "**/.svelte-kit-rehearsal/**";
+	SVELTEKIT_OUTPUT_DIRECTORIES.filter(
+		(directory) => directory !== createSvelteKitOutputDirectory(mode),
+	).map((directory) => `**/${directory}/**`);

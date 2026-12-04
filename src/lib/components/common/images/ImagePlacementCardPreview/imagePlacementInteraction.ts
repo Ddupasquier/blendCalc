@@ -1,11 +1,12 @@
 import {
-	createCustomImagePlacement,
+	createCustomCardImagePlacement,
+	getImagePlacementGeometry,
+	getCardImageHorizontalMovement,
 	moveImagePlacement,
-	zoomImagePlacement,
 } from "$lib/utils/food/images/imagePlacement";
 import type {
 	ImagePlacementGeometry,
-	ImagePlacementValue,
+	CardImagePlacementValue,
 } from "$lib/utils/food/images/types";
 
 type PointerCoordinates = {
@@ -19,21 +20,22 @@ type DragState = {
 	startX: number;
 	startY: number;
 	active: boolean;
-	value: ImagePlacementValue;
+	value: CardImagePlacementValue;
 	geometry: ImagePlacementGeometry;
 };
 
 type PinchState = {
 	startDistance: number;
 	startZoom: number;
-	value: ImagePlacementValue;
+	value: CardImagePlacementValue;
+	geometry: ImagePlacementGeometry;
 };
 
 type ImagePlacementInteractionOptions = {
 	isEnabled: () => boolean;
 	getGeometry: () => ImagePlacementGeometry;
-	getValue: () => ImagePlacementValue;
-	onChange: (value: ImagePlacementValue) => void;
+	getValue: () => CardImagePlacementValue;
+	onChange: (value: CardImagePlacementValue) => void;
 };
 
 const TOUCH_DRAG_THRESHOLD_PX = 8;
@@ -63,14 +65,26 @@ export const createImagePlacementInteraction = ({
 		x: number,
 		y: number,
 	) => {
-		const geometry = getGeometry();
+		const currentGeometry = getGeometry();
+		const value = createCustomCardImagePlacement(getValue(), currentGeometry);
+		const geometry =
+			currentGeometry.horizontalMovement === "symmetric"
+				? getImagePlacementGeometry({
+						naturalWidth: currentGeometry.naturalWidth,
+						naturalHeight: currentGeometry.naturalHeight,
+						frameWidth: currentGeometry.frameWidth,
+						frameHeight: currentGeometry.frameHeight,
+						value,
+						horizontalMovement: getCardImageHorizontalMovement(value),
+					})
+				: currentGeometry;
 		dragState = {
 			pointerId,
 			pointerType,
 			startX: x,
 			startY: y,
 			active: pointerType !== "touch",
-			value: createCustomImagePlacement(getValue(), geometry.effectiveZoom),
+			value,
 			geometry,
 		};
 		pinchState = null;
@@ -83,7 +97,8 @@ export const createImagePlacementInteraction = ({
 		pinchState = {
 			startDistance,
 			startZoom: geometry.effectiveZoom,
-			value: createCustomImagePlacement(getValue(), geometry.effectiveZoom),
+			value: getValue(),
+			geometry,
 		};
 		dragState = null;
 	};
@@ -130,7 +145,11 @@ export const createImagePlacementInteraction = ({
 			if (!pinchState) return;
 			const distance = pointerDistance();
 			const zoom = pinchState.startZoom * (distance / pinchState.startDistance);
-			onChange(zoomImagePlacement(pinchState.value, zoom));
+			onChange(
+				createCustomCardImagePlacement(pinchState.value, pinchState.geometry, {
+					cropZoom: zoom,
+				}),
+			);
 			return;
 		}
 
@@ -148,8 +167,7 @@ export const createImagePlacementInteraction = ({
 		const deltaY = event.clientY - dragState.startY;
 		if (!dragState.active) {
 			if (
-				Math.max(Math.abs(deltaX), Math.abs(deltaY)) <
-				TOUCH_DRAG_THRESHOLD_PX
+				Math.max(Math.abs(deltaX), Math.abs(deltaY)) < TOUCH_DRAG_THRESHOLD_PX
 			) {
 				return;
 			}
@@ -160,13 +178,16 @@ export const createImagePlacementInteraction = ({
 
 		event.preventDefault();
 
+		const nextValue = moveImagePlacement({
+			value: dragState.value,
+			geometry: dragState.geometry,
+			deltaX,
+			deltaY: dragState.pointerType === "touch" ? 0 : deltaY,
+		});
 		onChange(
-			moveImagePlacement({
-				value: dragState.value,
-				geometry: dragState.geometry,
-				deltaX,
-				deltaY: dragState.pointerType === "touch" ? 0 : deltaY,
-			}),
+			dragState.geometry.horizontalMovement === "symmetric"
+				? createCustomCardImagePlacement(nextValue, dragState.geometry)
+				: nextValue,
 		);
 	};
 
@@ -192,16 +213,14 @@ export const createImagePlacementInteraction = ({
 
 	const handleWheel = (event: WheelEvent) => {
 		const geometry = getGeometry();
-		if (
-			!isEnabled() ||
-			!geometry.ready ||
-			(!event.ctrlKey && !event.metaKey)
-		) {
+		if (!isEnabled() || !geometry.ready || (!event.ctrlKey && !event.metaKey)) {
 			return;
 		}
 		event.preventDefault();
 		const zoom = geometry.effectiveZoom * Math.exp(-event.deltaY * 0.002);
-		onChange(zoomImagePlacement(getValue(), zoom));
+		onChange(
+			createCustomCardImagePlacement(getValue(), geometry, { cropZoom: zoom }),
+		);
 	};
 
 	return {

@@ -20,7 +20,7 @@ the baseline for other views.
 
 - Explain that saved ingredients make the next Mix easier: Fridge is what you HAVE and
   Shopping is what you NEED. Recipe experimentation does not require saving ingredients.
-- Lead with one prominent Add ingredient button beside the saved-list filter action.
+- Keep Search your ingredients and the saved-list filter together, separate from the prominent Add ingredient action. Saved-list search uses the existing server-owned query, with bounded debounce and stale-response suppression.
   The opened view offers Search foods, Scan barcode and Enter from a label together;
   the search control appears after choosing Search foods.
   Preserve the route's Fridge/Shopping destination for all methods.
@@ -28,6 +28,9 @@ the baseline for other views.
   `44px` combined target. Do not add a competing floating creation button.
 - Compact list scrolling retracts the title and controls; upward scrolling reveals them.
   Wider layouts keep them visible and arrange saved cards in a responsive grid.
+- The list uses the available height. In short or enlarged layouts, the page can
+  scroll its controls while retaining usable list space; neither the controls nor
+  the ingredients may become unreachable.
 
 ## Food Search
 
@@ -157,8 +160,9 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   start OCR until the user selects `Place automatically`; when requested, frame the
   image only when OCR confidently matches its product or brand text, while keeping the
   exact card preview, manual controls, retry, and restore available before submission;
-  otherwise use the existing Fill card fallback for an unplaced draft without
-  overwriting any manual, moderator-approved or accepted automatic placement;
+  otherwise keep the product-centered fallback for an unplaced draft without
+  overwriting manual, moderator-approved or accepted automatic crop data. Unusually
+  narrow photos use the shared padded circle, and adjustment remains optional;
   use the photo's stored orientation and a bounded analysis copy, with the visible
   Rotate control handling sideways package art without an expensive automatic
   orientation pass;
@@ -453,16 +457,18 @@ Both lists share the same card and list behavior:
   accessible loading status if that network boundary is observable.
 - Explicit Load more paints its busy state before list retrieval or reflow begins and
   records a bounded interaction diagnostic without changing pagination semantics.
-- The full card performs its primary open/select action. Trailing move, options, and
-  delete controls remain separate and take priority.
+- The full card performs its primary open/select action. Identity has its own readable row; a labelled Move to Fridge/Shopping List action and secondary controls stay separate and take priority. Selection preserves those action tracks without exposing unavailable actions.
 - Long-press enters selection mode and selects the held card. Selection remains visible
   without permanent checkboxes in ordinary mode.
 - Bulk moves are atomic. Selected cards leave together with the established staggered
   direction animation, then remaining cards close the gaps smoothly.
 - Fridge and Shopping List membership is exclusive; a move cannot leave duplicate
   copies in both lists.
-- Cards show the accepted image or centered category symbol with the shared media lane,
-  warning frame, title, category, and actionable status without exposing provider rank.
+- Cards show the accepted image or centered category symbol in the shared left circle,
+  beside an inset body with title, category, and meaningful actions. Images stay fully
+  opaque inside the circle. Warning frames are strongest on the right edge and fade
+  toward the left, distinct from the subtle gold Favorite ring; neither changes image
+  placement or exposes provider rank.
 - Missing-image symbols come from the shared database catalog. A reviewed category
   selects the broad symbol family, then the canonical food name may select a more
   specific symbol only inside that family. Recognizable prepared forms such as pizza,
@@ -482,32 +488,44 @@ Both lists share the same card and list behavior:
   established right edge and makes the red surface only as wide as its text plus normal
   internal padding, bounded to the available copy region at narrow or enlarged-text
   widths. Rename and item actions use the shared routed overlays.
-- A truly empty Fridge or Shopping List centers its icon, title, guidance, and labeled
-  primary `Scan a barcode` action as one compact composition in the available list
-  region. The action receives one brief first-display emphasis, remains fully usable
-  without motion, and never appears in a filtered-empty result.
+- A truly empty Fridge or Shopping List uses a quiet icon, title and HAVE/NEED guidance pointing to Add ingredient. Search, scanning and label entry remain behind that single entry; there is no competing empty-state scanner action or emphasis. A filtered-empty result explains the current query/filter instead.
 - A truly empty Fridge may show one optional DB-backed meal-prep line beneath the normal
   empty-state guidance. Shopping, filtered-empty, error, and safety states retain only
   their factual copy.
-- A truly empty Fridge or Shopping List places a primary `Scan a barcode` action inside
-  the empty state. It may receive one brief, gentle emphasis the first time that device
-  sees it; the emphasis stops after that first display or interaction, does not appear
-  for filtered-empty or populated lists, and is absent when reduced motion is requested.
 
 ## Favorites
 
-Saved food card actions and Food check details use the same compact star: outlined when
-off, filled when on, with a pressed state and a named Favorite/Remove favorite action.
-The control is independent of preview, selection, list movement, sharing and publication.
+Saved food cards and Favorite foods expose a named Favorite/Remove favorite action in
+their `…` menu; Food check details retain the compact outlined/filled star. Both use
+the same pressed state and mutation owner. A confirmed Favorite adds a 3px gold ring with a thin surface-colored separator
+to the card's circular media. Selection-only search/chooser cards do not gain a menu;
+known Favorite state may still provide the ring and an accessible status description.
+Unknown public state creates no status request per card.
+
+The action is independent of preview, selection, list movement, sharing and publication.
 It appears only for supported stable shared-catalog, generic-dataset or private-food
-identities. Pending updates prevent repeats; failures restore state with retry guidance.
+identities. Guests and unsupported items do not receive empty menus. Pending updates
+prevent repeats; failures restore state with retry guidance.
 
 The existing filter sheet offers All items/Favorites only separately from safety filters.
 Favorites only opens the account's bounded Favorite foods collection, including foods
 removed from both lists. Query/sort/safety matching and counts remain server-owned;
 Load more preserves ordering. Preview opens the established food details and list actions.
 Empty, loading and failed reads are explicit; failed reads offer Retry favorites.
+Show the shared labelled spinner immediately while loading a filter result, including
+queued/debounced search. Do not announce zero results or a stale count until the current
+filter request succeeds. Inventory refreshes retain usable content with a loading indicator.
+The collection's details and `…` controls stay independent of the full-card preview.
+Closing a menu returns focus to its opener; if unfavoriting removed that row, focus
+returns to the stable Favorite foods heading.
 Deleting an underlying private food cleans up its favorite, while list removal retains it.
+
+The Add ingredient search honors the same Favorites only choice, safety filter and
+favorite ordering. It can browse favorites without a search term, including foods no
+longer in either inventory list. Favorite search reads the authenticated favorites
+collection directly; it never filters an already paginated catalog page. Favorite mode
+covers all sources and makes that scope visible; ordinary source/trust preferences are
+retained for ordinary search. Guests do not receive private favorite browsing.
 
 ## Responsive And Accessibility Checks
 

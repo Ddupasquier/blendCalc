@@ -1,0 +1,49 @@
+@use "../../../styles/variables" as *;
+
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
+	:global(.view-frame.view-frame--app-shell.ingredients-page) {
+		overflow-y: auto;
+		overscroll-behavior-y: contain;
+		// Retain the shared frame focus clearance above fixed shell borders.
+		padding-bottom: $app-gap-2xs;
+	}
+
+	// Let the intact header, list tabs and selection toolbar contribute their
+	// actual height. The route can scroll when those controls exceed its frame.
+	:global(.ingredients-page .view-body),
+	:global(.ingredients-page .saved-ingredient-list-layout),
+	:global(.ingredients-page .saved-ingredient-list-layout__body),
+	:global(.ingredients-page .saved-ingredient-list),
+	:global(.ingredients-page .saved-ingredient-list__body) {
+		flex-shrink: 0;
+		min-height: auto;
+		min-width: 0;
+		max-width: 100%;
+		overflow: visible;
+	}
+	:global(.ingredients-page .saved-ingredient-list) {
+		// This item belongs to a horizontal flex row; let long card content
+		// shrink to the actual list workspace without widening the page.
+		flex-shrink: 1;
+	}
+
+	:global(.ingredients-page .saved-ingredient-list__body) {
+		// This body is a vertical flex item; give its intrinsic size a useful
+		// minimum while allowing it to grow into all remaining list space.
+		// Include its existing compact top padding separately from the list.
+		flex: 1 0 auto;
+		height: calc(3 * #{$app-shell-control-height-narrow} + #{$app-gap-sm});
+		min-height: calc(3 * #{$app-shell-control-height-narrow} + #{$app-gap-sm});
+	}
+
+	:global(.ingredients-page .saved-ingredient-list__cards) {
+		// The body's own flex direction is horizontal: retain automatic height
+		// so the list stretches vertically rather than freezing at its minimum.
+		flex: 1 1 auto;
+		height: auto;
+		min-height: calc(3 * #{$app-shell-control-height-narrow});
+		min-width: 0;
+		max-width: 100%;
+	}
+}

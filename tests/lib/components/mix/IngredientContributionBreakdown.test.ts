@@ -19,7 +19,7 @@ describe("IngredientContributionBreakdown", () => {
 		});
 
 		const disclosure = screen
-			.getByText("What is driving this shape")
+			.getByText("Where the nutrition comes from")
 			.closest("details");
 		expect(disclosure).not.toHaveAttribute("open");
 	});

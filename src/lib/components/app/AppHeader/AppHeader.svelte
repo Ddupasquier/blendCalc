@@ -2,7 +2,7 @@
 	import { goto } from "$app/navigation";
 	import BrandCup from "$lib/assets/icons/BrandCup/BrandCup.svelte";
 	import Info from "$lib/assets/icons/Info/Info.svelte";
-	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import RoundedActionLink from "$lib/components/common/buttons/RoundedActionLink/RoundedActionLink.svelte";
 	import PrivilegedActionBadge from "$lib/components/common/badges/PrivilegedActionBadge/PrivilegedActionBadge.svelte";
 	import CircularMediaFrame from "$lib/components/common/images/CircularMediaFrame/CircularMediaFrame.svelte";
@@ -63,9 +63,11 @@
 
 		<div class="app-header__actions">
 			{#if onHelp}
-				<CircleIconButton label="Recipe help" onclick={onHelp}>
-					<Info />
-				</CircleIconButton>
+				<RoundedActionButton
+					variant="quiet"
+					ariaLabel="Recipe help"
+					onclick={onHelp}><Info />Help</RoundedActionButton
+				>
 			{/if}
 			{#if guest}
 				<RoundedActionLink href="/auth?next=%2Fmix" variant="soft"

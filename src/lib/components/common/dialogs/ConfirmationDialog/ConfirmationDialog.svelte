@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ActionButton from "$lib/components/common/buttons/ActionButton/ActionButton.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import type { ConfirmationDialogProps } from "./types";
 	import {
@@ -61,16 +62,22 @@
 				<StatusMessage tone="danger" message={error} />
 			{/if}
 			<div class="confirmation-dialog__actions">
-				<ActionButton variant="ghost" disabled={busy} onclick={onCancel}>
-					{cancelLabel}
-				</ActionButton>
-				<ActionButton
-					variant={danger ? "danger" : "primary"}
-					{busy}
-					onclick={onConfirm}
+				<RoundedActionButton
+					variant="neutral"
+					disabled={busy}
+					onclick={onCancel}
 				>
-					{confirmLabel}
-				</ActionButton>
+					{cancelLabel}
+				</RoundedActionButton>
+				{#if danger}
+					<ActionButton variant="danger" {busy} onclick={onConfirm}>
+						{confirmLabel}
+					</ActionButton>
+				{:else}
+					<RoundedActionButton variant="primary" {busy} onclick={onConfirm}>
+						{confirmLabel}
+					</RoundedActionButton>
+				{/if}
 			</div>
 		</div>
 	</div>

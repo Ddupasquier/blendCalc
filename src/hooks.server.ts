@@ -236,12 +236,23 @@ export const handle: Handle = async ({ event, resolve }) => {
 			}
 		} catch (rateLimitError) {
 			rateLimitResult = "unavailable";
+			const providerCode =
+				rateLimitError &&
+				typeof rateLimitError === "object" &&
+				"code" in rateLimitError
+					? rateLimitError.code
+					: null;
 			console.error("[security] Request rate limit unavailable", {
 				requestId,
 				path: isBlendCalcAPIV1Pathname(event.url.pathname)
 					? readBlendCalcAPISafeEndpoint(event.url.pathname)
 					: event.url.pathname,
 				method: event.request.method,
+				providerCode:
+					typeof providerCode === "string" &&
+					/^(?:[A-Z0-9]{5}|PGRST[0-9]{3})$/.test(providerCode)
+						? providerCode
+						: "unclassified",
 				errorType:
 					rateLimitError instanceof Error
 						? rateLimitError.name

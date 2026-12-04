@@ -1,11 +1,14 @@
-import type { ImagePlacementValue } from "$lib/utils/food/images/types";
+import type {
+	CardImagePlacementValue,
+	ImagePlacementGeometry,
+} from "$lib/utils/food/images/types";
 import type { FoodImageAsset } from "$lib/utils/food/types";
 import type { PhotoUploadStatus } from "$lib/components/common/forms/PhotoUploadInput/types";
 
 export type ProductImageEvidenceInputProps = {
 	trustedImage?: FoodImageAsset;
 	frontPhoto: File | null;
-	placement: ImagePlacementValue;
+	placement: CardImagePlacementValue;
 	foodName?: string;
 	brandName?: string;
 	category?: string;
@@ -15,6 +18,7 @@ export type ProductImageEvidenceInputProps = {
 	uploadStatus?: PhotoUploadStatus;
 	uploadProgress?: number | null;
 	onFrontPhotoChange: (file: File | null) => void;
-	onPlacementChange: (value: ImagePlacementValue) => void;
+	onPlacementChange: (value: CardImagePlacementValue) => void;
 	onPlacementProcessingStateChange?: (busy: boolean) => void;
+	onGeometryChange?: (geometry: ImagePlacementGeometry) => void;
 };

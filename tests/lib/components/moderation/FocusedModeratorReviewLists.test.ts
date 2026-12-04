@@ -4,6 +4,8 @@ import FoodWarningReportReviewList from "$lib/components/moderation/FoodWarningR
 import type { FoodWarningReportReviewListProps } from "$lib/components/moderation/FoodWarningReportReviewList/types";
 import ProductSubmissionReviewList from "$lib/components/moderation/ProductSubmissionReviewList/ProductSubmissionReviewList.svelte";
 import type { ProductSubmissionReviewListProps } from "$lib/components/moderation/ProductSubmissionReviewList/types";
+import ImagePlacementReviewEditor from "$lib/components/moderation/ImagePlacementReviewEditor/ImagePlacementReviewEditor.svelte";
+import { createDefaultCardImagePlacement } from "$lib/utils/food/images/imagePlacement";
 
 const productSubmission = {
 	id: "submission-1",
@@ -148,6 +150,49 @@ describe("focused moderator review lists", () => {
 			screen.getByRole("button", {
 				name: "Approve and publish submission",
 			}),
+		).toBeEnabled();
+	});
+
+	it("serializes untouched and first-edited moderator drafts without display-only fields", async () => {
+		const { container } = render(ImagePlacementReviewEditor, {
+			props: {
+				image: {
+					id: "image-1",
+					name: "Package",
+					imageUrl: "https://example.test/front.jpg",
+					source: "community-reviewed",
+					sourceReference: null,
+					licenseName: "Example",
+					licenseUrl: null,
+					attributionText: null,
+					revision: 1,
+					locked: false,
+					placement: createDefaultCardImagePlacement(),
+					suggestions: [],
+					history: [],
+				},
+			},
+		});
+		const readPayload = () =>
+			JSON.parse(
+				container.querySelector<HTMLInputElement>('input[name="placement"]')!
+					.value,
+			);
+		expect(readPayload()).toMatchObject({ cropX: 50, cropY: 50, cropZoom: 1 });
+		expect(readPayload()).not.toHaveProperty("displayHorizontalMovement");
+		expect(
+			screen.getByRole("button", { name: "Publish shared placement" }),
+		).toBeEnabled();
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Rotate 90° clockwise" }),
+		);
+		expect(readPayload()).toMatchObject({
+			rotationDegrees: 90,
+			placementMethod: "manual",
+		});
+		expect(readPayload()).not.toHaveProperty("displayHorizontalMovement");
+		expect(
+			screen.getByRole("button", { name: "Publish shared placement" }),
 		).toBeEnabled();
 	});
 
