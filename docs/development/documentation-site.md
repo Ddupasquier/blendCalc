@@ -76,6 +76,10 @@ self-hosted from pinned font packages, including their license files. Small
 documentation-only shadows are permitted; the application remains shadow-free. Green
 text uses a stronger contrast-safe shade instead of the button fill color.
 
+The homepage leads with first-use app tasks and the user guide. Contributor setup
+appears after the guide directory, with deeper development references in their own
+navigation group. The repository README remains the local setup owner.
+
 The header version comes from `package.json` at build time. Do not type release numbers
 into the shell or navigation.
 

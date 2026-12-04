@@ -222,8 +222,8 @@ user before it can join the chart, warnings, scoring, or adjustment calculations
 
 The schema reserves both `per_mix` and `per_serving` bases so reviewed versions can
 evolve without another structural rewrite. Current authoritative save/apply functions
-accept only `per_mix`: Mix does not yet store a serving count, so evaluating a
-per-serving preset would be incorrect rather than merely incomplete.
+accept only `per_mix`. Mix stores its serving count in `mix_state` for nutrition
+display; that display preference does not enable `per_serving` goal presets.
 
 Published system versions and their targets are protected from in-place edits. A
 reviewed update creates another version and deliberately advances the stable template's

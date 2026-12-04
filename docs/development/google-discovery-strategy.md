@@ -1,40 +1,44 @@
 # Google Discovery Strategy
 
-This document owns blendCalc’s organic discovery strategy, measurement boundaries and
-experiment order. Public-site behavior, consumer policies and Android delivery retain
-their own contracts. Discovery work does not promise rankings, Google approval or revenue.
+This guide helps maintainers evaluate discovery channels and measure whether a change
+helps people use blendCalc. It owns the web-first scope, measurement boundaries and
+repeatable experiment method. Public-site behavior, consumer policies and Android
+delivery retain their own contracts. Discovery work does not promise rankings, Google
+approval or revenue.
 
 ## Quick Navigation
 
 | Need                                   | Section                                                                                                       |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Current scope and channel choices      | [Executive Decision](#executive-decision) and [Channel Matrix](#channel-matrix)                               |
+| Scope and channel evaluation           | [Executive Decision](#executive-decision) and [Channel Matrix](#channel-matrix)                               |
 | Public URLs and indexing               | [Public URL And Indexing Contract](#public-url-and-indexing-contract)                                         |
 | Metrics and privacy boundaries         | [Measurement And Privacy](#measurement-and-privacy)                                                           |
-| Order of work and deferred channels    | [Experiment Order](#experiment-order)                                                                         |
+| Repeatable experiment method           | [Experiment Order](#experiment-order)                                                                         |
 | Content quality and prohibited tactics | [Content And Trust Standards](#content-and-trust-standards) and [Prohibited Shortcuts](#prohibited-shortcuts) |
 
 ## Executive Decision
 
-The approved direction is **web first**. Maintain the useful public recipe calculator
+BlendCalc’s direction is **web first**. Maintain the useful public recipe calculator
 and its indexing foundation, learn whether people find and use it, and improve the
-existing experience from that evidence. Android, paid promotion and a separate content
-library remain deferred until the web MVP has real usage and the owner selects that work.
-They are not consumer-MVP requirements.
+experience from that evidence. Evaluate educational guides by the user questions they
+answer and the content standards below, rather than treating a content library as a
+prerequisite for discovery.
 
-Android delivery, a publishing calendar and growth experiments must not block the web
-MVP. Do not publish a placeholder app or repeat completed console setup. An acquisition
-recommendation does not create a launch requirement.
+Android delivery, a publishing calendar and growth experiments do not become web-MVP
+requirements through an acquisition recommendation. Do not publish a placeholder app
+or repeat completed console setup. Keep channel selections, campaign approvals, budgets
+and launch decisions in private project records. This guide does not authorize a
+channel launch, publication, spending or outreach.
 
 ## Channel Matrix
 
-| Channel                           | Current responsibility                                                                          | Measure                                                                       | Selection boundary                                                                           |
-| --------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Branded Google Search             | Keep the canonical public identity, calculator, policies and support links useful and crawlable | Indexed canonical pages, branded impressions, clicks and useful visits        | Maintain the existing foundation; investigate a concrete indexing problem before adding work |
-| Non-brand Google Search           | Let the existing calculator and explanation answer a real recipe-label question                 | Relevant queries, impressions, clicks and evidence that visitors use the tool | Improve an observed problem; a content library is deferred                                   |
-| Google Discover                   | Keep eligible public content honest and useful                                                  | Use the Discover report only if Google supplies data                          | No publishing quota, guaranteed exposure or separate launch prerequisite                     |
-| Google Play and Android App Links | Retain the separate Android delivery responsibility                                             | Future store acquisition, activation, retention and technical quality         | Deferred; no account changes, app upload, signing or release is implied                      |
-| Paid promotion                    | No current campaign                                                                             | Define cost and useful-user outcomes before any future experiment             | Deferred; requires a separate owner decision and spending authority                          |
+| Channel                           | Responsibility                                                                                  | Measure                                                                       | Selection boundary                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Branded Google Search             | Keep the canonical public identity, calculator, policies and support links useful and crawlable | Indexed canonical pages, branded impressions, clicks and useful visits        | Investigate a concrete indexing problem before adding work                             |
+| Non-brand Google Search           | Let the calculator and educational explanations answer distinct recipe and nutrition questions  | Relevant queries, impressions, clicks and evidence that visitors use the tool | Select a useful user question; follow the content and trust standards                  |
+| Google Discover                   | Keep eligible public content honest and useful                                                  | Use the Discover report only if Google supplies data                          | No publishing quota, guaranteed exposure or separate launch prerequisite               |
+| Google Play and Android App Links | Evaluate a supported client under the separate Android delivery responsibility                  | Store acquisition, activation, retention and technical quality                | Separate owner decision; no account changes, app upload, signing or release is implied |
+| Paid promotion                    | Evaluate campaign cost against a defined useful-user outcome                                    | Cost and useful-user outcomes defined before the experiment                   | Separate campaign approval and spending authority; no budget is implied                |
 
 Google describes Discover eligibility separately from actual appearance. Treat it as a
 possible distribution source, not a dependable acquisition plan.[^discover]
@@ -60,8 +64,8 @@ possible distribution source, not a dependable acquisition plan.[^discover]
 - Inspect a demonstrated indexing problem before requesting another crawl. Avoid
   repeated submissions as a substitute for useful content and actual visitors.
 
-Keep dated console observations in operational evidence; this guide owns the durable
-strategy rather than a changing readiness baseline.
+Keep dated console observations in private operational evidence; this guide owns the
+durable strategy rather than a changing readiness baseline.
 
 ## Measurement And Privacy
 
@@ -101,26 +105,30 @@ is not AdSense approval.
 
 ### Learn From Real Use
 
-Use the already approved consumer-pilot plan when its existing dependencies are ready.
-Look for actual confusion, useful calculator sessions, saved-recipe reuse and support
-burden. Review Search Console alongside that evidence without adding a new tracking
-system or demanding a traffic threshold as another launch gate.
+For an authorized pilot or existing use, look for actual confusion, useful calculator
+sessions, saved-recipe reuse and support burden. Review Search Console alongside that
+evidence without adding a new tracking system or demanding a traffic threshold as
+another launch gate. Keep pilot approval, timing and results in private project records;
+this method does not establish their current status.
 
 ### Make One Bounded Improvement
 
 For a selected experiment, write down the observed problem, one proposed change, the
 existing metric or direct feedback that can answer it, the cost and a review point.
+Keep that experiment record and its results in the private project records.
 Keep the result only when it improves a useful outcome without weakening privacy,
 accessibility, data accuracy or safety. An inconclusive result remains inconclusive.
 Do not change several material variables and attribute the outcome to one of them.
 
 ### Reconsider Deferred Channels Deliberately
 
-Only after real web usage and a separate owner decision should the project reconsider
-Android delivery, paid promotion or a content library. Existing owners retain those
-responsibilities; do not create duplicate tickets or treat this strategy as release,
-account, purchase or outreach authority. Future Android work must use a real supported
-client, truthful store assets and its own policy and physical-device verification.
+Use available web usage and direct feedback to evaluate whether another channel serves
+a demonstrated need. Record the proposal, measurement approach, cost and owner decision
+privately. Android delivery and paid promotion retain their separate responsibilities
+and approvals; educational pages follow the content standards below. Do not create
+duplicate tickets or treat this strategy as release, account, purchase or outreach
+authority. Android work must use a real supported client, truthful store assets and its
+own policy and physical-device verification.
 
 ## Content And Trust Standards
 
@@ -129,9 +137,9 @@ in. Explain label-serving scaling, portions, missing nutrients and uncertainty p
 Do not claim a food is safe, medically suitable or free of an allergen merely because
 evidence is missing. Respect external-source licences, attribution and private evidence.
 
-If a content library is selected later, each page needs a distinct user question,
-original value, responsible author or organization, primary sources beside factual
-claims, honest review dates, accessible presentation and a correction/contact path.
+Each educational page needs a distinct user question, original value, responsible
+author or organization, primary sources beside factual claims, honest review dates,
+accessible presentation and a correction/contact path.
 Safety-sensitive claims need an appropriate review boundary. A publishing calendar or
 database size is not a reason to mass-produce pages.[^helpful-content]
 
@@ -146,7 +154,7 @@ markup do not guarantee rankings, approval, rich results or editorial selection.
 ## Sources
 
 Recheck first-party requirements before a selected channel change or release. These
-references support the strategy; they do not expand the current work queue.
+references support the strategy; they do not authorize channel launches or campaigns.
 
 [^search-console]: Google Search Console, [Getting started](https://support.google.com/webmasters/answer/10267942).
 
