@@ -834,7 +834,8 @@ Use `StatusMessage` for visible status, validation, warning, and error content.
 
 Business rules and evidence may come from the database, and server responses should use
 stable safe codes. The client message catalog owns friendly wording. Never render raw
-provider, database, stack, or network messages.
+provider, database, stack, or network messages. Keep HTTP status numbers and internal
+issue codes out of user-facing error labels; preserve them in responses and diagnostics.
 
 Optional broad-audience humor uses the shared `SecondaryDelightMessage` component and
 the database-backed delight catalog. Render no more than one line, keep it visually

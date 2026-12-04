@@ -108,6 +108,14 @@ const expectedEnvironmentKeys = {
 } as const;
 
 describe("environment ownership", () => {
+	it("supplies isolated TEST inputs to standalone browser builds and previews", () => {
+		const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+		for (const name of ["build:test:e2e", "preview:test:e2e"])
+			expect(scripts[name], name).toMatch(
+				/^node scripts\/operations\/environment\/run_test_command\.mjs -- node /,
+			);
+		expect(scripts.build).not.toContain("run_test_command.mjs");
+	});
 	it("keeps each tracked example limited to its documented consumer", () => {
 		for (const [path, expectedKeys] of Object.entries(
 			expectedEnvironmentKeys,

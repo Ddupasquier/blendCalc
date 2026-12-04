@@ -164,7 +164,9 @@ through the installed package, without this launcher or an application-owned ada
 Rehearsal reads `.env.rehearsal-auth.local` only for its local Google provider and
 returns through port `58321`.
 `operations/environment/run_test_command.mjs` provides the same fail-closed boundary
-for compile and unit-test commands without requiring the database stacks to be running.
+for compile, unit-test and standalone browser build/preview commands without requiring
+the database stacks to be running. Browser build and preview entry points each load
+that boundary; runtime values cannot repair missing public static build inputs.
 The executable owners are the `@rehearsal-db/core` CLI,
 `scripts/operations/environment/run_application_environment.mjs`,
 `scripts/operations/environment/run_test_command.mjs`,
@@ -461,7 +463,9 @@ products. A second preview after apply must report zero eligible changes.
 Image-placement backfill is idempotent. It updates only confident untouched automatic
 placements and never overwrites user adjustments, moderator-approved placement, or an
 accepted smart placement. Ambiguous untouched legacy crops move only to the current
-Full image default.
+Full image default. The reusable label-placement helper targets the same circular card
+viewport and padded narrow-photo coordinates as the application; it records an
+algorithm version with each new suggestion and does not rewrite accepted crops.
 
 ## Hosted Security And Recovery
 

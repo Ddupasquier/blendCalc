@@ -2,6 +2,7 @@ export default {
 	extends: ["stylelint-config-recommended-scss"],
 	ignoreFiles: [
 		".svelte-kit/**",
+		".svelte-kit-test/**",
 		".svelte-kit-rehearsal/**",
 		".vercel/**",
 		"build/**",

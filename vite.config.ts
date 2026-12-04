@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { svelteTesting } from "@testing-library/svelte/vite";
 import { defineConfig } from "vitest/config";
 import {
-	createInactiveSvelteKitOutputWatchPattern,
+	createInactiveSvelteKitOutputWatchPatterns,
 	createConnectSources,
 	createFrameSources,
 	createImageSources,
@@ -151,7 +151,7 @@ export default defineConfig({
 				"**/.cache/**",
 				"**/playwright-report/**",
 				"**/test-results/**",
-				createInactiveSvelteKitOutputWatchPattern(viteMode),
+				...createInactiveSvelteKitOutputWatchPatterns(viteMode),
 			],
 		},
 	},
