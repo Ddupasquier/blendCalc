@@ -537,11 +537,46 @@ export const searchFoodPage = async (
 	options: IngredientSearchPageOptions = {},
 ): Promise<IngredientSearchPage> => {
 	const trimmed = query.trim();
-	if (!trimmed) {
+	if (!trimmed && !options.favoritesOnly) {
 		return { foods: [], hasMore: false, nextOffset: null, total: 0 };
 	}
 	const offset = options.offset ?? 0;
 	const limit = options.limit ?? INGREDIENT_SEARCH_PAGE_SIZE;
+	if (options.favoritesOnly) {
+		const parameters = new URLSearchParams({
+			kind: "food",
+			q: trimmed,
+			sort: options.favoriteSort ?? "recent",
+			safety: options.safetyFilter ?? "all",
+			limit: String(limit),
+			offset: String(offset),
+		});
+		const response = await fetch(`/api/favorites?${parameters}`, {
+			cache: "no-store",
+			headers: { accept: "application/json" },
+			signal: options.signal,
+		});
+		if (!response.ok) throw new FdcConfigurationError();
+		const data = (await response.json()) as {
+			foods: FoodItem[];
+			totalCount: number;
+		};
+		if (
+			!Array.isArray(data.foods) ||
+			!Number.isSafeInteger(data.totalCount) ||
+			data.totalCount < 0
+		) {
+			throw new FdcConfigurationError();
+		}
+		const loadedThrough = offset + data.foods.length;
+		const hasMore = data.foods.length > 0 && loadedThrough < data.totalCount;
+		return {
+			foods: data.foods,
+			total: data.totalCount,
+			hasMore,
+			nextOffset: hasMore ? loadedThrough : null,
+		};
+	}
 	const searchParams = new URLSearchParams({
 		q: trimmed,
 		offset: String(offset),

@@ -346,6 +346,16 @@ export const getMixStateSnapshot = ({
 	servingUnits,
 });
 
+/** Recipe ownership excludes display settings that an example must preserve. */
+export const getMixRecipeContentKey = (state: MixStateSnapshot): string =>
+	JSON.stringify({
+		foods: state.foods ?? [],
+		selectedFoodIds: state.selectedFoodIds,
+		servingGrams: state.servingGrams,
+		servingQuantities: state.servingQuantities,
+		servingUnits: state.servingUnits,
+	});
+
 export const getStateWithToggledFood = (
 	state: MixStateSnapshot,
 	foodId: number,

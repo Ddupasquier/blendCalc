@@ -94,12 +94,29 @@
 }
 
 .goal-label {
-	overflow: hidden;
 	color: $app-shell-text-primary;
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-bold;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
+}
+
+.goal-input__optional-note {
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-xs;
+}
+
+.goal-input__optional-setup {
+	display: grid;
+	gap: $app-gap-xs;
+}
+
+.goal-input--optional .goal-current strong {
+	color: $app-shell-text-primary;
+}
+
+.goal-input[data-status="incomplete"] .goal-current strong {
+	color: $app-shell-text-primary;
 }
 
 .goal-current {
@@ -117,7 +134,7 @@
 }
 
 .goal-input[data-status="met"] .goal-current strong {
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 }
 
 .goal-input[data-status="over"] .goal-current strong {

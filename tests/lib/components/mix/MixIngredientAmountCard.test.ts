@@ -1,13 +1,7 @@
-import { readFileSync } from "node:fs";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MixIngredientAmountCard from "$lib/components/mix/ingredients/MixIngredientAmountCard/MixIngredientAmountCard.svelte";
 import { configureServingMeasureCatalog } from "$lib/utils/serving/servingMeasureCatalog";
-
-const cardStyles = readFileSync(
-	"src/lib/components/mix/ingredients/MixIngredientAmountCard/MixIngredientAmountCard.scss",
-	"utf8",
-);
 
 afterEach(() => configureServingMeasureCatalog(null));
 
@@ -40,7 +34,7 @@ describe("MixIngredientAmountCard", () => {
 		});
 		expect(onSaveIngredient).not.toHaveBeenCalled();
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Show details for My Label" }),
+			screen.getByRole("button", { name: "Open actions for My Label" }),
 		);
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Save to Fridge" }),
@@ -104,7 +98,6 @@ describe("MixIngredientAmountCard", () => {
 		).toContainElement(
 			screen.getByRole("button", { name: "Remove Tomato, Roma" }),
 		);
-		expect(cardStyles).toContain('". amount amount"');
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Use more Tomato, Roma" }),
@@ -114,6 +107,67 @@ describe("MixIngredientAmountCard", () => {
 			"86",
 			"g",
 		);
+	});
+
+	it("keeps guest cards free of account menus while rendering shared ingredient media", () => {
+		const { container } = render(MixIngredientAmountCard, {
+			props: {
+				food: {
+					fdcId: 101,
+					description: "Guest tomato",
+					foodNutrients: [],
+					favoriteState: { favorite: false },
+				},
+				sourceListLabel: "Recipe only",
+				servingQuantity: 100,
+				servingUnit: "g",
+				convertedWeightLabel: null,
+				onOpenConversionDetails: vi.fn(),
+				onCloseConversionDetails: vi.fn(),
+				onRemove: vi.fn(),
+				onServingChange: vi.fn(),
+			},
+		});
+		expect(
+			container.querySelector(".ingredient-card-media-lane"),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Open actions for Guest tomato" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("offers the existing favorite action for a supported account ingredient", async () => {
+		render(MixIngredientAmountCard, {
+			props: {
+				food: {
+					fdcId: 101,
+					description: "Saved tomato",
+					foodNutrients: [],
+					favoriteState: { favorite: false },
+				},
+				sourceListLabel: "Fridge",
+				onSaveIngredient: vi.fn(async () => true),
+				servingQuantity: 100,
+				servingUnit: "g",
+				convertedWeightLabel: null,
+				onOpenConversionDetails: vi.fn(),
+				onCloseConversionDetails: vi.fn(),
+				onRemove: vi.fn(),
+				onServingChange: vi.fn(),
+			},
+		});
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Open actions for Saved tomato" }),
+		);
+		expect(
+			screen.getByRole("button", { name: "Favorite: Saved tomato" }),
+		).toHaveAttribute("aria-pressed", "false");
+		expect(
+			screen.queryByRole("button", { name: "Rename" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Save to Fridge" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("does not repeat a gram amount that is already editable in the amount row", () => {

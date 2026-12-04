@@ -13,3 +13,13 @@
 	max-width: 4.5rem;
 	overflow-wrap: anywhere;
 }
+
+.favorite-button--menu {
+	display: grid;
+	width: 100%;
+
+	.favorite-button__error {
+		width: auto;
+		max-width: none;
+	}
+}

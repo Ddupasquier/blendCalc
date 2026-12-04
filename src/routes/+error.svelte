@@ -21,8 +21,4 @@
 	});
 </script>
 
-<AppError
-	status={page.status}
-	title={issue.title}
-	message={issue.message}
-/>
+<AppError title={issue.title} message={issue.message} />

@@ -1,83 +1,41 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
 import IngredientEmptyState from "$lib/components/ingredients/list/IngredientEmptyState/IngredientEmptyState.svelte";
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 
-const emphasisStorageKey = "blendcalc:ingredients:empty-scan-emphasis-seen";
-
 describe("IngredientEmptyState", () => {
-	beforeEach(() => {
-		localStorage.clear();
-		vi.stubGlobal("matchMedia", () => ({ matches: false }));
-	});
+	it.each([
+		[MIX_STORAGE_KEYS.fridge, "Your fridge is empty", "foods you have"],
+		[
+			MIX_STORAGE_KEYS.shoppingList,
+			"Your shopping list is empty",
+			"foods you need",
+		],
+	] as const)(
+		"explains %s and uses the shared Add ingredient entry",
+		(activeList, heading, purpose) => {
+			render(IngredientEmptyState, { props: { activeList, hasItems: false } });
+			expect(
+				screen.getByRole("heading", { name: heading }),
+			).toBeInTheDocument();
+			expect(screen.getByText(new RegExp(purpose))).toHaveTextContent(
+				"Choose Add ingredient to search, scan a barcode, or enter food from a label.",
+			);
+			expect(screen.queryByRole("button")).toBeNull();
+		},
+	);
 
-	afterEach(() => {
-		cleanup();
-		vi.unstubAllGlobals();
-	});
-
-	it("makes scanning the primary empty-list action and emphasizes it only once", async () => {
-		const onScan = vi.fn();
-		const { container } = render(IngredientEmptyState, {
-			props: {
-				activeList: MIX_STORAGE_KEYS.fridge,
-				hasItems: false,
-				onScan,
-			},
-		});
-
-		const scanAction = screen.getByRole("button", { name: "Scan barcode" });
-		expect(scanAction).toHaveTextContent("Scan a barcode");
-		expect(
-			container.querySelector("[data-scan-emphasis='active']"),
-		).not.toBeNull();
-		expect(localStorage.getItem(emphasisStorageKey)).toBe("true");
-
-		await fireEvent.click(scanAction);
-		expect(onScan).toHaveBeenCalledOnce();
-		expect(
-			container.querySelector("[data-scan-emphasis='settled']"),
-		).not.toBeNull();
-	});
-
-	it("keeps returning, reduced-motion, and filtered-empty views calm", () => {
-		localStorage.setItem(emphasisStorageKey, "true");
-		const returning = render(IngredientEmptyState, {
-			props: {
-				activeList: MIX_STORAGE_KEYS.shoppingList,
-				hasItems: false,
-				onScan: vi.fn(),
-			},
+	it("distinguishes filtered results from a genuinely empty list", () => {
+		render(IngredientEmptyState, {
+			props: { activeList: MIX_STORAGE_KEYS.fridge, hasItems: true },
 		});
 		expect(
-			returning.container.querySelector("[data-scan-emphasis='settled']"),
-		).not.toBeNull();
-		returning.unmount();
-
-		localStorage.clear();
-		vi.stubGlobal("matchMedia", () => ({ matches: true }));
-		const reducedMotion = render(IngredientEmptyState, {
-			props: {
-				activeList: MIX_STORAGE_KEYS.fridge,
-				hasItems: false,
-				onScan: vi.fn(),
-			},
-		});
+			screen.getByRole("heading", { name: "No matching ingredients" }),
+		).toBeInTheDocument();
 		expect(
-			reducedMotion.container.querySelector("[data-scan-emphasis='settled']"),
-		).not.toBeNull();
-		reducedMotion.unmount();
-
-		const filteredEmpty = render(IngredientEmptyState, {
-			props: {
-				activeList: MIX_STORAGE_KEYS.fridge,
-				hasItems: true,
-				onScan: vi.fn(),
-			},
-		});
-		expect(screen.queryByRole("button", { name: "Scan barcode" })).toBeNull();
-		expect(
-			filteredEmpty.container.querySelector("[data-scan-emphasis]"),
-		).toBeNull();
+			screen.getByText(/Try another search or clear your filters/),
+		).toBeInTheDocument();
+		expect(screen.queryByText("Your fridge is empty")).toBeNull();
+		expect(screen.queryByRole("button")).toBeNull();
 	});
 });

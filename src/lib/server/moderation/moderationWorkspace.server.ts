@@ -23,7 +23,7 @@ import type { FoodItem } from "$lib/utils/food/types";
 import { mapWithConcurrency } from "$lib/server/concurrency/mapWithConcurrency";
 import {
 	constrainCardImagePlacement,
-	getCardImagePlacement,
+	getStoredImagePlacement,
 	isImageFitMode,
 	isImagePlacementMethod,
 	isImageRotationDegrees,
@@ -450,7 +450,7 @@ export const loadModerationWorkspaceData = async (
 				},
 			].filter((item) => Boolean(item.url)),
 			frontEvidenceUrl: submission.evidenceUrls.front ?? null,
-			imageCrop: getCardImagePlacement({
+			imageCrop: getStoredImagePlacement({
 				cropX: validationReport.imageCrop?.cropX,
 				cropY: validationReport.imageCrop?.cropY,
 				cropZoom: validationReport.imageCrop?.cropZoom,

@@ -3,11 +3,7 @@ export type ImageHorizontalMovement = "symmetric" | "left-only";
 export type ImageRotationDegrees = 0 | 90 | 180 | 270;
 
 export type ImagePlacementMethod =
-	| "default"
-	| "manual"
-	| "automatic-ocr"
-	| "smart-ocr"
-	| "smart-ocr-adjusted";
+	"default" | "manual" | "automatic-ocr" | "smart-ocr" | "smart-ocr-adjusted";
 
 export type ImagePlacementValue = {
 	cropX: number;
@@ -19,6 +15,11 @@ export type ImagePlacementValue = {
 	placementMethod?: ImagePlacementMethod;
 	suggestionVersion?: string;
 	suggestionConfidence?: number;
+};
+
+/** Local card/editor state only; never part of an asset, snapshot or request DTO. */
+export type CardImagePlacementValue = ImagePlacementValue & {
+	displayHorizontalMovement?: ImageHorizontalMovement;
 };
 
 export type ImagePlacementGeometry = {
@@ -47,7 +48,7 @@ export type ImagePlacementGeometryInput = {
 	naturalHeight: number;
 	frameWidth: number;
 	frameHeight: number;
-	value: Partial<ImagePlacementValue>;
+	value: Partial<CardImagePlacementValue>;
 	horizontalMovement?: ImageHorizontalMovement;
 };
 

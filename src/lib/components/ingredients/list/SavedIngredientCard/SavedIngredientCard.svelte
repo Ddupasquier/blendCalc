@@ -1,5 +1,5 @@
 <script lang="ts">
-	import FavoriteButton from "$lib/components/common/actions/FavoriteButton/FavoriteButton.svelte";
+	import { createFoodFavoriteState } from "$lib/utils/favorites/foodFavoriteState.svelte";
 	import DotsHorizontal from "$lib/assets/icons/DotsHorizontal/DotsHorizontal.svelte";
 	import X from "$lib/assets/icons/X/X.svelte";
 	import TwoStepConfirmation from "$lib/components/common/actions/TwoStepConfirmation/TwoStepConfirmation.svelte";
@@ -45,6 +45,7 @@
 		getFoodWarningFrameTone(food) ?? (warning ? "warning" : null),
 	);
 	const hasWarningFrame = $derived(Boolean(warning && warningFrameTone));
+	const favorite = createFoodFavoriteState(() => food);
 </script>
 
 <article
@@ -56,6 +57,7 @@
 	class:saved-ingredient-card--warning={hasWarningFrame}
 	data-warning-tone={hasWarningFrame ? warningFrameTone : undefined}
 	data-tutorial-target={tutorialCardTarget}
+	data-favorite={favorite.favoriteState?.favorite || undefined}
 >
 	<IngredientCardMedia {food} />
 	{#if hasWarningFrame && warningFrameTone}
@@ -86,21 +88,6 @@
 		</span>
 	{/if}
 	{#if !selectionMode}
-		<span class="saved-ingredient-card__move-action">
-			<CircleIconButton
-				class="ingredient-card-action-button"
-				label={`${moveLabel}: ${food.description}`}
-				variant="primary"
-				size="small"
-				busy={moving}
-				disabled={moving}
-				onclick={onMove}
-			>
-				<IngredientMoveIcon
-					direction={moveDirection === "right" ? "left" : "right"}
-				/>
-			</CircleIconButton>
-		</span>
 		<TwoStepConfirmation
 			actionLabel={`Remove ${food.description}`}
 			confirmationLabel={`Confirm deletion of ${food.description}`}
@@ -111,12 +98,19 @@
 		>
 			{#snippet children({ armed, activate, label, messageId })}
 				<span class="saved-ingredient-card__actions">
-					<FavoriteButton
-						kind="food"
-						targetId={String(food.fdcId)}
-						name={food.description}
-						initialState={food.favoriteState}
-					/>
+					<CircleIconButton
+						class="ingredient-card-action-button saved-ingredient-card__move-button"
+						label={`${moveLabel}: ${food.description}`}
+						variant="soft"
+						size="small"
+						busy={moving}
+						disabled={moving}
+						onclick={onMove}
+					>
+						<IngredientMoveIcon
+							direction={moveDirection === "right" ? "left" : "right"}
+						/>
+					</CircleIconButton>
 					<CircleIconButton
 						class="ingredient-card-action-button"
 						label={`Open actions for ${food.description}`}

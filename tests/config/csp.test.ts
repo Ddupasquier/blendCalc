@@ -4,7 +4,7 @@ import {
 	createConnectSources,
 	createFrameSources,
 	createImageSources,
-	createInactiveSvelteKitOutputWatchPattern,
+	createInactiveSvelteKitOutputWatchPatterns,
 	createScriptSources,
 	createSvelteKitOutputDirectory,
 	createWorkerSources,
@@ -192,19 +192,48 @@ describe("content security policy", () => {
 		).toThrow("BLENDCALC_RUNTIME_ENVIRONMENT is invalid.");
 	});
 
-	it("isolates Rehearsal generated application state from test commands", () => {
-		expect(createSvelteKitOutputDirectory("rehearsal")).toBe(
+	it("isolates TEST generated environment modules from other application runtimes", () => {
+		const outputDirectories = ["production", "test", "rehearsal"].map((mode) =>
+			createSvelteKitOutputDirectory(mode),
+		);
+		expect(outputDirectories).toEqual([
+			".svelte-kit",
+			".svelte-kit-test",
 			".svelte-kit-rehearsal",
-		);
-		expect(createSvelteKitOutputDirectory("test")).toBe(".svelte-kit");
-		expect(createSvelteKitOutputDirectory("production")).toBe(".svelte-kit");
-		expect(createInactiveSvelteKitOutputWatchPattern("rehearsal")).toBe(
-			"**/.svelte-kit/**",
-		);
-		expect(createInactiveSvelteKitOutputWatchPattern("local")).toBe(
-			"**/.svelte-kit-rehearsal/**",
-		);
+		]);
+		expect(new Set(outputDirectories).size).toBe(3);
+		for (const mode of ["local", "staging", ""]) {
+			expect(createSvelteKitOutputDirectory(mode)).toBe(".svelte-kit");
+		}
 	});
+
+	it.each([
+		{
+			mode: "production",
+			activeDirectory: ".svelte-kit",
+			inactivePatterns: [
+				"**/.svelte-kit-test/**",
+				"**/.svelte-kit-rehearsal/**",
+			],
+		},
+		{
+			mode: "test",
+			activeDirectory: ".svelte-kit-test",
+			inactivePatterns: ["**/.svelte-kit/**", "**/.svelte-kit-rehearsal/**"],
+		},
+		{
+			mode: "rehearsal",
+			activeDirectory: ".svelte-kit-rehearsal",
+			inactivePatterns: ["**/.svelte-kit/**", "**/.svelte-kit-test/**"],
+		},
+	])(
+		"ignores other generated namespaces while preserving $mode hot updates",
+		({ mode, activeDirectory, inactivePatterns }) => {
+			const patterns = createInactiveSvelteKitOutputWatchPatterns(mode);
+			expect(patterns).toEqual(inactivePatterns);
+			expect(patterns).not.toContain(`**/${activeDirectory}/**`);
+		},
+	);
 
 	it("runs validation commands through the hermetic test environment", () => {
 		const packageMetadata = JSON.parse(

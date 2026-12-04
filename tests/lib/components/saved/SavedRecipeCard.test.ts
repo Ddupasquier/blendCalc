@@ -48,26 +48,26 @@ const recipe: SavedRecipe = {
 		{ id: NUTRIENT_IDS.PROTEIN, label: "Protein" },
 	],
 	nutrientGoals: {
-    [NUTRIENT_IDS.CALORIES]: {
-      nutrientId: NUTRIENT_IDS.CALORIES,
-      goalType: "exact",
-      targetAmount: 100,
-      upperAmount: null,
-      toleranceRatio: 0.1,
-      importanceWeight: 1,
-      sortOrder: 1,
-    },
-    [NUTRIENT_IDS.PROTEIN]: {
-      nutrientId: NUTRIENT_IDS.PROTEIN,
-      goalType: "minimum",
-      targetAmount: 10,
-      upperAmount: null,
-      toleranceRatio: 0.1,
-      importanceWeight: 1,
-      sortOrder: 2,
+		[NUTRIENT_IDS.CALORIES]: {
+			nutrientId: NUTRIENT_IDS.CALORIES,
+			goalType: "exact",
+			targetAmount: 100,
+			upperAmount: null,
+			toleranceRatio: 0.1,
+			importanceWeight: 1,
+			sortOrder: 1,
+		},
+		[NUTRIENT_IDS.PROTEIN]: {
+			nutrientId: NUTRIENT_IDS.PROTEIN,
+			goalType: "minimum",
+			targetAmount: 10,
+			upperAmount: null,
+			toleranceRatio: 0.1,
+			importanceWeight: 1,
+			sortOrder: 2,
+		},
 	},
-  },
-  goalBasis: "per_mix",
+	goalBasis: "per_mix",
 	servingGrams: Object.fromEntries(
 		Array.from({ length: 10 }, (_, index) => [index + 1, 100]),
 	),
@@ -117,18 +117,28 @@ describe("SavedRecipeCard", () => {
 		});
 	});
 
-	it("loads directly and requires two delete activations", async () => {
+	it("opens directly while details are closed and requires two delete activations", async () => {
 		const onLoad = vi.fn();
 		const onDelete = vi.fn();
 		render(SavedRecipeCard, {
 			props: { recipe, onLoad, onDelete },
 		});
 
-    await fireEvent.click(
-      screen.getByText("Morning Green").closest("summary")!,
-    );
+		expect(
+			screen.getByText("Morning Green").closest("details"),
+		).not.toHaveAttribute("open");
+		expect(screen.getByText("10 ingredients")).toBeVisible();
+		expect(screen.getByText("1 serving")).toBeVisible();
+		expect(screen.getByText(/Goal match \d+%/)).toBeVisible();
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Load Morning Green" }),
+			screen.getByRole("button", { name: "Open Morning Green in Mix" }),
+		);
+		expect(onLoad).toHaveBeenCalledWith(recipe);
+		expect(
+			screen.getByText("Morning Green").closest("details"),
+		).not.toHaveAttribute("open");
+		await fireEvent.click(
+			screen.getByText("Morning Green").closest("summary")!,
 		);
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Delete Morning Green" }),

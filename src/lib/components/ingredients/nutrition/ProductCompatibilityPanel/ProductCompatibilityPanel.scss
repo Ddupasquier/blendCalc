@@ -23,7 +23,7 @@
 
 .product-compatibility-panel a {
 	justify-self: start;
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-bold;
 }
@@ -40,7 +40,8 @@
 	overflow-wrap: anywhere;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.product-compatibility-panel,
 	.product-compatibility-panel__check-details {
 		gap: $app-gap-sm;

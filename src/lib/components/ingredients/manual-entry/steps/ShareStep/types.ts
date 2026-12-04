@@ -1,4 +1,7 @@
-import type { ImagePlacementValue } from "$lib/utils/food/images/types";
+import type {
+	CardImagePlacementValue,
+	ImagePlacementGeometry,
+} from "$lib/utils/food/images/types";
 import type { FoodImageAsset, FoodSafetyAlert } from "$lib/utils/food/types";
 import type { IngredientListKey } from "$lib/utils/storage/client/ingredientLists";
 import type { ProductRegulatoryDisclosureProfile } from "$lib/utils/food/quality/nutritionCompletenessCatalog";
@@ -40,7 +43,7 @@ export type ShareStepProps = {
 	frontPhoto: File | null;
 	nutritionPhoto: File | null;
 	barcodePhoto: File | null;
-	imagePlacement: ImagePlacementValue;
+	imagePlacement: CardImagePlacementValue;
 	regulatoryDisclosureProfile: ProductRegulatoryDisclosureProfile | null;
 	alcoholByVolumePercent: number | null;
 	packageQuantityLabel: string;
@@ -68,7 +71,8 @@ export type ShareStepProps = {
 	onDetachBarcodeForPrivateSave: () => void;
 	onSubmitBarcodeCorrection: () => void;
 	onFrontPhotoChange: (file: File | null) => void;
-	onImagePlacementChange: (value: ImagePlacementValue) => void;
+	onImagePlacementChange: (value: CardImagePlacementValue) => void;
+	onImagePlacementGeometryChange?: (geometry: ImagePlacementGeometry) => void;
 	onNutritionPhotoChange: (file: File | null) => void;
 	onBarcodePhotoChange: (file: File | null) => void;
 	onSaveDestinationChange: (destination: IngredientListKey) => void;

@@ -58,6 +58,11 @@ configuration creates this required empty directory and refuses redirected or
 populated paths. Vite's independent loader remains disabled with `envDir: false`.
 Do not put dotenv files or placeholders in this directory.
 
+Both `build:test:e2e` and `preview:test:e2e` enter the hermetic TEST wrapper
+independently. A standalone browser-server command must receive the same loopback
+public build inputs and private runtime inputs as the maintained browser runner;
+starting a preview later cannot repair missing static build inputs.
+
 The SvelteKit 3 compatibility candidate pins `@vercel/analytics` to
 `2.1.0-canary.5` and `@vercel/speed-insights` to `2.1.0-canary`: these published
 versions declare SvelteKit 3 support, while the current stable versions do not.
@@ -275,6 +280,13 @@ inputs in an independent local-state root. A hosted write verifies
 database password or Keychain name.
 
 ## Test Environment
+
+TEST application, compile, and unit-test commands keep generated SvelteKit modules in
+`.svelte-kit-test/`. Normal production-connected development uses `.svelte-kit/`, and
+the persistent sandbox uses `.svelte-kit-rehearsal/`. These directories include
+environment-derived modules and must not be shared across those runtimes. Each dev
+server ignores the other generated directories while retaining its own hot updates.
+The paths remain ignored output, not configuration to edit or copy between runtimes.
 
 The local database manager writes the complete private application-database contract
 and seeded account credentials to `.env.test.local`. The launcher supplies the safe

@@ -1,5 +1,7 @@
 import type {
+	CardImagePlacementValue,
 	ImageFitMode,
+	ImageHorizontalMovement,
 	ImagePlacementGeometry,
 	ImagePlacementGeometryInput,
 	ImagePlacementMethod,
@@ -12,6 +14,8 @@ export const LEGACY_IMAGE_PLACEMENT_VERSION = 1;
 export const CURRENT_IMAGE_PLACEMENT_VERSION = 2;
 export const IMAGE_PLACEMENT_MIN_ZOOM = 1;
 export const IMAGE_PLACEMENT_MAX_ZOOM = 8;
+// Four-decimal geometry rounding, propagated through the bounded zoom range.
+const PADDED_PLANE_TOLERANCE = 0.0001 * (IMAGE_PLACEMENT_MAX_ZOOM + 1);
 export const CARD_IMAGE_PLACEMENT_MIN_X = 50;
 export const CARD_IMAGE_PLACEMENT_MAX_X = 100;
 export const IMAGE_ROTATION_INCREMENT = 90;
@@ -154,23 +158,33 @@ export const getStoredImagePlacement = (
 	value?: Partial<ImagePlacementValue> | null,
 ) => normalizeImagePlacement(value ?? {}, LEGACY_IMAGE_PLACEMENT);
 
-export const createDefaultCardImagePlacement = (): ImagePlacementValue => ({
+export const createDefaultCardImagePlacement = (): CardImagePlacementValue => ({
 	...FULL_IMAGE_PLACEMENT,
 	fitMode: "cover",
+	displayHorizontalMovement: "symmetric",
 });
+
+export const getCardImageHorizontalMovement = (
+	value: Partial<CardImagePlacementValue>,
+): ImageHorizontalMovement => value.displayHorizontalMovement ?? "left-only";
 
 type CardImagePlacementInput = Partial<ImagePlacementValue> &
 	Pick<
 		FoodImageAsset,
-		"cropSource" | "approvedBy" | "approvedAt" | "suggestionAcceptedAt"
+		| "cropSource"
+		| "approvedBy"
+		| "approvedAt"
+		| "suggestionAcceptedAt"
+		| "personalPlacement"
 	>;
 
 /** Resolve a display fallback without changing any stored placement or source bytes. */
 export const getCardImagePlacement = (
 	value?: CardImagePlacementInput | null,
-): ImagePlacementValue => {
+): CardImagePlacementValue => {
 	const stored = getStoredImagePlacement(value);
 	const authoritative = Boolean(
+		value?.personalPlacement ||
 		value?.cropSource === "user" ||
 		value?.cropSource === "moderator" ||
 		value?.approvedBy ||
@@ -189,7 +203,7 @@ export const getCardImagePlacement = (
 	const untouchedDefault =
 		value?.placementMethod === "default" &&
 		stored.placementVersion === CURRENT_IMAGE_PLACEMENT_VERSION &&
-		stored.fitMode === "contain" &&
+		(stored.fitMode === "contain" || stored.fitMode === "cover") &&
 		stored.cropX === 50 &&
 		stored.cropY === 50 &&
 		stored.cropZoom === 1 &&
@@ -276,17 +290,12 @@ export const getImagePlacementGeometry = ({
 		frameWidth / baseWidth,
 		frameHeight / baseHeight,
 	);
-	const coverZoom =
-		placement.placementMethod === "default" && placement.fitMode === "cover"
-			? // A display-only default must actually cover even a narrow source. Round up
-				// at the existing precision; retain all saved/manual/automatic zoom bounds.
-				Math.ceil(measuredCoverZoom * 10_000) / 10_000
-			: clamp(
-					measuredCoverZoom,
-					IMAGE_PLACEMENT_MIN_ZOOM,
-					IMAGE_PLACEMENT_MAX_ZOOM,
-					IMAGE_PLACEMENT_MIN_ZOOM,
-				);
+	const coverZoom = clamp(
+		measuredCoverZoom,
+		IMAGE_PLACEMENT_MIN_ZOOM,
+		IMAGE_PLACEMENT_MAX_ZOOM,
+		IMAGE_PLACEMENT_MIN_ZOOM,
+	);
 	const effectiveZoom =
 		placement.fitMode === "contain"
 			? IMAGE_PLACEMENT_MIN_ZOOM
@@ -294,15 +303,26 @@ export const getImagePlacementGeometry = ({
 				? coverZoom
 				: placement.cropZoom;
 	const scaledWidth = baseWidth * effectiveZoom;
-	const symmetricMaxOffsetX = Math.max(0, (scaledWidth - frameWidth) / 2);
+	const underfilled = scaledWidth < frameWidth - PADDED_PLANE_TOLERANCE;
+	// A narrow photo stays centered inside transparent padding. The padded plane
+	// gives both drag directions a durable position in the existing 50–100 range.
+	const symmetricMaxOffsetX = underfilled
+		? scaledWidth / 2
+		: Math.max(0, (scaledWidth - frameWidth) / 2);
 	const horizontalOriginOffsetX =
-		horizontalMovement === "left-only" ? (scaledWidth - frameWidth) / 2 : 0;
+		horizontalMovement === "left-only"
+			? underfilled
+				? scaledWidth / 2
+				: (scaledWidth - frameWidth) / 2
+			: 0;
 	const maxOffsetX =
 		horizontalMovement === "left-only"
-			? Math.max(
-					Math.max(0, scaledWidth - frameWidth),
-					Math.min(scaledWidth, frameWidth) / 2,
-				)
+			? underfilled
+				? scaledWidth
+				: Math.max(
+						scaledWidth - frameWidth,
+						Math.min(scaledWidth, frameWidth) / 2,
+					)
 			: symmetricMaxOffsetX;
 	const maxOffsetY = Math.max(
 		0,
@@ -329,8 +349,8 @@ export const getImagePlacementGeometry = ({
 		baseWidth: round(baseWidth),
 		baseHeight: round(baseHeight),
 		rotationDegrees: placement.rotationDegrees,
-		effectiveZoom: round(effectiveZoom),
-		coverZoom: round(coverZoom),
+		effectiveZoom: round(effectiveZoom, 8),
+		coverZoom: round(coverZoom, 8),
 		maxOffsetX: round(maxOffsetX),
 		maxOffsetY: round(maxOffsetY),
 		offsetX:
@@ -419,6 +439,96 @@ export const createCustomImagePlacement = (
 			: {}),
 	};
 };
+
+/** Convert local centered display coordinates to the existing durable card coordinates. */
+export const createCustomCardImagePlacement = (
+	value: Partial<CardImagePlacementValue>,
+	geometry: ImagePlacementGeometry,
+	patch: Partial<ImagePlacementValue> = {},
+): CardImagePlacementValue => {
+	const placement = normalizeImagePlacement({
+		...createCustomImagePlacement(
+			value,
+			geometry.ready ? geometry.effectiveZoom : undefined,
+		),
+		...patch,
+	});
+	if (!geometry.ready)
+		return getCardImageHorizontalMovement(value) === "symmetric"
+			? { ...placement, displayHorizontalMovement: "symmetric" }
+			: constrainCardImagePlacement(placement);
+	const changesScaleOrRotation =
+		patch.cropZoom !== undefined || patch.rotationDegrees !== undefined;
+	if (geometry.horizontalMovement !== "symmetric" && !changesScaleOrRotation)
+		return constrainCardImagePlacement(placement);
+
+	const nextGeometry = getImagePlacementGeometry({
+		naturalWidth: geometry.naturalWidth,
+		naturalHeight: geometry.naturalHeight,
+		frameWidth: geometry.frameWidth,
+		frameHeight: geometry.frameHeight,
+		value: placement,
+		horizontalMovement: "left-only",
+	});
+	const beforeNaturalWidth =
+		geometry.rotationDegrees % 180 === 0
+			? geometry.naturalWidth
+			: geometry.naturalHeight;
+	const afterNaturalWidth =
+		placement.rotationDegrees % 180 === 0
+			? geometry.naturalWidth
+			: geometry.naturalHeight;
+	const beforeScale =
+		(geometry.baseWidth / beforeNaturalWidth) * geometry.effectiveZoom;
+	const afterScale =
+		(nextGeometry.baseWidth / afterNaturalWidth) * nextGeometry.effectiveZoom;
+	const scaleRatio = afterScale / beforeScale;
+	const rotationDelta =
+		(placement.rotationDegrees - geometry.rotationDegrees + 360) % 360;
+	const rotatedOffset =
+		rotationDelta === 90
+			? { x: -geometry.offsetY, y: geometry.offsetX }
+			: rotationDelta === 180
+				? { x: -geometry.offsetX, y: -geometry.offsetY }
+				: rotationDelta === 270
+					? { x: geometry.offsetY, y: -geometry.offsetX }
+					: { x: geometry.offsetX, y: geometry.offsetY };
+	// Keep the chosen source point at the viewport center while editing. The
+	// padded and filled planes have different durable coordinate mappings.
+	// Direct slider values already use durable coordinates; existing bounds
+	// still clamp a focal point that cannot fit at the requested zoom/rotation.
+	return constrainCardImagePlacement({
+		...placement,
+		cropX:
+			patch.cropX ??
+			getImagePlacementCropXFromOffset(
+				nextGeometry,
+				rotatedOffset.x * scaleRatio,
+			),
+		cropY:
+			patch.cropY ??
+			(nextGeometry.canMoveY
+				? round(
+						clamp(
+							50 -
+								((rotatedOffset.y * scaleRatio) / nextGeometry.maxOffsetY) * 50,
+							0,
+							100,
+							50,
+						),
+					)
+				: 50),
+	});
+};
+
+/** Whitelist durable fields at explicit save; no measurement or crop can block saving. */
+export const materializeCardImagePlacementForSave = (
+	value: CardImagePlacementValue,
+	geometry: ImagePlacementGeometry,
+): ImagePlacementValue =>
+	geometry.ready && getCardImageHorizontalMovement(value) === "symmetric"
+		? normalizeImagePlacement(createCustomCardImagePlacement(value, geometry))
+		: normalizeImagePlacement(value);
 
 const moveSymmetricAxis = (
 	position: number,

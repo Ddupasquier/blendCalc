@@ -20,8 +20,7 @@ import type {
 } from "$lib/utils/food/images/types";
 
 const OCR_TARGET_IMAGE_DIMENSION = 1600;
-const REPRESENTATIVE_CARD_MEDIA_LANE_WIDTH = 96;
-const REPRESENTATIVE_CARD_HEIGHT = 68;
+const REPRESENTATIVE_CARD_MEDIA_DIAMETER = 80;
 const QUARTER_TURN_RECOGNITION_ATTEMPTS: ImageRotationDegrees[] = [
 	0, 90, 270, 180,
 ];
@@ -104,8 +103,8 @@ export const suggestAutomaticFoodImagePlacement = async ({
 	const geometry = getImagePlacementGeometry({
 		naturalWidth: info.width,
 		naturalHeight: info.height,
-		frameWidth: REPRESENTATIVE_CARD_MEDIA_LANE_WIDTH,
-		frameHeight: REPRESENTATIVE_CARD_HEIGHT,
+		frameWidth: REPRESENTATIVE_CARD_MEDIA_DIAMETER,
+		frameHeight: REPRESENTATIVE_CARD_MEDIA_DIAMETER,
 		horizontalMovement: "left-only",
 		value: createFullImagePlacement(),
 	});

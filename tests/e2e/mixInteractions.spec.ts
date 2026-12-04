@@ -1,3 +1,4 @@
+import { openSavedRecipeInMix } from "./support/savedRecipeNavigation";
 import {
 	expect,
 	expectCompactHeaderHidesAndRevealsWithScroll,
@@ -7,16 +8,22 @@ import {
 } from "./support/browserTest";
 import {
 	captureAndClearLocalQaIngredientLists,
+	captureLocalQaIngredientLists,
 	captureLocalQaMixGoalConfiguration,
+	captureLocalQaMixSectionPreferences,
 	deleteLocalQaSavedRecipesByNamePrefix,
 	readLocalQaSavedRecipesByNamePrefix,
 	restoreLocalQaIngredientLists,
 	restoreLocalQaMixGoalConfiguration,
+	restoreLocalQaMixSectionPreferences,
 	saveLocalQaMixGoalConfiguration,
 	saveLocalQaMixState,
+	saveLocalQaMixSectionPreferences,
 } from "./support/localQaDatabase";
 import { getLocalQaAccountForWorker } from "./support/localQaAccounts";
 import type { Json } from "$lib/types/database.types";
+import type { FoodItem } from "$lib/utils/food/types";
+import { normalizeMixSectionDisclosureState } from "$lib/utils/mix/ui/mixSectionOrder";
 
 const escapeRegularExpression = (value: string) =>
 	value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -170,8 +177,8 @@ const loadSavedRecipe = async (
 ) => {
 	await page.goto("/saved");
 	await waitForAppReady(page);
-	const savedCard = await openSavedRecipeCard(page, recipeName);
-	await savedCard.getByRole("button", { name: `Load ${recipeName}` }).click();
+	await openSavedRecipeCard(page, recipeName);
+	await openSavedRecipeInMix(page, recipeName);
 	await expect(page).toHaveURL(/\/mix$/);
 	await expect(page.locator(".mix-header")).toContainText(recipeName);
 };
@@ -234,16 +241,40 @@ const expectInnerListScrollPassesToMixPage = async ({
 			Math.max(0, scrollThatPlacesListNearTop),
 		);
 	});
-	const listBounds = await list.boundingBox();
-	if (!listBounds) {
-		throw new Error(
-			"The bounded Mix list did not have visible browser geometry.",
+	// Outer positioning and its layout can adjust a rounded inner endpoint.
+	// Establish the actual browser-clamped bottom after that work has settled,
+	// then measure one ordinary wheel gesture from this known boundary.
+	const innerBottom = await list.evaluate(async (element) => {
+		await document.fonts.ready;
+		await new Promise<void>((resolve) =>
+			requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
 		);
-	}
-	await page.mouse.move(
-		listBounds.x + listBounds.width / 2,
-		listBounds.y + Math.min(listBounds.height / 2, 80),
-	);
+		element.scrollTop = element.scrollHeight;
+		return element.scrollTop;
+	});
+	const pointer = await list.evaluate((element) => {
+		const bounds = element.getBoundingClientRect();
+		const outer = element.closest(".mix-page")!;
+		const outerBounds = outer.getBoundingClientRect();
+		const toolbar = outer
+			.querySelector(".mix-entry-actions")
+			?.getBoundingClientRect();
+		const top = Math.max(bounds.top, outerBounds.top, toolbar?.bottom ?? 0, 0);
+		const bottom = Math.min(bounds.bottom, outerBounds.bottom, innerHeight);
+		const x = bounds.left + bounds.width / 2;
+		const y = top + Math.min((bottom - top) / 2, 80);
+		const hit = document.elementFromPoint(x, y);
+		return {
+			x,
+			y,
+			visible: bottom > top,
+			insideList: hit !== null && element.contains(hit),
+		};
+	});
+	expect(pointer.visible).toBe(true);
+	expect(pointer.insideList).toBe(true);
+	await page.mouse.move(pointer.x, pointer.y);
+	expect(await list.evaluate((element) => element.scrollTop)).toBe(innerBottom);
 	const mainScrollBefore = await mixPage.evaluate(
 		(element) => element.scrollTop,
 	);
@@ -909,16 +940,11 @@ test("an empty inventory Mix links to Ingredients from its inline chooser", asyn
 		await page.goto("/mix");
 		await waitForAppReady(page);
 
-		const firstBuilderSection = page
-			.locator(".mix-builder > .mix-panel-section")
-			.first();
-		await expect(firstBuilderSection).toHaveAttribute(
-			"aria-label",
-			"Add ingredients",
-		);
+		await expect(page.locator("#mix-add-ingredients-title")).toHaveCount(0);
 		await expect(
-			firstBuilderSection.locator(":scope > details"),
-		).toHaveAttribute("open", "");
+			page.getByRole("region", { name: "Add ingredients", exact: true }),
+		).toBeVisible();
+		await expect(page.locator(".selected-ingredients-panel")).toHaveCount(0);
 		await expect(page.getByText("No ingredients selected")).toHaveCount(0);
 		await page
 			.locator(".mix-entry-actions")
@@ -956,6 +982,319 @@ test("an empty inventory Mix links to Ingredients from its inline chooser", asyn
 	}
 });
 
+for (const viewport of [
+	{ width: 1205, height: 900 },
+	{ width: 390, height: 844 },
+]) {
+	test(`an opened saved Mix supports add, edit, save and reopen at ${viewport.width}px`, async ({
+		page,
+	}, info) => {
+		test.skip(
+			info.project.name !== "desktop-chromium",
+			"One worker owns this saved-recipe draft and preference fixture.",
+		);
+		const originalDraft = await captureLocalQaMixGoalConfiguration(
+			info.parallelIndex,
+		);
+		const originalSections = await captureLocalQaMixSectionPreferences(
+			info.parallelIndex,
+		);
+		const originalInventory = await captureLocalQaIngredientLists(
+			info.parallelIndex,
+		);
+		const recipeName = "QA Morning Green";
+		const copyPrefix = `QA Saved Mix Continuity ${viewport.width}`;
+		const copyName = `${copyPrefix} copy`;
+		const originalRecipe = await readLocalQaSavedRecipesByNamePrefix(
+			info.parallelIndex,
+			recipeName,
+		);
+		expect(originalRecipe).toHaveLength(1);
+		try {
+			await deleteLocalQaSavedRecipesByNamePrefix(
+				info.parallelIndex,
+				copyPrefix,
+			);
+			await page.setViewportSize(viewport);
+			await page.goto("/saved");
+			await waitForAppReady(page);
+			await openSavedRecipeInMix(page, recipeName);
+			await expect(page.locator(".mix-header")).toContainText(recipeName);
+			const add = page
+				.getByRole("region", { name: "Mix builder", exact: true })
+				.getByRole("button", { name: "Add ingredient", exact: true });
+			await expect(add).toBeVisible();
+			await expect(add).toBeEnabled();
+			await expect(add).toBeInViewport();
+			const openedDraft = await captureLocalQaMixGoalConfiguration(
+				info.parallelIndex,
+			);
+			const openedState = openedDraft.mixState as { selectedFoodIds: number[] };
+			const originalFoodIds = [...openedState.selectedFoodIds];
+			expect(originalFoodIds.length).toBeGreaterThan(0);
+			const editingInventory = await captureLocalQaIngredientLists(
+				info.parallelIndex,
+			);
+			const extraIngredient = editingInventory
+				.map((item) => ({ ...item, food: item.food as unknown as FoodItem }))
+				.find(
+					(item) =>
+						!originalFoodIds.includes(item.fdc_id) &&
+						item.food.foodNutrients.some(
+							(nutrient) => nutrient.nutrientId === 1008 && nutrient.value > 0,
+						),
+				);
+			expect(
+				extraIngredient,
+				"The maintained inventory needs an additional food with reported calories",
+			).toBeDefined();
+			if (!extraIngredient)
+				throw new Error("No additional inventory ingredient is available.");
+			const foodName = extraIngredient.food.description;
+			const nutrition = page
+				.getByRole("complementary", {
+					name: /^(?:Recipe summary|Live nutrition overview)$/,
+				})
+				.filter({ visible: true })
+				.first();
+			await nutrition
+				.getByText("Servings and nutrition choices", { exact: true })
+				.click();
+			await nutrition
+				.getByRole("tab", { name: "Whole Mix", exact: true })
+				.click();
+			await nutrition
+				.getByText("Servings and nutrition choices", { exact: true })
+				.click();
+			const readCalories = async () => {
+				const text = await nutrition
+					.locator(".mix-summary__nutrients > div")
+					.filter({ has: page.getByText("Calories", { exact: true }) })
+					.locator("dd")
+					.innerText();
+				const amount = Number(text.match(/[\d,.]+/)?.[0].replaceAll(",", ""));
+				expect(
+					Number.isFinite(amount),
+					`Expected reported calories: ${text}`,
+				).toBe(true);
+				return amount;
+			};
+			const caloriesBefore = await readCalories();
+			const recipeScroll = page.locator(".mix-page");
+			await recipeScroll.evaluate((element) => {
+				element.scrollTop = element.scrollHeight;
+			});
+			await expect
+				.poll(() => recipeScroll.evaluate((element) => element.scrollTop))
+				.toBeGreaterThan(0);
+			await expect(add).toBeInViewport();
+			await add.click();
+			await expect(page).toHaveURL(/\/mix$/);
+			const chooser = await openMixSection(page, ".ingredient-chooser");
+			await expect(
+				page.getByRole("dialog", { name: "Add ingredients", exact: true }),
+			).toHaveCount(0);
+			await expect(
+				chooser.getByRole("tab", { name: "Search foods", exact: true }),
+			).toHaveCount(0);
+			await chooser
+				.getByRole("tab", {
+					name:
+						extraIngredient.list_type === "fridge"
+							? /^Fridge\b/
+							: /^Shopping List\b/,
+				})
+				.click();
+			await chooser
+				.getByRole("searchbox", { name: "Find ingredients", exact: true })
+				.fill(foodName);
+			const addResult = chooser.getByRole("button", {
+				name: new RegExp(
+					`^(?:Add|Remove) ${escapeRegularExpression(foodName)} (?:to|from) this mix(?:\\. Warning:.*)?$`,
+				),
+			});
+			await expect(addResult).toBeEnabled();
+			await expect(addResult).toHaveAttribute("aria-pressed", "false");
+			await addResult.click();
+			await expect(addResult).toHaveAttribute("aria-pressed", "true");
+			await expect(chooser).toBeVisible();
+			expect(await captureLocalQaIngredientLists(info.parallelIndex)).toEqual(
+				editingInventory,
+			);
+			await expect(nutrition).toContainText(
+				`${originalFoodIds.length + 1} ingredients`,
+			);
+			await expect.poll(readCalories).toBeGreaterThan(caloriesBefore);
+			await expect(page.locator(".mix-header")).toContainText(recipeName);
+			await expect
+				.poll(async () => {
+					const current = await captureLocalQaMixGoalConfiguration(
+						info.parallelIndex,
+					);
+					return (current.mixState as { selectedFoodIds: number[] })
+						.selectedFoodIds.length;
+				})
+				.toBe(originalFoodIds.length + 1);
+			const addedDraft = await captureLocalQaMixGoalConfiguration(
+				info.parallelIndex,
+			);
+			const addedIds = (addedDraft.mixState as { selectedFoodIds: number[] })
+				.selectedFoodIds;
+			const newIds = addedIds.filter((id) => !originalFoodIds.includes(id));
+			expect(newIds).toHaveLength(1);
+			const addedFoodId = newIds[0];
+			expect(addedFoodId).toBe(extraIngredient.fdc_id);
+			await expect(page).toHaveURL(/\/mix$/);
+			const selected = await openMixSection(
+				page,
+				".selected-ingredients-panel",
+			);
+			await selected
+				.getByRole("searchbox", {
+					name: "Find selected ingredients",
+					exact: true,
+				})
+				.fill(foodName);
+			const quantity = selected.getByRole("spinbutton", {
+				name: `Quantity for ${foodName}`,
+				exact: true,
+			});
+			await expect(quantity).toBeEditable();
+			const nextQuantity = Number(await quantity.inputValue()) + 25;
+			await quantity.fill(String(nextQuantity));
+			await quantity.blur();
+			await expect(quantity).toHaveValue(String(nextQuantity));
+			await expect
+				.poll(async () => {
+					const current = await captureLocalQaMixGoalConfiguration(
+						info.parallelIndex,
+					);
+					const state = current.mixState as {
+						selectedFoodIds: number[];
+						servingQuantities: Record<number, number>;
+					};
+					return {
+						ids: state.selectedFoodIds,
+						quantity: state.servingQuantities[addedFoodId],
+					};
+				})
+				.toEqual({
+					ids: [...originalFoodIds, addedFoodId],
+					quantity: nextQuantity,
+				});
+			expect(
+				await readLocalQaSavedRecipesByNamePrefix(
+					info.parallelIndex,
+					recipeName,
+				),
+			).toEqual(originalRecipe);
+
+			await page
+				.getByRole("button", { name: "Save Mix recipe", exact: true })
+				.click();
+			const save = page.getByRole("dialog", {
+				name: "Review & Save Mix",
+				exact: true,
+			});
+			await save.getByLabel("Mix name", { exact: true }).fill(copyName);
+			await save
+				.getByRole("button", { name: "Save as New", exact: true })
+				.click();
+			await expect(save).toBeHidden();
+			await expect
+				.poll(
+					async () =>
+						(
+							await readLocalQaSavedRecipesByNamePrefix(
+								info.parallelIndex,
+								copyPrefix,
+							)
+						).length,
+				)
+				.toBe(1);
+			expect(
+				await readLocalQaSavedRecipesByNamePrefix(
+					info.parallelIndex,
+					recipeName,
+				),
+			).toEqual(originalRecipe);
+			await page.goto("/saved");
+			await waitForAppReady(page);
+			await openSavedRecipeInMix(page, copyName);
+			await expect(page.locator(".mix-header")).toContainText(copyName);
+			await expect(add).toBeInViewport();
+			const reopened = await openMixSection(
+				page,
+				".selected-ingredients-panel",
+			);
+			await reopened
+				.getByRole("searchbox", {
+					name: "Find selected ingredients",
+					exact: true,
+				})
+				.fill(foodName);
+			const reopenedAmount = reopened.getByRole("spinbutton", {
+				name: `Quantity for ${foodName}`,
+				exact: true,
+			});
+			await expect(reopenedAmount).toHaveValue(String(nextQuantity));
+			await expect(reopenedAmount).toBeEditable();
+			await reopenedAmount.scrollIntoViewIfNeeded();
+			await expect(reopenedAmount).toBeInViewport();
+			const reopenedDraft = await captureLocalQaMixGoalConfiguration(
+				info.parallelIndex,
+			);
+			expect(
+				(reopenedDraft.mixState as { selectedFoodIds: number[] })
+					.selectedFoodIds,
+			).toEqual([...originalFoodIds, addedFoodId]);
+			expect(await captureLocalQaIngredientLists(info.parallelIndex)).toEqual(
+				editingInventory,
+			);
+			await page.screenshot({
+				path: info.outputPath(
+					`saved-Mix-add-edit-save-reopen-${viewport.width}.png`,
+				),
+				animations: "disabled",
+			});
+		} finally {
+			try {
+				try {
+					if (!page.isClosed()) await page.close();
+				} finally {
+					await deleteLocalQaSavedRecipesByNamePrefix(
+						info.parallelIndex,
+						copyPrefix,
+					);
+				}
+			} finally {
+				try {
+					await restoreLocalQaMixGoalConfiguration(
+						info.parallelIndex,
+						originalDraft,
+					);
+				} finally {
+					try {
+						await restoreLocalQaMixSectionPreferences(
+							info.parallelIndex,
+							originalSections,
+						);
+					} finally {
+						try {
+							await captureAndClearLocalQaIngredientLists(info.parallelIndex);
+						} finally {
+							await restoreLocalQaIngredientLists(
+								info.parallelIndex,
+								originalInventory,
+							);
+						}
+					}
+				}
+			}
+		}
+	});
+}
+
 test("selected lists hand scrolling to Mix while the inline chooser appends results", async ({
 	page,
 }, testInfo) => {
@@ -976,6 +1315,121 @@ test("selected lists hand scrolling to Mix while the inline chooser appends resu
 		itemSelector: ".mix-ingredient-amount-card",
 		loadMoreLabel: "Load more selected ingredients",
 	});
+	const wheelCorpus = await selectedSection
+		.locator(".selected-ingredient-cards")
+		.evaluate((list) => {
+			const pane = list.closest<HTMLElement>(".mix-page")!;
+			const original = { inner: list.scrollTop, outer: pane.scrollTop };
+			const innerMax = list.scrollHeight - list.clientHeight,
+				outerMax = pane.scrollHeight - pane.clientHeight;
+			const outerStart = Math.min(100, outerMax / 2);
+			const results: {
+				name: string;
+				actual: number;
+				expected: number;
+				prevented: boolean;
+				expectedPrevented: boolean;
+			}[] = [];
+			const run = (
+				name: string,
+				inner: number,
+				outer: number,
+				options: WheelEventInit,
+				expectedDelta: number,
+				expectedPrevented: boolean,
+				target: Element = list,
+			) => {
+				list.scrollTop = inner;
+				pane.scrollTop = outer;
+				const before = pane.scrollTop;
+				const event = new WheelEvent("wheel", {
+					bubbles: true,
+					cancelable: true,
+					deltaY: 120,
+					...options,
+				});
+				target.dispatchEvent(event);
+				results.push({
+					name,
+					actual: pane.scrollTop,
+					expected: Math.max(0, Math.min(outerMax, before + expectedDelta)),
+					prevented: event.defaultPrevented,
+					expectedPrevented,
+				});
+			};
+			try {
+				run("bottom", innerMax, outerStart, {}, 120, true);
+				run("fractional bottom", innerMax - 0.5, outerStart, {}, 120, true);
+				run("top", 0, outerStart, { deltaY: -60 }, -60, true);
+				run(
+					"clamped outer",
+					innerMax,
+					Math.max(0, outerMax - 20),
+					{},
+					120,
+					true,
+				);
+				const styles = getComputedStyle(list);
+				const line =
+					Number.parseFloat(styles.lineHeight) ||
+					Number.parseFloat(styles.fontSize);
+				run(
+					"line units",
+					innerMax,
+					outerStart,
+					{ deltaMode: 1, deltaY: 3 },
+					line * 3,
+					true,
+				);
+				run(
+					"page units",
+					innerMax,
+					outerStart,
+					{ deltaMode: 2, deltaY: 1 },
+					list.clientHeight,
+					true,
+				);
+				run("inner scrolling", innerMax / 2, outerStart, {}, 0, false);
+				run("outer bottom", innerMax, outerMax, {}, 0, false);
+				run("outer top", 0, 0, { deltaY: -60 }, 0, false);
+				for (const [name, options] of Object.entries({
+					ctrl: { ctrlKey: true },
+					meta: { metaKey: true },
+					shift: { shiftKey: true },
+					horizontal: { deltaX: 140 },
+					noncancelable: { cancelable: false },
+				}))
+					run(name, innerMax, outerStart, options, 0, false);
+				const handled = (event: Event) => event.preventDefault();
+				list.addEventListener("wheel", handled, { capture: true, once: true });
+				run("already handled", innerMax, outerStart, {}, 0, true);
+				const input =
+					list.querySelector<HTMLInputElement>("input[type=number]")!;
+				input.focus();
+				run("focused amount", innerMax, outerStart, {}, 0, false, input);
+				input.blur();
+				for (const role of ["listbox", "dialog"]) {
+					const overlay = document.createElement("div");
+					overlay.setAttribute("role", role);
+					list.append(overlay);
+					try {
+						run(role, innerMax, outerStart, {}, 0, false, overlay);
+					} finally {
+						overlay.remove();
+					}
+				}
+				return { innerMax, outerMax, results };
+			} finally {
+				list.scrollTop = original.inner;
+				pane.scrollTop = original.outer;
+			}
+		});
+	expect(wheelCorpus.innerMax).toBeGreaterThan(2);
+	expect(wheelCorpus.outerMax).toBeGreaterThan(20);
+	for (const result of wheelCorpus.results) {
+		expect(result.actual, result.name).toBeCloseTo(result.expected, 0);
+		expect(result.prevented, result.name).toBe(result.expectedPrevented);
+	}
 
 	const chooser = await openMixSection(page, ".ingredient-chooser");
 	const loadMore = chooser.getByRole("button", {
@@ -1357,6 +1811,143 @@ test("selected ingredient amount typing and controls change once and restore the
 	await expect(quantity).toHaveValue(originalValue);
 });
 
+test("recipe-only ingredient menus save to Fridge and Shopping without changing the Mix", async ({
+	page,
+}, testInfo) => {
+	test.skip(
+		testInfo.project.name !== "desktop-chromium",
+		"One isolated browser worker owns this list and Mix fixture.",
+	);
+	const originalMix = await captureLocalQaMixGoalConfiguration(
+		testInfo.parallelIndex,
+	);
+	const originalSections = await captureLocalQaMixSectionPreferences(
+		testInfo.parallelIndex,
+	);
+	const originalLists = await captureAndClearLocalQaIngredientLists(
+		testInfo.parallelIndex,
+	);
+	try {
+		expect(originalLists.length).toBeGreaterThanOrEqual(2);
+		const foods = originalLists
+			.slice(0, 2)
+			.map((item) => item.food as unknown as FoodItem);
+		const state =
+			originalMix.mixState &&
+			typeof originalMix.mixState === "object" &&
+			!Array.isArray(originalMix.mixState)
+				? originalMix.mixState
+				: {};
+		const amounts = Object.fromEntries(
+			foods.map((food, index) => [food.fdcId, 75 + index * 50]),
+		);
+		await saveLocalQaMixState(testInfo.parallelIndex, {
+			...state,
+			foods: foods as unknown as Json[],
+			selectedFoodIds: foods.map((food) => food.fdcId),
+			servingGrams: amounts,
+			servingQuantities: amounts,
+			servingUnits: Object.fromEntries(foods.map((food) => [food.fdcId, "g"])),
+		});
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		const selected = await openMixSection(page, ".selected-ingredients-panel");
+		const summary = page
+			.locator(".mix-summary__nutrients")
+			.filter({ visible: true })
+			.first();
+		await expect(summary).toBeVisible();
+		const nutritionBefore = await summary.innerText();
+		const configurationBefore = await captureLocalQaMixGoalConfiguration(
+			testInfo.parallelIndex,
+		);
+		for (const [index, action] of [
+			"Save to Fridge",
+			"Add to Shopping",
+		].entries()) {
+			const food = foods[index];
+			const card = selected.locator(".mix-ingredient-amount-card").filter({
+				has: page.getByRole("heading", { name: food.description, exact: true }),
+			});
+			await expect(card).toHaveCount(1);
+			await card
+				.getByRole("button", {
+					name: `Open actions for ${food.description}`,
+					exact: true,
+				})
+				.press("Enter");
+			const menu = page.getByRole("dialog", {
+				name: food.description,
+				exact: true,
+			});
+			await expect(menu).toBeVisible();
+			await expect(
+				menu.getByRole("button", { name: "Save to Fridge", exact: true }),
+			).toBeVisible();
+			await expect(
+				menu.getByRole("button", { name: "Add to Shopping", exact: true }),
+			).toBeVisible();
+			await menu.getByRole("button", { name: action, exact: true }).click();
+			const destination = index === 0 ? "fridge" : "shopping-list";
+			await expect
+				.poll(async () => {
+					const response = await page.request.get(
+						`/api/user-food-lists/${destination}?limit=15`,
+					);
+					expect(response.ok()).toBeTruthy();
+					const list = await response.json();
+					return list.foods.map((item: FoodItem) => item.fdcId);
+				})
+				.toEqual([food.fdcId]);
+			await expect(
+				menu.getByRole("button", { name: "Save to Fridge", exact: true }),
+			).toHaveCount(0);
+			if (await menu.isVisible()) await page.keyboard.press("Escape");
+			await expect(menu).toBeHidden();
+			const remainingMenu = card.getByRole("button", {
+				name: `Open actions for ${food.description}`,
+				exact: true,
+			});
+			await expect(
+				(await remainingMenu.count())
+					? remainingMenu
+					: card.locator(".mix-ingredient-amount-card__details-toggle"),
+			).toBeFocused();
+			await expect(page).toHaveURL(/\/mix$/);
+			await expect(
+				card.getByRole("spinbutton", {
+					name: `Quantity for ${food.description}`,
+				}),
+			).toHaveValue(String(amounts[food.fdcId]));
+			await expect(summary).toHaveText(nutritionBefore);
+			await expect
+				.poll(() => captureLocalQaMixGoalConfiguration(testInfo.parallelIndex))
+				.toEqual(configurationBefore);
+		}
+	} finally {
+		if (!page.isClosed()) await page.close();
+		try {
+			await captureAndClearLocalQaIngredientLists(testInfo.parallelIndex);
+			await restoreLocalQaIngredientLists(
+				testInfo.parallelIndex,
+				originalLists,
+			);
+		} finally {
+			try {
+				await restoreLocalQaMixGoalConfiguration(
+					testInfo.parallelIndex,
+					originalMix,
+				);
+			} finally {
+				await restoreLocalQaMixSectionPreferences(
+					testInfo.parallelIndex,
+					originalSections,
+				);
+			}
+		}
+	}
+});
+
 test("safe Mix suggestions apply practical increases and reductions once and undo immediately", async ({
 	page,
 }, testInfo) => {
@@ -1631,7 +2222,9 @@ test("explicit nutrient goals preserve zero, units, independent rules, and synch
 		await waitForAppReady(page);
 		const { goalsSection } = await openMixGoals(page);
 		await goalsSection.getByText("Add nutrient", { exact: true }).click();
-		await expect(goalsSection.getByText(/\d+ nutrients$/)).toBeVisible();
+		await expect(
+			goalsSection.locator(".nutrient-picker .result-count"),
+		).toHaveText(/^\d+(?: of \d+)? nutrients$/);
 		const search = goalsSection.getByRole("searchbox", {
 			name: "Find a nutrient",
 		});
@@ -1973,60 +2566,588 @@ test("Mix goal values, units, trace precision, and statuses stay synchronized ac
 	}
 });
 
-test("Mix options expose keyboard reorganization and restore the section order", async ({
+test("Mix shows available nutrition and ingredient-specific gaps across servings and reload @mobile @compatibility", async ({
+	page,
+}, info) => {
+	const original = await captureLocalQaMixGoalConfiguration(info.parallelIndex);
+	const originalSections = await captureLocalQaMixSectionPreferences(
+		info.parallelIndex,
+	);
+	const failures: unknown[] = [];
+	const foods: FoodItem[] = [
+		{
+			fdcId: -9874101,
+			description: "QA reported protein",
+			foodNutrients: [
+				{
+					nutrientId: 1003,
+					nutrientName: "Protein",
+					nutrientNumber: "203",
+					unitName: "G",
+					value: 4,
+				},
+				{
+					nutrientId: 1004,
+					nutrientName: "Total Fat",
+					nutrientNumber: "204",
+					unitName: "G",
+					value: 0,
+				},
+			],
+		},
+		{
+			fdcId: -9874102,
+			description: "QA missing protein",
+			foodNutrients: [
+				{
+					nutrientId: 1004,
+					nutrientName: "Total Fat",
+					nutrientNumber: "204",
+					unitName: "G",
+					value: 0,
+				},
+			],
+		},
+	];
+	try {
+		await saveLocalQaMixGoalConfiguration(info.parallelIndex, [
+			{
+				goal_type: "minimum",
+				importance_weight: 1,
+				nutrient_id: 1003,
+				sort_order: 1,
+				target_amount: 4,
+				tolerance_ratio: 0.05,
+				upper_amount: null,
+			},
+		]);
+		await saveLocalQaMixState(info.parallelIndex, {
+			version: 1,
+			selected: [1003, 1004, 1079],
+			options: [
+				{ id: 1003, label: "Protein" },
+				{ id: 1004, label: "Total Fat" },
+				{ id: 1079, label: "Dietary Fiber" },
+			],
+			foods: foods as unknown as Json[],
+			selectedFoodIds: foods.map((food) => food.fdcId),
+			servingGrams: { [-9874101]: 100, [-9874102]: 100 },
+			servingQuantities: { [-9874101]: 100, [-9874102]: 100 },
+			servingUnits: { [-9874101]: "g", [-9874102]: "g" },
+			servingCount: 2,
+			nutritionView: "per_mix",
+		});
+		await saveLocalQaMixSectionPreferences(info.parallelIndex, {
+			...originalSections,
+			disclosureState: {
+				...normalizeMixSectionDisclosureState(originalSections.disclosureState),
+				"selected-ingredients": true,
+				goals: true,
+				"nutrient-shape": true,
+			},
+		});
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		const overview = page
+			.locator(".mix-summary")
+			.filter({ visible: true })
+			.first();
+		const row = (name: string) =>
+			overview
+				.locator(".mix-summary__nutrients > div")
+				.filter({ has: page.getByText(name, { exact: true }) });
+		await expect(row("Protein").locator("dd")).toHaveText(
+			/4 g\s*Known subtotal/,
+		);
+		await expect(row("Total Fat").locator("dd")).toHaveText("0 g");
+		await expect(row("Dietary Fiber").locator("dd")).toHaveText("Unknown");
+		const missingContributions = row("Protein").getByText(
+			"Missing contributions",
+			{ exact: true },
+		);
+		if (await missingContributions.isVisible()) {
+			await missingContributions.click();
+			await expect(row("Protein")).toContainText("QA missing protein");
+		} else {
+			await overview
+				.getByText("Review nutrition gaps", { exact: true })
+				.click();
+			await expect(
+				overview.locator(".mix-summary__compact-gaps"),
+			).toContainText("Protein: QA missing protein");
+			await overview
+				.getByText("Review nutrition gaps", { exact: true })
+				.click();
+		}
+		for (const label of ["Protein", "Total Fat", "Dietary Fiber"])
+			await expect(row(label).locator("dd")).toBeInViewport({ ratio: 1 });
+		const missing = page.locator(".mix-ingredient-amount-card").filter({
+			has: page.getByRole("heading", {
+				name: "QA missing protein",
+				exact: true,
+			}),
+		});
+		await expect(missing).toHaveAttribute("data-nutrition-gaps", "2");
+		await missing
+			.getByRole("button", {
+				name: "Show nutrition gaps and details for QA missing protein",
+			})
+			.click();
+		await expect(
+			missing.locator(".mix-ingredient-amount-card__gap-details"),
+		).toContainText("Protein: No numeric value");
+		await expect(
+			missing.locator(".mix-ingredient-amount-card__gap-details"),
+		).not.toContainText("Total Fat:");
+		const goals = page.locator(".goals-panel");
+		await expect(goals).toContainText("No goal set");
+		await expect(goals).toContainText("Known subtotal");
+		const shape = page.locator(".nutrient-shape-panel");
+		await expect(shape).toContainText("Tracked without a goal:");
+		await expect(shape).toContainText("Full totals are unknown");
+		await overview
+			.getByText("Servings and nutrition choices", { exact: true })
+			.click();
+		await overview
+			.getByRole("tab", { name: "Per serving", exact: true })
+			.click();
+		await expect(row("Protein").locator("dd")).toHaveText(
+			/2 g\s*Known subtotal/,
+		);
+		await expect(row("Total Fat").locator("dd")).toHaveText("0 g");
+		// The visible calculation updates before its queued cloud write completes.
+		// Verify durable state before reload so navigation does not cancel that write.
+		await expect
+			.poll(async () => {
+				const saved = await captureLocalQaMixGoalConfiguration(
+					info.parallelIndex,
+				);
+				return saved.mixState;
+			})
+			.toMatchObject({ nutritionView: "per_serving", servingCount: 2 });
+		await page.reload();
+		await waitForAppReady(page);
+		await expect(row("Protein").locator("dd")).toHaveText(
+			/2 g\s*Known subtotal/,
+		);
+		await page.getByRole("button", { name: "Save Mix recipe" }).click();
+		await expect(
+			page.getByRole("dialog", { name: "Review & Save Mix" }),
+		).toContainText("Known subtotal 4 g");
+		await expect(
+			page.getByRole("dialog", { name: "Review & Save Mix" }),
+		).toContainText("Full total unknown");
+		await page.keyboard.press("Escape");
+		await expect(
+			page.getByRole("dialog", { name: "Review & Save Mix" }),
+		).toBeHidden();
+		await expect(page).toHaveURL(/\/mix$/);
+		await page.screenshot({
+			path: info.outputPath("known-subtotals-and-gaps.png"),
+			animations: "disabled",
+		});
+		await page
+			.getByRole("button", { name: "Start new Mix", exact: true })
+			.click();
+		const confirmation = page.getByRole("alertdialog", {
+			name: "Start a new Mix?",
+		});
+		await expect(confirmation).toBeVisible();
+		for (const [width, scheme] of [
+			[1280, "light"],
+			[320, "dark"],
+		] as const) {
+			await page.setViewportSize({ width, height: 740 });
+			await page.emulateMedia({ colorScheme: scheme });
+			const bounds = await confirmation.boundingBox();
+			expect(bounds).not.toBeNull();
+			expect(bounds!.x).toBeGreaterThanOrEqual(0);
+			expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+			await expect(
+				confirmation.getByRole("button", {
+					name: "Start new Mix",
+					exact: true,
+				}),
+			).toHaveAttribute("data-variant", "danger");
+			await expect(confirmation.locator(".rounded-action-button")).toHaveCount(
+				1,
+			);
+			await page.screenshot({
+				path: info.outputPath(`confirmation-${width}-${scheme}.png`),
+				animations: "disabled",
+			});
+		}
+		await page.keyboard.press("Escape");
+		await expect(confirmation).toBeHidden();
+	} catch (error) {
+		failures.push(error);
+	} finally {
+		try {
+			if (!page.isClosed()) await page.close();
+		} catch (error) {
+			failures.push(error);
+		}
+		const outcomes = await Promise.allSettled([
+			restoreLocalQaMixGoalConfiguration(info.parallelIndex, original),
+			restoreLocalQaMixSectionPreferences(info.parallelIndex, originalSections),
+		]);
+		for (const outcome of outcomes)
+			if (outcome.status === "rejected") failures.push(outcome.reason);
+	}
+	if (failures.length)
+		throw new AggregateError(
+			failures,
+			"Nutrition scenario or fixture restoration failed",
+		);
+});
+
+test("ingredient editing stays first above a saved chart-first layout without rewriting preferences", async ({
+	page,
+}, info) => {
+	test.skip(
+		info.project.name !== "desktop-chromium",
+		"One worker owns this layout fixture.",
+	);
+	const original = await captureLocalQaMixSectionPreferences(
+		info.parallelIndex,
+	);
+	try {
+		await saveLocalQaMixSectionPreferences(info.parallelIndex, {
+			order: [
+				...original.order.filter((id) => id !== "selected-ingredients"),
+				"selected-ingredients",
+			],
+			disclosureState: {
+				...normalizeMixSectionDisclosureState(original.disclosureState),
+				"selected-ingredients": true,
+			},
+		});
+		const saved = await captureLocalQaMixSectionPreferences(info.parallelIndex);
+		await page.setViewportSize({ width: 1205, height: 900 });
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		await expect(page.locator(".mix-builder > :first-child")).toHaveClass(
+			/selected-ingredients-panel/,
+		);
+		const amount = page
+			.getByRole("spinbutton", { name: /^Quantity for / })
+			.first();
+		await expect(amount).toBeInViewport({ ratio: 1 });
+		await amount.click();
+		await expect(amount).toBeFocused();
+		await expect
+			.poll(() => captureLocalQaMixSectionPreferences(info.parallelIndex))
+			.toEqual(saved);
+		await page.screenshot({
+			path: info.outputPath("account-fixed-editor-1205.png"),
+			animations: "disabled",
+		});
+	} finally {
+		if (!page.isClosed()) await page.close();
+		await restoreLocalQaMixSectionPreferences(info.parallelIndex, original);
+	}
+});
+
+test("Mix organizer applies keyboard, arrow and pointer moves through reload @mobile @compatibility", async ({
 	page,
 }, testInfo) => {
-	test.skip(
-		testInfo.project.name !== "desktop-chromium",
-		"A single deterministic browser owns this temporary layout mutation.",
+	const originalSections = await captureLocalQaMixSectionPreferences(
+		testInfo.parallelIndex,
 	);
-
-	await page.goto("/mix");
-	await waitForAppReady(page);
-	await page.getByRole("button", { name: "Open mix options" }).click();
-	await expect(page.getByRole("dialog", { name: "Mix options" })).toBeVisible();
-	await page.getByRole("button", { name: "Reorganize" }).click();
-	await expect(page).toHaveURL(/\/mix\/reorganize$/);
-	const organizer = page.getByRole("region", { name: "Reorganize sections" });
-	const nutrientShapeHandle = organizer.getByRole("button", {
-		name: "Drag Nutrient shape to reorder",
-	});
-	const readSectionOrder = () =>
-		organizer
-			.locator("[data-mix-section-id]")
-			.evaluateAll((elements) =>
-				elements.map((element) => element.getAttribute("data-mix-section-id")),
+	const originalGoals = await captureLocalQaMixGoalConfiguration(
+		testInfo.parallelIndex,
+	);
+	const initialOrder = [
+		"selected-ingredients",
+		"add-ingredients",
+		"goals",
+		"nutrient-shape",
+		"suggested-adjustments",
+		"nutrient-contributions",
+		"warnings",
+	];
+	const initialAllAnalysisOrder = initialOrder.slice(2);
+	const movedAllAnalysisOrder = [
+		"nutrient-shape",
+		"goals",
+		...initialAllAnalysisOrder.slice(2),
+	];
+	const persistedOrder = [
+		"selected-ingredients",
+		...movedAllAnalysisOrder,
+		"add-ingredients",
+	];
+	const sectionLabels: Record<string, string> = {
+		"selected-ingredients": "Selected ingredients",
+		"add-ingredients": "Add ingredients",
+		goals: "Goals",
+		"nutrient-shape": "Nutrient shape",
+		"suggested-adjustments": "Suggested adjustments",
+		"nutrient-contributions": "Where the nutrition comes from",
+		warnings: "Warnings",
+	};
+	// Read only the heading text: counts and warning badges are separate children.
+	const readRenderedOrder = () =>
+		page
+			.locator(
+				".mix-builder > .mix-panel-section > details > summary .collapsible-section__title",
+			)
+			.evaluateAll((titles) =>
+				titles.map((title) =>
+					Array.from(title.childNodes)
+						.filter((node) => node.nodeType === Node.TEXT_NODE)
+						.map((node) => node.textContent ?? "")
+						.join("")
+						.trim(),
+				),
 			);
-	const initialOrder = await readSectionOrder();
-	const initialPosition = initialOrder.indexOf("nutrient-shape");
-	expect(initialPosition).toBeGreaterThanOrEqual(0);
-	const movementKey =
-		initialPosition === initialOrder.length - 1 ? "ArrowUp" : "ArrowDown";
-	const returnKey = movementKey === "ArrowDown" ? "ArrowUp" : "ArrowDown";
-	const movedPosition =
-		initialPosition + (movementKey === "ArrowDown" ? 1 : -1);
-	await nutrientShapeHandle.focus();
-	await nutrientShapeHandle.press(movementKey);
-	await expect(
-		organizer.getByText(
-			new RegExp(`moved to position ${movedPosition + 1} of`, "i"),
-		),
-	).toBeVisible();
-	await expect
-		.poll(async () => (await readSectionOrder()).indexOf("nutrient-shape"))
-		.toBe(movedPosition);
-	await expect(nutrientShapeHandle).toBeEnabled();
-	await nutrientShapeHandle.focus();
-	await nutrientShapeHandle.press(returnKey);
-	await expect(
-		organizer.getByText(
-			new RegExp(`moved to position ${initialPosition + 1} of`, "i"),
-		),
-	).toBeVisible();
-	await expect.poll(readSectionOrder).toEqual(initialOrder);
-	await expect(nutrientShapeHandle).toBeEnabled();
-	await organizer.getByRole("button", { name: "Done" }).click();
-	await expect(page).toHaveURL(/\/mix$/);
+	try {
+		await saveLocalQaMixGoalConfiguration(
+			testInfo.parallelIndex,
+			persistenceGoals.map((goal) => ({
+				...goal,
+				goal_type: "minimum",
+				target_amount: 1,
+			})),
+		);
+		await saveLocalQaMixState(testInfo.parallelIndex, persistenceMixState);
+		await saveLocalQaMixSectionPreferences(testInfo.parallelIndex, {
+			order: initialOrder,
+			disclosureState: Object.fromEntries(
+				initialOrder.map((id) => [id, false]),
+			),
+		});
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		await expect(page.locator(".selected-ingredients-panel")).toBeVisible();
+		await expect(page.locator(".ingredient-chooser")).toBeVisible();
+		await expect(page.locator(".goals-panel")).toBeVisible();
+		await expect(page.locator(".nutrient-shape-panel")).toBeVisible();
+		const originalRenderedOrder = await readRenderedOrder();
+		expect(originalRenderedOrder.slice(0, 4)).toEqual([
+			"Selected ingredients",
+			"Add ingredients",
+			"Goals",
+			"Nutrient shape",
+		]);
+		const expectedRenderedOrder = [
+			"selected-ingredients",
+			"add-ingredients",
+			...movedAllAnalysisOrder,
+		]
+			.map((id) => sectionLabels[id])
+			.filter((label) => originalRenderedOrder.includes(label));
+		const initialAnalysisOrder = initialAllAnalysisOrder.filter((id) =>
+			originalRenderedOrder.includes(sectionLabels[id]),
+		);
+		const movedAnalysisOrder = movedAllAnalysisOrder.filter((id) =>
+			originalRenderedOrder.includes(sectionLabels[id]),
+		);
+		await expect(page.locator(".nutrient-adjustments")).toHaveCount(0);
+		await openMixOptions(page);
+		await page.getByRole("button", { name: "Reorganize" }).click();
+		await expect(page).toHaveURL(/\/mix\/reorganize$/);
+		const organizer = page.getByRole("region", { name: "Reorganize sections" });
+		const nutrientShapeHandle = organizer.getByRole("button", {
+			name: "Drag Nutrient shape to reorder",
+		});
+		const readSectionOrder = () =>
+			organizer
+				.locator("[data-mix-section-id]")
+				.evaluateAll((elements) =>
+					elements.map((element) =>
+						element.getAttribute("data-mix-section-id"),
+					),
+				);
+		await expect.poll(readSectionOrder).toEqual(initialAnalysisOrder);
+		await nutrientShapeHandle.focus();
+		// The outgoing options sheet must not reclaim focus from the new workspace.
+		await expect(page.getByRole("dialog", { name: "Mix options" })).toHaveCount(
+			0,
+		);
+		await expect(nutrientShapeHandle).toBeFocused();
+		expect(
+			await organizer
+				.locator("[data-fixed-mix-section-id]")
+				.evaluateAll((rows) =>
+					rows.map((row) => row.getAttribute("data-fixed-mix-section-id")),
+				),
+		).toEqual(initialOrder.slice(0, 2));
+		await expect(
+			organizer.locator('[data-mix-section-id="suggested-adjustments"]'),
+		).toHaveCount(0);
+		const unavailableSuggestions = organizer.locator(
+			'[data-unavailable-section-id="suggested-adjustments"]',
+		);
+		await expect(unavailableSuggestions).toContainText(
+			"No ingredient amount adjustments are suggested for this Mix.",
+		);
+		await expect(
+			unavailableSuggestions.getByRole("checkbox", {
+				name: "Show when available Suggested adjustments",
+				exact: true,
+			}),
+		).toBeChecked();
+		await nutrientShapeHandle.press("Home");
+		await expect(organizer.locator('[aria-live="polite"]')).toHaveText(
+			`Nutrient shape moved to position 1 of ${initialAnalysisOrder.length}.`,
+		);
+		await expect.poll(readSectionOrder).toEqual(movedAnalysisOrder);
+		await expect(nutrientShapeHandle).toBeEnabled();
+		await organizer.getByRole("button", { name: "Move Goals up" }).click();
+		await expect.poll(readSectionOrder).toEqual(initialAnalysisOrder);
+		await expect(nutrientShapeHandle).toBeEnabled();
+
+		const originalViewport = page.viewportSize();
+		for (const width of [320, 390, 822, 1280]) {
+			await page.setViewportSize({ width, height: 900 });
+			await page.emulateMedia({
+				colorScheme: width === 390 || width === 1280 ? "dark" : "light",
+				reducedMotion:
+					width === 390 || width === 1280 ? "reduce" : "no-preference",
+			});
+			const hiddenText = await organizer
+				.locator(".visually-hidden")
+				.evaluateAll(
+					(elements) =>
+						elements.length > 0 &&
+						elements.every(
+							(element) =>
+								element.getBoundingClientRect().width <= 1 &&
+								element.getBoundingClientRect().height <= 1,
+						),
+				);
+			expect(hiddenText).toBe(true);
+			const rows = await organizer
+				.locator("[data-mix-section-id]")
+				.evaluateAll((elements) =>
+					elements.map((element) => {
+						const handle = element.querySelector<HTMLButtonElement>(
+							".mix-section-organizer__drag-handle",
+						)!;
+						const label = element.querySelector<HTMLElement>(
+							".mix-section-organizer__label",
+						)!;
+						const actions = element.querySelector<HTMLElement>(
+							".mix-section-organizer__actions",
+						)!;
+						return {
+							id: element.getAttribute("data-mix-section-id"),
+							labelFits: label.scrollWidth <= label.clientWidth + 1,
+							separateActions:
+								handle.getBoundingClientRect().right <=
+									actions.getBoundingClientRect().left + 1 ||
+								handle.getBoundingClientRect().bottom <=
+									actions.getBoundingClientRect().top + 1,
+							rowFits: element.scrollWidth <= element.clientWidth + 1,
+						};
+					}),
+				);
+			expect(rows, `Organizer controls at ${width}px`).toHaveLength(
+				initialAnalysisOrder.length,
+			);
+			for (const row of rows)
+				expect(row).toMatchObject({
+					labelFits: true,
+					separateActions: true,
+					rowFits: true,
+				});
+			await page.screenshot({
+				path: testInfo.outputPath(`organizer-${width}.png`),
+				animations: "disabled",
+			});
+		}
+		if (originalViewport) await page.setViewportSize(originalViewport);
+		await expect(
+			organizer.getByRole("checkbox", { name: "Show Goals", exact: true }),
+		).toBeChecked();
+		// Real pointer input on both visible drag targets must move the same row.
+		for (const pointerTarget of ["name", "grip"] as const) {
+			await page.emulateMedia({
+				colorScheme: "dark",
+				reducedMotion: pointerTarget === "name" ? "no-preference" : "reduce",
+			});
+			const sourceLocator = organizer
+				.locator('[data-mix-section-id="nutrient-shape"]')
+				.locator(
+					pointerTarget === "name"
+						? ".mix-section-organizer__label"
+						: ".mix-section-organizer__drag-handle svg",
+				);
+			const goalsHandle = organizer.getByRole("button", {
+				name: "Drag Goals to reorder",
+			});
+			await sourceLocator.scrollIntoViewIfNeeded();
+			const source = await sourceLocator.boundingBox();
+			const target = await goalsHandle.boundingBox();
+			if (!source || !target)
+				throw new Error("Organizer drag handles unavailable");
+			await page.mouse.move(
+				source.x + source.width / 2,
+				source.y + source.height / 2,
+			);
+			await page.mouse.down();
+			await page.mouse.move(
+				target.x + target.width / 2,
+				target.y + target.height / 4,
+				{ steps: 10 },
+			);
+			await page.mouse.up();
+			await expect.poll(readSectionOrder).toEqual(movedAnalysisOrder);
+			await expect(nutrientShapeHandle).toBeEnabled();
+			await page.screenshot({
+				path: testInfo.outputPath(`organizer-${pointerTarget}-reordered.png`),
+				animations: "disabled",
+			});
+			if (pointerTarget === "name") {
+				await organizer.getByRole("button", { name: "Move Goals up" }).click();
+				await expect.poll(readSectionOrder).toEqual(initialAnalysisOrder);
+				await expect(nutrientShapeHandle).toBeEnabled();
+			}
+		}
+		await expect
+			.poll(
+				async () =>
+					(await captureLocalQaMixSectionPreferences(testInfo.parallelIndex))
+						.order,
+			)
+			.toEqual(persistedOrder);
+		await organizer.getByRole("button", { name: "Done" }).click();
+		await expect(page).toHaveURL(/\/mix$/);
+		await expect.poll(readRenderedOrder).toEqual(expectedRenderedOrder);
+		await page.screenshot({
+			path: testInfo.outputPath("mix-organizer-applied.png"),
+			animations: "disabled",
+		});
+		await page.reload();
+		await waitForAppReady(page);
+		await expect.poll(readRenderedOrder).toEqual(expectedRenderedOrder);
+		await page.screenshot({
+			path: testInfo.outputPath("mix-organizer-after-reload.png"),
+			animations: "disabled",
+		});
+		await expect
+			.poll(
+				async () =>
+					(await captureLocalQaMixSectionPreferences(testInfo.parallelIndex))
+						.order,
+			)
+			.toEqual(persistedOrder);
+	} finally {
+		if (!page.isClosed()) await page.close();
+		try {
+			await restoreLocalQaMixGoalConfiguration(
+				testInfo.parallelIndex,
+				originalGoals,
+			);
+		} finally {
+			await restoreLocalQaMixSectionPreferences(
+				testInfo.parallelIndex,
+				originalSections,
+			);
+		}
+	}
 });
 
 test("the Mix save dialog accepts text and cancels without saving", async ({
@@ -2177,9 +3298,7 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 		await page.goto("/saved");
 		await waitForAppReady(page);
 		let savedCard = await openSavedRecipeCard(page, recipePrefix);
-		await savedCard
-			.getByRole("button", { name: `Load ${recipePrefix}` })
-			.click();
+		await openSavedRecipeInMix(page, recipePrefix);
 		await expect(page).toHaveURL(/\/mix$/);
 		await expect(page.locator(".mix-header")).toContainText(recipePrefix);
 		await expect(
@@ -2273,6 +3392,11 @@ test("Mix reset actions cancel safely, preserve their intended state, detach sav
 			(await captureLocalQaMixGoalConfiguration(testInfo.parallelIndex)).goals,
 		);
 	const expectSelectedIngredientCount = async (count: number) => {
+		if (count === 0) {
+			await expect(page.locator(".selected-ingredients-panel")).toHaveCount(0);
+			await expect(page.locator(".mix-ingredient-amount-card")).toHaveCount(0);
+			return;
+		}
 		const selectedSection = await openMixSection(
 			page,
 			".selected-ingredients-panel",

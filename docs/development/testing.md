@@ -471,6 +471,10 @@ wrapper allowlists process settings, disables Vite environment-file loading, str
 ambient hosted credentials and provider secrets, and supplies only loopback database
 targets. Browser verification uses the same process boundary with credentials derived
 from its disposable local application and isolated blendCalcAPI stacks.
+TEST-generated SvelteKit state stays in `.svelte-kit-test/`, separate from normal
+development and the persistent sandbox. This prevents test compilation from replacing
+the environment modules of a running application in another runtime; see
+[Test Environment](environment.md#test-environment).
 
 Rehearsal is not a replacement for TEST. TEST proves deterministic fixtures and routine
 browser behavior; Rehearsal proves schema evolution against a sanitized,

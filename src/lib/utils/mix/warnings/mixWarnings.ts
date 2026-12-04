@@ -35,6 +35,7 @@ export type NutrientGoalWarningInput = {
 	unit?: string;
 	total: number;
 	goal: MixNutrientGoal;
+	knownSubtotalOnly?: boolean;
 };
 
 export const getNutrientGoalWarnings = (
@@ -49,7 +50,7 @@ export const getNutrientGoalWarnings = (
 		const differenceLabel = formatMixQuantity(Math.abs(difference), { unit });
 		const warningDetails: MixWarningDetail[] = [
 			{
-				label: "Current Mix",
+				label: nutrient.knownSubtotalOnly ? "Known subtotal" : "Current Mix",
 				value: formatMixQuantity(total, { unit }),
 			},
 			{
@@ -65,10 +66,10 @@ export const getNutrientGoalWarnings = (
 					severity: "danger",
 					symbol: "!",
 					title: `${nutrient.label} exceeds goal`,
-					message: `${nutrient.label} exceeds goal by ${formatMixQuantity(
+					message: `${nutrient.knownSubtotalOnly ? "Known subtotal for " : ""}${nutrient.label} ${nutrient.knownSubtotalOnly ? "already exceeds goal by at least" : "exceeds goal by"} ${formatMixQuantity(
 						difference,
 						{ unit },
-					)}.`,
+					)}.${nutrient.knownSubtotalOnly ? " The full total is unknown because some ingredient contributions are missing." : ""}`,
 					detailSummary: formatMixGoalValueComparison(
 						total,
 						nutrient.goal,
@@ -82,7 +83,11 @@ export const getNutrientGoalWarnings = (
 			];
 		}
 
-		if (includeUnderTargets && evaluation.status === "under") {
+		if (
+			includeUnderTargets &&
+			!nutrient.knownSubtotalOnly &&
+			evaluation.status === "under"
+		) {
 			return [
 				{
 					id: `under-${nutrient.id}`,

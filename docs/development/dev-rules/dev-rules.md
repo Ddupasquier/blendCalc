@@ -344,7 +344,7 @@ may loop only while the related process is active and must stop or become immedi
 under reduced-motion preferences. Compact ingredient cards with a preference conflict
 must retain the shared full-card amber `CardWarningFrame`; do not replace it with an
 inline warning icon, text block, or image treatment. The frame must use the shared
-three-pixel border treatment, remain solid at the left, and fade across the card without
+three-pixel border treatment, remain solid at the right, and fade toward the left without
 changing card geometry. The card's accessible action label
 must include the warning text so the visual edge is not the only communicated signal.
 
@@ -1559,12 +1559,15 @@ Keep `reported zero`, `trace`,
 ingestion, normalized storage, moderation, provenance, and API responses. A reported
 zero is real data. A trace value remains trace unless the source supplies a numeric
 amount. Missing and unmapped values remain unknown source facts and must never be stored
-as reported zero or copied from a vaguely similar food. At the app consumption boundary,
-ingredient nutrition labels, Mix calculations, charts, and warnings treat an
-absent nutrient amount as zero without showing a partial-label disclosure. Shared and
-copied saved-recipe text instead labels a known subtotal as incomplete when any
-ingredient lacks a calculable nutrient amount; an entirely unknown total stays unknown.
-A genuinely reported zero remains numeric zero. This is an
+as reported zero or copied from a vaguely similar food. At the Mix consumption boundary, show the sum of currently calculable amounts.
+When any selected ingredient lacks a numeric nutrient value, compatible unit, or exact
+serving conversion, label that value as a known subtotal and identify the affected
+ingredient and nutrient. Do not hide available amounts behind a generic Incomplete
+label or present a partial sum as the complete total. An entirely unknown total stays
+unknown; a genuinely reported zero remains numeric zero. Apply the same disclosure to
+whole-Mix/per-serving summaries, contribution views, goal comparisons, charts, save
+review, and shared recipe text. Keep optional display choices separate from invented
+goal targets. This is an
 explicit product calculation/display fallback only; it must not mutate canonical data,
 field status, attribution, confidence, or future API output. Before assigning internal
 completeness or moderation status, check enabled source mappings, aliases, units,
@@ -1897,16 +1900,16 @@ must switch the placement to version 2 `Custom`. Normalized position always mean
 the measured image and frame leave no overflow on that axis. Keep native range controls
 available for keyboard and assistive-technology use even when direct pointer/touch
 interaction is supported. The complete interactive card preview must be one continuous
-pointer/touch surface, including the copy, faded overlap, and transparent card area.
-Never attach direct-manipulation handlers only to the masked media lane because its
-mask and higher-layer copy create inaccessible drag dead zones. User submission,
+pointer/touch surface, including the copy, circular overlap, and transparent card area.
+Never attach direct-manipulation handlers only to the clipped media lane because its
+bounds and higher-layer copy create inaccessible drag dead zones. User submission,
 moderation approval, admin/moderator/developer editing,
 ingredient cards, and previews must use the same placement value (`fit_mode`, normalized
 X/Y, zoom, clockwise quarter-turn rotation, and `placement_version`), shared geometry
 utility, and shared measured
 renderer so previews cannot disagree with saved cards. Editors must show one interactive
-preview using the real card proportions, image lane, fade, copy spacing, and action-space
-reservation instead of separate circular approximations. Show the unchanged full image
+preview using the real card proportions, opaque circular image, copy spacing, and
+action-space reservation instead of separate circular approximations. Show the unchanged full image
 once in the surrounding flow through the shared `ProductImageFrame` or existing private
 evidence gallery; it must use contained scaling, a compact content-led frame, semantic
 SCSS tokens, and no large full-width outlined area around narrow images. Preserve

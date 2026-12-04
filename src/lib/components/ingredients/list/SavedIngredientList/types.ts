@@ -8,6 +8,7 @@ export type SavedIngredientListProps = {
 	footer?: Snippet;
 	foods: FoodItem[];
 	activeRawCount?: number;
+	filtered?: boolean;
 	listLoading?: boolean;
 	loadingMoreList?: IngredientListKey | null;
 	canRevealMore?: boolean;
@@ -19,7 +20,6 @@ export type SavedIngredientListProps = {
 	moving?: boolean;
 	revealPaused?: boolean;
 	resetKey?: number;
-	scanning?: boolean;
 	allowPlayfulMessages?: boolean;
 	onSelectAll: () => void;
 	onEnterSelection: (foodId?: number) => void;
@@ -31,6 +31,5 @@ export type SavedIngredientListProps = {
 	onActions: (food: FoodItem) => void;
 	onRemove: (foodId: number) => void;
 	onRevealMore: () => void | Promise<void>;
-	onScan?: (event?: MouseEvent) => void;
 	onScrollDirectionChange?: (direction: ScrollDirection) => void;
 };

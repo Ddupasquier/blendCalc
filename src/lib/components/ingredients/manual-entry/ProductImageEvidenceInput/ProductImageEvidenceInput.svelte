@@ -28,6 +28,7 @@
 		onFrontPhotoChange,
 		onPlacementChange,
 		onPlacementProcessingStateChange,
+		onGeometryChange,
 	}: ProductImageEvidenceInputProps = $props();
 
 	let selectedPreviewUrl = $state("");
@@ -166,6 +167,7 @@
 			{onPlacementProcessingStateChange}
 			value={placement}
 			onChange={onPlacementChange}
+			{onGeometryChange}
 		/>
 		{#if trustedImage}
 			<AssetAttribution

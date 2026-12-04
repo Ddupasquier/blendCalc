@@ -261,12 +261,12 @@ requires a separate privacy, consent and account-eligibility integration.
   real Mix workspace. Keep the existing account completion version; completed account
   users are not automatically prompted again. Guests may dismiss guidance for their
   temporary browser session, and Help always makes it available again.
-- The introductory recipe is an editable, fully vegan protein-rich chopped salad with
+- The introductory recipe is an editable, fully vegan chopped salad with protein foods and
   its dressing ingredients. Its template owns search terms and gram quantities only.
-  Resolve actual canonical generic food records before loading an example; never
+  Resolve actual canonical generic food records before loading an example, preferring usable common nutrient data among suitable matches; never
   invent nutrient facts or substitute an unrelated branded result. If suitable records
   are unavailable, keep the Mix unchanged and offer retry or ordinary food selection.
-- Start with the small salad base, then guide adding foods such as chickpeas or tofu,
+- Name the initial two-food example Salad base. Start with that base, then guide adding foods such as chickpeas or tofu,
   setting amounts, reviewing the combined nutrition and saving the recipe. Load
   complete example provides a faster exploration path. Existing or edited work is not
   replaced automatically; an untouched guide-owned base may expand atomically into
@@ -275,20 +275,22 @@ requires a separate privacy, consent and account-eligibility integration.
   Use the ordinary picker, amount controls, nutrition summary and save review. Real
   selection, amount editing and successful recipe saving drive progress; opening a
   save form alone never counts as completion.
-- Use brief instructions beside the task and keyboard/touch-accessible information
-  buttons for supporting explanations. Explain food contributions, incomplete values,
+- Use short useful instructions beside the task. Information controls render only with actual content or a working help action; do not show placeholder buttons. Explain food contributions, incomplete values,
   optional goals and warning limits. After a successful save, explain how foods kept
   in Fridge appear in Your ingredients to make the next recipe quicker.
 - Keep the page interactive. The guide is an inline region without a backdrop, focus
   trap or inert application. Amount/nutrition steps bring the real control into view;
   temporary section reveals do not overwrite saved disclosure preferences.
+- Closing an ordinary nonmodal picker restores its remembered trigger unless the user
+  has deliberately focused another control. Late sheet transitions must not steal the
+  guide's amount focus. Modal and explicit nested return targets retain their existing
+  restoration behavior.
 - Skip for now remains available at every unfinished stage, including pending example
   lookup. Cancellation, navigation, replay, reset and identity changes invalidate late
   example results. A failed lookup preserves the Mix with retry or ordinary selection. Failed
   account completion writes keep retryable guidance; unavailable guest preference
   storage permits dismissal in memory rather than trapping the user.
-- Recipe help is consistently available from the header and desktop navigation, with
-  replay also available through Profile. Reopening help preserves the current recipe;
+- Help is consistently labelled in the header and navigation. Ordinary Help uses contextual recipe guidance without resetting the lesson or loading example foods. Explicit Replay first-Mix guide restarts the lesson, also available through Profile. Reopening help preserves the current recipe;
   closing help stays in the working Mix. Replay does not change the stored account
   completion preference. Account Skip and Finish keep the ordinary authoritative
   completion write; guest dismissal is temporary browser preference state.
@@ -296,5 +298,10 @@ requires a separate privacy, consent and account-eligibility integration.
   shallow routes so pending writes cannot replace the draft. A guest-to-account save
   handoff may continue its active lesson; unrelated identity changes reset it. Route
   children still remount so private recipe state never crosses identities.
-- Short windows keep the guide internally scrollable and the workspace reachable.
+- Narrow or short windows keep the current step and primary action visible, with
+  checklist, fuller instructions and example/replay actions behind Instructions.
+  Expanded guidance remains internally scrollable. Skip or Close remains available;
+  amount progression focuses and reveals the actual input in the workspace. Guest
+  Help explains the 24-hour recovery lifetime; short headers retain its temporary
+  draft label without a repeated recovery paragraph.
   Preserve ordinary keyboard focus, theme, text zoom and reduced-motion behavior.

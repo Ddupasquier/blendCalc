@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FoodItem } from "$lib/utils/food/types";
+import { FAVORITES_CHANGED_EVENT } from "$lib/utils/favorites/types";
 
 vi.mock("$lib/utils/food/sources/fdc", () => ({
 	FdcConfigurationError: class FdcConfigurationError extends Error {},
@@ -543,6 +544,8 @@ describe("IngredientSearch", () => {
 				expect(searchFoodPage).toHaveBeenCalledWith("kiwi", {
 					offset: 0,
 					limit: 15,
+					favoritesOnly: false,
+					favoriteSort: "recent",
 					sourceFilter: "all",
 					trustFilter: "any",
 					safetyFilter: "all",
@@ -603,6 +606,8 @@ describe("IngredientSearch", () => {
 		expect(searchFoodPage).toHaveBeenNthCalledWith(2, "tomato", {
 			offset: 2,
 			limit: 15,
+			favoritesOnly: false,
+			favoriteSort: "recent",
 			sourceFilter: "all",
 			trustFilter: "any",
 			safetyFilter: "all",
@@ -651,5 +656,86 @@ describe("IngredientSearch", () => {
 		await waitFor(() => expect(searchFoodPage).toHaveBeenCalledTimes(2), {
 			timeout: 2000,
 		});
+	});
+
+	it("explains an empty favorite collection after the first private read completes", async () => {
+		vi.mocked(searchFoodPage).mockReset().mockResolvedValue(makePage([]));
+		render(IngredientSearch, {
+			props: {
+				onSelect: vi.fn(),
+				favoritesOnly: true,
+				safetyFilter: "warnings",
+			},
+		});
+		expect(
+			screen.getByRole("combobox", { name: "Search favorite ingredients" }),
+		).toHaveValue("");
+		expect(screen.queryByText("No matching favorites")).not.toBeInTheDocument();
+		expect(
+			await screen.findByText("No matching favorites", {}, { timeout: 2000 }),
+		).toBeVisible();
+		expect(
+			screen.getByText(/Your favorite foods from all sources/),
+		).toBeVisible();
+		expect(searchFoodPage).toHaveBeenCalledWith(
+			"",
+			expect.objectContaining({
+				favoritesOnly: true,
+				safetyFilter: "warnings",
+			}),
+		);
+	});
+
+	it("refreshes the mounted favorite collection after a successful favorite mutation", async () => {
+		vi.mocked(searchFoodPage)
+			.mockReset()
+			.mockResolvedValueOnce(makePage([makeFood(901, "Favorite chickpeas")]))
+			.mockResolvedValueOnce(makePage([]));
+		render(IngredientSearch, {
+			props: { onSelect: vi.fn(), favoritesOnly: true },
+		});
+		expect(
+			await screen.findByText("Favorite chickpeas", {}, { timeout: 2000 }),
+		).toBeVisible();
+		window.dispatchEvent(
+			new CustomEvent(FAVORITES_CHANGED_EVENT, {
+				detail: { kind: "food", targetId: "901", favorite: false },
+			}),
+		);
+		await waitFor(
+			() =>
+				expect(
+					screen.queryByText("Favorite chickpeas"),
+				).not.toBeInTheDocument(),
+			{ timeout: 2000 },
+		);
+		expect(searchFoodPage).toHaveBeenCalledTimes(2);
+	});
+
+	it("retries an empty-query private favorite read after a failure", async () => {
+		const consoleError = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => {});
+		vi.mocked(searchFoodPage)
+			.mockReset()
+			.mockRejectedValueOnce(new Error("refused"))
+			.mockResolvedValueOnce(makePage([makeFood(902, "Favorite spinach")]));
+		try {
+			render(IngredientSearch, {
+				props: { onSelect: vi.fn(), favoritesOnly: true },
+			});
+			await screen.findByRole("alert", {}, { timeout: 2000 });
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Retry favorites" }),
+			);
+			expect(
+				await screen.findByText("Favorite spinach", {}, { timeout: 2000 }),
+			).toBeVisible();
+			expect(
+				screen.queryByRole("button", { name: "Retry favorites" }),
+			).not.toBeInTheDocument();
+		} finally {
+			consoleError.mockRestore();
+		}
 	});
 });

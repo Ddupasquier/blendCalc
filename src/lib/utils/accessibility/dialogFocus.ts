@@ -22,8 +22,11 @@ const getFocusableElements = (container: HTMLElement) =>
 export const manageDialogFocus = (
 	dialog: HTMLElement,
 	returnTargetOverride?: DialogReturnFocusTarget,
+	options: { preserveOutsideFocus?: boolean } = {},
 ) => {
 	const hasExplicitReturnTarget = returnTargetOverride !== undefined;
+	const preserveOutsideFocus =
+		options.preserveOutsideFocus ?? !hasExplicitReturnTarget;
 	const capturedReturnTarget = !hasExplicitReturnTarget
 		? document.activeElement instanceof HTMLElement
 			? document.activeElement
@@ -51,7 +54,7 @@ export const manageDialogFocus = (
 			const activeElement = document.activeElement;
 			if (
 				activeElement === returnTarget ||
-				(!hasExplicitReturnTarget &&
+				(preserveOutsideFocus &&
 					activeElement instanceof Node &&
 					activeElement !== document.body &&
 					!dialog.contains(activeElement))

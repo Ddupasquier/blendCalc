@@ -11,13 +11,16 @@ import sharp from "sharp";
 import { PSM } from "tesseract.js";
 import { createOwnedTesseractWorker } from "../../../src/lib/server/ocr/createOwnedTesseractWorker.server.ts";
 
-export const SMART_IMAGE_PLACEMENT_VERSION = "tesseract-product-label-v3";
+export const SMART_IMAGE_PLACEMENT_VERSION = "tesseract-product-label-v4";
 export const AUTOMATIC_IMAGE_PLACEMENT_MINIMUM_CONFIDENCE = 68;
 
 const MAX_OCR_IMAGE_DIMENSION = 1800;
 const MAX_SUGGESTED_ZOOM = 4.5;
-const REPRESENTATIVE_CARD_MEDIA_LANE_WIDTH = 96;
-const REPRESENTATIVE_CARD_HEIGHT = 68;
+const IMAGE_PLACEMENT_MAX_ZOOM = 8;
+const PADDED_PLANE_TOLERANCE = 0.0001 * (IMAGE_PLACEMENT_MAX_ZOOM + 1);
+// Geometry offsets use four decimals; ignore only their scaled rounding envelope.
+const LABEL_CENTERING_TOLERANCE = 0.0001 * (MAX_SUGGESTED_ZOOM + 1);
+const REPRESENTATIVE_CARD_MEDIA_DIAMETER = 80;
 const TESSERACT_CACHE_PATH = resolve("scripts/output/tesseract");
 const STOP_WORDS = new Set([
 	"a",
@@ -230,20 +233,25 @@ const getImagePlacementGeometry = ({
 	const coverZoom = clamp(
 		Math.max(frameWidth / baseWidth, frameHeight / baseHeight),
 		1,
-		8,
+		IMAGE_PLACEMENT_MAX_ZOOM,
 	);
 	const effectiveZoom = zoom ?? 1;
 	const scaledWidth = baseWidth * effectiveZoom;
+	const underfilled = scaledWidth < frameWidth - PADDED_PLANE_TOLERANCE;
 	return {
 		baseWidth,
 		baseHeight,
 		coverZoom,
-		maxOffsetX: Math.max(
-			Math.max(0, scaledWidth - frameWidth),
-			Math.min(scaledWidth, frameWidth) / 2,
-		),
+		maxOffsetX: underfilled
+			? scaledWidth
+			: Math.max(
+					scaledWidth - frameWidth,
+					Math.min(scaledWidth, frameWidth) / 2,
+				),
 		maxOffsetY: Math.max(0, (baseHeight * effectiveZoom - frameHeight) / 2),
-		horizontalOriginOffsetX: (scaledWidth - frameWidth) / 2,
+		horizontalOriginOffsetX: underfilled
+			? scaledWidth / 2
+			: (scaledWidth - frameWidth) / 2,
 	};
 };
 
@@ -271,8 +279,8 @@ const createPlacement = ({
 	const baseGeometry = getImagePlacementGeometry({
 		naturalWidth: originalWidth,
 		naturalHeight: originalHeight,
-		frameWidth: REPRESENTATIVE_CARD_MEDIA_LANE_WIDTH,
-		frameHeight: REPRESENTATIVE_CARD_HEIGHT,
+		frameWidth: REPRESENTATIVE_CARD_MEDIA_DIAMETER,
+		frameHeight: REPRESENTATIVE_CARD_MEDIA_DIAMETER,
 		rotationDegrees,
 		zoom: 1,
 	});
@@ -286,27 +294,71 @@ const createPlacement = ({
 		getBoundsHeight(region.bounds) * 2.2,
 	);
 	const widthZoom =
-		(REPRESENTATIVE_CARD_MEDIA_LANE_WIDTH * 0.78) /
+		(REPRESENTATIVE_CARD_MEDIA_DIAMETER * 0.78) /
 		Math.max(1, paddedWidth * scale);
 	const heightZoom =
-		(REPRESENTATIVE_CARD_HEIGHT * 0.72) / Math.max(1, paddedHeight * scale);
-	const cropZoom = round(
+		(REPRESENTATIVE_CARD_MEDIA_DIAMETER * 0.72) /
+		Math.max(1, paddedHeight * scale);
+	let cropZoom = round(
 		clamp(
 			Math.min(widthZoom, heightZoom),
 			Math.min(Math.max(1, baseGeometry.coverZoom * 1.15), MAX_SUGGESTED_ZOOM),
 			MAX_SUGGESTED_ZOOM,
 		),
 	);
-	const geometry = getImagePlacementGeometry({
-		naturalWidth: originalWidth,
-		naturalHeight: originalHeight,
-		frameWidth: REPRESENTATIVE_CARD_MEDIA_LANE_WIDTH,
-		frameHeight: REPRESENTATIVE_CARD_HEIGHT,
-		rotationDegrees,
-		zoom: cropZoom,
-	});
+	const geometryAtZoom = (zoom) =>
+		getImagePlacementGeometry({
+			naturalWidth: originalWidth,
+			naturalHeight: originalHeight,
+			frameWidth: REPRESENTATIVE_CARD_MEDIA_DIAMETER,
+			frameHeight: REPRESENTATIVE_CARD_MEDIA_DIAMETER,
+			rotationDegrees,
+			zoom,
+		});
 	const targetCenterX = (region.bounds.x0 + region.bounds.x1) / 2;
 	const targetCenterY = (region.bounds.y0 + region.bounds.y1) / 2;
+	let geometry = geometryAtZoom(cropZoom);
+	const initialOffsetX =
+		-(targetCenterX - document.width / 2) * scale * cropZoom;
+	const initialOffsetY =
+		-(targetCenterY - document.height / 2) * scale * cropZoom;
+	const needsMoreHorizontalRoom =
+		initialOffsetX <
+			geometry.horizontalOriginOffsetX -
+				geometry.maxOffsetX -
+				LABEL_CENTERING_TOLERANCE ||
+		initialOffsetX >
+			geometry.horizontalOriginOffsetX + LABEL_CENTERING_TOLERANCE;
+	const needsMoreVerticalRoom =
+		Math.abs(initialOffsetY) > geometry.maxOffsetY + LABEL_CENTERING_TOLERANCE;
+	const centeringZoom = Math.max(
+		cropZoom,
+		needsMoreHorizontalRoom
+			? REPRESENTATIVE_CARD_MEDIA_DIAMETER /
+					(2 *
+						Math.max(
+							1,
+							Math.min(targetCenterX, document.width - targetCenterX),
+						) *
+						scale)
+			: cropZoom,
+		needsMoreVerticalRoom
+			? REPRESENTATIVE_CARD_MEDIA_DIAMETER /
+					(2 *
+						Math.max(
+							1,
+							Math.min(targetCenterY, document.height - targetCenterY),
+						) *
+						scale)
+			: cropZoom,
+	);
+	if (centeringZoom > cropZoom) {
+		cropZoom = Math.min(
+			MAX_SUGGESTED_ZOOM,
+			Math.ceil(centeringZoom * 10_000) / 10_000,
+		);
+		geometry = geometryAtZoom(cropZoom);
+	}
 	const desiredOffsetX =
 		-(targetCenterX - document.width / 2) * scale * cropZoom;
 	const desiredOffsetY =

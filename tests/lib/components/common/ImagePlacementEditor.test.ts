@@ -2,6 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ImagePlacementEditor from "$lib/components/common/images/ImagePlacementEditor/ImagePlacementEditor.svelte";
+import {
+	createDefaultCardImagePlacement,
+	getCardImageHorizontalMovement,
+	getImagePlacementGeometry,
+} from "$lib/utils/food/images/imagePlacement";
 import { SmartImagePlacementError } from "$lib/utils/food/images/smartImagePlacementDiagnostics";
 
 const smartPlacement = vi.hoisted(() => ({
@@ -20,6 +25,7 @@ describe("ImagePlacementEditor", () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
 	});
 
 	it("offers simplified full and fill presets with accessible custom controls", async () => {
@@ -87,6 +93,7 @@ describe("ImagePlacementEditor", () => {
 			fitMode: "contain",
 			placementVersion: 2,
 			placementMethod: "manual",
+			displayHorizontalMovement: "symmetric",
 		});
 
 		onChange.mockClear();
@@ -101,6 +108,7 @@ describe("ImagePlacementEditor", () => {
 			fitMode: "contain",
 			placementVersion: 2,
 			placementMethod: "manual",
+			displayHorizontalMovement: "symmetric",
 		});
 	});
 
@@ -168,7 +176,9 @@ describe("ImagePlacementEditor", () => {
 				name: "Rotate 90° clockwise",
 			}),
 		).toBeEnabled();
-		expect(screen.getByText(/The full photo is ready now/)).toBeInTheDocument();
+		expect(
+			screen.getByText(/Your current image is ready now/),
+		).toBeInTheDocument();
 
 		await fireEvent.click(
 			screen.getByRole("button", {
@@ -295,5 +305,96 @@ describe("ImagePlacementEditor", () => {
 		);
 		expect(consoleError).not.toHaveBeenCalled();
 		expect(screen.getByRole("button", { name: "Full image" })).toBeEnabled();
+	});
+	it("keeps the centered fallback and manual controls when automatic label detection is uncertain", async () => {
+		vi.stubGlobal("ResizeObserver", undefined);
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+			x: 0,
+			y: 0,
+			top: 0,
+			left: 0,
+			width: 80,
+			height: 80,
+			right: 80,
+			bottom: 80,
+			toJSON: () => ({}),
+		});
+		const onChange = vi.fn();
+		render(ImagePlacementEditor, {
+			props: {
+				imageUrl: "blob:uncertain-label",
+				alt: "Narrow package",
+				value: createDefaultCardImagePlacement(),
+				automaticallyPlaceNewImage: true,
+				onChange,
+			},
+		});
+		const image = screen.getByRole("img", { name: "Narrow package" });
+		Object.defineProperties(image, {
+			naturalWidth: { configurable: true, value: 8 },
+			naturalHeight: { configurable: true, value: 80 },
+		});
+		await fireEvent.load(image);
+		await waitFor(() =>
+			expect(
+				screen.getByText(/couldn't identify the product label confidently/),
+			).toBeInTheDocument(),
+		);
+		expect(onChange).not.toHaveBeenCalled();
+		expect(image).toHaveStyle("--image-placement-viewport-offset-x: 0px");
+		expect(screen.getByRole("button", { name: "Full image" })).toBeEnabled();
+		expect(screen.getByLabelText(/Zoom/)).toBeEnabled();
+	});
+
+	it("centers the Full image preset in the padded circle and returns savable crop fields", async () => {
+		vi.stubGlobal("ResizeObserver", undefined);
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+			x: 0,
+			y: 0,
+			top: 0,
+			left: 0,
+			width: 80,
+			height: 80,
+			right: 80,
+			bottom: 80,
+			toJSON: () => ({}),
+		});
+		const onChange = vi.fn();
+		render(ImagePlacementEditor, {
+			props: {
+				imageUrl: "blob:narrow-preset",
+				alt: "Narrow preset",
+				value: createDefaultCardImagePlacement(),
+				onChange,
+			},
+		});
+		const image = screen.getByRole("img", { name: "Narrow preset" });
+		Object.defineProperties(image, {
+			naturalWidth: { configurable: true, value: 8 },
+			naturalHeight: { configurable: true, value: 80 },
+		});
+		await fireEvent.load(image);
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "Fill card" })).toBeEnabled(),
+		);
+		await fireEvent.click(screen.getByRole("button", { name: "Full image" }));
+		const value = onChange.mock.calls.at(-1)![0];
+		expect(value).toMatchObject({
+			cropX: 75,
+			cropZoom: 1,
+			fitMode: "contain",
+			rotationDegrees: 0,
+		});
+		expect(value).not.toHaveProperty("displayHorizontalMovement");
+		const geometry = getImagePlacementGeometry({
+			naturalWidth: 8,
+			naturalHeight: 80,
+			frameWidth: 80,
+			frameHeight: 80,
+			value,
+			horizontalMovement: getCardImageHorizontalMovement(value),
+		});
+		expect(geometry.offsetX).toBe(0);
+		expect(geometry.offsetY).toBe(0);
 	});
 });

@@ -69,7 +69,7 @@
 .search-control input {
 	width: 100%;
 	min-width: 0;
-	height: 100%;
+	height: $app-shell-control-height;
 	padding: 0 2.85rem 0 2.45rem;
 	color: $app-shell-text-primary;
 	background: transparent;
@@ -99,7 +99,8 @@
 	font-weight: $app-font-weight-semibold;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.list-controls {
 		grid-template-columns: minmax(0, 1fr) minmax(7.7rem, auto);
 		gap: $app-gap-xs;
@@ -122,6 +123,7 @@
 	}
 
 	.search-control input {
+		height: $app-shell-control-height-narrow;
 		padding-left: 2.25rem;
 	}
 }

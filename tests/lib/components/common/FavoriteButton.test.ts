@@ -142,4 +142,37 @@ describe("FavoriteButton pending request ownership", () => {
 		});
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 	});
+
+	it("uses the same pending and rollback contract for a named menu action", async () => {
+		const pending = deferredResponse();
+		const fetchMock = vi.fn().mockReturnValue(pending.promise);
+		vi.stubGlobal("fetch", fetchMock);
+		render(FavoriteButton, { props: { ...firstTarget, presentation: "menu" } });
+		const action = screen.getByRole("button", { name: "Favorite: First food" });
+		expect(action).toHaveTextContent("Favorite");
+		await fireEvent.click(action);
+		await fireEvent.click(action);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(action).toHaveAttribute("aria-pressed", "true");
+		expect(action).toBeDisabled();
+		await act(async () => {
+			pending.resolve(new Response(null, { status: 503 }));
+			await pending.promise;
+		});
+		expect(action).toHaveAttribute("aria-pressed", "false");
+		expect(action).toBeEnabled();
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Favorite could not be saved. Try again.",
+		);
+	});
+
+	it("omits an unsupported target in menu presentation without a status request", () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal("fetch", fetchMock);
+		render(FavoriteButton, {
+			props: { ...firstTarget, initialState: null, presentation: "menu" },
+		});
+		expect(screen.queryByRole("button")).not.toBeInTheDocument();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
 });

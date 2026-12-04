@@ -1,5 +1,5 @@
 /**
- * Purpose: Run compile and unit-test commands in a clean TEST process that cannot
+ * Purpose: Run compile, unit-test and browser build/preview commands in a clean TEST process that cannot
  * inherit hosted credentials or provider side-effect secrets from the invoking shell.
  * Run: `node scripts/operations/environment/run_test_command.mjs -- <command>`.
  */

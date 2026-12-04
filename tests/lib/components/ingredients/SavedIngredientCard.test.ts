@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { act, fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import SavedIngredientCard from "$lib/components/ingredients/list/SavedIngredientCard/SavedIngredientCard.svelte";
+import { FAVORITES_CHANGED_EVENT } from "$lib/utils/favorites/types";
 
 const baseProps = {
 	food: {
@@ -110,17 +111,23 @@ describe("SavedIngredientCard warning treatment", () => {
 });
 
 describe("SavedIngredientCard move action", () => {
-	it("uses the focused move icon without changing shared chevrons", () => {
-		const { container, rerender } = render(SavedIngredientCard, {
-			props: baseProps,
+	it("keeps the named destination and move behavior in its compact action group", async () => {
+		const props = { ...baseProps, onMove: vi.fn(), onPreview: vi.fn() };
+		const { container, rerender } = render(SavedIngredientCard, { props });
+		const move = screen.getByRole("button", {
+			name: "Move to Shopping List: Ground Beef",
 		});
-
+		expect(move).toHaveClass("circle-icon-button");
+		expect(
+			container.querySelector(".saved-ingredient-card__actions"),
+		).toContainElement(move);
 		expect(
 			container.querySelector('.ingredient-move-icon[data-direction="left"]'),
 		).toBeInTheDocument();
-
-		rerender({ ...baseProps, moveDirection: "left" });
-
+		await fireEvent.click(move);
+		expect(props.onMove).toHaveBeenCalledOnce();
+		expect(props.onPreview).not.toHaveBeenCalled();
+		await rerender({ ...props, moveDirection: "left" });
 		expect(
 			container.querySelector('.ingredient-move-icon[data-direction="right"]'),
 		).toBeInTheDocument();
@@ -128,6 +135,63 @@ describe("SavedIngredientCard move action", () => {
 });
 
 describe("SavedIngredientCard action controls", () => {
+	it("uses confirmed favorite state for its ring without a visible star or status requests", async () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal("fetch", fetchMock);
+		try {
+			const { container } = render(SavedIngredientCard, {
+				props: {
+					...baseProps,
+					food: { ...baseProps.food, favoriteState: { favorite: true } },
+				},
+			});
+			const card = container.querySelector(".saved-ingredient-card");
+			expect(card).toHaveAttribute("data-favorite", "true");
+			expect(
+				screen.queryByRole("button", { name: /Remove favorite:/ }),
+			).not.toBeInTheDocument();
+			await act(() => {
+				window.dispatchEvent(
+					new CustomEvent(FAVORITES_CHANGED_EVENT, {
+						detail: { kind: "food", targetId: "1", favorite: false },
+					}),
+				);
+			});
+			expect(card).not.toHaveAttribute("data-favorite");
+			expect(fetchMock).not.toHaveBeenCalled();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("does not carry a favorite ring across a replacement food or unrelated confirmed event", async () => {
+		const { container, rerender } = render(SavedIngredientCard, {
+			props: {
+				...baseProps,
+				food: { ...baseProps.food, favoriteState: { favorite: true } },
+			},
+		});
+		await rerender({ ...baseProps, food: { ...baseProps.food, fdcId: 2 } });
+		const card = container.querySelector(".saved-ingredient-card");
+		expect(card).not.toHaveAttribute("data-favorite");
+		await act(() => {
+			window.dispatchEvent(
+				new CustomEvent(FAVORITES_CHANGED_EVENT, {
+					detail: { kind: "food", targetId: "1", favorite: true },
+				}),
+			);
+		});
+		expect(card).not.toHaveAttribute("data-favorite");
+		await act(() => {
+			window.dispatchEvent(
+				new CustomEvent(FAVORITES_CHANGED_EVENT, {
+					detail: { kind: "food", targetId: "2", favorite: true },
+				}),
+			);
+		});
+		expect(card).toHaveAttribute("data-favorite", "true");
+	});
+
 	it("keeps card actions separate from the full-card primary target", async () => {
 		const onPreview = vi.fn();
 		const onMove = vi.fn();

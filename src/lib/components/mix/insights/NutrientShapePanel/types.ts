@@ -11,5 +11,8 @@ export type NutrientShapePanelProps = MixSectionDisclosureProps & {
 	actualFillColor: string;
 	actualStrokeColor: string;
 	nutrientGoalDifferences: SaveGoalDiff[];
+	unplottedNutrientLabels?: string[];
+	incompleteNutrientLabels?: string[];
+	unknownNutrientLabels?: string[];
 	delightMessage?: string | null;
 };

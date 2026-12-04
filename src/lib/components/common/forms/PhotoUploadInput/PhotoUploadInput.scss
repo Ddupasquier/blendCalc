@@ -78,7 +78,7 @@
 	gap: $app-gap-xs;
 	min-height: $app-shell-control-height;
 	padding: 0 $app-shell-control-padding-x;
-	color: $app-shell-accent-primary;
+	color: $app-shell-text-accent;
 	background: $app-shell-surface-panel;
 	border: 2px dashed
 		color-mix(in srgb, $app-shell-accent-primary 45%, $app-shell-surface-panel);

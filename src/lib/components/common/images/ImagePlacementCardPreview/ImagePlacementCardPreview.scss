@@ -1,10 +1,12 @@
 @use "../../../../../styles/variables" as *;
-@use "../../../ingredients/card/IngredientCardMediaLane/IngredientCardLayout" as ingredient-card-layout;
+@use "../../../ingredients/card/IngredientCardMediaLane/IngredientCardLayout" as
+	ingredient-card-layout;
 
 .image-placement-card-preview {
-	@include ingredient-card-layout.frame;
+	@include ingredient-card-layout.frame($favorite-ring: false);
 
 	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-rows: minmax(var(--ingredient-card-identity-row-height), auto);
 }
 
 .image-placement-card-preview--interactive {
@@ -17,18 +19,18 @@
 }
 
 .image-placement-card-preview__copy {
-	position: relative;
-	z-index: 1;
 	@include ingredient-card-layout.copy;
-	@include ingredient-card-layout.media-content-inset;
+	@include ingredient-card-layout.presentation-layer;
 }
 
 .image-placement-card-preview__actions {
 	@include ingredient-card-layout.action-row;
+	justify-self: end;
+	pointer-events: none;
 }
 
 :global(.image-placement-card-preview__action) {
-	--circular-icon-frame-size: #{$app-shell-action-icon-size};
+	--circular-icon-frame-size: var(--ingredient-card-action-size);
 	--circular-icon-frame-icon-size: #{$app-shell-control-icon-size};
 	--circular-icon-frame-color: #{$app-shell-text-primary};
 	--circular-icon-frame-background: #{$app-shell-surface-soft};
@@ -37,4 +39,17 @@
 :global(.image-placement-card-preview__action--primary) {
 	--circular-icon-frame-color: #{$app-shell-text-on-accent};
 	--circular-icon-frame-background: #{$app-shell-accent-primary};
+}
+
+@media (max-width: ingredient-card-layout.$card-action-reflow-breakpoint) {
+	.image-placement-card-preview {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows:
+			minmax(var(--ingredient-card-identity-row-height), auto)
+			auto;
+	}
+
+	.image-placement-card-preview__actions {
+		justify-self: end;
+	}
 }

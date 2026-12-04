@@ -85,26 +85,24 @@
 }
 
 @media (min-width: $app-breakpoint-desktop) {
+	.mix-workspace {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) clamp(
+				16rem,
+				25vw,
+				#{$app-desktop-summary-width}
+			);
+		gap: $app-gap-lg;
+		padding-bottom: $app-gap-lg;
+	}
 	.mix-page {
 		width: 100%;
 	}
 	.mix-workspace--picking {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(
-				20rem,
-				$app-desktop-summary-width
-			);
+		grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
 		gap: $app-gap-md;
 		padding-bottom: $app-gap-md;
-	}
-}
-
-@media (min-width: $app-breakpoint-workspace-split) {
-	.mix-workspace {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) $app-desktop-summary-width;
-		gap: $app-gap-lg;
-		padding-bottom: $app-gap-lg;
 	}
 }
 
@@ -123,8 +121,8 @@
 
 .mix-entry-actions {
 	position: sticky;
-	inset-block-start: $app-focus-outline-offset;
 	z-index: 2;
+	inset-block-start: $app-focus-outline-offset;
 	display: flex;
 	flex-wrap: wrap;
 	gap: $app-gap-sm;
@@ -138,4 +136,35 @@
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
 	line-height: $app-line-height-body;
+}
+
+.mix-save-review {
+	font-size: $app-font-size-sm;
+	summary {
+		min-height: $app-shell-control-height-compact;
+		color: $app-shell-text-accent;
+		cursor: pointer;
+		&:focus-visible {
+			outline: $app-focus-outline;
+			outline-offset: $app-focus-outline-offset;
+		}
+	}
+}
+.mix-save-review dl,
+.mix-save-nutrition {
+	display: grid;
+	gap: $app-gap-xs;
+	> div {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: $app-gap-sm;
+		font-size: $app-font-size-sm;
+		dt {
+			overflow-wrap: anywhere;
+		}
+		dd {
+			font-variant-numeric: tabular-nums;
+			font-weight: $app-font-weight-bold;
+		}
+	}
 }

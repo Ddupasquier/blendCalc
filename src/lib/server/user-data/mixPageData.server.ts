@@ -1,6 +1,7 @@
 import { annotateFoodsWithFoodSafety } from "$lib/server/food-safety/foodSafetyEvaluation.server";
 import { getUserFoodSafetyContext } from "$lib/server/food-safety/userFoodSafety.server";
 import { readCloudIngredientList } from "$lib/server/user-data/foodLists.server";
+import { annotateFoodFavorites } from "$lib/server/user-data/favorites.server";
 import type { MixPageInitialData } from "$lib/types/pageData/mixPageData";
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 import {
@@ -36,10 +37,14 @@ export const loadMixPageData = async (
 		if (!fridge || !shoppingList || !preferences) {
 			throw new Error("Authenticated ingredient lists were unavailable.");
 		}
+		const [favoriteFridge, favoriteShopping] = await Promise.all([
+			annotateFoodFavorites(fridge, cloudDataContext),
+			annotateFoodFavorites(shoppingList, cloudDataContext),
+		]);
 		return {
-			fridge: annotateFoodsWithFoodSafety(fridge, foodSafetyContext),
+			fridge: annotateFoodsWithFoodSafety(favoriteFridge, foodSafetyContext),
 			shoppingList: annotateFoodsWithFoodSafety(
-				shoppingList,
+				favoriteShopping,
 				foodSafetyContext,
 			),
 			preferences,

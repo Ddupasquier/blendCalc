@@ -46,6 +46,47 @@ const nationalCatalogNames: Record<string, string> = {
 };
 
 describe("first Mix source-food matching", () => {
+	it("prefers usable reported nutrition, including zero, without replacing missing facts", () => {
+		const ingredient = getFirstMixExampleIngredients("base")[0];
+		const incomplete = {
+			...food(names.romaine),
+			foodNutrients: [
+				{
+					...food(names.romaine).foodNutrients[0],
+					nutrientId: 1004,
+					nutrientName: "Total fat",
+				},
+			],
+		};
+		const complete = { ...food(names.romaine), fdcId: 2 };
+		const preferred = [{ id: 1003, label: "Protein", unit: "g" }];
+		expect(
+			selectFirstMixExampleFood(ingredient, [incomplete, complete], preferred),
+		).toBe(complete);
+		expect(selectFirstMixExampleFood(ingredient, [incomplete], preferred)).toBe(
+			incomplete,
+		);
+		expect(
+			incomplete.foodNutrients.some((row) => row.nutrientId === 1003),
+		).toBe(false);
+	});
+	it("prefers compatible nutrient units over a name match with incompatible units", () => {
+		const ingredient = getFirstMixExampleIngredients("base")[0];
+		const incompatible = {
+			...food(names.romaine),
+			foodNutrients: [
+				{ ...food(names.romaine).foodNutrients[0], unitName: "mg" },
+			],
+		};
+		const compatible = { ...food(names.romaine), fdcId: 2 };
+		expect(
+			selectFirstMixExampleFood(
+				ingredient,
+				[incompatible, compatible],
+				[{ id: 1003, unit: "g" }],
+			),
+		).toBe(compatible);
+	});
 	it.each(getFirstMixExampleIngredients("complete"))(
 		"selects the reviewed plain generic $key example without nutrient constants",
 		(ingredient) => {

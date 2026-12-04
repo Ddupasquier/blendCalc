@@ -1,10 +1,11 @@
 <script lang="ts">
-	import Sliders from "$lib/assets/icons/Sliders/Sliders.svelte";
-	import IconControlButton from "$lib/components/common/buttons/IconControlButton/IconControlButton.svelte";
+	import ListControls from "$lib/components/common/lists/ListControls/ListControls.svelte";
 	import IngredientSearchTrigger from "$lib/components/ingredients/search/IngredientSearchTrigger/IngredientSearchTrigger.svelte";
 	import type { IngredientsSearchPanelProps } from "./types";
 
 	let {
+		query,
+		onQueryChange,
 		filtersActive = false,
 		onOpenSearch,
 		onToggleFilters,
@@ -17,19 +18,25 @@
 >
 	<h2 id="ingredient-search-title" class="sr-only">Find Ingredients</h2>
 	<div class="search-toolbar">
-		<div class="search-toolbar__input">
+		<div class="search-toolbar__add">
 			<IngredientSearchTrigger onOpen={onOpenSearch} />
 		</div>
-		<IconControlButton
-			class="filter-button"
-			label="Filter and sort saved ingredients"
-			active={filtersActive}
-			aria-expanded={filtersActive}
-			aria-controls="ingredient-filter-sheet-title"
-			onclick={onToggleFilters}
-		>
-			<Sliders class="filter-button__icon" />
-		</IconControlButton>
+		<div class="search-toolbar__saved">
+			<ListControls
+				id="saved-ingredient-query"
+				{query}
+				{onQueryChange}
+				label="Search your ingredients"
+				placeholder="Search your ingredients"
+				totalCount={0}
+				visibleCount={0}
+				showCount={false}
+				filterLabel="Filter and sort saved ingredients"
+				{filtersActive}
+				filterControlsId="ingredient-filter-sheet-title"
+				onFilterOpen={onToggleFilters}
+			/>
+		</div>
 	</div>
 </section>
 

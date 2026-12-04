@@ -404,6 +404,10 @@ pending selections/example work rather than rendering old private state for a ne
 hint; the root page server owns its verified return redirect.
 
 `mix/insights/MixSummary` and `utils/mix/ui/mixSummary.ts` own the live nutrition overview.
+`utils/mix/calculations/nutrientAvailability.ts` owns exact per-food nutrient
+contributions and missing-value/unit/serving gap classification. Summary, analysis,
+contributions and selected ingredient details consume that same calculation boundary;
+presentation never changes canonical source data or invents conversions.
 `mix/ingredients/IngredientPicker` composes existing collection, search and manual-entry
 owners; `LazyIngredientPicker` owns its deferred contextual desktop/compact sheet shell.
 `utils/mix/state/mixIngredientSelection.ts` and `mixRecipeFoods.ts` own independent recipe
