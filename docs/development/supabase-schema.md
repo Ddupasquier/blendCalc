@@ -192,6 +192,37 @@ Notes:
 - Browser clients retain scoped reads but cannot bypass the authoritative preference
   write functions.
 
+`read_mix_restore_state()` reads the authenticated account's Mix composition, active
+goals, goal-configuration provenance and section preferences in one consistent snapshot.
+Its JSON response includes `userId`, `mixState`, `nutrientGoals` (the existing camel-case
+goal array), `goalBasis`, `hasGoalConfiguration`, `sourceGoalTemplateVersionId`,
+`sourceUserGoalTemplateId`, `goalTemplateCustomized`, `sectionOrder`,
+`sectionDisclosureState` and `stateToken`. An account without a preference row receives
+empty composition/goals, `per_mix`, an uninitialized/customized configuration, null
+preset sources and empty section preferences without creating a row.
+
+`restore_mix_state(jsonb,jsonb,text,text)` replaces composition and goals in one
+transaction. It requires a valid account-bound SHA-256 `stateToken` from the consistent
+read, locks the account's preference row, then compares the current snapshot in a new
+statement after acquiring that lock. A stale token returns `false` without writing; the
+check's sub-block also rolls back a newly inserted default preference row. A changed Mix
+is an expected outcome, so it is not raised as an error that PostgREST would report as
+HTTP 500. Invalid composition shape, token, goal basis or goal payload raises an error
+without retaining either write. Existing goal validation and
+`per_mix` restrictions remain authoritative; restoration clears preset provenance and
+records customized goals, including an intentionally empty set.
+
+The token covers account identity, composition and complete active goal configuration.
+Section order/disclosure and timestamps do not invalidate it. Restoration leaves
+section preferences, inventory and saved recipes unchanged. Both public RPCs derive
+ownership from `auth.uid()`, use security-definer execution with an empty search path,
+and grant execution only to authenticated and service roles. Their shared private
+snapshot helper has no client execution grant. Existing writers retain their signatures
+and ordinary later writes retain their existing semantics; this precondition does not
+prevent an independent autosave or another tab from making a later change. Add these
+RPCs through the schema-first expansion workflow before deploying application readers
+or restore calls that depend on them.
+
 ## Mix Goal Presets And Active Goals
 
 System presets are reviewed reference data; personal presets and active goals are
@@ -232,6 +263,8 @@ through authenticated functions. Active goal rows are also read-only to browser 
 `save_mix_goal_configuration`, `apply_mix_goal_template`,
 `apply_user_mix_goal_template`, `save_user_mix_goal_template`, and
 `delete_user_mix_goal_template` enforce ownership, validation, and atomic replacement.
+`restore_mix_state` composes the existing preference and goal writers in the same
+transaction after checking the expected account snapshot.
 Only the apply functions may mark a configuration as an unmodified preset copy;
 ordinary goal saves are always recorded as customized so clients cannot fabricate
 canonical preset provenance.
