@@ -18,7 +18,6 @@ export default defineConfig(
 		"docs/workspace/**",
 		"ios/**",
 		"node_modules/**",
-		"notes/**",
 		"playwright-report/**",
 		"scripts/output/**",
 		"supabase/.temp/**",
