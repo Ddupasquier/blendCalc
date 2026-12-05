@@ -5,15 +5,24 @@ import {
 	setActiveStorageUserId,
 } from "$lib/utils/storage/client/storageScope";
 import type { FoodItem } from "$lib/utils/food/types";
+import { DEFAULT_MIX_SECTION_DISCLOSURE_STATE } from "$lib/utils/mix/ui/mixSectionOrder";
+import {
+	getDefaultMixState,
+	MIX_STATE_STORAGE_VERSION,
+} from "$lib/utils/mix/state/mixState";
+import {
+	getGuestMixDraftStorageKey,
+	readGuestMixDraft,
+	writeGuestMixDraft,
+} from "$lib/utils/mix/state/guestMixDraft";
 
 const cloudData = vi.hoisted(() => ({
 	deleteCloudSavedRecipe: vi.fn(),
 	readCloudSavedRecipeById: vi.fn(),
-	readCloudMixPreferences: vi.fn(),
+	readCloudMixRestoreState: vi.fn(),
 	readCloudIngredientListIndex: vi.fn(),
 	saveCloudSavedRecipeWithResult: vi.fn(),
-	saveCloudMixGoalConfiguration: vi.fn(),
-	saveCloudMixPreferences: vi.fn(),
+	restoreCloudMixState: vi.fn(),
 }));
 const listData = vi.hoisted(() => ({
 	addFoodsToIngredientList: vi.fn(),
@@ -54,7 +63,10 @@ import {
 	saveNewSavedRecipe,
 	type SavedRecipe,
 	type SavedRecipeInput,
+	LOADED_SAVED_RECIPE_STORAGE_KEY,
 } from "$lib/utils/storage/client/savedRecipes";
+
+const stateToken = "a".repeat(64);
 
 const food = {
 	fdcId: 1,
@@ -85,6 +97,31 @@ const input = (name = "Post-workout"): SavedRecipeInput => ({
 	servingUnits: { 1: "g" },
 });
 
+const seedGuestHandoff = (accountId?: string) => {
+	expect(
+		writeGuestMixDraft(
+			{
+				mixState: {
+					...getDefaultMixState(),
+					foods: [food],
+					selectedFoodIds: [food.fdcId],
+					servingGrams: { 1: 100 },
+					servingQuantities: { 1: 100 },
+					servingUnits: { 1: "g" },
+				},
+				recipeName: "Guest draft",
+				sectionOrder: [],
+				sectionDisclosureState: { ...DEFAULT_MIX_SECTION_DISCLOSURE_STATE },
+				pendingSave: true,
+			},
+			undefined,
+			undefined,
+			accountId,
+		),
+	).toBe(true);
+	return localStorage.getItem(getGuestMixDraftStorageKey(accountId));
+};
+
 describe("database-backed saved recipes", () => {
 	afterEach(() => vi.restoreAllMocks());
 	beforeEach(() => {
@@ -109,11 +146,11 @@ describe("database-backed saved recipes", () => {
 			},
 		});
 		cloudData.saveCloudSavedRecipeWithResult.mockResolvedValue("saved");
-		cloudData.saveCloudMixGoalConfiguration.mockResolvedValue(
-			input().nutrientGoals,
-		);
-		cloudData.saveCloudMixPreferences.mockResolvedValue(true);
-		cloudData.readCloudMixPreferences.mockResolvedValue({ mixState: {} });
+		cloudData.restoreCloudMixState.mockResolvedValue(true);
+		cloudData.readCloudMixRestoreState.mockResolvedValue({
+			mixState: {},
+			stateToken,
+		});
 		listData.addFoodsToIngredientList.mockResolvedValue("added");
 	});
 
@@ -194,8 +231,19 @@ describe("database-backed saved recipes", () => {
 			reason: "unavailable",
 		});
 		await expect(deleteSavedRecipe("recipe-1")).resolves.toBe(false);
+		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
+			status: "unavailable",
+		});
+		await expect(
+			restoreSavedRecipeToMix(
+				{ ...input(), id: "recipe-1", createdAt: 1 },
+				{ expectedStateToken: stateToken },
+			),
+		).resolves.toBe(false);
 		expect(cloudData.saveCloudSavedRecipeWithResult).not.toHaveBeenCalled();
 		expect(cloudData.deleteCloudSavedRecipe).not.toHaveBeenCalled();
+		expect(cloudData.readCloudMixRestoreState).not.toHaveBeenCalled();
+		expect(cloudData.restoreCloudMixState).not.toHaveBeenCalled();
 	});
 
 	it("returns missing when an update target is no longer in the database", async () => {
@@ -234,7 +282,9 @@ describe("database-backed saved recipes", () => {
 			createdAt: 123,
 		} satisfies SavedRecipe;
 
-		await expect(restoreSavedRecipeToMix(recipe)).resolves.toBe(true);
+		await expect(
+			restoreSavedRecipeToMix(recipe, { expectedStateToken: stateToken }),
+		).resolves.toBe(true);
 		expect(readLoadedSavedRecipe()).toEqual({
 			id: recipe.id,
 			name: recipe.name,
@@ -245,32 +295,105 @@ describe("database-backed saved recipes", () => {
 		expect(readLoadedSavedRecipe()).toBeNull();
 	});
 
+	it.each([
+		["absent", undefined],
+		["empty", ""],
+	] as const)(
+		"rejects an %s expected token without reading or restoring cloud state",
+		async (_label, expectedStateToken) => {
+			await expect(
+				restoreSavedRecipeToMix(
+					{ ...input(), id: "recipe-1", createdAt: 1 },
+					{ expectedStateToken },
+				),
+			).resolves.toBe(false);
+			expect(contextFactory.create).not.toHaveBeenCalled();
+			expect(cloudData.readCloudMixRestoreState).not.toHaveBeenCalled();
+			expect(cloudData.restoreCloudMixState).not.toHaveBeenCalled();
+			expect(readLoadedSavedRecipe()).toBeNull();
+		},
+	);
+
+	it("sends the exact guard token and captured account context in one complete restore request", async () => {
+		const guard = await readSavedRecipeLoadGuard();
+		expect(guard).toEqual({ status: "ready", stateToken });
+		if (guard.status !== "ready") throw new Error("Expected a ready guard");
+		cloudData.readCloudMixRestoreState.mockClear();
+		contextFactory.create.mockClear();
+		const recipe = {
+			...input(),
+			id: "recipe-1",
+			createdAt: 123,
+			servingCount: 2,
+		} satisfies SavedRecipe;
+
+		await expect(
+			restoreSavedRecipeToMix(recipe, { expectedStateToken: guard.stateToken }),
+		).resolves.toBe(true);
+		expect(contextFactory.create).toHaveBeenCalledOnce();
+		const context = await contextFactory.create.mock.results[0].value;
+		expect(cloudData.restoreCloudMixState).toHaveBeenCalledOnce();
+		expect(cloudData.restoreCloudMixState).toHaveBeenCalledWith(
+			{
+				mixState: expect.objectContaining({
+					version: MIX_STATE_STORAGE_VERSION,
+					foods: [expect.objectContaining({ fdcId: food.fdcId })],
+					selectedFoodIds: [food.fdcId],
+					selected: recipe.selected,
+					options: recipe.options,
+					servingCount: 2,
+					servingGrams: recipe.servingGrams,
+					servingQuantities: recipe.servingQuantities,
+					servingUnits: recipe.servingUnits,
+				}),
+				nutrientGoals: {
+					1008: {
+						...recipe.nutrientGoals[1008],
+						rationale: null,
+						sourceKey: null,
+						sourceReference: null,
+					},
+				},
+				goalBasis: recipe.goalBasis,
+			},
+			guard.stateToken,
+			context,
+		);
+		expect(context).toMatchObject({ userId: "user-1" });
+		expect(cloudData.readCloudMixRestoreState).not.toHaveBeenCalled();
+	});
+
 	it("opens an empty authoritative Mix without confirmation or mutations", async () => {
 		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
 			status: "ready",
+			stateToken,
 		});
-		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
-		expect(cloudData.saveCloudMixGoalConfiguration).not.toHaveBeenCalled();
+		expect(cloudData.restoreCloudMixState).not.toHaveBeenCalled();
 	});
 
 	it("protects a nonempty new draft before any replacement", async () => {
-		cloudData.readCloudMixPreferences.mockResolvedValue({
+		cloudData.readCloudMixRestoreState.mockResolvedValue({
+			stateToken,
 			mixState: { version: 1, selectedFoodIds: [food.fdcId], foods: [food] },
 		});
 		const result = await readSavedRecipeLoadGuard();
-		expect(result).toMatchObject({ status: "confirmation-required" });
-		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
-		expect(cloudData.saveCloudMixGoalConfiguration).not.toHaveBeenCalled();
+		expect(result).toMatchObject({
+			status: "confirmation-required",
+			draftKey: expect.any(String),
+			stateToken,
+		});
+		expect(cloudData.restoreCloudMixState).not.toHaveBeenCalled();
 		expect(readLoadedSavedRecipe()).toBeNull();
 	});
 
 	it("skips confirmation for a clean loaded recipe only when its cloud snapshot still matches", async () => {
 		const recipe = { ...input(), id: "recipe-1", createdAt: 123 };
-		await restoreSavedRecipeToMix(recipe);
+		await restoreSavedRecipeToMix(recipe, { expectedStateToken: stateToken });
 		const mixState = JSON.parse(
 			localStorage.getItem(getScopedStorageKey(MIX_STORAGE_KEYS.mixState))!,
 		);
-		cloudData.readCloudMixPreferences.mockResolvedValue({
+		cloudData.readCloudMixRestoreState.mockResolvedValue({
+			stateToken,
 			mixState,
 			nutrientGoals: recipe.nutrientGoals,
 			goalBasis: recipe.goalBasis,
@@ -279,19 +402,22 @@ describe("database-backed saved recipes", () => {
 		vi.clearAllMocks();
 		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
 			status: "ready",
+			stateToken,
 		});
 		expect(cloudData.readCloudSavedRecipeById.mock.calls[0][1]).toBe(
-			cloudData.readCloudMixPreferences.mock.calls[0][0],
+			cloudData.readCloudMixRestoreState.mock.calls[0][0],
 		);
-		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
+		expect(cloudData.restoreCloudMixState).not.toHaveBeenCalled();
 
-		cloudData.readCloudMixPreferences.mockResolvedValue({
+		cloudData.readCloudMixRestoreState.mockResolvedValue({
+			stateToken,
 			mixState: { ...mixState, servingQuantities: { 1: 25 } },
 			nutrientGoals: recipe.nutrientGoals,
 			goalBasis: recipe.goalBasis,
 		});
 		await expect(readSavedRecipeLoadGuard()).resolves.toMatchObject({
 			status: "confirmation-required",
+			stateToken,
 		});
 	});
 
@@ -301,7 +427,8 @@ describe("database-backed saved recipes", () => {
 			name: "Working recipe",
 			isDirty: true,
 		});
-		cloudData.readCloudMixPreferences.mockResolvedValue({
+		cloudData.readCloudMixRestoreState.mockResolvedValue({
+			stateToken,
 			mixState: {
 				version: 1,
 				selectedFoodIds: [1],
@@ -310,7 +437,8 @@ describe("database-backed saved recipes", () => {
 			},
 		});
 		const before = await readSavedRecipeLoadGuard();
-		cloudData.readCloudMixPreferences.mockResolvedValue({
+		cloudData.readCloudMixRestoreState.mockResolvedValue({
+			stateToken,
 			mixState: {
 				version: 1,
 				selectedFoodIds: [1],
@@ -323,15 +451,16 @@ describe("database-backed saved recipes", () => {
 		expect(after.status).toBe("confirmation-required");
 		expect(after).not.toEqual(before);
 		expect(cloudData.readCloudSavedRecipeById).not.toHaveBeenCalled();
-		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
+		expect(cloudData.restoreCloudMixState).not.toHaveBeenCalled();
 	});
 
 	it("leaves unreadable or malformed authoritative drafts untouched", async () => {
-		cloudData.readCloudMixPreferences.mockResolvedValue(null);
+		cloudData.readCloudMixRestoreState.mockResolvedValue(null);
 		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
 			status: "unavailable",
 		});
-		cloudData.readCloudMixPreferences.mockResolvedValue({
+		cloudData.readCloudMixRestoreState.mockResolvedValue({
+			stateToken,
 			mixState: { selectedFoodIds: [1] },
 		});
 		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
@@ -342,32 +471,32 @@ describe("database-backed saved recipes", () => {
 			name: "Current recipe",
 			isDirty: false,
 		});
-		cloudData.readCloudMixPreferences.mockResolvedValue({
+		cloudData.readCloudMixRestoreState.mockResolvedValue({
+			stateToken,
 			mixState: { version: 1, selectedFoodIds: [1], foods: [food] },
 		});
 		cloudData.readCloudSavedRecipeById.mockResolvedValue(null);
 		await expect(readSavedRecipeLoadGuard()).resolves.toEqual({
 			status: "unavailable",
 		});
-		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
-		expect(cloudData.saveCloudMixGoalConfiguration).not.toHaveBeenCalled();
+		expect(cloudData.restoreCloudMixState).not.toHaveBeenCalled();
 	});
 
 	it("rejects a late draft response after the account changes", async () => {
-		let release!: (value: { mixState: object }) => void;
-		cloudData.readCloudMixPreferences.mockReturnValue(
+		let release!: (value: { mixState: object; stateToken: string }) => void;
+		cloudData.readCloudMixRestoreState.mockReturnValue(
 			new Promise((resolve) => {
 				release = resolve;
 			}),
 		);
 		const result = readSavedRecipeLoadGuard();
 		await vi.waitFor(() =>
-			expect(cloudData.readCloudMixPreferences).toHaveBeenCalledOnce(),
+			expect(cloudData.readCloudMixRestoreState).toHaveBeenCalledOnce(),
 		);
 		setActiveStorageUserId("user-2");
-		release({ mixState: {} });
+		release({ mixState: {}, stateToken });
 		await expect(result).resolves.toEqual({ status: "unavailable" });
-		expect(cloudData.saveCloudMixPreferences).not.toHaveBeenCalled();
+		expect(cloudData.restoreCloudMixState).not.toHaveBeenCalled();
 	});
 
 	it("restores recipe-only foods without adding them to either inventory list", async () => {
@@ -379,7 +508,9 @@ describe("database-backed saved recipes", () => {
 			foods: [food, kale],
 		} satisfies SavedRecipe;
 
-		await expect(restoreSavedRecipeToMix(recipe)).resolves.toBe(true);
+		await expect(
+			restoreSavedRecipeToMix(recipe, { expectedStateToken: stateToken }),
+		).resolves.toBe(true);
 		expect(listData.addFoodsToIngredientList).not.toHaveBeenCalled();
 		expect(cloudData.readCloudIngredientListIndex).not.toHaveBeenCalled();
 		expect(
@@ -408,52 +539,141 @@ describe("database-backed saved recipes", () => {
 		).not.toThrow();
 		expect(() => clearLoadedSavedRecipe()).not.toThrow();
 		await expect(
-			restoreSavedRecipeToMix({ ...input(), id: "recipe-1", createdAt: 123 }),
+			restoreSavedRecipeToMix(
+				{ ...input(), id: "recipe-1", createdAt: 123 },
+				{ expectedStateToken: stateToken },
+			),
 		).resolves.toBe(true);
-		expect(cloudData.saveCloudMixPreferences.mock.calls[0][1]).toBe(
-			cloudData.saveCloudMixGoalConfiguration.mock.calls[0][1],
-		);
+		expect(cloudData.restoreCloudMixState).toHaveBeenCalledOnce();
+		expect(cloudData.restoreCloudMixState.mock.calls[0][1]).toBe(stateToken);
 	});
 
-	it("keeps the current browser draft when recipe restoration fails", async () => {
-		localStorage.setItem(
-			getScopedStorageKey(MIX_STORAGE_KEYS.mixState),
-			"original draft",
-		);
-		cloudData.saveCloudMixPreferences.mockResolvedValue(false);
+	it("keeps browser and guest drafts without creating a loaded pointer when the conditional restore is refused", async () => {
+		const draftKey = getScopedStorageKey(MIX_STORAGE_KEYS.mixState);
+		localStorage.setItem(draftKey, "original draft");
+		const guest = seedGuestHandoff();
+		const accountGuest = seedGuestHandoff("user-1");
+		cloudData.restoreCloudMixState.mockResolvedValue(false);
 		await expect(
-			restoreSavedRecipeToMix({ ...input(), id: "recipe-1", createdAt: 1 }),
+			restoreSavedRecipeToMix(
+				{ ...input(), id: "recipe-1", createdAt: 1 },
+				{ expectedStateToken: stateToken },
+			),
 		).resolves.toBe(false);
-		// The two cloud operations are independent: this proves browser preservation,
-		// not an unchanged cloud draft after a partial write failure.
-		expect(cloudData.saveCloudMixGoalConfiguration).toHaveBeenCalledOnce();
-		expect(
-			localStorage.getItem(getScopedStorageKey(MIX_STORAGE_KEYS.mixState)),
-		).toBe("original draft");
+		expect(cloudData.restoreCloudMixState).toHaveBeenCalledOnce();
+		expect(cloudData.restoreCloudMixState.mock.calls[0][1]).toBe(stateToken);
+		expect(cloudData.readCloudMixRestoreState).not.toHaveBeenCalled();
+		expect(localStorage.getItem(draftKey)).toBe("original draft");
+		expect(localStorage.getItem(getGuestMixDraftStorageKey())).toBe(guest);
+		expect(localStorage.getItem(getGuestMixDraftStorageKey("user-1"))).toBe(
+			accountGuest,
+		);
 		expect(readLoadedSavedRecipe()).toBeNull();
 	});
-	it("does not place a delayed recipe in another account's browser draft", async () => {
-		setActiveStorageUserId("user-1");
+
+	it("changes browser drafts and handoff pointers only after a successful response for the same owner", async () => {
+		const draftKey = getScopedStorageKey(MIX_STORAGE_KEYS.mixState);
+		localStorage.setItem(draftKey, "original draft");
+		const guest = seedGuestHandoff();
+		const accountGuest = seedGuestHandoff("user-1");
 		let release!: (saved: boolean) => void;
-		cloudData.saveCloudMixPreferences.mockReturnValue(
+		cloudData.restoreCloudMixState.mockReturnValue(
 			new Promise<boolean>((resolve) => {
 				release = resolve;
 			}),
 		);
-		const restored = restoreSavedRecipeToMix({
-			...input(),
-			id: "recipe-1",
-			createdAt: 1,
+		const recipe = { ...input(), id: "recipe-1", createdAt: 1 };
+		const restored = restoreSavedRecipeToMix(recipe, {
+			expectedStateToken: stateToken,
 		});
 		await vi.waitFor(() =>
-			expect(cloudData.saveCloudMixPreferences).toHaveBeenCalled(),
+			expect(cloudData.restoreCloudMixState).toHaveBeenCalledOnce(),
+		);
+		expect(localStorage.getItem(draftKey)).toBe("original draft");
+		expect(readLoadedSavedRecipe()).toBeNull();
+		expect(localStorage.getItem(getGuestMixDraftStorageKey())).toBe(guest);
+		expect(localStorage.getItem(getGuestMixDraftStorageKey("user-1"))).toBe(
+			accountGuest,
+		);
+
+		release(true);
+		await expect(restored).resolves.toBe(true);
+		expect(JSON.parse(localStorage.getItem(draftKey)!)).toMatchObject({
+			selectedFoodIds: [food.fdcId],
+		});
+		expect(readLoadedSavedRecipe()).toEqual({
+			id: recipe.id,
+			name: recipe.name,
+			isDirty: false,
+		});
+		expect(
+			localStorage.getItem(getGuestMixDraftStorageKey("user-1")),
+		).toBeNull();
+		expect(readGuestMixDraft()).toMatchObject({
+			pendingSave: false,
+			recipeName: "Guest draft",
+		});
+	});
+
+	it("does not send a restore after its initiating workspace closes during account capture", async () => {
+		let current = true;
+		const restored = restoreSavedRecipeToMix(
+			{ ...input(), id: "recipe-1", createdAt: 1 },
+			{ expectedStateToken: stateToken, isCurrent: () => current },
+		);
+		current = false;
+		await expect(restored).resolves.toBe(false);
+		expect(cloudData.restoreCloudMixState).not.toHaveBeenCalled();
+		expect(readLoadedSavedRecipe()).toBeNull();
+	});
+
+	it("does not place a delayed recipe in another account's browser draft", async () => {
+		setActiveStorageUserId("user-1");
+		const firstDraftKey = getScopedStorageKey(MIX_STORAGE_KEYS.mixState);
+		const firstPointerKey = getScopedStorageKey(
+			LOADED_SAVED_RECIPE_STORAGE_KEY,
+		);
+		localStorage.setItem(firstDraftKey, "first account draft");
+		const guest = seedGuestHandoff();
+		const firstAccountGuest = seedGuestHandoff("user-1");
+		let release!: (saved: boolean) => void;
+		cloudData.restoreCloudMixState.mockReturnValue(
+			new Promise<boolean>((resolve) => {
+				release = resolve;
+			}),
+		);
+		const restored = restoreSavedRecipeToMix(
+			{ ...input(), id: "recipe-1", createdAt: 1 },
+			{ expectedStateToken: stateToken },
+		);
+		await vi.waitFor(() =>
+			expect(cloudData.restoreCloudMixState).toHaveBeenCalled(),
 		);
 		setActiveStorageUserId("user-2");
+		const secondDraftKey = getScopedStorageKey(MIX_STORAGE_KEYS.mixState);
+		localStorage.setItem(secondDraftKey, "second account draft");
+		const secondPointer = {
+			id: "other-recipe",
+			name: "Other account recipe",
+			isDirty: true,
+		};
+		writeLoadedSavedRecipe(secondPointer);
+		const secondAccountGuest = seedGuestHandoff("user-2");
 		release(true);
 		await expect(restored).resolves.toBe(false);
-		expect(readLoadedSavedRecipe()).toBeNull();
-		expect(
-			localStorage.getItem(`${MIX_STORAGE_KEYS.mixState}:user:user-2`),
-		).toBeNull();
+		expect(localStorage.getItem(firstDraftKey)).toBe("first account draft");
+		expect(sessionStorage.getItem(firstPointerKey)).toBeNull();
+		expect(localStorage.getItem(secondDraftKey)).toBe("second account draft");
+		expect(readLoadedSavedRecipe()).toEqual(secondPointer);
+		expect(localStorage.getItem(getGuestMixDraftStorageKey())).toBe(guest);
+		expect(localStorage.getItem(getGuestMixDraftStorageKey("user-1"))).toBe(
+			firstAccountGuest,
+		);
+		expect(localStorage.getItem(getGuestMixDraftStorageKey("user-2"))).toBe(
+			secondAccountGuest,
+		);
+		expect(cloudData.restoreCloudMixState.mock.calls[0][2]).toMatchObject({
+			userId: "user-1",
+		});
 	});
 });

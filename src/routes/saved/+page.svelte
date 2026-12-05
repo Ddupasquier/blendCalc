@@ -224,6 +224,7 @@
 			}
 			const restored = await restoreSavedRecipeToMix(recipe, {
 				owner: requestOwner,
+				expectedStateToken: guard.stateToken,
 			});
 			if (!requestOwner.isCurrent()) return;
 			if (!restored) {

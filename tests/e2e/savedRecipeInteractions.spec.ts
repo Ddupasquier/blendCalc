@@ -4,6 +4,126 @@ import {
 	test,
 	waitForAppReady,
 } from "./support/browserTest";
+import type { Page } from "@playwright/test";
+import type { Json } from "$lib/types/database.types";
+import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
+import {
+	captureLocalQaMixGoalConfiguration,
+	captureLocalQaMixSectionPreferences,
+	readLocalQaSavedRecipesByNamePrefix,
+	restoreLocalQaMixGoalConfiguration,
+	restoreLocalQaMixSectionPreferences,
+	saveLocalQaMixGoalConfiguration,
+	saveLocalQaMixState,
+} from "./support/localQaDatabase";
+
+const readRestorePath = "/rest/v1/rpc/read_mix_restore_state";
+const restorePath = "/rest/v1/rpc/restore_mix_state";
+type MixConfiguration = Awaited<
+	ReturnType<typeof captureLocalQaMixGoalConfiguration>
+>;
+
+const waitForRpcResponse = (page: Page, pathname: string) =>
+	page.waitForResponse(
+		(response) =>
+			response.request().method() === "POST" &&
+			new URL(response.url()).pathname === pathname,
+	);
+
+/** Capture Saved's restore operation before navigation to the live editor. */
+const watchSavedRecipeWrites = (page: Page) => {
+	const writes: string[] = [];
+	page.on("request", (request) => {
+		const pathname = new URL(request.url()).pathname;
+		if (
+			request.method() === "POST" &&
+			new URL(page.url()).pathname.startsWith("/saved") &&
+			(pathname === restorePath ||
+				/\/rest\/v1\/rpc\/save_mix_(preferences|goal_configuration)$/.test(
+					pathname,
+				))
+		)
+			writes.push(pathname);
+	});
+	return writes;
+};
+
+const readBrowserDraftAndPointer = (page: Page) =>
+	page.evaluate(() => ({
+		drafts: Object.entries(localStorage).filter(([key]) =>
+			key.startsWith("blendcalc-mix-state"),
+		),
+		loaded: Object.entries(sessionStorage).filter(([key]) =>
+			key.startsWith("blendcalc-loaded-saved-recipe"),
+		),
+	}));
+
+const withRestoredWorkingMix = async (
+	page: Page,
+	worker: number,
+	run: (original: MixConfiguration) => Promise<void>,
+	settleMutation: () => Promise<unknown> = () => Promise.resolve(),
+) => {
+	const original = await captureLocalQaMixGoalConfiguration(worker);
+	const originalSections = await captureLocalQaMixSectionPreferences(worker);
+	const errors: unknown[] = [];
+	try {
+		await run(original);
+	} catch (error) {
+		errors.push(error);
+	} finally {
+		try {
+			if (!page.isClosed()) await page.close();
+		} catch (error) {
+			errors.push(error);
+		}
+		try {
+			await settleMutation();
+		} catch (error) {
+			errors.push(error);
+		}
+		try {
+			await restoreLocalQaMixGoalConfiguration(worker, original);
+		} catch (error) {
+			errors.push(error);
+		}
+		try {
+			await restoreLocalQaMixSectionPreferences(worker, originalSections);
+		} catch (error) {
+			errors.push(error);
+		}
+	}
+	if (errors.length)
+		throw new AggregateError(
+			errors,
+			"Saved-recipe scenario or Mix restoration failed.",
+		);
+};
+
+const setEmptyWorkingMix = (worker: number) =>
+	saveLocalQaMixState(worker, {
+		version: 1,
+		foods: [],
+		selectedFoodIds: [],
+		selected: [],
+		options: [],
+		servingGrams: {},
+		servingQuantities: {},
+		servingUnits: {},
+		servingCount: 1,
+	});
+
+const distinctGoals: MixConfiguration["goals"] = [
+	{
+		nutrient_id: 1008,
+		goal_type: "exact",
+		target_amount: 321,
+		upper_amount: null,
+		tolerance_ratio: 0.1,
+		importance_weight: 1,
+		sort_order: 1,
+	},
+];
 
 test(
 	"compact Saved Recipes header follows main-list scroll direction",
@@ -107,47 +227,38 @@ test("opening a saved recipe protects an unsaved or unreadable working Mix befor
 	page,
 }, info) => {
 	let malformedDraft = false;
-	const writes: string[] = [];
-	page.on("request", (request) => {
-		if (
-			request.method() === "POST" &&
-			/\/rest\/v1\/rpc\/save_mix_(preferences|goal_configuration)$/.test(
-				new URL(request.url()).pathname,
-			)
-		)
-			writes.push(request.url());
-	});
-	await page.route(/\/rest\/v1\/mix_preferences\?/, async (route) => {
-		const response = await route.fetch();
-		const result = await response.json();
-		const current = Array.isArray(result) ? result[0] : result;
-		const row = {
-			...current,
-			mix_state: {
-				version: malformedDraft ? 999 : 1,
-				selectedFoodIds: [12345],
-				foods: [],
-				selected: [],
-				options: [],
-				servingGrams: { 12345: 100 },
-				servingQuantities: { 12345: 100 },
-				servingUnits: { 12345: "g" },
-			},
-		};
-		await route.fulfill({
-			response,
-			json: Array.isArray(result) ? [row] : row,
-		});
-	});
+	const writes = watchSavedRecipeWrites(page);
+	await page.route(
+		/\/rest\/v1\/rpc\/read_mix_restore_state$/,
+		async (route) => {
+			if (route.request().method() !== "POST") {
+				await route.continue();
+				return;
+			}
+			const response = await route.fetch();
+			const current = await response.json();
+			const row = {
+				...current,
+				mixState: {
+					version: malformedDraft ? 999 : 1,
+					selectedFoodIds: [12345],
+					foods: [],
+					selected: [],
+					options: [],
+					servingGrams: { 12345: 100 },
+					servingQuantities: { 12345: 100 },
+					servingUnits: { 12345: "g" },
+				},
+			};
+			await route.fulfill({
+				response,
+				json: row,
+			});
+		},
+	);
 	await page.goto("/saved");
 	await waitForAppReady(page);
-	const readBrowserMix = () =>
-		page.evaluate(() =>
-			Object.entries(localStorage).filter(([key]) =>
-				key.startsWith("blendcalc-mix-state"),
-			),
-		);
-	const before = await readBrowserMix();
+	const before = await readBrowserDraftAndPointer(page);
 	const open = page.getByRole("button", {
 		name: "Open QA Morning Green in Mix",
 		exact: true,
@@ -193,7 +304,7 @@ test("opening a saved recipe protects an unsaved or unreadable working Mix befor
 	await expect(open).toBeFocused();
 	await expect(page).toHaveURL(/\/saved$/);
 	expect(writes).toEqual([]);
-	expect(await readBrowserMix()).toEqual(before);
+	expect(await readBrowserDraftAndPointer(page)).toEqual(before);
 
 	malformedDraft = true;
 	await open.click();
@@ -204,7 +315,198 @@ test("opening a saved recipe protects an unsaved or unreadable working Mix befor
 	).toBeVisible();
 	await expect(confirmation).toBeHidden();
 	expect(writes).toEqual([]);
-	expect(await readBrowserMix()).toEqual(before);
+	expect(await readBrowserDraftAndPointer(page)).toEqual(before);
+});
+
+test("saved recipe restoration opens an empty or clean Mix and persists its foods and goals @compatibility", async ({
+	page,
+}, info) => {
+	await withRestoredWorkingMix(page, info.parallelIndex, async () => {
+		const records = await readLocalQaSavedRecipesByNamePrefix(
+			info.parallelIndex,
+			"QA Morning Green",
+		);
+		expect(records).toHaveLength(1);
+		const recipe = records[0].recipe as unknown as SavedRecipe;
+		const expectedFoodIds = recipe.foods.map((food) => food.fdcId);
+		const expectedTargets = Object.values(recipe.nutrientGoals)
+			.map((goal) => [goal.nutrientId, goal.targetAmount])
+			.sort((first, second) => first[0] - second[0]);
+		expect(expectedFoodIds.length).toBeGreaterThan(0);
+		expect(expectedTargets.length).toBeGreaterThan(0);
+		await setEmptyWorkingMix(info.parallelIndex);
+		await saveLocalQaMixGoalConfiguration(info.parallelIndex, distinctGoals);
+
+		const writes = watchSavedRecipeWrites(page);
+		await page.goto("/saved");
+		await waitForAppReady(page);
+		const guardResponse = waitForRpcResponse(page, readRestorePath);
+		const restoreResponse = waitForRpcResponse(page, restorePath);
+		await page
+			.getByRole("button", {
+				name: "Open QA Morning Green in Mix",
+				exact: true,
+			})
+			.click();
+		const guard = await (await guardResponse).json();
+		const restored = await restoreResponse;
+		expect(restored.ok()).toBe(true);
+		expect(await restored.json()).toBe(true);
+		expect(guard.stateToken).toMatch(/^[a-f0-9]{64}$/u);
+		expect(restored.request().postDataJSON().p_expected_state_token).toBe(
+			guard.stateToken,
+		);
+		await expect(page).toHaveURL(/\/mix$/);
+		await waitForAppReady(page);
+		await expect(page.locator(".mix-header")).toContainText("QA Morning Green");
+		await expect(
+			page.getByRole("alertdialog", { name: "Replace your current Mix?" }),
+		).toBeHidden();
+		expect(writes).toEqual([restorePath]);
+
+		const expectedState = {
+			version: 1,
+			foods: expectedFoodIds.map((fdcId) => expect.objectContaining({ fdcId })),
+			selectedFoodIds: expectedFoodIds,
+			selected: recipe.selected,
+			options: recipe.options,
+			servingGrams: recipe.servingGrams,
+			servingQuantities: recipe.servingQuantities,
+			servingUnits: recipe.servingUnits,
+			servingCount: recipe.servingCount ?? 1,
+		};
+		const configuration = await captureLocalQaMixGoalConfiguration(
+			info.parallelIndex,
+		);
+		expect(configuration.mixState).toMatchObject(expectedState);
+		expect(configuration.goalBasis).toBe(recipe.goalBasis);
+		expect(
+			configuration.goals
+				.map((goal) => [goal.nutrient_id, goal.target_amount])
+				.sort((first, second) => first[0] - second[0]),
+		).toEqual(expectedTargets);
+		await page.reload();
+		await waitForAppReady(page);
+		await expect(page.locator(".mix-header")).toContainText("QA Morning Green");
+		const persisted = await captureLocalQaMixGoalConfiguration(
+			info.parallelIndex,
+		);
+		expect(persisted.mixState).toMatchObject(expectedState);
+		expect(persisted.goals).toEqual(configuration.goals);
+		expect(persisted.goalBasis).toBe(configuration.goalBasis);
+
+		await page.goto("/saved");
+		await waitForAppReady(page);
+		const cleanRestore = waitForRpcResponse(page, restorePath);
+		await page
+			.getByRole("button", {
+				name: "Open QA Morning Green in Mix",
+				exact: true,
+			})
+			.click();
+		expect(await (await cleanRestore).json()).toBe(true);
+		await expect(page).toHaveURL(/\/mix$/);
+		await expect(
+			page.getByRole("alertdialog", { name: "Replace your current Mix?" }),
+		).toBeHidden();
+		expect(writes).toEqual([restorePath, restorePath]);
+	});
+});
+
+test("a real draft change after the guard prevents saved-recipe replacement @compatibility", async ({
+	page,
+}, info) => {
+	let pendingMutation: Promise<unknown> = Promise.resolve();
+	await withRestoredWorkingMix(
+		page,
+		info.parallelIndex,
+		async (original) => {
+			expect(original.mixState).toEqual(expect.any(Object));
+			const dirtyState = {
+				...(original.mixState as Record<string, Json>),
+				servingCount: 7,
+			};
+			await saveLocalQaMixState(info.parallelIndex, dirtyState);
+			await saveLocalQaMixGoalConfiguration(info.parallelIndex, distinctGoals);
+			const dirty = await captureLocalQaMixGoalConfiguration(
+				info.parallelIndex,
+			);
+			const writes = watchSavedRecipeWrites(page);
+			await page.goto("/saved");
+			await waitForAppReady(page);
+			const beforeBrowser = await readBrowserDraftAndPointer(page);
+			const open = page.getByRole("button", {
+				name: "Open QA Morning Green in Mix",
+				exact: true,
+			});
+			const confirmation = page.getByRole("alertdialog", {
+				name: "Replace your current Mix?",
+				exact: true,
+			});
+			await open.click();
+			await expect(confirmation).toBeVisible();
+			await confirmation
+				.getByRole("button", { name: "Keep current Mix", exact: true })
+				.click();
+			await expect(confirmation).toBeHidden();
+			await expect(open).toBeFocused();
+			expect(writes).toEqual([]);
+			expect(
+				await captureLocalQaMixGoalConfiguration(info.parallelIndex),
+			).toEqual(dirty);
+			expect(await readBrowserDraftAndPointer(page)).toEqual(beforeBrowser);
+
+			let injected = false;
+			let intervening: MixConfiguration | undefined;
+			await page.route(/\/rest\/v1\/rpc\/restore_mix_state$/, async (route) => {
+				if (route.request().method() !== "POST") {
+					await route.continue();
+					return;
+				}
+				if (!injected) {
+					injected = true;
+					// A genuine TEST-only database write occurs after the browser's guard,
+					// before its unchanged restore request reaches the real RPC.
+					pendingMutation = (async () => {
+						await saveLocalQaMixState(info.parallelIndex, {
+							...dirtyState,
+							servingCount: 8,
+						});
+						intervening = await captureLocalQaMixGoalConfiguration(
+							info.parallelIndex,
+						);
+					})();
+					await pendingMutation;
+				}
+				await route.continue();
+			});
+			await open.click();
+			await expect(confirmation).toBeVisible();
+			const restoreResponse = waitForRpcResponse(page, restorePath);
+			await confirmation
+				.getByRole("button", { name: "Open saved recipe", exact: true })
+				.click();
+			const result = await restoreResponse;
+			expect(result.ok()).toBe(true);
+			expect(await result.json()).toBe(false);
+			expect(injected).toBe(true);
+			expect(intervening).toBeDefined();
+			await expect(
+				page.getByText(
+					"We could not finish opening this recipe. Your saved recipes and ingredient lists are unchanged. Review Mix before trying again.",
+					{ exact: true },
+				),
+			).toBeVisible();
+			await expect(confirmation).toBeHidden();
+			await expect(page).toHaveURL(/\/saved$/);
+			expect(writes).toEqual([restorePath]);
+			expect(
+				await captureLocalQaMixGoalConfiguration(info.parallelIndex),
+			).toEqual(intervening);
+			expect(await readBrowserDraftAndPointer(page)).toEqual(beforeBrowser);
+		},
+		() => pendingMutation,
+	);
 });
 
 test("saved recipe search filters by recipe and ingredient text", async ({
