@@ -11333,6 +11333,10 @@ export type Database = {
 					placement: Json;
 				}[];
 			};
+			read_mix_restore_state: {
+				Args: Record<PropertyKey, never>;
+				Returns: Json;
+			};
 			read_user_favorite_food_page: {
 				Args: {
 					p_limit?: number;
@@ -11553,6 +11557,15 @@ export type Database = {
 			resolve_user_favorite_food: {
 				Args: { p_food_id: number };
 				Returns: Json;
+			};
+			restore_mix_state: {
+				Args: {
+					p_expected_state_token: string;
+					p_goal_basis: string;
+					p_goals: Json;
+					p_mix_state: Json;
+				};
+				Returns: boolean;
 			};
 			review_catalog_provider_change: {
 				Args: {
