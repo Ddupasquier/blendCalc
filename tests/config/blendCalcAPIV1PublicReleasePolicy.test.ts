@@ -43,7 +43,7 @@ describe("blendCalcAPI v1 public-release policy", () => {
 		},
 	);
 
-	it("keeps the tracked release review explicit and pending", () => {
+	it("keeps the tracked release review explicit without claiming approval", () => {
 		const review = readFileSync(
 			"docs/development/blendCalcAPI/public-release.md",
 			"utf8",
@@ -60,6 +60,8 @@ describe("blendCalcAPI v1 public-release policy", () => {
 			expect(review).toContain(`## ${section}`);
 		}
 		expect(review).toContain("not approved legal language or legal advice");
-		expect(review).toContain("Pending professional drafting");
+		expect(review).toContain(
+			"This table defines review scope, not legal approval",
+		);
 	});
 });

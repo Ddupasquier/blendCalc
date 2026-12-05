@@ -23,9 +23,9 @@ const scriptFiles = (await collectScriptFiles(scriptsRoot)).filter(
 	(filePath) => !filePath.includes(ignoredOutputDirectory),
 );
 const executableDomainsByOperation = {
-	audits: ["catalog", "food-sources", "rehearsal", "security"],
+	audits: ["catalog", "food-sources", "security"],
 	backfills: ["catalog", "images"],
-	generators: ["api", "documentation", "rehearsal"],
+	generators: ["api", "documentation"],
 	imports: ["nutrition"],
 	operations: [
 		"auth",
@@ -36,11 +36,10 @@ const executableDomainsByOperation = {
 		"environment",
 		"quality",
 		"recovery",
-		"rehearsal",
 		"releases",
 		"users",
 	],
-	qa: ["catalog", "database"],
+	qa: ["catalog"],
 	seeds: ["catalog", "food-safety", "nutrition"],
 };
 const sharedLibraryDomains = [
@@ -49,13 +48,11 @@ const sharedLibraryDomains = [
 	"catalog",
 	"documentation",
 	"environment",
-	"images",
 	"nutrition",
 	"qa",
 	"quality",
 	"reference-data",
 	"recovery",
-	"rehearsal",
 	"releases",
 	"security",
 ];
