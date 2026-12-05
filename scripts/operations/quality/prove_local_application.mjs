@@ -312,8 +312,10 @@ const main = async () => {
 					page.getByRole("heading", { name: "Your profile" }),
 				).toBeVisible();
 				if (name === "chromium") {
+					// A new account opens the first-Mix guide on app views. Skipping it
+					// stores completion, so later engines start without the guide.
 					const dismiss = page.getByRole("button", {
-						name: "Don’t show again",
+						name: "Skip for now",
 						exact: true,
 					});
 					await expect(dismiss).toBeVisible();

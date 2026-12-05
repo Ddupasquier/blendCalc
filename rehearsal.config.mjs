@@ -56,7 +56,8 @@ export default defineRehearsalConfig({
 		readiness: {
 			url: "http://localhost:5175/auth",
 			expectedStatus: 200,
-			timeoutSeconds: 90,
+			// A cold Vite start during `run` has measured about 110 seconds.
+			timeoutSeconds: 180,
 		},
 	},
 	lifecycle: {
