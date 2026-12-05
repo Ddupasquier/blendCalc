@@ -11,7 +11,37 @@ const readPolicy = (folder, filename) =>
 		readFileSync(`infrastructure/rehearsal/${folder}/${filename}`, "utf8"),
 	);
 const primary = readPolicy("application", "privacy-policy.v2.json");
-const previous = readPolicy("application", "sanitization-policy.json");
+// Private structured fields reviewed when the v1 sanitizer was retired; each must keep
+// an explicit v2 transformation.
+const reviewedPrivateStructuredFields = [
+	"catalog_correction_origins.prefilled_food",
+	"catalog_health_repair_run_items.before_value",
+	"catalog_health_repair_run_items.after_value",
+	"catalog_health_review_dispositions.issue_snapshot",
+	"catalog_intake_requests.response_body",
+	"catalog_product_purge_audit.deletion_summary",
+	"catalog_provider_change_reviews.change_summary",
+	"custom_food_category_observations.source_payload",
+	"custom_foods.food",
+	"food_compatibility_feedback.issue_params",
+	"food_compatibility_feedback.fact_snapshot",
+	"food_compatibility_feedback.decision_metadata",
+	"food_preference_api_observations.source_payload",
+	"mix_preferences.mix_state",
+	"mix_preferences.section_disclosure_state",
+	"nutrient_manual_entry_observations.source_payload",
+	"privileged_queue_admission_decisions.evidence_snapshot",
+	"product_source_evaluations.details",
+	"profile_image_policy_acceptances.policy_items",
+	"saved_drinks.drink",
+	"shared_product_submission_field_evidence.proposed_value",
+	"shared_product_submission_field_evidence.basis",
+	"shared_product_submissions.food",
+	"shared_product_submissions.validation_report",
+	"shared_product_submissions.evidence_paths",
+	"shared_product_submissions.change_summary",
+	"user_food_list_items.food",
+];
 describe("BlendCalc's reviewed native privacy declarations", () => {
 	it.each(["application", "publication"])(
 		"classifies every exported column in %s without a callback",
@@ -49,25 +79,13 @@ describe("BlendCalc's reviewed native privacy declarations", () => {
 		},
 	);
 	it("retains explicit transformations for all 27 reviewed private structured fields", () => {
-		const fields = previous.tables
-			.filter((table) => table.sourceRows !== "EXCLUDE")
-			.flatMap((table) =>
-				table.columns
-					.filter(
-						(column) =>
-							column.dataType === "jsonb" &&
-							column.action !== "EXCLUDE" &&
-							column.action !== "KEEP EXACTLY",
-					)
-					.map((column) => `${table.name}.${column.name}`),
-			);
-		expect(fields).toHaveLength(27);
+		expect(new Set(reviewedPrivateStructuredFields).size).toBe(27);
 		const actual = new Map(
 			primary.tables.flatMap((table) =>
 				table.columns.map((column) => [`${table.name}.${column.name}`, column]),
 			),
 		);
-		for (const field of fields) {
+		for (const field of reviewedPrivateStructuredFields) {
 			const column = actual.get(field);
 			expect(column, field).toBeDefined();
 			expect(column.action, field).toBe("DERIVE");
