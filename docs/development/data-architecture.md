@@ -190,6 +190,17 @@ initiating owner again before transport and before applying results. Never let t
 mutable browser Auth singleton choose another account for an already-started payload,
 and never persist the captured token separately.
 
+Mix composition and active goals are read through `read_mix_restore_state` in one
+database snapshot. Its account-bound state token is an ephemeral replacement
+precondition, not browser recovery data. Saved-recipe loading passes that exact token
+to `restore_mix_state`, which locks the account's preferences and rejects changed
+composition, goals or provenance before replacing both through one transaction.
+Presentation-only section preferences remain unchanged and do not invalidate the token.
+The client updates its disposable draft and loaded-recipe pointer only after confirmed
+success. Missing RPCs and transport failures never fall back to independent writes.
+Ordinary later autosaves retain their existing write semantics; this boundary does not
+provide generation protection for every in-flight or cross-tab writer.
+
 Cookie-authenticated ingredient-list requests carry
 `x-blendcalc-expected-user-id` when started through that context. The server compares
 this assertion with its verified session before reading or mutating data; the header

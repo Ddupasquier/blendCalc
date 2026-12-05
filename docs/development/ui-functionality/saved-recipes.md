@@ -40,7 +40,17 @@ The expanded body shows:
   evidence rather than displaying zero;
 - compact Favorite, Share and confirmed Delete actions.
 
-Before opening, read the current account draft through the captured account context. Empty or verified unchanged loaded drafts open directly; new unsaved or changed drafts require an explicit replacement decision. Recheck the draft snapshot before confirmed replacement, preserve cancel without writes and return focus to the opener. Failed or stale reads prevent replacement with actionable feedback. Existing independent recipe/preferences writes are not an atomic operation; a write failure requires reviewing the current Mix rather than claiming cloud state was unchanged.
+Before opening, read the current account draft and goals together through the captured
+account context. Empty or verified unchanged loaded drafts open directly; new unsaved
+or changed drafts require an explicit replacement decision. Recheck the draft snapshot
+before confirmed replacement, preserve cancel without writes and return focus to the
+opener. Pass the exact checked state token into the atomic restoration boundary; a
+changed draft or account prevents that replacement, and the client never silently
+refreshes the token to overwrite newer work. Confirmed success updates the temporary
+browser draft and loaded-recipe pointer. Read, stale-state and transport failures keep
+actionable retry/review guidance; a lost response does not establish whether a commit
+occurred, so do not promise unchanged cloud state from a network failure. Ordinary later
+autosaves are outside this operation's optimistic concurrency boundary.
 
 Loading a recipe restores its selected nutrients, goals, foods, serving amounts, and
 units from the saved recipe snapshot, then navigates to Mix. It never adds or moves
