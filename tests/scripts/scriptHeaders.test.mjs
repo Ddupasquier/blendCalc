@@ -39,7 +39,7 @@ const executableDomainsByOperation = {
 		"releases",
 		"users",
 	],
-	qa: ["catalog", "database"],
+	qa: ["catalog"],
 	seeds: ["catalog", "food-safety", "nutrition"],
 };
 const sharedLibraryDomains = [
@@ -48,7 +48,6 @@ const sharedLibraryDomains = [
 	"catalog",
 	"documentation",
 	"environment",
-	"images",
 	"nutrition",
 	"qa",
 	"quality",

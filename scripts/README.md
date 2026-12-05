@@ -29,12 +29,6 @@ Local artifact placement is owned by
 Use the shared path configuration for temporary work; preserve cleanup on failure and
 do not treat live `.cache/local-supabase` inputs or recovery evidence as disposable caches.
 
-Image placement uses the application-owned server OCR worker lifetime, imported from
-`src/lib/server/ocr/createOwnedTesseractWorker.server.ts` through Node 24's native
-type stripping. Failed language initialization rejects the backfill operation and
-releases its engine; it does not silently invent a successful placement. The existing
-dry-run, image-authority, and write-approval boundaries remain in force.
-
 ## Quick Navigation
 
 | Need                                  | Go to                                                                                                                                                                           |
@@ -270,7 +264,6 @@ The publication target has its own config and native baseline under ignored
 | `npm run rehearsal -- inspect baseline\|inspect migrations`                                                                                                          | Inspect safe provenance and exact migration classifications.                                         |
 | `node scripts/operations/quality/prove_local_application.mjs`                                                                                                        | Prove the already-running isolated application, CSP, Auth, signed images and publication API.        |
 | `node scripts/operations/quality/prove_local_publication.mjs`                                                                                                        | Read-only active publication-generation and product-payload checks.                                  |
-| `node scripts/qa/database/run_deterministic_qa.mjs`                                                                                                                  | Run read-only hosted invariants without creating users or Fridge records.                            |
 | `node scripts/operations/environment/run_test_command.mjs -- node scripts/qa/catalog/seed_catalog_submission.mjs seed <email> <reviewable\|incomplete\|both>`        | Add local product-review fixtures.                                                                   |
 | `node scripts/operations/environment/run_test_command.mjs -- node scripts/qa/catalog/seed_catalog_submission.mjs cleanup <email>`                                    | Remove product-review fixtures created for that email.                                               |
 | `node scripts/operations/environment/run_test_command.mjs -- node scripts/qa/catalog/seed_image_moderation_submission.mjs seed <email> <addition\|adjustment\|both>` | Add local image-review fixtures.                                                                     |
@@ -359,18 +352,17 @@ and changed write semantics require a later contract migration.
 
 ## Catalog And API Audits
 
-| Command                                                                         | What it checks                                                                                                                                     |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node scripts/audits/catalog/audit_blendCalcAPI_catalog_readiness.mjs`          | Every active catalog row's publication status, gate failures, provenance, nutrition, servings, images, and rights metadata                         |
-| `node scripts/audits/catalog/audit_blendCalcAPI_catalog_readiness.mjs --strict` | The same audit, failing unless every active row is publication-ready                                                                               |
-| `node scripts/audits/catalog/audit_blendCalcAPI_catalog_readiness.mjs --json`   | The same fresh readiness reassessment with DB-owned automated-repair, review-owner, and unresolved-contract classifications as structured output   |
-| `node scripts/audits/catalog/audit_blendCalcAPI_query_plans.mjs`                | Representative and bounded worst-case local PostgreSQL plans; flags only measured high-row sequential scans for index review                       |
-| `node scripts/audits/catalog/audit_blendCalcAPI_payload_sizes.mjs`              | Read-only authenticated byte-size and gzip-size measurements for every blendCalcAPI v1 read shape                                                  |
-| `node scripts/audits/catalog/audit_catalog_transparency.mjs`                    | Verification dates, revisions, observations, source quality, ingredients, uncertainty, compatibility, API exposure, and app reads                  |
-| `node scripts/audits/catalog/audit_catalog_transparency.mjs --json`             | The same read-only transparency report as structured output                                                                                        |
-| `node scripts/audits/catalog/audit_barcode_nutrition_accuracy.mjs --limit=300`  | At least 300 exact GTINs plus every active catalog product across provider evidence, units, servings, normalized values, provenance, and conflicts |
-| `node scripts/audits/catalog/audit_blendCalcAPI_response_performance.mjs`       | Authenticated production-preview p50/p95 checks for product, category, first-page search, and browser-cached repeat reads                          |
-| `node scripts/audits/catalog/audit_blendCalcAPI_read_load.mjs`                  | Bounded authenticated load corpus for common, broad, empty, warmed, and mixed concurrent blendCalcAPI reads                                        |
+| Command                                                                         | What it checks                                                                                                                                   |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `node scripts/audits/catalog/audit_blendCalcAPI_catalog_readiness.mjs`          | Every active catalog row's publication status, gate failures, provenance, nutrition, servings, images, and rights metadata                       |
+| `node scripts/audits/catalog/audit_blendCalcAPI_catalog_readiness.mjs --strict` | The same audit, failing unless every active row is publication-ready                                                                             |
+| `node scripts/audits/catalog/audit_blendCalcAPI_catalog_readiness.mjs --json`   | The same fresh readiness reassessment with DB-owned automated-repair, review-owner, and unresolved-contract classifications as structured output |
+| `node scripts/audits/catalog/audit_blendCalcAPI_query_plans.mjs`                | Representative and bounded worst-case local PostgreSQL plans; flags only measured high-row sequential scans for index review                     |
+| `node scripts/audits/catalog/audit_blendCalcAPI_payload_sizes.mjs`              | Read-only authenticated byte-size and gzip-size measurements for every blendCalcAPI v1 read shape                                                |
+| `node scripts/audits/catalog/audit_catalog_transparency.mjs`                    | Verification dates, revisions, observations, source quality, ingredients, uncertainty, compatibility, API exposure, and app reads                |
+| `node scripts/audits/catalog/audit_catalog_transparency.mjs --json`             | The same read-only transparency report as structured output                                                                                      |
+| `node scripts/audits/catalog/audit_blendCalcAPI_response_performance.mjs`       | Authenticated production-preview p50/p95 checks for product, category, first-page search, and browser-cached repeat reads                        |
+| `node scripts/audits/catalog/audit_blendCalcAPI_read_load.mjs`                  | Bounded authenticated load corpus for common, broad, empty, warmed, and mixed concurrent blendCalcAPI reads                                      |
 
 The barcode audit writes its detailed report to ignored `scripts/output/`. Provider
 anomalies, source disagreements, app math defects, and legally blocked fields remain
@@ -437,15 +429,13 @@ licence, catalog, nutrient, or food-safety documentation.
 
 ## Catalog Backfills
 
-| Command                                                                                               | Purpose and guardrails                                                                                                                       |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node scripts/backfills/catalog/backfill_shared_product_categories.mjs --dry-run`                     | Preview exact-identity category repair; live mode can remove invalid category links.                                                         |
-| `node scripts/backfills/catalog/backfill_source_food_details.mjs --dry-run --limit=10`                | Preview exact USDA identifier or GTIN enrichment for saved snapshots without fuzzy matching or changing user names/categories.               |
-| `node scripts/backfills/catalog/backfill_catalog_metadata.mjs --dry-run --cached-only`                | Preview exact-barcode canonical metadata enrichment using only licensed cached data.                                                         |
-| `node scripts/backfills/catalog/backfill_external_ingredient_statements.mjs --local`                  | Preview versioned external ingredient formatting from stored rows only; makes zero provider requests and never rewrites user/moderator text. |
-| `node scripts/backfills/images/backfill_food_images.mjs --dry-run --limit=25`                         | Preview reusable Open Food Facts image discovery and licensed asset metadata.                                                                |
-| `node scripts/backfills/images/backfill_food_image_placements.mjs --dry-run --limit=25`               | Preview OCR-based placement for untouched automatic or legacy front images.                                                                  |
-| `node scripts/backfills/images/backfill_food_image_placements.mjs --dry-run --barcode=00000000119993` | Preview one exact image-placement candidate.                                                                                                 |
+| Command                                                                                | Purpose and guardrails                                                                                                                       |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node scripts/backfills/catalog/backfill_shared_product_categories.mjs --dry-run`      | Preview exact-identity category repair; live mode can remove invalid category links.                                                         |
+| `node scripts/backfills/catalog/backfill_source_food_details.mjs --dry-run --limit=10` | Preview exact USDA identifier or GTIN enrichment for saved snapshots without fuzzy matching or changing user names/categories.               |
+| `node scripts/backfills/catalog/backfill_catalog_metadata.mjs --dry-run --cached-only` | Preview exact-barcode canonical metadata enrichment using only licensed cached data.                                                         |
+| `node scripts/backfills/catalog/backfill_external_ingredient_statements.mjs --local`   | Preview versioned external ingredient formatting from stored rows only; makes zero provider requests and never rewrites user/moderator text. |
+| `node scripts/backfills/images/backfill_food_images.mjs --dry-run --limit=25`          | Preview reusable Open Food Facts image discovery and licensed asset metadata.                                                                |
 
 Catalog metadata backfill can recover missing USDA brand, ingredient statement,
 explicit declarations, labels, package quantity, source dates/market, and legitimate
@@ -459,13 +449,6 @@ the script refuses a non-local URL in that mode. It reads stored snapshots only,
 user/community/moderator provenance, stops on concurrent record changes, preserves raw
 provider caches and historical revisions, and records a new revision for canonical
 products. A second preview after apply must report zero eligible changes.
-
-Image-placement backfill is idempotent. It updates only confident untouched automatic
-placements and never overwrites user adjustments, moderator-approved placement, or an
-accepted smart placement. Ambiguous untouched legacy crops move only to the current
-Full image default. The reusable label-placement helper targets the same circular card
-viewport and padded narrow-photo coordinates as the application; it records an
-algorithm version with each new suggestion and does not rewrite accepted crops.
 
 ## Hosted Security And Recovery
 
