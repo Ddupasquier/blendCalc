@@ -4,10 +4,9 @@ import { normalizeFoodForStorage } from "$lib/utils/food/records/foodRecords";
 import {
 	deleteCloudSavedRecipe,
 	readCloudSavedRecipeById,
-	readCloudMixPreferences,
+	readCloudMixRestoreState,
 	saveCloudSavedRecipeWithResult,
-	saveCloudMixGoalConfiguration,
-	saveCloudMixPreferences,
+	restoreCloudMixState,
 } from "$lib/utils/storage/supabase";
 import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
 import { getScopedStorageKey } from "$lib/utils/storage/client/storageScope";
@@ -73,6 +72,7 @@ export type SavedRecipeMutationResult =
 	| { ok: false; reason: "duplicate" | "missing" | "unavailable" };
 
 export type SavedRecipeMutationOptions = {
+	expectedStateToken?: string;
 	notify?: boolean;
 	isCurrent?: () => boolean;
 	owner?: AccountRequestOwner;
@@ -333,8 +333,8 @@ const getWorkingGoalKey = (goals: MixGoalMap, basis: MixGoalBasis) => ({
 });
 
 export type SavedRecipeLoadGuard =
-	| { status: "ready" }
-	| { status: "confirmation-required"; draftKey: string }
+	| { status: "ready"; stateToken: string }
+	| { status: "confirmation-required"; draftKey: string; stateToken: string }
 	| { status: "unavailable" };
 
 export const readSavedRecipeLoadGuard = async (
@@ -344,17 +344,19 @@ export const readSavedRecipeLoadGuard = async (
 	try {
 		const context = await createAccountRequestContext(owner);
 		if (!context || !owner.isCurrent()) return { status: "unavailable" };
-		const current = await readCloudMixPreferences(context);
+		const current = await readCloudMixRestoreState(context);
 		if (!current || !owner.isCurrent()) return { status: "unavailable" };
 		const rawState = current.mixState ?? {};
-		if (Object.keys(rawState).length === 0) return { status: "ready" };
+		if (Object.keys(rawState).length === 0)
+			return { status: "ready", stateToken: current.stateToken };
 		if (
 			rawState.version !== MIX_STATE_STORAGE_VERSION ||
 			!Array.isArray(rawState.selectedFoodIds) ||
 			!rawState.selectedFoodIds.every((id) => Number.isFinite(id))
 		)
 			return { status: "unavailable" };
-		if (rawState.selectedFoodIds.length === 0) return { status: "ready" };
+		if (rawState.selectedFoodIds.length === 0)
+			return { status: "ready", stateToken: current.stateToken };
 		const mixState = normalizeMixStateSnapshot(
 			rawState,
 			getDefaultMixState(),
@@ -370,6 +372,7 @@ export const readSavedRecipeLoadGuard = async (
 		const confirmation: SavedRecipeLoadGuard = {
 			status: "confirmation-required",
 			draftKey,
+			stateToken: current.stateToken,
 		};
 		const loaded = readLoadedSavedRecipe();
 		if (!loaded || loaded.isDirty) return confirmation;
@@ -389,7 +392,9 @@ export const readSavedRecipeLoadGuard = async (
 			mix: getWorkingMixKey(savedState),
 			goals: getWorkingGoalKey(normalized.nutrientGoals, normalized.goalBasis),
 		});
-		return draftKey === savedKey ? { status: "ready" } : confirmation;
+		return draftKey === savedKey
+			? { status: "ready", stateToken: current.stateToken }
+			: confirmation;
 	} catch {
 		return { status: "unavailable" };
 	}
@@ -399,6 +404,7 @@ export const restoreSavedRecipeToMix = async (
 	recipe: SavedRecipe,
 	options: SavedRecipeMutationOptions = {},
 ) => {
+	if (!options.expectedStateToken) return false;
 	const owner = captureSavedRecipeOwner(options);
 	const initiatingScope = getScopedStorageKey(LOADED_SAVED_RECIPE_STORAGE_KEY);
 	const isSameScope = () =>
@@ -411,23 +417,16 @@ export const restoreSavedRecipeToMix = async (
 	const userId = context.userId;
 	const mixState = getSavedRecipeMixState(normalizedRecipe);
 
-	const [mixSaved, goalsSaved] = await Promise.all([
-		saveCloudMixPreferences(
-			{ mixState: { version: MIX_STATE_STORAGE_VERSION, ...mixState } },
-			context,
-		),
-		saveCloudMixGoalConfiguration(
-			{
-				goals: normalizedRecipe.nutrientGoals,
-				goalBasis: normalizedRecipe.goalBasis,
-				sourceTemplateVersionId: null,
-				sourceUserTemplateId: null,
-				templateCustomized: true,
-			},
-			context,
-		),
-	]);
-	if (!mixSaved || !goalsSaved || !isSameScope()) return false;
+	const restored = await restoreCloudMixState(
+		{
+			mixState: { version: MIX_STATE_STORAGE_VERSION, ...mixState },
+			nutrientGoals: normalizedRecipe.nutrientGoals,
+			goalBasis: normalizedRecipe.goalBasis,
+		},
+		options.expectedStateToken,
+		context,
+	);
+	if (!restored || !isSameScope()) return false;
 	writeStoredMixState(mixState);
 	writeLoadedSavedRecipe({
 		id: normalizedRecipe.id,
