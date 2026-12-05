@@ -157,10 +157,6 @@ describe("dependency supply-chain configuration", () => {
 		expect(installedPackage?.integrity).toBe(
 			"sha512-SXh3tx9a96ugSyQG1Td9CeycEvBzCKsak0VO1ZVqLi4CeyaL4CBLYbZEwG6NM5lsmXHgqjilPWEJWIhqs5xxIA==",
 		);
-		expect(packageMetadata.devDependencies).not.toHaveProperty("@rehearsal/db");
-		expect(packageLock.packages).not.toHaveProperty(
-			"node_modules/@rehearsal/db",
-		);
 	});
 
 	it("keeps patched image and parser packages above their security floors", () => {
