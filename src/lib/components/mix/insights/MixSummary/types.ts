@@ -1,3 +1,4 @@
+import type { RecipeFoodPreferenceSummaryEntry } from "$lib/utils/food/safety/recipeFoodPreferenceSummary";
 import type { MixSummaryRow } from "$lib/utils/mix/ui/mixSummary";
 
 export type MixSummaryProps = {
@@ -15,4 +16,6 @@ export type MixSummaryProps = {
 	name?: string | null;
 	ingredientCount: number;
 	rows: MixSummaryRow[];
+	/** Selected foods that conflict with saved food settings, grouped by setting. */
+	foodPreferenceSummary?: RecipeFoodPreferenceSummaryEntry[];
 };

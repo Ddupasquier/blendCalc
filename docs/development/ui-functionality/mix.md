@@ -389,6 +389,12 @@ shortfalls, incomplete or estimated conversion data, and food-preference conflic
   through the shared disclosure/overlay pattern.
 - Do not present missing evidence as safe or turn one provider's text into an unchecked
   client warning.
+- When a selected food conflicts with a saved food setting, the nutrition overview
+  (compact and desktop) leads with one `Conflicts with your food settings` warning. It
+  groups foods by setting, such as `Milk: Whole milk, Butter.`, lists each food once in
+  recipe order, puts definite conflicts first and marks settings matched only as
+  possible. It summarizes the per-food warnings; the ingredient cards and Warnings
+  section keep the reasons.
 
 ## Suggested Adjustments
 
