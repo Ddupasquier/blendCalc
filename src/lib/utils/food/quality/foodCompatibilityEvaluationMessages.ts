@@ -63,6 +63,48 @@ const getMissingPolicyCoverageSentence = (
 	return "An exact reviewed food-check rule is unavailable for one or more saved food settings.";
 };
 
+/**
+ * A packaged label whose ingredient list was checked but which has no allergen or
+ * cross-contact statement. Say what was checked and what cannot be ruled out, so the
+ * common case reads differently from a check that had nothing to work with.
+ */
+const getIngredientListOnlyMessage = (
+	evaluation: FoodCompatibilityEvaluation,
+): FoodCompatibilityEvaluationMessage | null => {
+	const { coverage } = evaluation;
+	if (
+		coverage.basis !== "packaged-label" ||
+		coverage.ingredients !== "available" ||
+		coverage.policy !== "available" ||
+		coverage.identity === "missing" ||
+		(coverage.allergens !== "missing" && coverage.traces !== "missing")
+	) {
+		return null;
+	}
+
+	if (coverage.allergens === "available") {
+		return {
+			tone: "warning",
+			title: "No cross-contact statement on this label",
+			message: `None of your food settings appear in the ingredient list or allergen declaration, but the label doesn't say whether the food may contain other allergens through shared equipment or facilities. ${CURRENT_PACKAGE_LABEL_REMINDER}`,
+		};
+	}
+
+	const missingStatement =
+		coverage.traces === "missing"
+			? "allergen declaration or cross-contact statement"
+			: "allergen declaration";
+	const unknownSources =
+		coverage.traces === "missing"
+			? "Allergens from undeclared sources or cross-contact can't be ruled out."
+			: "Allergens from undeclared sources can't be ruled out.";
+	return {
+		tone: "warning",
+		title: "Only the ingredient list could be checked",
+		message: `None of your food settings appear in the ingredient list, but this label has no ${missingStatement}. ${unknownSources} ${CURRENT_PACKAGE_LABEL_REMINDER}`,
+	};
+};
+
 const getIncompleteEvaluationMessage = (
 	evaluation: FoodCompatibilityEvaluation,
 ) => {
@@ -111,12 +153,12 @@ const messages: Record<
 
 export const getFoodCompatibilityEvaluationMessage = (
 	evaluation: FoodCompatibilityEvaluation,
-) =>
+): FoodCompatibilityEvaluationMessage =>
 	evaluation.status === "incomplete"
-		? {
+		? (getIngredientListOnlyMessage(evaluation) ?? {
 				...messages.incomplete,
 				message: getIncompleteEvaluationMessage(evaluation),
-			}
+			})
 		: messages[evaluation.status];
 
 export const getRegulatedAlcoholMissingSafetyDetailsMessage = (
