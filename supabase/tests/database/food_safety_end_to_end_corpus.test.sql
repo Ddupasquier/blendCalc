@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(20);
 
 create temporary table food_safety_corpus (
 	case_id text primary key,
@@ -239,6 +239,71 @@ values
 			"foodIdentityType":"packaged",
 			"sourceMetadata":{"language":"en"}
 		}'::jsonb
+	),
+	(
+		'ingredient-name-milk',
+		'99000000001018',
+		'{"fixture":"synthetic","ingredients":[{"text":"Whey protein concentrate"},{"text":"Butter"}]}'::jsonb,
+		'{
+			"description":"Synthetic protein bar",
+			"foodIdentityType":"packaged",
+			"structuredIngredients":[
+				{"id":"whey-protein-concentrate","text":"Whey protein concentrate"},
+				{"id":"butter","text":"Butter"}
+			],
+			"sourceMetadata":{"language":"en"}
+		}'::jsonb
+	),
+	(
+		'ingredient-name-seafood',
+		'99000000001019',
+		'{"fixture":"synthetic","ingredients":[{"text":"Shrimp"},{"text":"Salmon"},{"text":"Tahini"}]}'::jsonb,
+		'{
+			"description":"Synthetic seafood dip",
+			"foodIdentityType":"packaged",
+			"structuredIngredients":[
+				{"id":"shrimp","text":"Shrimp"},
+				{"id":"salmon","text":"Salmon"},
+				{"id":"tahini","text":"Tahini"}
+			],
+			"sourceMetadata":{"language":"en"}
+		}'::jsonb
+	),
+	(
+		'compound-soy-milk',
+		'99000000001020',
+		'{"fixture":"synthetic","ingredients":[{"text":"Soy milk"}]}'::jsonb,
+		'{
+			"description":"Synthetic soy latte",
+			"foodIdentityType":"packaged",
+			"structuredIngredients":[{"id":"soy-milk","text":"Soy milk"}],
+			"sourceMetadata":{"language":"en"}
+		}'::jsonb
+	),
+	(
+		'neutral-compounds',
+		'99000000001021',
+		'{"fixture":"synthetic","ingredients":[{"text":"Cocoa butter"},{"text":"Coconut milk"}]}'::jsonb,
+		'{
+			"description":"Synthetic coconut chocolate",
+			"foodIdentityType":"packaged",
+			"structuredIngredients":[
+				{"id":"cocoa-butter","text":"Cocoa butter"},
+				{"id":"coconut-milk","text":"Coconut milk"}
+			],
+			"sourceMetadata":{"language":"en"}
+		}'::jsonb
+	),
+	(
+		'neutral-keeps-other-milk',
+		'99000000001022',
+		'{"fixture":"synthetic","ingredients":[{"text":"Chocolate (sugar, cocoa butter, milk)"}]}'::jsonb,
+		'{
+			"description":"Synthetic chocolate wafer",
+			"foodIdentityType":"packaged",
+			"ingredientList":["Chocolate (sugar, cocoa butter, milk)"],
+			"sourceMetadata":{"language":"en"}
+		}'::jsonb
 	);
 
 insert into food_safety_corpus_expectations (
@@ -260,7 +325,13 @@ values
 	('refined-soy', 'soy', 'ingredient_present', 'label_ingredient_field'),
 	('wheat-ingredient', 'wheat', 'ingredient_present', 'label_ingredient_field'),
 	('formulation-after', 'peanut', 'contains', 'label_allergen_field'),
-	('generic-shrimp', 'shellfish', 'contains', 'food_identity_taxonomy');
+	('generic-shrimp', 'shellfish', 'contains', 'food_identity_taxonomy'),
+	('ingredient-name-milk', 'milk', 'ingredient_present', 'label_ingredient_field'),
+	('ingredient-name-seafood', 'shellfish', 'ingredient_present', 'label_ingredient_field'),
+	('ingredient-name-seafood', 'fish', 'ingredient_present', 'label_ingredient_field'),
+	('ingredient-name-seafood', 'sesame', 'ingredient_present', 'label_ingredient_field'),
+	('compound-soy-milk', 'soy', 'ingredient_present', 'label_ingredient_field'),
+	('neutral-keeps-other-milk', 'milk', 'ingredient_present', 'label_ingredient_field');
 
 insert into public.shared_product_observations (
 	barcode,
@@ -300,8 +371,8 @@ select is(
 		from public.shared_product_observations observation
 		where observation.source_reference like 'qa-safety-corpus-%'
 	),
-	17,
-	'the committed corpus contains seventeen synthetic source-shaped observations'
+	22,
+	'the committed corpus contains twenty-two synthetic source-shaped observations'
 );
 
 select ok(
@@ -371,6 +442,32 @@ select ok(
 			and tag.slug = 'milk'
 	),
 	'almond milk is a compound-term negative control for dairy milk'
+);
+
+select ok(
+	not exists (
+		select 1
+		from public.shared_product_observations observation
+		join public.product_compatibility_facts fact
+			on fact.shared_product_observation_id = observation.id
+		join public.compatibility_tags tag on tag.id = fact.tag_id
+		where observation.source_reference = 'qa-safety-corpus-compound-soy-milk'
+			and tag.slug = 'milk'
+	),
+	'soy milk resolves to soy and is not dairy milk evidence'
+);
+
+select ok(
+	not exists (
+		select 1
+		from public.shared_product_observations observation
+		join public.product_compatibility_facts fact
+			on fact.shared_product_observation_id = observation.id
+		join public.compatibility_tags tag on tag.id = fact.tag_id
+		where observation.source_reference = 'qa-safety-corpus-neutral-compounds'
+			and tag.slug = 'milk'
+	),
+	'cocoa butter and coconut milk are neutral compounds, not dairy milk evidence'
 );
 
 select is(

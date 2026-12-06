@@ -1839,6 +1839,11 @@ Notes:
   allergen-declaration aliases. Accent and provider language prefixes are normalized,
   but the original source wording and language remain evidence. An explicitly reported
   unsupported language remains incomplete rather than being treated as checked.
+- Policy version 3 keeps every version 2 alias and adds reviewed English ingredient
+  names that carry an allergen, compound names that resolve to their real allergen,
+  and neutral compound terms such as `cocoa-butter` and `coconut-milk` that have no
+  preference mapping. `private.mask_neutral_compatibility_aliases` blanks neutral names
+  before a relational ingredient component is matched to its term.
 
 ### Version-Bound Extraction And Conflict Policy
 

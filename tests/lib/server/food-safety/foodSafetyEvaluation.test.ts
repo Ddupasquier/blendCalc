@@ -9,6 +9,7 @@ import type {
 import type { FoodItem } from "$lib/utils/food/types";
 import {
 	annotateFoodWithFoodSafety,
+	getIngredientTextAliasMatches,
 	splitJoinedAllergenDeclaration,
 } from "$lib/server/food-safety/foodSafetyEvaluation.server";
 import type {
@@ -1427,5 +1428,65 @@ describe("joined allergen declarations", () => {
 		"without peanuts",
 	])("leaves %j whole", (value) => {
 		expect(splitJoinedAllergenDeclaration(value)).toEqual([]);
+	});
+});
+
+describe("ingredient text alias matching", () => {
+	const alias = (normalizedAlias: string) => ({ normalizedAlias });
+	const names = (matches: Array<{ normalizedAlias: string }>) =>
+		matches.map((match) => match.normalizedAlias).sort();
+
+	it("keeps every allergen named in one ingredient", () => {
+		expect(
+			names(
+				getIngredientTextAliasMatches("tuna in soybean oil", [
+					alias("tuna"),
+					alias("soybean"),
+				]),
+			),
+		).toEqual(["soybean", "tuna"]);
+	});
+
+	it("lets a longer reviewed compound cover its own words", () => {
+		expect(
+			names(
+				getIngredientTextAliasMatches("almond milk", [
+					alias("almond"),
+					alias("milk"),
+					alias("almond milk"),
+				]),
+			),
+		).toEqual(["almond milk"]);
+	});
+
+	it("blanks only the words a neutral compound names", () => {
+		const aliases = [alias("butter"), alias("milk")];
+		const neutral = [alias("cocoa butter")];
+		expect(
+			names(getIngredientTextAliasMatches("cocoa butter", aliases, neutral)),
+		).toEqual([]);
+		expect(
+			names(
+				getIngredientTextAliasMatches(
+					"chocolate sugar cocoa butter milk",
+					aliases,
+					neutral,
+				),
+			),
+		).toEqual(["milk"]);
+		expect(
+			names(
+				getIngredientTextAliasMatches("butter cocoa butter", aliases, neutral),
+			),
+		).toEqual(["butter"]);
+	});
+
+	it("matches whole words only", () => {
+		expect(
+			getIngredientTextAliasMatches("eggplant and butternut squash", [
+				alias("egg"),
+				alias("butter"),
+			]),
+		).toEqual([]);
 	});
 });

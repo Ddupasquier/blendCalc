@@ -109,7 +109,7 @@ const getFoodLanguageCodes = (food: FoodItem) => [
 ];
 
 const aliasMatchesLanguage = (
-	alias: FoodCompatibilityIngredientAlias,
+	alias: Pick<FoodCompatibilityIngredientAlias, "languageCode">,
 	valueLanguage: string,
 	foodLanguages: string[],
 ) => {
@@ -120,6 +120,66 @@ const aliasMatchesLanguage = (
 	return true;
 };
 
+const getTokens = (normalizedValue: string) =>
+	normalizedValue.split(" ").filter(Boolean);
+
+const findTokenSpans = (
+	tokens: Array<string | null>,
+	aliasTokens: string[],
+) => {
+	const spans: Array<{ start: number; end: number }> = [];
+	if (!aliasTokens.length) return spans;
+	for (let start = 0; start + aliasTokens.length <= tokens.length; start += 1) {
+		if (
+			aliasTokens.every((token, offset) => tokens[start + offset] === token)
+		) {
+			spans.push({ start, end: start + aliasTokens.length });
+		}
+	}
+	return spans;
+};
+
+/**
+ * Match reviewed aliases inside one ingredient's text by whole words. Neutral compound
+ * names (such as "cocoa butter") first blank out only the words they name. An alias
+ * match is dropped only when a longer match covers the same words, so "almond milk"
+ * wins over "milk" while "milk chocolate (cocoa butter, milk)" still matches milk.
+ */
+export const getIngredientTextAliasMatches = <
+	TAlias extends { normalizedAlias: string },
+>(
+	normalizedValue: string,
+	aliases: TAlias[],
+	neutralAliases: Array<{ normalizedAlias: string }> = [],
+): TAlias[] => {
+	const tokens: Array<string | null> = getTokens(normalizedValue);
+	const neutralTokenLists = neutralAliases
+		.map((alias) => getTokens(normalizeValue(alias.normalizedAlias)))
+		.sort((left, right) => right.length - left.length);
+	for (const neutralTokens of neutralTokenLists) {
+		for (const span of findTokenSpans(tokens, neutralTokens)) {
+			tokens.fill(null, span.start, span.end);
+		}
+	}
+
+	const occurrences = aliases.flatMap((alias) =>
+		findTokenSpans(
+			tokens,
+			getTokens(normalizeValue(alias.normalizedAlias)),
+		).map((span) => ({ alias, ...span })),
+	);
+	const retained = occurrences.filter(
+		(occurrence) =>
+			!occurrences.some(
+				(other) =>
+					other.start <= occurrence.start &&
+					other.end >= occurrence.end &&
+					other.end - other.start > occurrence.end - occurrence.start,
+			),
+	);
+	return [...new Set(retained.map(({ alias }) => alias))];
+};
+
 const getAliasDerivedFacts = (
 	food: FoodItem,
 	policy: FoodSafetyPolicy,
@@ -128,6 +188,7 @@ const getAliasDerivedFacts = (
 	const aliases = policy.ingredientAliases.filter(
 		(alias) => alias.preferenceRuleType === "allergen",
 	);
+	const neutralAliases = policy.neutralIngredientAliases ?? [];
 	const getMatches = (
 		value: string,
 		factType: "contains" | "may_contain" | "ingredient_present",
@@ -139,35 +200,31 @@ const getAliasDerivedFacts = (
 	) => {
 		const normalizedValue = normalizeValue(value);
 		if (!normalizedValue) return [];
-		const paddedValue = ` ${normalizedValue} `;
 		const valueLanguage = getValueLanguageCode(value);
-		const matches = aliases.flatMap((alias) => {
-			if (!aliasMatchesLanguage(alias, valueLanguage, foodLanguages)) return [];
-			const normalizedAlias = normalizeValue(alias.normalizedAlias);
-			const matchesAlias = requireExact
-				? normalizedValue === normalizedAlias
-				: paddedValue.includes(` ${normalizedAlias} `);
-			if (!matchesAlias) return [];
-			return [{ alias, normalizedAlias }];
-		});
-		const longestAliasLength = Math.max(
-			0,
-			...matches.map((match) => match.normalizedAlias.length),
-		);
-		return matches
-			.filter(
-				(match) =>
-					requireExact || match.normalizedAlias.length === longestAliasLength,
-			)
-			.map(({ alias }) => ({
-				slug: alias.tagSlug,
-				label: preserveSourceLabel ? value.trim() : alias.tagLabel,
-				category: alias.tagCategory,
-				factType,
-				sourceType,
-				sourceText: sourceText.trim(),
-				confidence: "confirmed" as const,
-			}));
+		const matches = requireExact
+			? aliases.filter(
+					(alias) =>
+						aliasMatchesLanguage(alias, valueLanguage, foodLanguages) &&
+						normalizeValue(alias.normalizedAlias) === normalizedValue,
+				)
+			: getIngredientTextAliasMatches(
+					normalizedValue,
+					aliases.filter((alias) =>
+						aliasMatchesLanguage(alias, valueLanguage, foodLanguages),
+					),
+					neutralAliases.filter((alias) =>
+						aliasMatchesLanguage(alias, valueLanguage, foodLanguages),
+					),
+				);
+		return matches.map((alias) => ({
+			slug: alias.tagSlug,
+			label: preserveSourceLabel ? value.trim() : alias.tagLabel,
+			category: alias.tagCategory,
+			factType,
+			sourceType,
+			sourceText: sourceText.trim(),
+			confidence: "confirmed" as const,
+		}));
 	};
 
 	const structuredIngredientTexts: string[] = [];
