@@ -61,8 +61,57 @@ const createEvaluation = (
 afterEach(() => configureNutritionCompletenessCatalog({ profiles: [] }));
 
 describe("food compatibility evaluation messages", () => {
-	it("names only the exact missing package evidence", () => {
+	it("says only the ingredient list was checked when a label has no allergen statements", () => {
 		const evaluation = createEvaluation();
+		evaluation.coverage.allergens = "missing";
+		evaluation.coverage.traces = "missing";
+
+		const result = getFoodCompatibilityEvaluationMessage(evaluation);
+		expect(result.tone).toBe("warning");
+		expect(result.title).toBe("Only the ingredient list could be checked");
+		expect(result.message).toContain(
+			"None of your food settings appear in the ingredient list, but this label has no allergen declaration or cross-contact statement.",
+		);
+		expect(result.message).toContain(
+			"Allergens from undeclared sources or cross-contact can't be ruled out.",
+		);
+		expect(result.message).not.toMatch(/no conflict|safe/i);
+	});
+
+	it("names only the missing allergen declaration when cross-contact is stated", () => {
+		const evaluation = createEvaluation();
+		evaluation.coverage.allergens = "missing";
+
+		const result = getFoodCompatibilityEvaluationMessage(evaluation);
+		expect(result.title).toBe("Only the ingredient list could be checked");
+		expect(result.message).toContain("this label has no allergen declaration.");
+		expect(result.message).not.toMatch(/cross-contact/);
+	});
+
+	it("explains a label that only lacks a cross-contact statement", () => {
+		const evaluation = createEvaluation();
+		evaluation.coverage.traces = "missing";
+
+		const result = getFoodCompatibilityEvaluationMessage(evaluation);
+		expect(result.title).toBe("No cross-contact statement on this label");
+		expect(result.message).toContain(
+			"None of your food settings appear in the ingredient list or allergen declaration",
+		);
+	});
+
+	it("keeps the general explanation when settings lack reviewed rules", () => {
+		const evaluation = createEvaluation();
+		evaluation.coverage.allergens = "missing";
+		evaluation.coverage.policy = "missing";
+
+		const result = getFoodCompatibilityEvaluationMessage(evaluation);
+		expect(result.title).toBe("Some food details could not be checked");
+		expect(result.message).toContain("The allergen declaration is missing.");
+	});
+
+	it("names only the exact missing private-entry evidence", () => {
+		const evaluation = createEvaluation();
+		evaluation.coverage.basis = "private-entry";
 		evaluation.coverage.allergens = "missing";
 
 		expect(getFoodCompatibilityEvaluationMessage(evaluation).message).toContain(

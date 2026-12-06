@@ -227,14 +227,13 @@ describe("ProductCompatibilityPanel", () => {
 		});
 
 		expect(
-			screen.getByText("Some food details could not be checked"),
+			screen.getByText("Only the ingredient list could be checked"),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				/the allergen declaration and cross-contact statement are missing/i,
+				/this label has no allergen declaration or cross-contact statement/i,
 			),
 		).toBeInTheDocument();
-		expect(screen.queryByText(/ingredient list/i)).not.toBeInTheDocument();
 		unmount();
 
 		render(ProductCompatibilityPanel, {

@@ -402,6 +402,14 @@ No state is a safety guarantee. A card warning frame means `conflict`; no frame 
 mean `checked`. Product names, brands, and categories never provide packaged-food
 allergen evidence.
 
+An `incomplete` packaged label whose ingredient list was checked under fully covered
+settings says so directly: `Only the ingredient list could be checked` when the allergen
+declaration is missing, or `No cross-contact statement on this label` when only the
+cross-contact statement is missing. The message names the missing statement and what it
+leaves unknown, keeps the warning tone, and never implies the food is safe. Other
+incomplete results, including private entries, missing ingredients, unknown identity
+and settings without a reviewed rule, list exactly what is missing instead.
+
 When a DB-backed regulated-alcohol disclosure profile applies, including when an
 explicit positive ABV resolves that profile for an older record, and ingredient,
 allergen, or cross-contact evidence is missing, Nutrition details show one explicit
