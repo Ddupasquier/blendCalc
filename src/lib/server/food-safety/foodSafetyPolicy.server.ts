@@ -74,6 +74,19 @@ export type FoodCompatibilityIngredientAlias = {
 	preferenceRuleType: "allergen" | "dietary_restriction";
 };
 
+/**
+ * A reviewed compound name whose term maps to no allergen, such as "cocoa butter" or
+ * "coconut milk". It never creates a fact; it only stops the words it names from
+ * matching a shorter allergen alias inside it.
+ */
+export type FoodCompatibilityNeutralIngredientAlias = {
+	ingredientTermId: string;
+	termKey: string;
+	alias: string;
+	normalizedAlias: string;
+	languageCode: string | null;
+};
+
 export type FoodCompatibilityPolicyExemption = {
 	jurisdictionCode: string;
 	ingredientTermId: string | null;
@@ -98,6 +111,7 @@ export type FoodSafetyPolicy = {
 	compatibilityMatchRules: FoodCompatibilityMatchRule[];
 	regionalProfiles: FoodAllergenRegionalProfile[];
 	ingredientAliases: FoodCompatibilityIngredientAlias[];
+	neutralIngredientAliases?: FoodCompatibilityNeutralIngredientAlias[];
 	policyExemptions: FoodCompatibilityPolicyExemption[];
 	supportedIngredientLanguages: string[];
 };
@@ -323,14 +337,28 @@ export const getFoodSafetyPolicy = createServerCachedLoader({
 			preferenceMappings.set(mapping.ingredient_term_id, current);
 		}
 
-		const ingredientAliases = (
-			(ingredientAliasesResult.data ?? []) as Array<{
-				ingredient_term_id: string;
-				alias: string;
-				normalized_alias: string;
-				language_code: string | null;
-			}>
-		).flatMap((alias) => {
+		const aliasRows = (ingredientAliasesResult.data ?? []) as Array<{
+			ingredient_term_id: string;
+			alias: string;
+			normalized_alias: string;
+			language_code: string | null;
+		}>;
+		const neutralIngredientAliases = aliasRows.flatMap(
+			(alias): FoodCompatibilityNeutralIngredientAlias[] => {
+				const term = ingredientTerms.get(alias.ingredient_term_id);
+				if (!term || preferenceMappings.has(alias.ingredient_term_id)) return [];
+				return [
+					{
+						ingredientTermId: alias.ingredient_term_id,
+						termKey: term.canonical_key,
+						alias: alias.alias,
+						normalizedAlias: alias.normalized_alias,
+						languageCode: alias.language_code,
+					},
+				];
+			},
+		);
+		const ingredientAliases = aliasRows.flatMap((alias) => {
 			const term = ingredientTerms.get(alias.ingredient_term_id);
 			if (!term) return [];
 			return (preferenceMappings.get(alias.ingredient_term_id) ?? []).map(
@@ -402,6 +430,7 @@ export const getFoodSafetyPolicy = createServerCachedLoader({
 			compatibilityMatchRules,
 			regionalProfiles,
 			ingredientAliases,
+			neutralIngredientAliases,
 			policyExemptions,
 			supportedIngredientLanguages,
 		};
