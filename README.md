@@ -162,6 +162,7 @@ follow the task-specific guide before running database or privileged operations.
 | `npm run test:affected`              | Run Vitest coverage affected by the branch and working tree. |
 | `npm run build`                      | Create the production application build.                     |
 | `npm run format -- <paths...>`       | Format selected source or documentation files.               |
+| `npm run cleanup [-- --write]`       | Preview, or remove, local leftovers from finished work.      |
 
 Use [Testing Strategy](docs/development/testing.md) to select checks and
 [Browser Testing](docs/development/browser-testing.md) for browser coverage. Release

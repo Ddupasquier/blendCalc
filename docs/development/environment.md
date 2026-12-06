@@ -165,11 +165,34 @@ Local server OCR caches language assets under `.cache/tesseract-language-data`.
 Vercel server execution retains its writable operating-system temporary directory;
 it must not attempt to write into its deployed application bundle.
 
-Generated output is not automatically disposable. Local database state under
-`.cache/local-supabase` can be bind-mounted by live containers, and recovery evidence,
-environment links, keys and accepted baselines need their owning retention decision.
-Synthetic test directories must be registered for cleanup immediately after creation,
-including when their assertions fail.
+#### Local leftover retention
+
+Keep only local state that current work or a maintained workflow still reads.
+`npm run cleanup` previews BlendCalc's leftovers with their size, age and reason;
+`npm run cleanup -- --write` removes exactly those items. `npm run cleanup:check`
+lists them without measuring sizes and exits `1` while any remain, so the handoff
+check blocks delivery until they are cleaned. A leftover is:
+
+- a Docker volume of a `blendcalc*` local Supabase project whose ID no longer appears
+  in any current Supabase or Rehearsal configuration and that no container uses;
+- a `.cache/local-supabase/<project-id>` folder for such a project, unless a worktree
+  or any container, running or stopped, still uses that ID;
+- a `test-results` entry or `playwright-report` older than one day, except
+  `affected-test-selection.json` and `playwright-slow-tests.json`, which the affected
+  and slow-test tooling read;
+- `.vercel/output`, `.vercel/node` or `.vercel/static-build` older than one day;
+- a `.cache/tmp` entry older than seven days;
+- a task backup under `.local-data/blendCalc/backups/` whose named tickets are all
+  `Done` in the Project mirror, or one that names no ticket and is older than seven
+  days. Protected hosted-database backups keep their own retention rule.
+
+Removal uses exact volume names and resolved paths and refuses symlinks. Docker is
+optional: when it is unavailable, volumes are skipped with a note. The command does
+not cover Git worktrees, branches, Docker images or anonymous volumes, which the
+global handoff check owns, or Rehearsal-managed runtimes and snapshots, which
+`npx rehearsal cleanup` owns. Environment links, keys and accepted baselines still
+need their owning retention decision. Synthetic test directories must be registered
+for cleanup immediately after creation, including when their assertions fail.
 
 ### Local HTTP headers
 
