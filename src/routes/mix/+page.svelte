@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getRecipeFoodPreferenceSummary } from "$lib/utils/food/safety/recipeFoodPreferenceSummary";
 	import AppAdvertising from "$lib/components/advertising/AppAdvertising/AppAdvertising.svelte";
 	import { page } from "$app/state";
 	import { goto } from "$app/navigation";
@@ -515,6 +516,9 @@
 			servingQuantities,
 			servingUnits,
 		),
+	);
+	const foodPreferenceSummary = $derived(
+		getRecipeFoodPreferenceSummary(selectedFoods),
 	);
 	const summaryRows = $derived(
 		getMixSummaryRows(
@@ -1772,6 +1776,7 @@
 							name={recipeName || loadedSavedRecipe?.name}
 							ingredientCount={selectedFoods.length}
 							rows={summaryRows}
+							{foodPreferenceSummary}
 							{servingCount}
 							{nutritionView}
 							onServingCountChange={changeServingCount}
@@ -1984,6 +1989,7 @@
 					name={recipeName || loadedSavedRecipe?.name}
 					ingredientCount={selectedFoods.length}
 					rows={summaryRows}
+					{foodPreferenceSummary}
 					{servingCount}
 					{nutritionView}
 					onServingCountChange={changeServingCount}

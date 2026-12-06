@@ -6,6 +6,12 @@
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import CollapsibleSection from "$lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte";
 	import MetadataPill from "$lib/components/common/display/MetadataPill/MetadataPill.svelte";
+	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
+	import {
+		formatRecipeFoodPreferenceSummary,
+		getRecipeFoodPreferenceSummary,
+		RECIPE_FOOD_PREFERENCE_SUMMARY_TITLE,
+	} from "$lib/utils/food/safety/recipeFoodPreferenceSummary";
 	import {
 		getSavedRecipeCalories,
 		getSavedRecipeGoalProgress,
@@ -42,6 +48,12 @@
 	const ingredientCountLabel = $derived(
 		`${recipe.foods.length} ${recipe.foods.length === 1 ? "ingredient" : "ingredients"}`,
 	);
+	const foodPreferenceSummary = $derived(
+		getRecipeFoodPreferenceSummary(recipe.foods),
+	);
+	const foodPreferenceSummaryText = $derived(
+		formatRecipeFoodPreferenceSummary(foodPreferenceSummary),
+	);
 	const servingCountLabel = $derived(
 		`${recipe.servingCount ?? 1} ${(recipe.servingCount ?? 1) === 1 ? "serving" : "servings"}`,
 	);
@@ -71,6 +83,14 @@
 			<div class="saved-recipe-card__meta" aria-label="Saved recipe summary">
 				<span>{savedDate}</span>
 			</div>
+
+			{#if foodPreferenceSummary.length}
+				<StatusMessage
+					tone="warning"
+					title={RECIPE_FOOD_PREFERENCE_SUMMARY_TITLE}
+					message={foodPreferenceSummaryText}
+				/>
+			{/if}
 
 			{#if recipe.foods.length > 0}
 				<SavedRecipeIngredientPills foods={recipe.foods} />
@@ -121,6 +141,14 @@
 			<span>{ingredientCountLabel}</span>
 			<span>{servingCountLabel}</span>
 		</p>
+		{#if foodPreferenceSummary.length}
+			<MetadataPill
+				class="saved-recipe-card__food-settings"
+				label={foodPreferenceSummary.map((entry) => entry.label).join(", ")}
+				ariaLabel={`${RECIPE_FOOD_PREFERENCE_SUMMARY_TITLE}: ${foodPreferenceSummaryText}`}
+				tone="warning"
+			/>
+		{/if}
 		{#if overallGoalScore}
 			<MetadataPill
 				class="saved-recipe-card__goal-score"
