@@ -7,7 +7,10 @@ import type {
 	FoodPreferenceRuleType,
 } from "$lib/utils/profile/foodPreferenceProfile";
 import type { FoodItem } from "$lib/utils/food/types";
-import { annotateFoodWithFoodSafety } from "$lib/server/food-safety/foodSafetyEvaluation.server";
+import {
+	annotateFoodWithFoodSafety,
+	splitJoinedAllergenDeclaration,
+} from "$lib/server/food-safety/foodSafetyEvaluation.server";
 import type {
 	FoodCompatibilityIngredientAlias,
 	FoodCompatibilityMatchRule,
@@ -1396,5 +1399,33 @@ describe("food preference warnings", () => {
 				],
 			},
 		});
+	});
+});
+
+describe("joined allergen declarations", () => {
+	it.each([
+		["milk and egg", ["milk", "egg"]],
+		["Contains: milk & egg.", ["milk", "egg"]],
+		[
+			"May contain traces of peanuts, tree nuts and/or sesame",
+			["peanuts", "tree nuts", "sesame"],
+		],
+		["soy; wheat / barley or rye", ["soy", "wheat", "barley", "rye"]],
+		["Contains: milk", ["milk"]],
+	])("splits %j into its declarations", (value, parts) => {
+		expect(splitJoinedAllergenDeclaration(value)).toEqual(parts);
+	});
+
+	it.each([
+		"milk",
+		"Peanuts",
+		"es:crustáceos",
+		"",
+		"free from milk and egg",
+		"milk-free and egg-free",
+		"no milk or egg",
+		"without peanuts",
+	])("leaves %j whole", (value) => {
+		expect(splitJoinedAllergenDeclaration(value)).toEqual([]);
 	});
 });

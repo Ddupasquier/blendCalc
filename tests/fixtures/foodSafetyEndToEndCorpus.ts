@@ -248,6 +248,47 @@ export const FOOD_SAFETY_END_TO_END_CORPUS: FoodSafetyCorpusCase[] = [
 		features: ["may-contain", "exact-precautionary-text"],
 	}),
 	createOpenFoodFactsCase({
+		id: "joined-allergen-field",
+		name: "Every allergen in a joined allergen field raises a warning",
+		product: syntheticProduct("Synthetic sponge cake", {
+			ingredients_text: "Flour, sugar",
+			allergens: "milk and egg",
+		}),
+		preferences: { allergens: ["Milk", "Egg"] },
+		expected: {
+			status: "conflict",
+			warningLabels: ["Milk", "Egg"],
+			contains: ["Milk and egg"],
+		},
+		features: ["explicit-contains", "joined-declaration"],
+	}),
+	createOpenFoodFactsCase({
+		id: "joined-trace-field",
+		name: "Every allergen in a joined trace field raises a precautionary warning",
+		product: syntheticProduct("Synthetic granola", {
+			ingredients_text: "Oats, honey",
+			traces: "peanuts and tree nuts",
+		}),
+		preferences: { allergens: ["Peanut", "Tree Nut"] },
+		expected: {
+			status: "conflict",
+			warningLabels: ["Peanut", "Tree Nut"],
+			mayContain: ["Peanuts and tree nuts"],
+		},
+		features: ["may-contain", "joined-declaration"],
+	}),
+	createOpenFoodFactsCase({
+		id: "negated-allergen-field",
+		name: "A negated allergen field never invents a warning",
+		product: syntheticProduct("Synthetic rice crackers", {
+			ingredients_text: "Rice, salt",
+			allergens: "free from milk and egg",
+		}),
+		preferences: { allergens: ["Milk", "Egg"] },
+		expected: { status: "incomplete", warningLabels: [] },
+		features: ["negative-control", "joined-declaration"],
+	}),
+	createOpenFoodFactsCase({
 		id: "shared-equipment",
 		name: "Shared-equipment wording retains its statement type",
 		product: syntheticProduct("Synthetic rice crackers", {
@@ -455,6 +496,28 @@ export const FOOD_SAFETY_END_TO_END_CORPUS: FoodSafetyCorpusCase[] = [
 		features: ["private-custom", "not-shared"],
 	},
 	{
+		id: "private-custom-joined-declaration",
+		name: "A manually entered joined declaration warns for each allergen",
+		kind: "private-custom",
+		food: {
+			name: "Private synthetic pancakes",
+			servingWeightGrams: 100,
+			ingredients: "Flour, sugar",
+			ingredientList: ["Flour", "Sugar"],
+			allergens: ["Contains: milk & egg"],
+			nutrients: [],
+			customFood: true,
+		},
+		preferences: { allergens: ["Milk", "Egg"] },
+		expected: {
+			status: "conflict",
+			warningLabels: ["Milk", "Egg"],
+			contains: ["Contains: milk & egg"],
+		},
+		stages: ["ingredient-extraction", "policy-evaluation", "user-message"],
+		features: ["private-custom", "joined-declaration"],
+	},
+	{
 		id: "generic-identity",
 		name: "Authoritative generic identity supplies intrinsic allergen evidence",
 		kind: "generic",
@@ -493,4 +556,5 @@ export const FOOD_SAFETY_END_TO_END_REQUIRED_FEATURES = [
 	"formulation-change",
 	"private-custom",
 	"generic-identity",
+	"joined-declaration",
 ] as const;

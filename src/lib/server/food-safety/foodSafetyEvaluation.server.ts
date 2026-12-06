@@ -50,6 +50,29 @@ const normalizeValue = (value: string) =>
 const normalizeKey = (value: string) =>
 	normalizeValue(value).replace(/\s+/g, "-");
 
+const DECLARATION_PREFIX =
+	/^\s*(?:contains|may\s+contain(?:\s+traces?\s+of)?|traces?\s+of|allergens?)\s*:?\s*/iu;
+const NEGATED_DECLARATION = /\b(?:free|without|no|not|non)\b/iu;
+const DECLARATION_SEPARATOR = /\s*(?:\band\/or\b|[,;&/]|\band\b|\bor\b)\s*/iu;
+
+/**
+ * Split an allergen or trace field value that joins several declarations, such as
+ * "milk and egg" or "Contains: peanuts & tree nuts". Each part must still match a
+ * reviewed alias exactly. Negated wording is never split, so it cannot create a warning.
+ * Returns no parts when the value is a single declaration.
+ */
+export const splitJoinedAllergenDeclaration = (value: string): string[] => {
+	const trimmed = value.trim();
+	if (!trimmed || NEGATED_DECLARATION.test(trimmed)) return [];
+	const parts = trimmed
+		.replace(DECLARATION_PREFIX, "")
+		.replace(/[.!]+$/u, "")
+		.split(DECLARATION_SEPARATOR)
+		.map((part) => part.trim())
+		.filter(Boolean);
+	return parts.length === 1 && parts[0] === trimmed ? [] : parts;
+};
+
 const createStructuredFact = (
 	value: string,
 	factType: FoodCompatibilityFactType,
@@ -163,12 +186,24 @@ const getAliasDerivedFacts = (
 	const allergenDeclarationStatements =
 		food.ingredientAnalysis?.allergenDeclarationAnalysis?.statements ?? [];
 
+	const getDeclaredFieldMatches = (
+		value: string,
+		factType: "contains" | "may_contain",
+		sourceType: "label_allergen_field" | "label_trace_field",
+	) => {
+		const exactMatches = getMatches(value, factType, sourceType, true);
+		if (exactMatches.length) return exactMatches;
+		return splitJoinedAllergenDeclaration(value).flatMap((part) =>
+			getMatches(part, factType, sourceType, true, value),
+		);
+	};
+
 	return [
 		...(food.allergens ?? []).flatMap((value) =>
-			getMatches(value, "contains", "label_allergen_field", true),
+			getDeclaredFieldMatches(value, "contains", "label_allergen_field"),
 		),
 		...(food.traces ?? []).flatMap((value) =>
-			getMatches(value, "may_contain", "label_trace_field", true),
+			getDeclaredFieldMatches(value, "may_contain", "label_trace_field"),
 		),
 		...[...(food.ingredientList ?? []), ...structuredIngredientTexts].flatMap(
 			(value) =>
@@ -700,7 +735,7 @@ const getUniqueAllergenDisclosureEntries = (facts: FoodCompatibilityFact[]) => {
 				: [];
 		}),
 	);
-	const canonicalKeyBySource = new Map<string, string>();
+	const derivedSlugsBySource = new Map<string, Set<string>>();
 	for (const fact of facts) {
 		const sourceKey = normalizeKey(fact.sourceText || fact.label || fact.slug);
 		const factSlug = normalizeKey(fact.slug);
@@ -709,14 +744,26 @@ const getUniqueAllergenDisclosureEntries = (facts: FoodCompatibilityFact[]) => {
 			factSlug !== sourceKey &&
 			directSourceKeys.has(`${fact.factType}:${sourceKey}`)
 		) {
-			canonicalKeyBySource.set(sourceKey, factSlug);
+			const slugs = derivedSlugsBySource.get(sourceKey) ?? new Set<string>();
+			slugs.add(factSlug);
+			derivedSlugsBySource.set(sourceKey, slugs);
 		}
+	}
+	// A value naming one allergen is shown under that allergen. A value naming several,
+	// such as "milk and egg", is shown once as written so no allergen is collapsed away.
+	const canonicalKeyBySource = new Map<string, string>();
+	const verbatimSources = new Set<string>();
+	for (const [sourceKey, slugs] of derivedSlugsBySource) {
+		if (slugs.size === 1) canonicalKeyBySource.set(sourceKey, [...slugs][0]);
+		else verbatimSources.add(sourceKey);
 	}
 
 	const seen = new Set<string>();
 	return facts.flatMap((fact) => {
 		const sourceValue = fact.sourceText || fact.label || fact.slug;
 		const sourceKey = normalizeKey(sourceValue);
+		if (verbatimSources.has(sourceKey) && normalizeKey(fact.slug) !== sourceKey)
+			return [];
 		const key = canonicalKeyBySource.get(sourceKey) ?? normalizeKey(fact.slug);
 		const label = formatAllergenLabel(fact.label || sourceValue);
 		if (!label || seen.has(key)) return [];

@@ -250,7 +250,13 @@ explicitly selected personal preference.
 The active terminology bundle currently includes reviewed English, French, and Spanish
 aliases for canonical allergen ingredients and provider-reported declaration fields.
 Matching is accent-aware, language-scoped when source language is known, and limited to
-exact declarations or token-bounded structured/list ingredients. A separate bounded
+exact declarations or token-bounded structured/list ingredients. A provider-reported allergen
+or trace value that joins several declarations, such as `milk and egg` or
+`Contains: peanuts & tree nuts`, is split on commas, semicolons, `and`, `or`, `and/or`,
+`&` and `/` after any leading declaration marker, and each part must still match a
+reviewed alias exactly. Negated wording such as `free from milk and egg` is never split.
+When one value yields several allergens, the disclosure shows that value once, as
+written, while each allergen still raises its own warning. A separate bounded
 parser recognizes explicit declaration markers embedded in English ingredient-label
 text. It records its method, source field, exact statement, language, language status,
 and extraction status under ingredient analysis; it never turns those derived results
