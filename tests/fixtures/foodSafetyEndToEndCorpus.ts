@@ -23,6 +23,7 @@ type FoodSafetyCorpusExpectation = {
 	warningLabels: string[];
 	contains?: string[];
 	mayContain?: string[];
+	labelClaims?: string[];
 	precautionaryTypes?: string[];
 };
 
@@ -306,7 +307,11 @@ export const FOOD_SAFETY_END_TO_END_CORPUS: FoodSafetyCorpusCase[] = [
 			allergens: "free from milk and egg",
 		}),
 		preferences: { allergens: ["Milk", "Egg"] },
-		expected: { status: "incomplete", warningLabels: [] },
+		expected: {
+			status: "incomplete",
+			warningLabels: [],
+			labelClaims: ["Free from milk and egg"],
+		},
 		features: ["negative-control", "joined-declaration"],
 	}),
 	createOpenFoodFactsCase({

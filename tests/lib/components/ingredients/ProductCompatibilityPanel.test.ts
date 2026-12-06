@@ -68,6 +68,28 @@ describe("ProductCompatibilityPanel", () => {
 		expect(screen.getByText("Tree nuts")).toBeInTheDocument();
 	});
 
+	it("shows free-from wording as a label claim instead of under Contains", () => {
+		render(ProductCompatibilityPanel, {
+			props: {
+				food: createFood({
+					allergenDisclosure: {
+						contains: [],
+						mayContain: [],
+						labelClaims: ["Free from milk and egg"],
+					},
+				}),
+			},
+		});
+
+		expect(
+			screen.getByRole("heading", { name: "Label claims" }),
+		).toBeInTheDocument();
+		expect(screen.getByText("Free from milk and egg")).toBeInTheDocument();
+		expect(
+			screen.queryByRole("heading", { name: "Contains" }),
+		).not.toBeInTheDocument();
+	});
+
 	it("renders nothing when no source or DB allergen information exists", () => {
 		render(ProductCompatibilityPanel, {
 			props: { food: createFood() },

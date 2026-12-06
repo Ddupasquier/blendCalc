@@ -10,6 +10,7 @@ import type { FoodItem } from "$lib/utils/food/types";
 import {
 	annotateFoodWithFoodSafety,
 	getIngredientTextAliasMatches,
+	isNegatedAllergenDeclaration,
 	splitJoinedAllergenDeclaration,
 } from "$lib/server/food-safety/foodSafetyEvaluation.server";
 import type {
@@ -1488,5 +1489,32 @@ describe("ingredient text alias matching", () => {
 				alias("butter"),
 			]),
 		).toEqual([]);
+	});
+});
+
+describe("negated allergen declarations", () => {
+	it.each([
+		"free from milk and egg",
+		"Milk-free and egg-free",
+		"no peanuts",
+		"Does not contain sesame",
+		"without tree nuts",
+		"Non-dairy",
+	])("treats %s as a label claim", (value) => {
+		expect(isNegatedAllergenDeclaration(value)).toBe(true);
+	});
+
+	it.each(["milk", "May contain peanuts", "non-GMO soy", "non-fat milk"])(
+		"treats %s as a declaration",
+		(value) => {
+			expect(isNegatedAllergenDeclaration(value)).toBe(false);
+		},
+	);
+
+	it("splits a joined declaration that mentions non-GMO", () => {
+		expect(splitJoinedAllergenDeclaration("milk and non-GMO soy")).toEqual([
+			"milk",
+			"non-GMO soy",
+		]);
 	});
 });

@@ -24,6 +24,11 @@
 			(value) => !isLanguageCodeOnlyDisclosureText(value),
 		),
 	);
+	const labelClaims = $derived(
+		(allergenDisplay?.labelClaims ?? []).filter(
+			(value) => !isLanguageCodeOnlyDisclosureText(value),
+		),
+	);
 	const precautionaryStatements = $derived(
 		(food.precautionaryStatements ?? []).filter(
 			(statement) =>
@@ -85,6 +90,7 @@
 			showEvaluationMessage ||
 			containsAllergens.length ||
 			mayContainAllergens.length ||
+			labelClaims.length ||
 			precautionaryStatements.length ||
 			dietaryLabels.length ||
 			dietaryConsiderations.length,
@@ -136,6 +142,13 @@
 			<section class="product-compatibility-panel__group">
 				<h2>May contain</h2>
 				<p>{mayContainAllergens.join(", ")}</p>
+			</section>
+		{/if}
+
+		{#if labelClaims.length}
+			<section class="product-compatibility-panel__group">
+				<h2>Label claims</h2>
+				<p>{labelClaims.join("; ")}</p>
 			</section>
 		{/if}
 

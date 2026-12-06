@@ -52,7 +52,17 @@ const normalizeKey = (value: string) =>
 
 const DECLARATION_PREFIX =
 	/^\s*(?:contains|may\s+contain(?:\s+traces?\s+of)?|traces?\s+of|allergens?)\s*:?\s*/iu;
-const NEGATED_DECLARATION = /\b(?:free|without|no|not|non)\b/iu;
+const NEGATED_DECLARATION =
+	/\b(?:free|without|no|not)\b|\bnon[\s-]?(?:dairy|allergen(?:ic)?)\b/iu;
+
+/**
+ * Free-from or negated wording in an allergen or trace field, such as "free from milk
+ * and egg", "no peanuts" or "non-dairy". It is a label claim, never a declaration, so it
+ * neither creates a warning nor appears under Contains. Wording such as "non-GMO soy"
+ * or "non-fat milk" is not negation.
+ */
+export const isNegatedAllergenDeclaration = (value: string) =>
+	NEGATED_DECLARATION.test(value);
 const DECLARATION_SEPARATOR = /\s*(?:\band\/or\b|[,;&/]|\band\b|\bor\b)\s*/iu;
 
 /**
@@ -63,7 +73,7 @@ const DECLARATION_SEPARATOR = /\s*(?:\band\/or\b|[,;&/]|\band\b|\bor\b)\s*/iu;
  */
 export const splitJoinedAllergenDeclaration = (value: string): string[] => {
 	const trimmed = value.trim();
-	if (!trimmed || NEGATED_DECLARATION.test(trimmed)) return [];
+	if (!trimmed || isNegatedAllergenDeclaration(trimmed)) return [];
 	const parts = trimmed
 		.replace(DECLARATION_PREFIX, "")
 		.replace(/[.!]+$/u, "")
@@ -829,24 +839,57 @@ const getUniqueAllergenDisclosureEntries = (facts: FoodCompatibilityFact[]) => {
 	});
 };
 
+const isLabelClaimFact = (fact: FoodCompatibilityFact) => {
+	const sourceType = String(
+		(fact as unknown as { sourceType?: unknown }).sourceType ?? "",
+	);
+	return (
+		(sourceType === "label_allergen_field" ||
+			sourceType === "label_trace_field") &&
+		isNegatedAllergenDeclaration(fact.sourceText || fact.label || "")
+	);
+};
+
+const formatLabelClaim = (value: string) => {
+	const text = value
+		.trim()
+		.replace(/^[a-z]{2}:/i, "")
+		.trim();
+	return text ? `${text.charAt(0).toLocaleUpperCase()}${text.slice(1)}` : "";
+};
+
 const getAllergenDisclosure = (
 	facts: FoodCompatibilityFact[],
 ): FoodAllergenDisclosure => {
+	const allergenFacts = facts.filter(
+		(fact) => fact.category === "allergen" && !isLabelClaimFact(fact),
+	);
 	const containsEntries = getUniqueAllergenDisclosureEntries(
-		facts.filter(
-			(fact) => fact.category === "allergen" && fact.factType === "contains",
-		),
+		allergenFacts.filter((fact) => fact.factType === "contains"),
 	);
 	const containsKeys = new Set(containsEntries.map(({ key }) => key));
 	const mayContainEntries = getUniqueAllergenDisclosureEntries(
-		facts.filter(
-			(fact) => fact.category === "allergen" && fact.factType === "may_contain",
-		),
+		allergenFacts.filter((fact) => fact.factType === "may_contain"),
 	).filter(({ key }) => !containsKeys.has(key));
+	const labelClaims = [
+		...new Map(
+			facts
+				.filter(
+					(fact) =>
+						fact.category === "allergen" &&
+						(fact.factType === "contains" || fact.factType === "may_contain") &&
+						isLabelClaimFact(fact),
+				)
+				.map((fact) => formatLabelClaim(fact.sourceText || fact.label))
+				.filter(Boolean)
+				.map((claim) => [normalizeKey(claim), claim] as const),
+		).values(),
+	];
 
 	return {
 		contains: containsEntries.map(({ label }) => label),
 		mayContain: mayContainEntries.map(({ label }) => label),
+		...(labelClaims.length ? { labelClaims } : {}),
 	};
 };
 
