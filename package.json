@@ -41,6 +41,8 @@
 		"verify:vercel-routes": "node scripts/operations/releases/verify_vercel_routes.mjs",
 		"version:bump": "node scripts/operations/releases/bump_app_version.mjs",
 		"resources:check": "node scripts/operations/quality/check_resource_safety.mjs",
+		"cleanup": "node scripts/operations/environment/clean_local_state.mjs",
+		"cleanup:check": "node scripts/operations/environment/clean_local_state.mjs --check",
 		"import:nutrition:cnf": "node scripts/imports/nutrition/import_cnf_2026.mjs",
 		"import:nutrition:cofid": "node scripts/imports/nutrition/import_cofid_2021.mjs",
 		"pretest": "npm run version:check",

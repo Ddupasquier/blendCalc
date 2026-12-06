@@ -26,8 +26,9 @@ the command line or place generated data in tracked files.
 
 Local artifact placement is owned by
 [Environment Configuration](../docs/development/environment.md#local-temporary-files-and-tool-caches).
-Use the shared path configuration for temporary work; preserve cleanup on failure and
-do not treat live `.cache/local-supabase` inputs or recovery evidence as disposable caches.
+Use the shared path configuration for temporary work and preserve cleanup on failure.
+`npm run cleanup` owns the [local leftover retention rule](../docs/development/environment.md#local-leftover-retention);
+do not delete live `.cache/local-supabase` inputs or current recovery evidence by hand.
 
 ## Quick Navigation
 
@@ -79,6 +80,21 @@ Use `npm run resources:check` for an optional read-only report. Low disk space, 
 pressure, retained swap, large processes and unavailable measurements are informational.
 No override setting is required. See [Environment Configuration](../docs/development/environment.md#local-resource-safety)
 for the reporting and execution-limit contract.
+
+### Local Leftover Cleanup
+
+`operations/environment/clean_local_state.mjs` finds BlendCalc's local leftovers:
+stale local Supabase volumes and workdirs, old test and build output, old temporary
+files, and finished task backups.
+
+- `npm run cleanup` previews them, with size, age and reason, and changes nothing.
+- `npm run cleanup -- --write` removes exactly the listed items.
+- `npm run cleanup:check` is the fast handoff gate. It exits `1` while any leftover
+  exists and `0` when none do. It stays offline, makes no Supabase CLI calls, and skips
+  volumes with a note when Docker is unavailable.
+
+[Local leftover retention](../docs/development/environment.md#local-leftover-retention)
+owns what counts as a leftover.
 
 ## Directory Map
 
