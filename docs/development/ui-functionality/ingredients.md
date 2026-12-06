@@ -277,7 +277,8 @@ The nutrition view is the food deep dive. Keep the first reading path focused on
 3. current personalized warnings;
 4. Nutrition Facts and serving selection;
 5. ingredient text;
-6. explicit `Contains` and `May contain` statements;
+6. explicit `Contains` and `May contain` statements, then `Label claims` for free-from
+   wording such as `Free from milk and egg`, which never appears under `Contains`;
 7. source-backed dietary labels and considerations;
 8. Fridge/Shopping actions when applicable.
 

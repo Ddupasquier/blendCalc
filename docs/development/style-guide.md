@@ -838,7 +838,7 @@ photo` actions. Only the camera action carries the rear-camera hint; cancelling 
 - Compact cards use the danger-red warning frame for a current exact or confirmed
   official recall or similarly major safety alert. Ordinary dietary and preference
   conflicts use the amber frame.
-- Ingredients, `Contains`, `May contain`, source-backed dietary labels, and reviewed
+- Ingredients, `Contains`, `May contain`, `Label claims`, source-backed dietary labels, and reviewed
   dietary considerations remain plain text against the app background unless
   interaction or status requires a surface. Do not expose internal match expressions,
   policy identifiers, or provider analysis jargon.

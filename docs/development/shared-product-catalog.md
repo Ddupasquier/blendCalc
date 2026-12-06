@@ -264,7 +264,9 @@ same neutral names before choosing a component's term. A provider-reported aller
 or trace value that joins several declarations, such as `milk and egg` or
 `Contains: peanuts & tree nuts`, is split on commas, semicolons, `and`, `or`, `and/or`,
 `&` and `/` after any leading declaration marker, and each part must still match a
-reviewed alias exactly. Negated wording such as `free from milk and egg` is never split.
+reviewed alias exactly. Negated wording such as `free from milk and egg`, `no peanuts`
+or `non-dairy` is never split and never warns; the disclosure lists it under label
+claims instead of `Contains` or `May contain`. `non-GMO` and `non-fat` are not negation.
 When one value yields several allergens, the disclosure shows that value once, as
 written, while each allergen still raises its own warning. A separate bounded
 parser recognizes explicit declaration markers embedded in English ingredient-label
