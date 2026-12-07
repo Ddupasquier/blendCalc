@@ -287,7 +287,11 @@ const readSearchCardPresentation = (card: Locator) =>
 			cardRight: bounds.right,
 			cardTop: bounds.top,
 			documentWidth: document.documentElement.scrollWidth,
+			mediaBottom: mediaBounds?.bottom ?? null,
 			mediaHeight: mediaBounds?.height ?? null,
+			mediaLeft: mediaBounds?.left ?? null,
+			mediaTop: mediaBounds?.top ?? null,
+			mediaWidth: mediaBounds?.width ?? null,
 			panelBackgroundColor,
 			primaryBackgroundColor,
 			titleEndsBeforeActions:
@@ -331,9 +335,20 @@ const expectSearchCardGeometry = async (
 	expect(presentation.documentWidth).toBeLessThanOrEqual(
 		presentation.viewportWidth,
 	);
-	expect(presentation.mediaHeight).toBeGreaterThanOrEqual(
-		(presentation.cardBottom - presentation.cardTop) * 0.9,
+	// The image is the shared left circle, inset inside the card and centered on its
+	// single identity row, so the card never grows past the circle's frame.
+	expect(presentation.mediaHeight).toBeGreaterThan(0);
+	expect(
+		Math.abs(presentation.mediaWidth! - presentation.mediaHeight!),
+	).toBeLessThanOrEqual(1);
+	expect(presentation.mediaLeft!).toBeGreaterThanOrEqual(
+		presentation.cardLeft - 1,
 	);
+	const mediaTopGap = presentation.mediaTop! - presentation.cardTop;
+	const mediaBottomGap = presentation.cardBottom - presentation.mediaBottom!;
+	expect(mediaTopGap).toBeGreaterThanOrEqual(0);
+	expect(mediaBottomGap).toBeGreaterThanOrEqual(0);
+	expect(Math.abs(mediaTopGap - mediaBottomGap)).toBeLessThanOrEqual(1);
 	expect(presentation.titleFontWeight).toBeGreaterThanOrEqual(700);
 	expect(presentation.titleEndsBeforeActions).toBe(true);
 	expect(presentation.categoryEndsBeforeActions).toBe(true);
