@@ -1843,7 +1843,8 @@ Notes:
   names that carry an allergen, compound names that resolve to their real allergen,
   and neutral compound terms such as `cocoa-butter` and `coconut-milk` that have no
   preference mapping. `private.mask_neutral_compatibility_aliases` blanks neutral names
-  before a relational ingredient component is matched to its term.
+  once per relational ingredient component, before that component is matched to its
+  term, so policy activation stays within the hosted statement timeout.
 
 ### Version-Bound Extraction And Conflict Policy
 
