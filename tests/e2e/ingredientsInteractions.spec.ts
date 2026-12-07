@@ -268,6 +268,21 @@ const readSearchCardPresentation = (card: Locator) =>
 			addBounds?.left ?? Number.POSITIVE_INFINITY,
 			openBounds?.left ?? Number.POSITIVE_INFINITY,
 		);
+		const firstTrailingTop = Math.min(
+			addBounds?.top ?? Number.POSITIVE_INFINITY,
+			openBounds?.top ?? Number.POSITIVE_INFINITY,
+		);
+		const identityBottom = Math.max(
+			titleBounds?.bottom ?? Number.NEGATIVE_INFINITY,
+			categoryBounds?.bottom ?? Number.NEGATIVE_INFINITY,
+			badgeBounds?.bottom ?? Number.NEGATIVE_INFINITY,
+		);
+		// At the narrowest widths the actions move to their own row below the identity.
+		const actionsBelowIdentity = firstTrailingTop >= identityBottom;
+		const endsBeforeActions = (itemBounds: DOMRect | undefined) =>
+			!itemBounds ||
+			actionsBelowIdentity ||
+			itemBounds.right <= firstTrailingBoundary;
 
 		return {
 			activeBackgroundColor,
@@ -277,11 +292,10 @@ const readSearchCardPresentation = (card: Locator) =>
 			addRadius: addStyles ? Number.parseFloat(addStyles.borderRadius) : null,
 			addWidth: addBounds?.width ?? null,
 			backgroundColor: cardStyles.backgroundColor,
-			badgeEndsBeforeActions:
-				!badgeBounds || badgeBounds.right <= firstTrailingBoundary,
+			actionsBelowIdentity,
+			badgeEndsBeforeActions: endsBeforeActions(badgeBounds),
 			borderColor: cardStyles.borderTopColor,
-			categoryEndsBeforeActions:
-				!categoryBounds || categoryBounds.right <= firstTrailingBoundary,
+			categoryEndsBeforeActions: endsBeforeActions(categoryBounds),
 			cardBottom: bounds.bottom,
 			cardLeft: bounds.left,
 			cardRight: bounds.right,
@@ -294,8 +308,7 @@ const readSearchCardPresentation = (card: Locator) =>
 			mediaWidth: mediaBounds?.width ?? null,
 			panelBackgroundColor,
 			primaryBackgroundColor,
-			titleEndsBeforeActions:
-				!titleBounds || titleBounds.right <= firstTrailingBoundary,
+			titleEndsBeforeActions: endsBeforeActions(titleBounds),
 			titleFontWeight: Number.parseInt(titleStyles?.fontWeight ?? "0", 10),
 			titleUsesEllipsisStyles:
 				titleStyles?.overflow === "hidden" &&
@@ -335,8 +348,8 @@ const expectSearchCardGeometry = async (
 	expect(presentation.documentWidth).toBeLessThanOrEqual(
 		presentation.viewportWidth,
 	);
-	// The image is the shared left circle, inset inside the card and centered on its
-	// single identity row, so the card never grows past the circle's frame.
+	// The image is the shared left circle, inset inside the card. A single-row card is
+	// sized around the circle; when actions reflow below, the circle stays at the top.
 	expect(presentation.mediaHeight).toBeGreaterThan(0);
 	expect(
 		Math.abs(presentation.mediaWidth! - presentation.mediaHeight!),
@@ -348,7 +361,12 @@ const expectSearchCardGeometry = async (
 	const mediaBottomGap = presentation.cardBottom - presentation.mediaBottom!;
 	expect(mediaTopGap).toBeGreaterThanOrEqual(0);
 	expect(mediaBottomGap).toBeGreaterThanOrEqual(0);
-	expect(Math.abs(mediaTopGap - mediaBottomGap)).toBeLessThanOrEqual(1);
+	if (presentation.actionsBelowIdentity) {
+		expect(presentation.viewportWidth).toBeLessThanOrEqual(320);
+		expect(mediaTopGap).toBeLessThanOrEqual(mediaBottomGap + 1);
+	} else {
+		expect(Math.abs(mediaTopGap - mediaBottomGap)).toBeLessThanOrEqual(1);
+	}
 	expect(presentation.titleFontWeight).toBeGreaterThanOrEqual(700);
 	expect(presentation.titleEndsBeforeActions).toBe(true);
 	expect(presentation.categoryEndsBeforeActions).toBe(true);
