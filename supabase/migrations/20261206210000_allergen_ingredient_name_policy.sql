@@ -59,8 +59,10 @@ declare
 	v_definition text;
 	v_target constant text :=
 		'concat('' '', component.normalized_text, '' '') like';
+	-- The scalar sub-select references only the outer component row, so it is planned
+	-- as an InitPlan and masks each component once rather than once per alias row.
 	v_replacement constant text :=
-		'concat('' '', private.mask_neutral_compatibility_aliases(component.normalized_text, component.language_code, v_active_policy_id), '' '') like';
+		'concat('' '', (select private.mask_neutral_compatibility_aliases(component.normalized_text, component.language_code, v_active_policy_id)), '' '') like';
 begin
 	v_definition := pg_get_functiondef(
 		'private.extract_product_compatibility_facts_pre_precautionary_dedupe(uuid,uuid,uuid,jsonb,text)'::regprocedure
