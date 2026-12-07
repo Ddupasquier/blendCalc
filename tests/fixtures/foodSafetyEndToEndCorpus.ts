@@ -39,21 +39,22 @@ type FoodSafetyCorpusBase = {
 	features: string[];
 };
 
-export type FoodSafetyCorpusCase = FoodSafetyCorpusBase & (
-	| {
-		kind: "open-food-facts";
-		barcode: string;
-		product: OpenFoodFactsProduct;
-	}
-	| {
-		kind: "private-custom";
-		food: CustomFoodInput;
-	}
-	| {
-		kind: "generic";
-		food: FoodItem;
-	}
-);
+export type FoodSafetyCorpusCase = FoodSafetyCorpusBase &
+	(
+		| {
+				kind: "open-food-facts";
+				barcode: string;
+				product: OpenFoodFactsProduct;
+		  }
+		| {
+				kind: "private-custom";
+				food: CustomFoodInput;
+		  }
+		| {
+				kind: "generic";
+				food: FoodItem;
+		  }
+	);
 
 const defaultStages: FoodSafetyCorpusStage[] = [
 	"provider-normalization",
@@ -170,7 +171,7 @@ const allergenConflictRules = [
 
 const preferenceConflictRules: FoodPreferenceConflictRule[] = [
 	...allergenConflictRules.map(([slug, label], index) =>
-		createConflictRule(slug, label, slug, index)
+		createConflictRule(slug, label, slug, index),
 	),
 	...[
 		["vegan", "Vegan", "meat"],
@@ -180,7 +181,7 @@ const preferenceConflictRules: FoodPreferenceConflictRule[] = [
 		["vegetarian", "Vegetarian", "gelatin"],
 		["gluten-free", "Gluten-free", "wheat"],
 	].map(([slug, label, fact], index) =>
-		createConflictRule(slug, label, fact, index, "dietary")
+		createConflictRule(slug, label, fact, index, "dietary"),
 	),
 ];
 
@@ -353,11 +354,13 @@ export const FOOD_SAFETY_END_TO_END_CORPUS: FoodSafetyCorpusCase[] = [
 		name: "Nested structured ingredients remain available to matching",
 		product: syntheticProduct("Synthetic chocolate cup", {
 			ingredients_text: "Chocolate filling, cocoa shell",
-			ingredients: [{
-				id: "en:chocolate-filling",
-				text: "Chocolate filling",
-				ingredients: [{ id: "en:milk", text: "Milk" }],
-			}],
+			ingredients: [
+				{
+					id: "en:chocolate-filling",
+					text: "Chocolate filling",
+					ingredients: [{ id: "en:milk", text: "Milk" }],
+				},
+			],
 			allergens_tags: ["en:milk"],
 		}),
 		preferences: { allergens: ["Milk"] },
