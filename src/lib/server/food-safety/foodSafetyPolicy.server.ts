@@ -26,10 +26,7 @@ export type FoodCompatibilityMatchRule = {
 	tagLabel: string;
 	tagCategory: "allergen" | "dietary" | "ingredient" | "avoidance";
 	factType:
-		| "ingredient_present"
-		| "contains"
-		| "may_contain"
-		| "dietary_conflict";
+		"ingredient_present" | "contains" | "may_contain" | "dietary_conflict";
 	sourceType:
 		| "label_ingredient_field"
 		| "food_identity_taxonomy"
@@ -74,6 +71,19 @@ export type FoodCompatibilityIngredientAlias = {
 	preferenceRuleType: "allergen" | "dietary_restriction";
 };
 
+/**
+ * A reviewed compound name whose term maps to no allergen, such as "cocoa butter" or
+ * "coconut milk". It never creates a fact; it only stops the words it names from
+ * matching a shorter allergen alias inside it.
+ */
+export type FoodCompatibilityNeutralIngredientAlias = {
+	ingredientTermId: string;
+	termKey: string;
+	alias: string;
+	normalizedAlias: string;
+	languageCode: string | null;
+};
+
 export type FoodCompatibilityPolicyExemption = {
 	jurisdictionCode: string;
 	ingredientTermId: string | null;
@@ -98,6 +108,7 @@ export type FoodSafetyPolicy = {
 	compatibilityMatchRules: FoodCompatibilityMatchRule[];
 	regionalProfiles: FoodAllergenRegionalProfile[];
 	ingredientAliases: FoodCompatibilityIngredientAlias[];
+	neutralIngredientAliases?: FoodCompatibilityNeutralIngredientAlias[];
 	policyExemptions: FoodCompatibilityPolicyExemption[];
 	supportedIngredientLanguages: string[];
 };
@@ -126,8 +137,7 @@ export const getFoodSafetyPolicy = createServerCachedLoader({
 			preferenceMappingsResult,
 			compatibilityTagsResult,
 			exemptionsResult,
-		] =
-			await Promise.all([
+		] = await Promise.all([
 			supabase
 				.from("food_compatibility_policy_conflicts")
 				.select(
@@ -149,33 +159,31 @@ export const getFoodSafetyPolicy = createServerCachedLoader({
 					"profile_key, region_code, display_name, authority, policy_reference, source_url, reviewed_at, profile_tags:food_allergen_regulatory_profile_tags(classification, source_label, tag:compatibility_tags(slug, label))",
 				)
 				.eq("policy_version_id", policyVersion.id)
-					.eq("active", true)
-					.order("region_code", { ascending: true }),
-				supabase
-					.from("ingredient_terms")
-					.select("id, canonical_key, display_name")
-					.eq("review_status", "reviewed"),
-				supabase
-					.from("food_compatibility_policy_ingredient_aliases")
-					.select("ingredient_term_id, alias, normalized_alias, language_code")
-					.eq("policy_version_id", policyVersion.id)
-					.eq("review_status", "reviewed"),
-				supabase
-					.from("food_compatibility_policy_preference_term_mappings")
-					.select(
-						"ingredient_term_id, preference_rule_type, tag:compatibility_tags(slug, label, category)",
-					)
-					.eq("policy_version_id", policyVersion.id),
-				supabase
-					.from("compatibility_tags")
-					.select("id, slug"),
-				supabase
-					.from("food_compatibility_policy_exemptions")
-					.select(
-						"jurisdiction_code, ingredient_term_id, parent_term_id, fact_tag_id, processing_state, exemption_type, threshold_value, threshold_unit, product_context, warning_behavior, source_reference, reviewed_at",
-					)
-					.eq("policy_version_id", policyVersion.id),
-			]);
+				.eq("active", true)
+				.order("region_code", { ascending: true }),
+			supabase
+				.from("ingredient_terms")
+				.select("id, canonical_key, display_name")
+				.eq("review_status", "reviewed"),
+			supabase
+				.from("food_compatibility_policy_ingredient_aliases")
+				.select("ingredient_term_id, alias, normalized_alias, language_code")
+				.eq("policy_version_id", policyVersion.id)
+				.eq("review_status", "reviewed"),
+			supabase
+				.from("food_compatibility_policy_preference_term_mappings")
+				.select(
+					"ingredient_term_id, preference_rule_type, tag:compatibility_tags(slug, label, category)",
+				)
+				.eq("policy_version_id", policyVersion.id),
+			supabase.from("compatibility_tags").select("id, slug"),
+			supabase
+				.from("food_compatibility_policy_exemptions")
+				.select(
+					"jurisdiction_code, ingredient_term_id, parent_term_id, fact_tag_id, processing_state, exemption_type, threshold_value, threshold_unit, product_context, warning_behavior, source_reference, reviewed_at",
+				)
+				.eq("policy_version_id", policyVersion.id),
+		]);
 
 		if (conflictsResult.error) throw conflictsResult.error;
 		if (matchRulesResult.error) throw matchRulesResult.error;
@@ -290,31 +298,35 @@ export const getFoodSafetyPolicy = createServerCachedLoader({
 		}));
 
 		const ingredientTerms = new Map(
-			((ingredientTermsResult.data ?? []) as Array<{
-				id: string;
-				canonical_key: string;
-				display_name: string;
-			}>).map((term) => [term.id, term]),
+			(
+				(ingredientTermsResult.data ?? []) as Array<{
+					id: string;
+					canonical_key: string;
+					display_name: string;
+				}>
+			).map((term) => [term.id, term]),
 		);
-		const preferenceMappings = new Map<string, Array<{
-			preferenceRuleType: "allergen" | "dietary_restriction";
-			tag: {
-				slug: string;
-				label: string;
-				category: "allergen" | "dietary" | "ingredient" | "avoidance";
-			};
-		}>>();
-		for (const mapping of (
-			(preferenceMappingsResult.data ?? []) as unknown as Array<{
-				ingredient_term_id: string;
-				preference_rule_type: "allergen" | "dietary_restriction";
+		const preferenceMappings = new Map<
+			string,
+			Array<{
+				preferenceRuleType: "allergen" | "dietary_restriction";
 				tag: {
 					slug: string;
 					label: string;
 					category: "allergen" | "dietary" | "ingredient" | "avoidance";
 				};
 			}>
-		)) {
+		>();
+		for (const mapping of (preferenceMappingsResult.data ??
+			[]) as unknown as Array<{
+			ingredient_term_id: string;
+			preference_rule_type: "allergen" | "dietary_restriction";
+			tag: {
+				slug: string;
+				label: string;
+				category: "allergen" | "dietary" | "ingredient" | "avoidance";
+			};
+		}>) {
 			const current = preferenceMappings.get(mapping.ingredient_term_id) ?? [];
 			current.push({
 				preferenceRuleType: mapping.preference_rule_type,
@@ -323,14 +335,29 @@ export const getFoodSafetyPolicy = createServerCachedLoader({
 			preferenceMappings.set(mapping.ingredient_term_id, current);
 		}
 
-		const ingredientAliases = (
-			(ingredientAliasesResult.data ?? []) as Array<{
-				ingredient_term_id: string;
-				alias: string;
-				normalized_alias: string;
-				language_code: string | null;
-			}>
-		).flatMap((alias) => {
+		const aliasRows = (ingredientAliasesResult.data ?? []) as Array<{
+			ingredient_term_id: string;
+			alias: string;
+			normalized_alias: string;
+			language_code: string | null;
+		}>;
+		const neutralIngredientAliases = aliasRows.flatMap(
+			(alias): FoodCompatibilityNeutralIngredientAlias[] => {
+				const term = ingredientTerms.get(alias.ingredient_term_id);
+				if (!term || preferenceMappings.has(alias.ingredient_term_id))
+					return [];
+				return [
+					{
+						ingredientTermId: alias.ingredient_term_id,
+						termKey: term.canonical_key,
+						alias: alias.alias,
+						normalizedAlias: alias.normalized_alias,
+						languageCode: alias.language_code,
+					},
+				];
+			},
+		);
+		const ingredientAliases = aliasRows.flatMap((alias) => {
 			const term = ingredientTerms.get(alias.ingredient_term_id);
 			if (!term) return [];
 			return (preferenceMappings.get(alias.ingredient_term_id) ?? []).map(
@@ -368,17 +395,20 @@ export const getFoodSafetyPolicy = createServerCachedLoader({
 			jurisdictionCode: exemption.jurisdiction_code,
 			ingredientTermId: exemption.ingredient_term_id,
 			ingredientTermKey: exemption.ingredient_term_id
-				? ingredientTerms.get(exemption.ingredient_term_id)?.canonical_key ?? null
+				? (ingredientTerms.get(exemption.ingredient_term_id)?.canonical_key ??
+					null)
 				: null,
 			parentTermId: exemption.parent_term_id,
 			parentTermKey: exemption.parent_term_id
-				? ingredientTerms.get(exemption.parent_term_id)?.canonical_key ?? null
+				? (ingredientTerms.get(exemption.parent_term_id)?.canonical_key ?? null)
 				: null,
 			factTagSlug: exemption.fact_tag_id
-				? ((compatibilityTagsResult.data ?? []) as Array<{
-					id: string;
-					slug: string;
-				}>).find((tag) => tag.id === exemption.fact_tag_id)?.slug ?? null
+				? ((
+						(compatibilityTagsResult.data ?? []) as Array<{
+							id: string;
+							slug: string;
+						}>
+					).find((tag) => tag.id === exemption.fact_tag_id)?.slug ?? null)
 				: null,
 			processingState: exemption.processing_state,
 			exemptionType: exemption.exemption_type,
@@ -389,11 +419,15 @@ export const getFoodSafetyPolicy = createServerCachedLoader({
 			sourceReference: exemption.source_reference,
 			reviewedAt: exemption.reviewed_at,
 		}));
-		const supportedIngredientLanguages = [...new Set(
-			ingredientAliases
-				.map((alias) => alias.languageCode?.split("-")[0]?.toLowerCase() ?? "")
-				.filter(Boolean),
-		)].sort();
+		const supportedIngredientLanguages = [
+			...new Set(
+				ingredientAliases
+					.map(
+						(alias) => alias.languageCode?.split("-")[0]?.toLowerCase() ?? "",
+					)
+					.filter(Boolean),
+			),
+		].sort();
 
 		return {
 			version: policyVersion.version_number,
@@ -402,6 +436,7 @@ export const getFoodSafetyPolicy = createServerCachedLoader({
 			compatibilityMatchRules,
 			regionalProfiles,
 			ingredientAliases,
+			neutralIngredientAliases,
 			policyExemptions,
 			supportedIngredientLanguages,
 		};

@@ -454,6 +454,8 @@ export type FoodSourceAttribution = {
 export type FoodAllergenDisclosure = {
 	contains: string[];
 	mayContain: string[];
+	/** Free-from or negated allergen-field wording, shown as the label wrote it. */
+	labelClaims?: string[];
 };
 
 export type FoodPrecautionaryStatementType =

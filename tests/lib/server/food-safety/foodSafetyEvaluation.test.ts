@@ -7,7 +7,12 @@ import type {
 	FoodPreferenceRuleType,
 } from "$lib/utils/profile/foodPreferenceProfile";
 import type { FoodItem } from "$lib/utils/food/types";
-import { annotateFoodWithFoodSafety } from "$lib/server/food-safety/foodSafetyEvaluation.server";
+import {
+	annotateFoodWithFoodSafety,
+	getIngredientTextAliasMatches,
+	isNegatedAllergenDeclaration,
+	splitJoinedAllergenDeclaration,
+} from "$lib/server/food-safety/foodSafetyEvaluation.server";
 import type {
 	FoodCompatibilityIngredientAlias,
 	FoodCompatibilityMatchRule,
@@ -1396,5 +1401,120 @@ describe("food preference warnings", () => {
 				],
 			},
 		});
+	});
+});
+
+describe("joined allergen declarations", () => {
+	it.each([
+		["milk and egg", ["milk", "egg"]],
+		["Contains: milk & egg.", ["milk", "egg"]],
+		[
+			"May contain traces of peanuts, tree nuts and/or sesame",
+			["peanuts", "tree nuts", "sesame"],
+		],
+		["soy; wheat / barley or rye", ["soy", "wheat", "barley", "rye"]],
+		["Contains: milk", ["milk"]],
+	])("splits %j into its declarations", (value, parts) => {
+		expect(splitJoinedAllergenDeclaration(value)).toEqual(parts);
+	});
+
+	it.each([
+		"milk",
+		"Peanuts",
+		"es:crustáceos",
+		"",
+		"free from milk and egg",
+		"milk-free and egg-free",
+		"no milk or egg",
+		"without peanuts",
+	])("leaves %j whole", (value) => {
+		expect(splitJoinedAllergenDeclaration(value)).toEqual([]);
+	});
+});
+
+describe("ingredient text alias matching", () => {
+	const alias = (normalizedAlias: string) => ({ normalizedAlias });
+	const names = (matches: Array<{ normalizedAlias: string }>) =>
+		matches.map((match) => match.normalizedAlias).sort();
+
+	it("keeps every allergen named in one ingredient", () => {
+		expect(
+			names(
+				getIngredientTextAliasMatches("tuna in soybean oil", [
+					alias("tuna"),
+					alias("soybean"),
+				]),
+			),
+		).toEqual(["soybean", "tuna"]);
+	});
+
+	it("lets a longer reviewed compound cover its own words", () => {
+		expect(
+			names(
+				getIngredientTextAliasMatches("almond milk", [
+					alias("almond"),
+					alias("milk"),
+					alias("almond milk"),
+				]),
+			),
+		).toEqual(["almond milk"]);
+	});
+
+	it("blanks only the words a neutral compound names", () => {
+		const aliases = [alias("butter"), alias("milk")];
+		const neutral = [alias("cocoa butter")];
+		expect(
+			names(getIngredientTextAliasMatches("cocoa butter", aliases, neutral)),
+		).toEqual([]);
+		expect(
+			names(
+				getIngredientTextAliasMatches(
+					"chocolate sugar cocoa butter milk",
+					aliases,
+					neutral,
+				),
+			),
+		).toEqual(["milk"]);
+		expect(
+			names(
+				getIngredientTextAliasMatches("butter cocoa butter", aliases, neutral),
+			),
+		).toEqual(["butter"]);
+	});
+
+	it("matches whole words only", () => {
+		expect(
+			getIngredientTextAliasMatches("eggplant and butternut squash", [
+				alias("egg"),
+				alias("butter"),
+			]),
+		).toEqual([]);
+	});
+});
+
+describe("negated allergen declarations", () => {
+	it.each([
+		"free from milk and egg",
+		"Milk-free and egg-free",
+		"no peanuts",
+		"Does not contain sesame",
+		"without tree nuts",
+		"Non-dairy",
+	])("treats %s as a label claim", (value) => {
+		expect(isNegatedAllergenDeclaration(value)).toBe(true);
+	});
+
+	it.each(["milk", "May contain peanuts", "non-GMO soy", "non-fat milk"])(
+		"treats %s as a declaration",
+		(value) => {
+			expect(isNegatedAllergenDeclaration(value)).toBe(false);
+		},
+	);
+
+	it("splits a joined declaration that mentions non-GMO", () => {
+		expect(splitJoinedAllergenDeclaration("milk and non-GMO soy")).toEqual([
+			"milk",
+			"non-GMO soy",
+		]);
 	});
 });

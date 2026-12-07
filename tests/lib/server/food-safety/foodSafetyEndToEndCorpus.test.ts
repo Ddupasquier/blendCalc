@@ -169,6 +169,9 @@ describe("synthetic end-to-end food-safety corpus", () => {
 		expect(evaluatedFood.allergenDisclosure?.mayContain ?? []).toEqual(
 			expect.arrayContaining(corpusCase.expected.mayContain ?? []),
 		);
+		expect(evaluatedFood.allergenDisclosure?.labelClaims ?? []).toEqual(
+			corpusCase.expected.labelClaims ?? [],
+		);
 		expect(
 			(normalizedFood.precautionaryStatements ?? []).map(
 				(statement) => statement.type,

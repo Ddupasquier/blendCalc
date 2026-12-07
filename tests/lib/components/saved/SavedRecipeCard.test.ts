@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import SavedRecipeCard from "$lib/components/saved/SavedRecipeCard/SavedRecipeCard.svelte";
 import { configureServingMeasureCatalog } from "$lib/utils/serving/servingMeasureCatalog";
 import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
+import type { FoodPreferenceWarning } from "$lib/utils/profile/foodPreferenceWarnings";
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
 
 const food = (
@@ -155,5 +156,69 @@ describe("SavedRecipeCard", () => {
 			}),
 		);
 		expect(onDelete).toHaveBeenCalledWith(recipe);
+	});
+
+	it("summarizes conflicts with food settings across the whole recipe", async () => {
+		const warning = (
+			label: string,
+			level: FoodPreferenceWarning["level"] = "warning",
+		): FoodPreferenceWarning => ({
+			id: `allergen-${label}`,
+			level,
+			category: "allergen",
+			label,
+			code: "FOOD_RESTRICTION_CONFLICT",
+			params: {},
+		});
+		render(SavedRecipeCard, {
+			props: {
+				recipe: {
+					...recipe,
+					foods: recipe.foods.map((item) =>
+						item.description === "Greek Yogurt"
+							? { ...item, preferenceWarnings: [warning("Milk")] }
+							: item.description === "Almond Milk"
+								? {
+										...item,
+										preferenceWarnings: [warning("Tree Nut", "potential")],
+									}
+								: item,
+					),
+				},
+				onLoad: vi.fn(),
+				onDelete: vi.fn(),
+			},
+		});
+
+		const summaryText = "Milk: Greek Yogurt. Tree Nut (possible): Almond Milk.";
+		expect(screen.getByText("Milk, Tree Nut")).toBeVisible();
+		expect(
+			screen.getByLabelText(
+				`Conflicts with your food settings: ${summaryText}`,
+			),
+		).toBeInTheDocument();
+
+		await fireEvent.click(
+			screen.getByText("Morning Green").closest("summary")!,
+		);
+		const status = screen
+			.getByText("Conflicts with your food settings", {
+				selector: "strong",
+			})
+			.closest("[role='status']");
+		expect(status).toHaveTextContent(summaryText);
+	});
+
+	it("shows no food-settings summary when no ingredient conflicts", () => {
+		render(SavedRecipeCard, {
+			props: { recipe, onLoad: vi.fn(), onDelete: vi.fn() },
+		});
+
+		expect(
+			screen.queryByText("Conflicts with your food settings"),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByLabelText(/Conflicts with your food settings/),
+		).not.toBeInTheDocument();
 	});
 });

@@ -3,9 +3,14 @@
 	import SegmentedControl from "$lib/components/common/buttons/SegmentedControl/SegmentedControl.svelte";
 	import NumberInput from "$lib/components/common/forms/NumberInput/NumberInput.svelte";
 	import CollapsibleSection from "$lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte";
+	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import NutrientPicker from "$lib/components/mix/controls/NutrientPicker/NutrientPicker.svelte";
 	import X from "$lib/assets/icons/X/X.svelte";
 	import { animatedDetails } from "$lib/utils/animation/animatedDetails";
+	import {
+		formatRecipeFoodPreferenceSummary,
+		RECIPE_FOOD_PREFERENCE_SUMMARY_TITLE,
+	} from "$lib/utils/food/safety/recipeFoodPreferenceSummary";
 	import type { MixSummaryProps } from "./types";
 
 	let {
@@ -23,6 +28,7 @@
 		name = null,
 		ingredientCount,
 		rows,
+		foodPreferenceSummary = [],
 	}: MixSummaryProps = $props();
 	let settingsOpen = $state(false);
 </script>
@@ -44,6 +50,13 @@
 		</p>
 		{#if name}<p class="sr-only">{name}</p>{/if}
 	</div>
+	{#if ingredientCount > 0 && foodPreferenceSummary.length}
+		<StatusMessage
+			tone="warning"
+			title={RECIPE_FOOD_PREFERENCE_SUMMARY_TITLE}
+			message={formatRecipeFoodPreferenceSummary(foodPreferenceSummary)}
+		/>
+	{/if}
 	{#if ingredientCount > 0}
 		<dl
 			class="mix-summary__nutrients"

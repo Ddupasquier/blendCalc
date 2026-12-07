@@ -26,12 +26,17 @@ The closed header shows:
 - recipe name;
 - total calories when supported by the saved data;
 - ingredient and recipe-serving counts;
+- a warning pill naming each saved food setting the recipe's ingredients conflict with,
+  whose accessible name lists the foods for each setting;
 - one explicitly labelled overall Goal match percentage built from every goal with nutrient evidence; deficits and overages both lower the result;
 - an immediately visible Open in Mix action, separate from the detail disclosure.
 
 The expanded body shows:
 
 - creation date and ingredient count;
+- when ingredients conflict with saved food settings, the same
+  `Conflicts with your food settings` summary Mix shows, grouped by setting with each
+  food listed once;
 - up to eight compact ingredient pills using category symbols rather than product
   photos;
 - pills packed into bounded rows so no label leaves the card;

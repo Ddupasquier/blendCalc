@@ -247,10 +247,28 @@ preference mappings remain bound to that version, preventing mixed-version evalu
 Jurisdiction exemptions are retained as context and cannot suppress a warning for an
 explicitly selected personal preference.
 
-The active terminology bundle currently includes reviewed English, French, and Spanish
-aliases for canonical allergen ingredients and provider-reported declaration fields.
-Matching is accent-aware, language-scoped when source language is known, and limited to
-exact declarations or token-bounded structured/list ingredients. A separate bounded
+The active terminology bundle (policy version 3) includes reviewed English, French, and
+Spanish aliases for canonical allergen ingredients and provider-reported declaration
+fields, plus reviewed English ingredient names that carry an allergen, such as whey,
+butter, shrimp, salmon, tahini, tofu and semolina, sourced from Health Canada's priority
+allergen pages and the EU Annex II allergen products. Matching is accent-aware,
+language-scoped when source language is known, and limited to exact declarations or
+token-bounded structured/list ingredients. Inside one ingredient, every alias match is
+kept unless a longer match covers the same words, so `tuna in soybean oil` warns for fish
+and soy. Reviewed compound names resolve to their real allergen: `soy milk` is soy,
+`almond milk` is tree nut, `peanut butter` is peanut, and `mixed nuts` is both peanut and
+tree nut. Neutral compound names, such as `cocoa butter`, `coconut milk` and
+`cream of tartar`, map to no allergen and only stop their own words from matching; milk
+named elsewhere in the same ingredient still warns. The database extraction applies the
+same neutral names before choosing a component's term. A provider-reported allergen
+or trace value that joins several declarations, such as `milk and egg` or
+`Contains: peanuts & tree nuts`, is split on commas, semicolons, `and`, `or`, `and/or`,
+`&` and `/` after any leading declaration marker, and each part must still match a
+reviewed alias exactly. Negated wording such as `free from milk and egg`, `no peanuts`
+or `non-dairy` is never split and never warns; the disclosure lists it under label
+claims instead of `Contains` or `May contain`. `non-GMO` and `non-fat` are not negation.
+When one value yields several allergens, the disclosure shows that value once, as
+written, while each allergen still raises its own warning. A separate bounded
 parser recognizes explicit declaration markers embedded in English ingredient-label
 text. It records its method, source field, exact statement, language, language status,
 and extraction status under ingredient analysis; it never turns those derived results

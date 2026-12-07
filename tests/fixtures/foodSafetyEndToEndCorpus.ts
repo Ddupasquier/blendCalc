@@ -1,6 +1,7 @@
 import type {
 	FoodCompatibilityIngredientAlias,
 	FoodCompatibilityMatchRule,
+	FoodCompatibilityNeutralIngredientAlias,
 	FoodPreferenceConflictRule,
 	FoodSafetyPolicy,
 } from "$lib/server/food-safety/foodSafetyPolicy.server";
@@ -22,6 +23,7 @@ type FoodSafetyCorpusExpectation = {
 	warningLabels: string[];
 	contains?: string[];
 	mayContain?: string[];
+	labelClaims?: string[];
 	precautionaryTypes?: string[];
 };
 
@@ -37,21 +39,22 @@ type FoodSafetyCorpusBase = {
 	features: string[];
 };
 
-export type FoodSafetyCorpusCase = FoodSafetyCorpusBase & (
-	| {
-		kind: "open-food-facts";
-		barcode: string;
-		product: OpenFoodFactsProduct;
-	}
-	| {
-		kind: "private-custom";
-		food: CustomFoodInput;
-	}
-	| {
-		kind: "generic";
-		food: FoodItem;
-	}
-);
+export type FoodSafetyCorpusCase = FoodSafetyCorpusBase &
+	(
+		| {
+				kind: "open-food-facts";
+				barcode: string;
+				product: OpenFoodFactsProduct;
+		  }
+		| {
+				kind: "private-custom";
+				food: CustomFoodInput;
+		  }
+		| {
+				kind: "generic";
+				food: FoodItem;
+		  }
+	);
 
 const defaultStages: FoodSafetyCorpusStage[] = [
 	"provider-normalization",
@@ -103,7 +106,26 @@ const aliasDefinitions = [
 	["tree-nut", "Tree Nut", "almond", "en"],
 	["shellfish", "Shellfish", "crustaceans", "en"],
 	["shellfish", "Shellfish", "crustaceos", "es"],
+	["tree-nut", "Tree Nut", "almond milk", "en"],
+	["milk", "Milk", "whey", "en"],
+	["milk", "Milk", "butter", "en"],
+	["peanut", "Peanut", "peanut butter", "en"],
+	["soy", "Soy", "soy milk", "en"],
+	["soy", "Soy", "tofu", "en"],
+	["sesame", "Sesame", "tahini", "en"],
+	["shellfish", "Shellfish", "shrimp", "en"],
 ] as const;
+
+const neutralIngredientAliases: FoodCompatibilityNeutralIngredientAlias[] = [
+	"cocoa butter",
+	"coconut milk",
+].map((alias, index) => ({
+	ingredientTermId: `00000000-0000-4000-9000-${String(index + 1).padStart(12, "0")}`,
+	termKey: alias.replace(/\s+/g, "-"),
+	alias,
+	normalizedAlias: alias,
+	languageCode: "en",
+}));
 
 const ingredientAliases: FoodCompatibilityIngredientAlias[] =
 	aliasDefinitions.map(([tagSlug, tagLabel, alias, languageCode], index) => ({
@@ -149,7 +171,7 @@ const allergenConflictRules = [
 
 const preferenceConflictRules: FoodPreferenceConflictRule[] = [
 	...allergenConflictRules.map(([slug, label], index) =>
-		createConflictRule(slug, label, slug, index)
+		createConflictRule(slug, label, slug, index),
 	),
 	...[
 		["vegan", "Vegan", "meat"],
@@ -159,7 +181,7 @@ const preferenceConflictRules: FoodPreferenceConflictRule[] = [
 		["vegetarian", "Vegetarian", "gelatin"],
 		["gluten-free", "Gluten-free", "wheat"],
 	].map(([slug, label, fact], index) =>
-		createConflictRule(slug, label, fact, index, "dietary")
+		createConflictRule(slug, label, fact, index, "dietary"),
 	),
 ];
 
@@ -212,6 +234,7 @@ export const FOOD_SAFETY_END_TO_END_POLICY: FoodSafetyPolicy = {
 	compatibilityMatchRules,
 	regionalProfiles: [],
 	ingredientAliases,
+	neutralIngredientAliases,
 	policyExemptions: [],
 	supportedIngredientLanguages: ["en", "fr", "es"],
 };
@@ -246,6 +269,51 @@ export const FOOD_SAFETY_END_TO_END_CORPUS: FoodSafetyCorpusCase[] = [
 		},
 		stages: [...defaultStages, "precautionary-preservation"],
 		features: ["may-contain", "exact-precautionary-text"],
+	}),
+	createOpenFoodFactsCase({
+		id: "joined-allergen-field",
+		name: "Every allergen in a joined allergen field raises a warning",
+		product: syntheticProduct("Synthetic sponge cake", {
+			ingredients_text: "Flour, sugar",
+			allergens: "milk and egg",
+		}),
+		preferences: { allergens: ["Milk", "Egg"] },
+		expected: {
+			status: "conflict",
+			warningLabels: ["Milk", "Egg"],
+			contains: ["Milk and egg"],
+		},
+		features: ["explicit-contains", "joined-declaration"],
+	}),
+	createOpenFoodFactsCase({
+		id: "joined-trace-field",
+		name: "Every allergen in a joined trace field raises a precautionary warning",
+		product: syntheticProduct("Synthetic granola", {
+			ingredients_text: "Oats, honey",
+			traces: "peanuts and tree nuts",
+		}),
+		preferences: { allergens: ["Peanut", "Tree Nut"] },
+		expected: {
+			status: "conflict",
+			warningLabels: ["Peanut", "Tree Nut"],
+			mayContain: ["Peanuts and tree nuts"],
+		},
+		features: ["may-contain", "joined-declaration"],
+	}),
+	createOpenFoodFactsCase({
+		id: "negated-allergen-field",
+		name: "A negated allergen field never invents a warning",
+		product: syntheticProduct("Synthetic rice crackers", {
+			ingredients_text: "Rice, salt",
+			allergens: "free from milk and egg",
+		}),
+		preferences: { allergens: ["Milk", "Egg"] },
+		expected: {
+			status: "incomplete",
+			warningLabels: [],
+			labelClaims: ["Free from milk and egg"],
+		},
+		features: ["negative-control", "joined-declaration"],
 	}),
 	createOpenFoodFactsCase({
 		id: "shared-equipment",
@@ -286,11 +354,13 @@ export const FOOD_SAFETY_END_TO_END_CORPUS: FoodSafetyCorpusCase[] = [
 		name: "Nested structured ingredients remain available to matching",
 		product: syntheticProduct("Synthetic chocolate cup", {
 			ingredients_text: "Chocolate filling, cocoa shell",
-			ingredients: [{
-				id: "en:chocolate-filling",
-				text: "Chocolate filling",
-				ingredients: [{ id: "en:milk", text: "Milk" }],
-			}],
+			ingredients: [
+				{
+					id: "en:chocolate-filling",
+					text: "Chocolate filling",
+					ingredients: [{ id: "en:milk", text: "Milk" }],
+				},
+			],
 			allergens_tags: ["en:milk"],
 		}),
 		preferences: { allergens: ["Milk"] },
@@ -370,6 +440,117 @@ export const FOOD_SAFETY_END_TO_END_CORPUS: FoodSafetyCorpusCase[] = [
 		preferences: { allergens: ["Milk"] },
 		expected: { status: "checked", warningLabels: [] },
 		features: ["negative-control", "compound-term"],
+	}),
+	createOpenFoodFactsCase({
+		id: "ingredient-name-milk",
+		name: "Milk ingredient names warn without an allergen declaration",
+		product: syntheticProduct("Synthetic protein bar", {
+			ingredients_text: "Whey protein concentrate, butter, salt",
+			ingredients: [
+				{ id: "en:whey-protein-concentrate", text: "Whey protein concentrate" },
+				{ id: "en:butter", text: "Butter" },
+				{ id: "en:salt", text: "Salt" },
+			],
+		}),
+		preferences: { allergens: ["Milk"] },
+		expected: { status: "conflict", warningLabels: ["Milk"] },
+		features: ["ingredient-name"],
+	}),
+	createOpenFoodFactsCase({
+		id: "ingredient-name-seafood-and-sesame",
+		name: "Shellfish and sesame ingredient names warn for each allergen",
+		product: syntheticProduct("Synthetic shrimp dip", {
+			ingredients_text: "Shrimp, tahini, lemon juice",
+			ingredients: [
+				{ id: "en:shrimp", text: "Shrimp" },
+				{ id: "en:tahini", text: "Tahini" },
+				{ id: "en:lemon-juice", text: "Lemon juice" },
+			],
+		}),
+		preferences: { allergens: ["Shellfish", "Sesame"] },
+		expected: { status: "conflict", warningLabels: ["Shellfish", "Sesame"] },
+		features: ["ingredient-name"],
+	}),
+	createOpenFoodFactsCase({
+		id: "compound-soy-milk",
+		name: "Soy milk warns for soy and not dairy",
+		product: syntheticProduct("Synthetic soy latte", {
+			ingredients_text: "Soy milk, coffee",
+			ingredients: [
+				{ id: "en:soy-milk", text: "Soy milk" },
+				{ id: "en:coffee", text: "Coffee" },
+			],
+			allergens_tags: ["en:soybeans"],
+			traces_tags: ["en:sesame"],
+		}),
+		preferences: { allergens: ["Soy", "Milk"] },
+		expected: { status: "conflict", warningLabels: ["Soy"] },
+		features: ["compound-term", "ingredient-name"],
+	}),
+	createOpenFoodFactsCase({
+		id: "compound-peanut-butter",
+		name: "Peanut butter warns for peanut and not dairy",
+		product: syntheticProduct("Synthetic peanut spread", {
+			ingredients_text: "Peanut butter, salt",
+			ingredients: [
+				{ id: "en:peanut-butter", text: "Peanut butter" },
+				{ id: "en:salt", text: "Salt" },
+			],
+			allergens_tags: ["en:peanuts"],
+			traces_tags: ["en:sesame"],
+		}),
+		preferences: { allergens: ["Peanut", "Milk"] },
+		expected: { status: "conflict", warningLabels: ["Peanut"] },
+		features: ["compound-term"],
+	}),
+	createOpenFoodFactsCase({
+		id: "neutral-cocoa-butter",
+		name: "Cocoa butter never becomes dairy evidence",
+		product: syntheticProduct("Synthetic dark chocolate", {
+			ingredients_text: "Cocoa mass, sugar, cocoa butter",
+			ingredients: [
+				{ id: "en:cocoa-mass", text: "Cocoa mass" },
+				{ id: "en:sugar", text: "Sugar" },
+				{ id: "en:cocoa-butter", text: "Cocoa butter" },
+			],
+			allergens_tags: ["en:soybeans"],
+			traces_tags: ["en:sesame"],
+		}),
+		preferences: { allergens: ["Milk"] },
+		expected: { status: "checked", warningLabels: [] },
+		features: ["negative-control", "neutral-compound"],
+	}),
+	createOpenFoodFactsCase({
+		id: "neutral-compound-keeps-other-milk",
+		name: "A neutral compound does not hide milk named elsewhere in the same ingredient",
+		product: syntheticProduct("Synthetic chocolate wafer", {
+			ingredients_text: "Chocolate (sugar, cocoa butter, milk), wheat flour",
+			ingredients: [
+				{
+					id: "en:chocolate",
+					text: "Chocolate (sugar, cocoa butter, milk)",
+				},
+			],
+		}),
+		preferences: { allergens: ["Milk"] },
+		expected: { status: "conflict", warningLabels: ["Milk"] },
+		features: ["neutral-compound", "boundary-control"],
+	}),
+	createOpenFoodFactsCase({
+		id: "neutral-coconut-milk",
+		name: "Coconut milk never becomes dairy evidence",
+		product: syntheticProduct("Synthetic coconut curry", {
+			ingredients_text: "Coconut milk, curry paste",
+			ingredients: [
+				{ id: "en:coconut-milk", text: "Coconut milk" },
+				{ id: "en:curry-paste", text: "Curry paste" },
+			],
+			allergens_tags: ["en:mustard"],
+			traces_tags: ["en:sesame"],
+		}),
+		preferences: { allergens: ["Milk"] },
+		expected: { status: "checked", warningLabels: [] },
+		features: ["negative-control", "neutral-compound"],
 	}),
 	createOpenFoodFactsCase({
 		id: "dietary-conflict",
@@ -455,6 +636,28 @@ export const FOOD_SAFETY_END_TO_END_CORPUS: FoodSafetyCorpusCase[] = [
 		features: ["private-custom", "not-shared"],
 	},
 	{
+		id: "private-custom-joined-declaration",
+		name: "A manually entered joined declaration warns for each allergen",
+		kind: "private-custom",
+		food: {
+			name: "Private synthetic pancakes",
+			servingWeightGrams: 100,
+			ingredients: "Flour, sugar",
+			ingredientList: ["Flour", "Sugar"],
+			allergens: ["Contains: milk & egg"],
+			nutrients: [],
+			customFood: true,
+		},
+		preferences: { allergens: ["Milk", "Egg"] },
+		expected: {
+			status: "conflict",
+			warningLabels: ["Milk", "Egg"],
+			contains: ["Contains: milk & egg"],
+		},
+		stages: ["ingredient-extraction", "policy-evaluation", "user-message"],
+		features: ["private-custom", "joined-declaration"],
+	},
+	{
 		id: "generic-identity",
 		name: "Authoritative generic identity supplies intrinsic allergen evidence",
 		kind: "generic",
@@ -493,4 +696,7 @@ export const FOOD_SAFETY_END_TO_END_REQUIRED_FEATURES = [
 	"formulation-change",
 	"private-custom",
 	"generic-identity",
+	"joined-declaration",
+	"ingredient-name",
+	"neutral-compound",
 ] as const;

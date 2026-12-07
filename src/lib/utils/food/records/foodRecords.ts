@@ -320,6 +320,9 @@ export const normalizeFoodForStorage = (food: FoodItem): FoodItem => {
 			? {
 					contains: [...food.allergenDisclosure.contains],
 					mayContain: [...food.allergenDisclosure.mayContain],
+					...(food.allergenDisclosure.labelClaims?.length
+						? { labelClaims: [...food.allergenDisclosure.labelClaims] }
+						: {}),
 				}
 			: undefined,
 		preferenceWarnings: food.preferenceWarnings?.map((warning) => ({

@@ -16,14 +16,13 @@ select has_column(
 	'policy exemptions can retain reviewed product and use context'
 );
 
-select is(
+select ok(
 	(
-		select version_number
+		select version_number >= 2
 		from public.food_compatibility_policy_versions
 		where status = 'active'
 	),
-	2,
-	'the multilingual terminology bundle is the active immutable policy'
+	'the multilingual terminology bundle or a later reviewed bundle is the active immutable policy'
 );
 
 select is(

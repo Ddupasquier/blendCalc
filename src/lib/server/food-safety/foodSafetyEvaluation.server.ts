@@ -50,6 +50,39 @@ const normalizeValue = (value: string) =>
 const normalizeKey = (value: string) =>
 	normalizeValue(value).replace(/\s+/g, "-");
 
+const DECLARATION_PREFIX =
+	/^\s*(?:contains|may\s+contain(?:\s+traces?\s+of)?|traces?\s+of|allergens?)\s*:?\s*/iu;
+const NEGATED_DECLARATION =
+	/\b(?:free|without|no|not)\b|\bnon[\s-]?(?:dairy|allergen(?:ic)?)\b/iu;
+
+/**
+ * Free-from or negated wording in an allergen or trace field, such as "free from milk
+ * and egg", "no peanuts" or "non-dairy". It is a label claim, never a declaration, so it
+ * neither creates a warning nor appears under Contains. Wording such as "non-GMO soy"
+ * or "non-fat milk" is not negation.
+ */
+export const isNegatedAllergenDeclaration = (value: string) =>
+	NEGATED_DECLARATION.test(value);
+const DECLARATION_SEPARATOR = /\s*(?:\band\/or\b|[,;&/]|\band\b|\bor\b)\s*/iu;
+
+/**
+ * Split an allergen or trace field value that joins several declarations, such as
+ * "milk and egg" or "Contains: peanuts & tree nuts". Each part must still match a
+ * reviewed alias exactly. Negated wording is never split, so it cannot create a warning.
+ * Returns no parts when the value is a single declaration.
+ */
+export const splitJoinedAllergenDeclaration = (value: string): string[] => {
+	const trimmed = value.trim();
+	if (!trimmed || isNegatedAllergenDeclaration(trimmed)) return [];
+	const parts = trimmed
+		.replace(DECLARATION_PREFIX, "")
+		.replace(/[.!]+$/u, "")
+		.split(DECLARATION_SEPARATOR)
+		.map((part) => part.trim())
+		.filter(Boolean);
+	return parts.length === 1 && parts[0] === trimmed ? [] : parts;
+};
+
 const createStructuredFact = (
 	value: string,
 	factType: FoodCompatibilityFactType,
@@ -86,7 +119,7 @@ const getFoodLanguageCodes = (food: FoodItem) => [
 ];
 
 const aliasMatchesLanguage = (
-	alias: FoodCompatibilityIngredientAlias,
+	alias: Pick<FoodCompatibilityIngredientAlias, "languageCode">,
 	valueLanguage: string,
 	foodLanguages: string[],
 ) => {
@@ -97,6 +130,66 @@ const aliasMatchesLanguage = (
 	return true;
 };
 
+const getTokens = (normalizedValue: string) =>
+	normalizedValue.split(" ").filter(Boolean);
+
+const findTokenSpans = (
+	tokens: Array<string | null>,
+	aliasTokens: string[],
+) => {
+	const spans: Array<{ start: number; end: number }> = [];
+	if (!aliasTokens.length) return spans;
+	for (let start = 0; start + aliasTokens.length <= tokens.length; start += 1) {
+		if (
+			aliasTokens.every((token, offset) => tokens[start + offset] === token)
+		) {
+			spans.push({ start, end: start + aliasTokens.length });
+		}
+	}
+	return spans;
+};
+
+/**
+ * Match reviewed aliases inside one ingredient's text by whole words. Neutral compound
+ * names (such as "cocoa butter") first blank out only the words they name. An alias
+ * match is dropped only when a longer match covers the same words, so "almond milk"
+ * wins over "milk" while "milk chocolate (cocoa butter, milk)" still matches milk.
+ */
+export const getIngredientTextAliasMatches = <
+	TAlias extends { normalizedAlias: string },
+>(
+	normalizedValue: string,
+	aliases: TAlias[],
+	neutralAliases: Array<{ normalizedAlias: string }> = [],
+): TAlias[] => {
+	const tokens: Array<string | null> = getTokens(normalizedValue);
+	const neutralTokenLists = neutralAliases
+		.map((alias) => getTokens(normalizeValue(alias.normalizedAlias)))
+		.sort((left, right) => right.length - left.length);
+	for (const neutralTokens of neutralTokenLists) {
+		for (const span of findTokenSpans(tokens, neutralTokens)) {
+			tokens.fill(null, span.start, span.end);
+		}
+	}
+
+	const occurrences = aliases.flatMap((alias) =>
+		findTokenSpans(
+			tokens,
+			getTokens(normalizeValue(alias.normalizedAlias)),
+		).map((span) => ({ alias, ...span })),
+	);
+	const retained = occurrences.filter(
+		(occurrence) =>
+			!occurrences.some(
+				(other) =>
+					other.start <= occurrence.start &&
+					other.end >= occurrence.end &&
+					other.end - other.start > occurrence.end - occurrence.start,
+			),
+	);
+	return [...new Set(retained.map(({ alias }) => alias))];
+};
+
 const getAliasDerivedFacts = (
 	food: FoodItem,
 	policy: FoodSafetyPolicy,
@@ -105,6 +198,7 @@ const getAliasDerivedFacts = (
 	const aliases = policy.ingredientAliases.filter(
 		(alias) => alias.preferenceRuleType === "allergen",
 	);
+	const neutralAliases = policy.neutralIngredientAliases ?? [];
 	const getMatches = (
 		value: string,
 		factType: "contains" | "may_contain" | "ingredient_present",
@@ -116,35 +210,31 @@ const getAliasDerivedFacts = (
 	) => {
 		const normalizedValue = normalizeValue(value);
 		if (!normalizedValue) return [];
-		const paddedValue = ` ${normalizedValue} `;
 		const valueLanguage = getValueLanguageCode(value);
-		const matches = aliases.flatMap((alias) => {
-			if (!aliasMatchesLanguage(alias, valueLanguage, foodLanguages)) return [];
-			const normalizedAlias = normalizeValue(alias.normalizedAlias);
-			const matchesAlias = requireExact
-				? normalizedValue === normalizedAlias
-				: paddedValue.includes(` ${normalizedAlias} `);
-			if (!matchesAlias) return [];
-			return [{ alias, normalizedAlias }];
-		});
-		const longestAliasLength = Math.max(
-			0,
-			...matches.map((match) => match.normalizedAlias.length),
-		);
-		return matches
-			.filter(
-				(match) =>
-					requireExact || match.normalizedAlias.length === longestAliasLength,
-			)
-			.map(({ alias }) => ({
-				slug: alias.tagSlug,
-				label: preserveSourceLabel ? value.trim() : alias.tagLabel,
-				category: alias.tagCategory,
-				factType,
-				sourceType,
-				sourceText: sourceText.trim(),
-				confidence: "confirmed" as const,
-			}));
+		const matches = requireExact
+			? aliases.filter(
+					(alias) =>
+						aliasMatchesLanguage(alias, valueLanguage, foodLanguages) &&
+						normalizeValue(alias.normalizedAlias) === normalizedValue,
+				)
+			: getIngredientTextAliasMatches(
+					normalizedValue,
+					aliases.filter((alias) =>
+						aliasMatchesLanguage(alias, valueLanguage, foodLanguages),
+					),
+					neutralAliases.filter((alias) =>
+						aliasMatchesLanguage(alias, valueLanguage, foodLanguages),
+					),
+				);
+		return matches.map((alias) => ({
+			slug: alias.tagSlug,
+			label: preserveSourceLabel ? value.trim() : alias.tagLabel,
+			category: alias.tagCategory,
+			factType,
+			sourceType,
+			sourceText: sourceText.trim(),
+			confidence: "confirmed" as const,
+		}));
 	};
 
 	const structuredIngredientTexts: string[] = [];
@@ -163,12 +253,24 @@ const getAliasDerivedFacts = (
 	const allergenDeclarationStatements =
 		food.ingredientAnalysis?.allergenDeclarationAnalysis?.statements ?? [];
 
+	const getDeclaredFieldMatches = (
+		value: string,
+		factType: "contains" | "may_contain",
+		sourceType: "label_allergen_field" | "label_trace_field",
+	) => {
+		const exactMatches = getMatches(value, factType, sourceType, true);
+		if (exactMatches.length) return exactMatches;
+		return splitJoinedAllergenDeclaration(value).flatMap((part) =>
+			getMatches(part, factType, sourceType, true, value),
+		);
+	};
+
 	return [
 		...(food.allergens ?? []).flatMap((value) =>
-			getMatches(value, "contains", "label_allergen_field", true),
+			getDeclaredFieldMatches(value, "contains", "label_allergen_field"),
 		),
 		...(food.traces ?? []).flatMap((value) =>
-			getMatches(value, "may_contain", "label_trace_field", true),
+			getDeclaredFieldMatches(value, "may_contain", "label_trace_field"),
 		),
 		...[...(food.ingredientList ?? []), ...structuredIngredientTexts].flatMap(
 			(value) =>
@@ -700,7 +802,7 @@ const getUniqueAllergenDisclosureEntries = (facts: FoodCompatibilityFact[]) => {
 				: [];
 		}),
 	);
-	const canonicalKeyBySource = new Map<string, string>();
+	const derivedSlugsBySource = new Map<string, Set<string>>();
 	for (const fact of facts) {
 		const sourceKey = normalizeKey(fact.sourceText || fact.label || fact.slug);
 		const factSlug = normalizeKey(fact.slug);
@@ -709,14 +811,26 @@ const getUniqueAllergenDisclosureEntries = (facts: FoodCompatibilityFact[]) => {
 			factSlug !== sourceKey &&
 			directSourceKeys.has(`${fact.factType}:${sourceKey}`)
 		) {
-			canonicalKeyBySource.set(sourceKey, factSlug);
+			const slugs = derivedSlugsBySource.get(sourceKey) ?? new Set<string>();
+			slugs.add(factSlug);
+			derivedSlugsBySource.set(sourceKey, slugs);
 		}
+	}
+	// A value naming one allergen is shown under that allergen. A value naming several,
+	// such as "milk and egg", is shown once as written so no allergen is collapsed away.
+	const canonicalKeyBySource = new Map<string, string>();
+	const verbatimSources = new Set<string>();
+	for (const [sourceKey, slugs] of derivedSlugsBySource) {
+		if (slugs.size === 1) canonicalKeyBySource.set(sourceKey, [...slugs][0]);
+		else verbatimSources.add(sourceKey);
 	}
 
 	const seen = new Set<string>();
 	return facts.flatMap((fact) => {
 		const sourceValue = fact.sourceText || fact.label || fact.slug;
 		const sourceKey = normalizeKey(sourceValue);
+		if (verbatimSources.has(sourceKey) && normalizeKey(fact.slug) !== sourceKey)
+			return [];
 		const key = canonicalKeyBySource.get(sourceKey) ?? normalizeKey(fact.slug);
 		const label = formatAllergenLabel(fact.label || sourceValue);
 		if (!label || seen.has(key)) return [];
@@ -725,24 +839,57 @@ const getUniqueAllergenDisclosureEntries = (facts: FoodCompatibilityFact[]) => {
 	});
 };
 
+const isLabelClaimFact = (fact: FoodCompatibilityFact) => {
+	const sourceType = String(
+		(fact as unknown as { sourceType?: unknown }).sourceType ?? "",
+	);
+	return (
+		(sourceType === "label_allergen_field" ||
+			sourceType === "label_trace_field") &&
+		isNegatedAllergenDeclaration(fact.sourceText || fact.label || "")
+	);
+};
+
+const formatLabelClaim = (value: string) => {
+	const text = value
+		.trim()
+		.replace(/^[a-z]{2}:/i, "")
+		.trim();
+	return text ? `${text.charAt(0).toLocaleUpperCase()}${text.slice(1)}` : "";
+};
+
 const getAllergenDisclosure = (
 	facts: FoodCompatibilityFact[],
 ): FoodAllergenDisclosure => {
+	const allergenFacts = facts.filter(
+		(fact) => fact.category === "allergen" && !isLabelClaimFact(fact),
+	);
 	const containsEntries = getUniqueAllergenDisclosureEntries(
-		facts.filter(
-			(fact) => fact.category === "allergen" && fact.factType === "contains",
-		),
+		allergenFacts.filter((fact) => fact.factType === "contains"),
 	);
 	const containsKeys = new Set(containsEntries.map(({ key }) => key));
 	const mayContainEntries = getUniqueAllergenDisclosureEntries(
-		facts.filter(
-			(fact) => fact.category === "allergen" && fact.factType === "may_contain",
-		),
+		allergenFacts.filter((fact) => fact.factType === "may_contain"),
 	).filter(({ key }) => !containsKeys.has(key));
+	const labelClaims = [
+		...new Map(
+			facts
+				.filter(
+					(fact) =>
+						fact.category === "allergen" &&
+						(fact.factType === "contains" || fact.factType === "may_contain") &&
+						isLabelClaimFact(fact),
+				)
+				.map((fact) => formatLabelClaim(fact.sourceText || fact.label))
+				.filter(Boolean)
+				.map((claim) => [normalizeKey(claim), claim] as const),
+		).values(),
+	];
 
 	return {
 		contains: containsEntries.map(({ label }) => label),
 		mayContain: mayContainEntries.map(({ label }) => label),
+		...(labelClaims.length ? { labelClaims } : {}),
 	};
 };
 
