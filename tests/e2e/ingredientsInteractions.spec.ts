@@ -245,7 +245,8 @@ const readSearchCardPresentation = (card: Locator) =>
 		const openBounds = element
 			.querySelector(".ingredient-search-card__open")
 			?.getBoundingClientRect();
-		const cardStyles = window.getComputedStyle(element);
+		// The card paints its surface and frame on ::before; the element stays transparent.
+		const cardStyles = window.getComputedStyle(element, "::before");
 		const titleStyles = titleElement
 			? window.getComputedStyle(titleElement)
 			: null;
@@ -608,29 +609,33 @@ test("Ingredients keeps saved-list search and Filters aligned across the compact
 	}
 });
 
-test("ingredient-card identity stays above its explicit inventory actions", async ({
+test("ingredient-card identity stays clear of its explicit inventory actions", async ({
 	page,
 }) => {
 	await page.goto("/ingredients/fridge");
 	await waitForAppReady(page);
 	const firstCard = page.locator(".saved-ingredient-card").first();
 	await expect(firstCard).toBeVisible();
+	const firstFoodName = await firstCard.locator("strong").innerText();
+	const moveButton = firstCard.locator(".saved-ingredient-card__move-button");
+	await expect(moveButton).toBeVisible();
+	await expect(moveButton).toHaveAccessibleName(
+		`Move to Shopping List: ${firstFoodName}`,
+	);
 
 	const copyBounds = await firstCard
 		.locator(".saved-ingredient-card__copy")
 		.boundingBox();
-	const trailingActionBounds = await firstCard
-		.locator(".saved-ingredient-card__move-action")
-		.boundingBox();
+	const moveBounds = await moveButton.boundingBox();
 
 	expect(copyBounds).not.toBeNull();
-	expect(trailingActionBounds).not.toBeNull();
-	expect(copyBounds!.y + copyBounds!.height).toBeLessThanOrEqual(
-		trailingActionBounds!.y,
-	);
-	await expect(
-		firstCard.getByRole("button", { name: /^Move to Shopping List:/ }),
-	).toHaveText("Move to Shopping List");
+	expect(moveBounds).not.toBeNull();
+	// Wide cards keep actions in a trailing column; narrow cards move them below.
+	const actionsTrailIdentity =
+		copyBounds!.x + copyBounds!.width <= moveBounds!.x;
+	const actionsFollowIdentity =
+		copyBounds!.y + copyBounds!.height <= moveBounds!.y;
+	expect(actionsTrailIdentity || actionsFollowIdentity).toBe(true);
 });
 
 test("selection mode exposes the complete card surface, stable geometry, keyboard focus, and announcements", async ({
@@ -654,7 +659,7 @@ test("selection mode exposes the complete card surface, stable geometry, keyboar
 	await expect(selectionStatus).toHaveAttribute("aria-atomic", "true");
 	await expect(cards.locator(".saved-ingredient-card__actions")).toHaveCount(0);
 	await expect(
-		cards.locator(".saved-ingredient-card__move-action"),
+		cards.locator(".saved-ingredient-card__move-button"),
 	).toHaveCount(0);
 
 	const selectedCards = [
@@ -690,11 +695,11 @@ test("selection mode exposes the complete card surface, stable geometry, keyboar
 		"Selection mode. 4 ingredients selected.",
 	);
 	const selectedBorderColor = await selectedCards[0].evaluate(
-		(element) => getComputedStyle(element).borderColor,
+		(element) => getComputedStyle(element, "::before").borderColor,
 	);
 	const unselectedBorderColor = await cards
 		.nth(4)
-		.evaluate((element) => getComputedStyle(element).borderColor);
+		.evaluate((element) => getComputedStyle(element, "::before").borderColor);
 	expect(selectedBorderColor).not.toBe(unselectedBorderColor);
 
 	const afterIndividualSelectionDimensions = await readCardDimensions(page, 4);
@@ -730,7 +735,7 @@ test("selection mode exposes the complete card surface, stable geometry, keyboar
 		cards.locator(".saved-ingredient-card__selection-indicator"),
 	).toHaveCount(0);
 	await expect(
-		cards.locator(".saved-ingredient-card__move-action"),
+		cards.locator(".saved-ingredient-card__move-button"),
 	).toHaveCount(visibleCardCount);
 
 	await page.getByRole("button", { name: "Select items" }).click();
@@ -750,7 +755,9 @@ test("selection mode exposes the complete card surface, stable geometry, keyboar
 			const card = button.closest(".saved-ingredient-card");
 			const focusStyles = getComputedStyle(button, "::before");
 			return {
-				cardBorderColor: card ? getComputedStyle(card).borderColor : "",
+				cardBorderColor: card
+					? getComputedStyle(card, "::before").borderColor
+					: "",
 				focusBorderColor: focusStyles.borderColor,
 				focusBorderStyle: focusStyles.borderStyle,
 				focusBorderWidth: Number.parseFloat(focusStyles.borderWidth) || 0,
@@ -787,7 +794,7 @@ test("selection mode exposes the complete card surface, stable geometry, keyboar
 		"Selection mode. 1 ingredient selected.",
 	);
 	await expect(
-		cards.first().locator(".saved-ingredient-card__move-action"),
+		cards.first().locator(".saved-ingredient-card__move-button"),
 	).toHaveCount(0);
 	await page.getByRole("button", { name: "Cancel" }).click();
 });
