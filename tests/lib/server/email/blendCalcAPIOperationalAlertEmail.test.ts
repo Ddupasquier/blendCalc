@@ -57,6 +57,35 @@ describe("blendCalcAPI operational alert email", () => {
 		expect(options.body).not.toContain("test-key");
 	});
 
+	it("treats a repeated check within the hour as already delivered", async () => {
+		for (const name of [
+			"invalid_idempotent_request",
+			"concurrent_idempotent_requests",
+		]) {
+			mocks.fetch.mockResolvedValue(
+				new Response(JSON.stringify({ name }), { status: 409 }),
+			);
+			await expect(
+				sendBlendCalcAPIOperationalAlertEmail({
+					alerts: [
+						{
+							code: "publication_sync_failed",
+							severity: "critical",
+							summary: "The latest synchronization failed.",
+							title: "Publication synchronization failed",
+						},
+					],
+					checkedAt: "2026-09-08T20:35:00.000Z",
+				}),
+			).resolves.toEqual({
+				status: "already_sent",
+				idempotencyKey: expect.stringMatching(
+					/^api-alert-2026090820-[a-f0-9]{24}$/,
+				),
+			});
+		}
+	});
+
 	it("fails closed when the provider rejects delivery", async () => {
 		mocks.fetch.mockResolvedValue(
 			new Response(JSON.stringify({ name: "invalid_request" }), {

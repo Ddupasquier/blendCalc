@@ -83,8 +83,31 @@ describe("blendCalcAPI operational alerts route", () => {
 			action: "sent",
 			alertCodes: ["publication_sync_failed"],
 			alertCount: 1,
+			delivery: "sent",
 		});
 		expect(mocks.sendEmail).toHaveBeenCalledOnce();
+	});
+
+	it("stays green when this hour's alert set was already delivered", async () => {
+		mocks.evaluate.mockReturnValue([
+			{
+				code: "publication_sync_failed",
+				severity: "critical",
+				summary: "The latest synchronization failed.",
+				title: "Publication synchronization failed",
+			},
+		]);
+		mocks.sendEmail.mockResolvedValue({
+			status: "already_sent",
+			idempotencyKey: "api-alert-2026120801-abc",
+		});
+		const response = await POST({ request: request() } as never);
+		expect(response.status).toBe(200);
+		await expect(response.json()).resolves.toMatchObject({
+			action: "sent",
+			alertCount: 1,
+			delivery: "already_sent",
+		});
 	});
 
 	it("alerts the owner when an operational data store is unavailable", async () => {
