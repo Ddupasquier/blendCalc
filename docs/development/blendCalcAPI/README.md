@@ -448,8 +448,10 @@ request/denial anomalies, catalog-intake backlog or stuck idempotent work, stale
 failed publication synchronization, count/hash or removal parity failure, unexpected
 zero-product generations, recent shadow-read divergence, and unsuccessful cutover or
 rollback verification. Healthy checks send nothing. One combined message is
-idempotent per alert set and UTC hour; provider failure returns `503` so the scheduled
-GitHub workflow also fails visibly. Thresholds require a meaningful request sample and
+idempotent per alert set and UTC hour: a repeated check within that hour reports
+`delivery: "already_sent"` with `200` instead of mailing again, because the provider
+answers an idempotency replay with `409`. Any other provider failure returns `503` so
+the scheduled GitHub workflow also fails visibly. Thresholds require a meaningful request sample and
 recent time window, preventing lifetime counters or isolated errors from paging the
 owner indefinitely.
 
