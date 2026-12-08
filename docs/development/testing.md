@@ -409,7 +409,9 @@ The checked-in workflows use Node.js 24 and a clean dependency install:
 - `.github/workflows/blendcalc-api-alerts.yml` calls the protected operational-alert
   route every 15 minutes and on manual request. The route owns alert evaluation and
   email delivery; the workflow owns scheduling and becomes a secondary visible failure
-  signal when the route, metrics, or delivery provider is unavailable.
+  signal when the route, metrics, or delivery provider is unavailable. It sends a JSON
+  `POST` with an empty object body: SvelteKit rejects a `POST` without a content type
+  as a cross-site form submission (403) before the route's Bearer check runs.
 
 The stable required conclusions are `Security And Repository Policy Preflight`,
 `Source, Tests, And Build`, `Browser Matrix`, `Database Verification`, and
