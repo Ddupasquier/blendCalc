@@ -26,6 +26,8 @@ jobs:
           test -n "$ALERT_URL"
           test -n "$CRON_SECRET"
           response_file="$(mktemp)"
+          # SvelteKit rejects a POST without a content type as a cross-site form
+          # submission before the route's Bearer check runs, so send JSON.
           status_code="$(curl \
             --silent \
             --show-error \
@@ -37,6 +39,8 @@ jobs:
             --output "$response_file" \
             --write-out "%{http_code}" \
             --header "Authorization: Bearer $CRON_SECRET" \
+            --header "Content-Type: application/json" \
+            --data "{}" \
             "$ALERT_URL")"
           test "$status_code" = "200"
           jq --exit-status \

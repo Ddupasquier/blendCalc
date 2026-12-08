@@ -14,6 +14,15 @@ describe("blendCalcAPI operational alert architecture", () => {
 		expect(workflow).not.toContain("API_ALERT_EMAIL_TO");
 	});
 
+	it("sends the scheduled POST as JSON so CSRF protection lets it reach the route", () => {
+		const workflow = read(".github/workflows/blendcalc-api-alerts.yml");
+		// SvelteKit returns 403 for a POST without a content type before the
+		// route's Bearer check runs, which silently disables owner alerts.
+		expect(workflow).toContain("--request POST");
+		expect(workflow).toContain('--header "Content-Type: application/json"');
+		expect(workflow).toContain('--data "{}"');
+	});
+
 	it("keeps alert credentials server-only and documented", () => {
 		const environment = read("docs/development/environment.md");
 		for (const name of [
