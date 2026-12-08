@@ -15,7 +15,17 @@ import {
 } from "$lib/server/environment/runtimeEnvironment.server";
 import type { BlendCalcAPIOperationalAlert } from "$lib/server/blendCalcAPI/operations/blendCalcAPIOperationalAlerts.server";
 
-type AlertEmailResult = TransactionalEmailResult;
+export type AlertEmailResult =
+	TransactionalEmailResult | { status: "already_sent"; idempotencyKey: string };
+
+// Resend keeps an idempotency key for 24 hours. A repeated check within the
+// same UTC hour reuses the key with a body that embeds a newer check time, so
+// the provider answers 409 instead of resending. Either answer means the owner
+// was already notified about this alert set during this hour.
+const ALREADY_DELIVERED_ERROR_CODES = new Set([
+	"invalid_idempotent_request",
+	"concurrent_idempotent_requests",
+]);
 
 const configuration = () => {
 	if (isSafeLocalRuntimeEnvironment(readBlendCalcRuntimeEnvironment())) {
@@ -87,7 +97,9 @@ export const sendBlendCalcAPIOperationalAlertEmail = async (input: {
 		.digest("hex")
 		.slice(0, 24);
 
-	return sendTransactionalEmail({
+	const idempotencyKey = `api-alert-${bucket}-${fingerprint}`;
+
+	const result = await sendTransactionalEmail({
 		apiKey: email.apiKey,
 		from: email.from,
 		to: email.to,
@@ -99,7 +111,14 @@ export const sendBlendCalcAPIOperationalAlertEmail = async (input: {
 			bodyHtml: `<ol style="margin:0;padding-left:22px">${html}</ol><p style="margin:24px 0 0;color:#70758d">Checked at ${escapeEmailHtml(input.checkedAt)}.</p>`,
 			footer: `${APP_NAME} operations · Internal service notification.`,
 		}),
-		idempotencyKey: `api-alert-${bucket}-${fingerprint}`,
+		idempotencyKey,
 		tags: [{ name: "category", value: "api_operations" }],
 	});
+	if (
+		result.status === "failed" &&
+		ALREADY_DELIVERED_ERROR_CODES.has(result.errorCode)
+	) {
+		return { status: "already_sent", idempotencyKey };
+	}
+	return result;
 };

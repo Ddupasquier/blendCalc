@@ -57,6 +57,8 @@ export const POST: RequestHandler = async ({ request }) => {
 			alertCodes: alerts.map((alert) => alert.code),
 			alertCount: alerts.length,
 			checkedAt,
+			// "already_sent" means an earlier check this hour delivered this alert set.
+			delivery: email.status,
 		},
 		{ headers: { "cache-control": "private, no-store" } },
 	);
