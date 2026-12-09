@@ -7,7 +7,6 @@ import {
 	formatLeftoverReport,
 	leftoverExitCode,
 	removeLocalLeftovers,
-	ticketIdsInName,
 } from "../../scripts/lib/environment/local_leftovers.mjs";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -65,19 +64,6 @@ const makeFixture = () => {
 	write(
 		path.join(root, "rehearsal.config.mjs"),
 		'export default { target: { projectId: "blendcalc-rehearsal-native" } };\n',
-	);
-	write(
-		path.join(root, "docs/workspace/project/project-items.json"),
-		JSON.stringify({
-			items: [
-				{ "task ID": "DEV-157", status: "Done" },
-				{ "task ID": "DEV-124", status: "Blocked" },
-				{ "task ID": "DEV-130", status: "Done" },
-				{ "task ID": "DEV-130-002", status: "Done" },
-				{ "task ID": "DEV-200", status: "In Progress" },
-				{ "task ID": "DEV-090", status: "Ready", archived: true },
-			],
-		}),
 	);
 	return { development, root };
 };
@@ -293,18 +279,14 @@ describe("old output and temporary files", () => {
 });
 
 describe("task backups", () => {
-	it("selects Done-ticket and old untagged backups only", () => {
+	it("selects task backups older than 7 days and keeps protected and fresh ones", () => {
 		const { development, root } = makeFixture();
 		const base = backups(development);
 		for (const name of [
 			"20261201T101500Z",
 			"2026-12-03-DEV-157-qa",
-			"2026-12-03-adsense-DEV-124",
-			"2026-12-04-DEV-130-002-and-DEV-200",
-			"2026-12-02-DEV-130-002-review",
 			"2026-11-26",
 			"2026-12-05-fresh-notes",
-			"2026-12-01-DEV-090-archived",
 		])
 			write(path.join(base, name, "manifest.json"));
 		age(base, 30 * DAY);
@@ -312,44 +294,11 @@ describe("task backups", () => {
 		age(path.join(base, "2026-12-05-fresh-notes/today.txt"), 1000);
 		const report = find(root, dockerRunner());
 		expect(targets(report).sort()).toEqual(
-			[
-				"backups/2026-11-26",
-				"backups/2026-12-01-DEV-090-archived",
-				"backups/2026-12-02-DEV-130-002-review",
-				"backups/2026-12-03-DEV-157-qa",
-			].sort(),
+			["backups/2026-11-26", "backups/2026-12-03-DEV-157-qa"].sort(),
 		);
 		expect(
 			report.items.find((item) => item.target.endsWith("DEV-157-qa")).reason,
-		).toBe("DEV-157 is Done");
-	});
-
-	it("falls back to age when the Project mirror is missing", () => {
-		const { development, root } = makeFixture();
-		fs.rmSync(path.join(root, "docs"), { recursive: true });
-		const base = backups(development);
-		write(path.join(base, "2026-12-03-DEV-124-open/manifest.json"));
-		age(base, 30 * DAY);
-		const report = find(root, dockerRunner());
-		expect(targets(report)).toEqual(["backups/2026-12-03-DEV-124-open"]);
-		expect(report.notes.join(" ")).toContain("Project mirror is unavailable");
-	});
-
-	it("matches ticket IDs on boundaries", () => {
-		const statuses = new Map([
-			["DEV-15", "Done"],
-			["DEV-157", "Done"],
-			["DEV-130-002", "Done"],
-			["DEV-130", "Done"],
-		]);
-		expect(ticketIdsInName("2026-12-03-DEV-157-159-review", statuses)).toEqual([
-			"DEV-157",
-		]);
-		expect(ticketIdsInName("x-DEV-130-002-y", statuses).sort()).toEqual([
-			"DEV-130",
-			"DEV-130-002",
-		]);
-		expect(ticketIdsInName("XDEV-157", statuses)).toEqual([]);
+		).toBe("task backup older than 7 days");
 	});
 });
 
