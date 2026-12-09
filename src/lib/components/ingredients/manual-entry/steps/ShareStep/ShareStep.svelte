@@ -14,7 +14,7 @@
 	import ManualEntryStepLayout from "$lib/components/ingredients/manual-entry/ManualEntryStepLayout/ManualEntryStepLayout.svelte";
 	import ManualEntryToggleRow from "$lib/components/ingredients/manual-entry/ManualEntryToggleRow/ManualEntryToggleRow.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
-	import ProductSafetyAlerts from "$lib/components/ingredients/nutrition/ProductSafetyAlerts/ProductSafetyAlerts.svelte";
+	import IngredientProductSafetyAlerts from "$lib/components/ingredients/nutrition/IngredientProductSafetyAlerts/IngredientProductSafetyAlerts.svelte";
 	import { getEvidencePhotoStatus, type ShareStepProps } from "./types";
 	import type { IngredientListKey } from "$lib/utils/storage/client/ingredientLists";
 	import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
@@ -215,7 +215,7 @@
 			<StatusMessage message={barcodeMessage} />
 		{/if}
 
-		<ProductSafetyAlerts alerts={barcodeSafetyAlerts} />
+		<IngredientProductSafetyAlerts alerts={barcodeSafetyAlerts} />
 
 		{#if barcodeShareMismatch}
 			<BarcodeAutofillSuggestion
