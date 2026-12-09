@@ -58,3 +58,7 @@ export const clearCurrentUserProfileImage = async (
 	supabase.rpc("clear_current_user_profile_image", {
 		p_expected_avatar_path: expectedAvatarPath,
 	});
+
+export const deleteCurrentUserAccountData = async (
+	supabase: AuthenticatedSupabaseClient,
+) => supabase.rpc("delete_current_user_account_data");

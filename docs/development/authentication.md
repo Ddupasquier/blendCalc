@@ -138,6 +138,10 @@ The tracked Supabase configuration currently enforces:
   accepts long passphrases, spaces, Unicode, and password-manager values.
 - Secure password changes. Recently authenticated users and password recovery
   sessions can update directly; older sessions must reauthenticate.
+- The same 24-hour recency applies to deleting account data from Profile; the
+  application checks the newest `amr` claim itself and the database function ends every
+  session (`auth.sessions`) so other devices lose access at once. The Auth user remains;
+  see [`user-profiles.md`](user-profiles.md#account-data-deletion).
 - Hosted breached-password screening against known compromised credentials.
 - Eight-character email OTPs with a one-minute resend interval.
 - TOTP enrollment and verification through `/auth/mfa/enroll` and

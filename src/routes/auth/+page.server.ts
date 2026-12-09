@@ -129,6 +129,7 @@ export const load: PageServerLoad = async ({ locals, request, url }) => {
 
 	return {
 		authError: url.searchParams.get("error") ?? "",
+		authNotice: url.searchParams.get("notice") ?? "",
 		localQaSignIn: getLocalQaSignInPageData({ appUrl: url }),
 		turnstileSiteKey: getTurnstileSiteKey(),
 		next,

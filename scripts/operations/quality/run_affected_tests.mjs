@@ -118,7 +118,10 @@ const browserDomainMappings = [
 	},
 	{
 		owners: ["/profile/", "src/routes/profile", "src/lib/utils/profile"],
-		specs: ["tests/e2e/profileInteractions.spec.ts"],
+		specs: [
+			"tests/e2e/profileInteractions.spec.ts",
+			"tests/e2e/accountDataDeletion.spec.ts",
+		],
 	},
 	{
 		owners: ["/saved/", "src/routes/saved"],

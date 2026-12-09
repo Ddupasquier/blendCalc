@@ -49,6 +49,7 @@ describe("Auth Turnstile integration", () => {
 			} as never),
 		).resolves.toEqual({
 			authError: "",
+			authNotice: "",
 			localQaSignIn: null,
 			turnstileSiteKey: "test-site-key",
 			next: "/",

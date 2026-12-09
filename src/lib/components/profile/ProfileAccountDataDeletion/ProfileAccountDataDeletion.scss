@@ -1,0 +1,18 @@
+@use "../../../../styles/variables" as *;
+
+.profile-account-data-deletion,
+form {
+	display: grid;
+	gap: $app-gap-sm;
+}
+
+.profile-account-data-deletion__retention {
+	padding: $app-gap-sm;
+	background: $app-shell-surface-soft;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-card;
+
+	p {
+		margin: 0;
+	}
+}
