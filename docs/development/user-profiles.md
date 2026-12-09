@@ -15,6 +15,7 @@ This document owns profile behavior and privacy. Auth configuration belongs in
 | Identity and appearance      | [Identity And Email Privacy](#identity-and-email-privacy) and [Appearance](#appearance)                                             |
 | Optional account preferences | [Playful Messages](#playful-messages), [Marketing Email](#marketing-email), and [Food Safety Preferences](#food-safety-preferences) |
 | Profile media and policy     | [Profile Images](#profile-images) and [Content Policy And Moderation Boundary](#content-policy-and-moderation-boundary)             |
+| Leaving                      | [Account Data Deletion](#account-data-deletion)                                                                                     |
 | Verification                 | [Change Verification](#change-verification)                                                                                         |
 
 ## Identity And Email Privacy
@@ -165,6 +166,58 @@ must not be added as an unreachable or speculative form before then.
 
 Account roles, blocks, audit history, and signup blocklists are documented in
 `docs/development/moderation.md`.
+
+## Account Data Deletion
+
+A person deletes their account data from Profile at `/profile/delete-account-data`
+without contacting the owner. The action is named for what it does: it deletes the
+data the account holds, not the sign-in.
+
+Principles (owner decisions, December 8, 2026):
+
+- The Auth account stays: email, password, Google identity and authenticator factors.
+  The same sign-in returns to an empty account; a fresh profile row is created on
+  demand as for any new account.
+- Private records are deleted. Anything other people can see stays, so shared content
+  never breaks: catalog submissions, evidence photos, warning reports, observations and
+  revisions remain with the account's actor and reviewer references cleared wherever the
+  schema allows a null. The profile row is deleted, which removes every public
+  attribution (display name, bio, avatar).
+- Records that prove compliance or enforcement stay: moderation history about the
+  account, hashed signup blocks, submission enforcement state, policy acceptances and
+  the marketing consent ledger.
+- Every session ends server-side. Other devices lose access immediately.
+
+The routine is `delete_current_user_account_data()`: one transaction bound to the
+caller's `auth.uid()` that returns a count summary. A failure leaves the account intact.
+
+Retention table. Every user-owned table and bucket has one outcome; the database test
+`supabase/tests/database/account_data_deletion.test.sql` enforces that no other table
+still references the account afterwards.
+
+| Store                                                                                                                                 | Outcome   | Reason                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
+| `profiles`                                                                                                                            | Delete    | Public identity; reports about its avatar cascade with it                                         |
+| `user_food_list_items`, `custom_foods`, `saved_drinks` and their nutrient, serving, measurement and qualitative-evidence rows         | Delete    | Private food data                                                                                 |
+| `mix_preferences`, `user_mix_nutrient_goals`, `user_mix_goal_templates` and targets                                                   | Delete    | Private Mix state                                                                                 |
+| `user_food_preferences`, `user_compatibility_rules`, `user_tutorial_preferences`, `food_image_placement_preferences`                  | Delete    | Private preferences                                                                               |
+| `user_*_favorites` (shared, generic, custom, recipe)                                                                                  | Delete    | Private bookmarks                                                                                 |
+| `food_image_placement_suggestions`                                                                                                    | Delete    | Private workflow rows; a published placement lives on the asset and in history                    |
+| `product_safety_alert_notifications`, `nutrition_label_ocr_jobs`, `catalog_intake_requests`                                           | Delete    | Private notifications and retry ledgers                                                           |
+| `blendcalc_api_clients` owned by the account and their keys                                                                           | Delete    | Private API access                                                                                |
+| `user_marketing_email_preferences`                                                                                                    | Delete    | Live choices; an unsubscribe event with source `profile` is appended for each active subscription |
+| `app_role_assignments`                                                                                                                | Delete    | Elevated access ends; a `role_revoked` ledger entry with reason `account_data_deleted` is written |
+| `profile-avatars/<user>/`, `nutrition-label-ocr-temporary/<user>/`                                                                    | Delete    | Private images                                                                                    |
+| `food_nutrients`, `food_servings`, measurements and qualitative evidence attached to catalog submissions                              | Anonymize | Shared food data keeps its values; `owner_user_id` becomes null                                   |
+| `shared_product_observations.submitted_by`, `shared_product_revisions.created_by`, `food_image_placement_history.actor_id`            | Anonymize | Shared catalog provenance without the person                                                      |
+| `food_compatibility_feedback.reported_by`, `profile_image_reports.reported_by`, `blendcalc_api_publication_concerns.reporter_user_id` | Anonymize | Reports stay reviewable without naming the reporter                                               |
+| Reviewer, approver and actor columns across moderation and catalog tables (`reviewed_by`, `approved_by`, `actor_user_id`, …)          | Anonymize | Operator audit rows keep the decision, not the person                                             |
+| `shared_product_submissions.submitted_by` and evidence in `product-submission-evidence/<user>/`                                       | Keep      | A submission requires exactly one immutable actor; the profile removal ends public attribution    |
+| `food_compatibility_feedback.reviewed_by` on decided reports; restrict-rule operator columns                                          | Keep      | Decisions and audited runs are immutable by contract                                              |
+| `account_moderation`, `moderation_actions` (as target), `moderation_email_deliveries`, `blocked_signup_emails`                        | Keep      | Moderation evidence and ban enforcement                                                           |
+| `product_submission_blocks`, `user_catalog_submission_enforcement`, `food_image_placement_contributors`                               | Keep      | Enforcement and trust state follow the sign-in                                                    |
+| `user_ad_free_access`, `profile_image_policy_acceptances`, `marketing_email_preference_events`                                        | Keep      | Entitlement and consent evidence                                                                  |
+| `auth.users`, identities, MFA factors                                                                                                 | Keep      | Owner decision: the sign-in survives; `auth.sessions` are deleted                                 |
 
 ## Change Verification
 
