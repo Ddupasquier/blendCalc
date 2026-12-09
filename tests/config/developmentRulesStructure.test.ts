@@ -58,31 +58,32 @@ describe("development rules documentation", () => {
 		);
 	});
 
-	it("requires status-first Project triage and delivery-class ownership", () => {
-		expect(rules).toContain("##### Required Project Management Flow");
+	it("defines the gh tk tracker flow with proof in the pull request", () => {
+		expect(rules).toContain("#### Rule 41e — Tracker Flow");
 		for (const requirement of [
-			"Triage Inbox before pickup",
-			"Move the ticket before doing the work",
-			"Classify before approval handling",
-			"Deliver according to ownership",
-			"Reconcile before selecting the next ticket",
-			"Correct lifecycle mistakes before continuing",
+			"The item says what and why; the pull\nrequest proves it.",
+			"**Claim before working.**",
+			"**Verify and prove in the pull request.**",
+			"run `gh tk done <ID> <merged PR URL>`. Nothing else\n   marks Done.",
+			"**Leave the board honest.**",
+			"`Next: Blocked: <reason>`",
 		]) {
 			expect(rules).toContain(requirement);
 		}
-		expect(rules).toContain(
-			"Never leave actively worked content in\n   `Inbox`, `Ready`, or an unrelated lifecycle state",
-		);
-		expect(rules).toContain(
-			"Verification-only work already proven on `main`\n   goes directly to `Done`",
-		);
+		for (const retired of [
+			"ship-ready-batch",
+			"complete-batch",
+			"lifecycle doctor",
+			"private-project-sync",
+			"User Verification",
+		]) {
+			expect(rules).not.toContain(retired);
+		}
 	});
 
-	it("defines a fast owner command lifecycle without weakening release gates", () => {
-		expect(rules).toContain("Owner command fast lane:");
-		expect(rules).toContain("**`Go`**");
-		expect(rules).toContain("**`Ship`**");
-		expect(rules).toContain("`ship-ready-batch`");
+	it("keeps the owner commands and release gates", () => {
+		expect(rules).toContain("`Go` means steps 1 to 4");
+		expect(rules).toContain("`Ship` means step 5");
 		expect(rules).toContain(
 			"Run at most one complete hosted\nbrowser matrix for each unique release tree",
 		);

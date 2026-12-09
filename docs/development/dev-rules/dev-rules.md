@@ -991,11 +991,11 @@ worktree is warranted only to preserve unrelated uncommitted work, satisfy an ex
 request for simultaneous checkouts, or build a documented temporary integration or
 release candidate. Record its path whenever it exists.
 
-When a branch implements or verifies a private Project ticket, include the exact ticket
-ID in every new branch name using `<type>/<TICKET-ID>-<short-description>`, for example
-`fix/QA-032-012-browser-title`. This applies prospectively; do not rename active branches
-solely to satisfy the convention, and do not invent ticket IDs for genuinely unticketed
-maintenance work.
+When a branch implements or verifies a tracker item, include its ID in every new branch
+name using `<type>/<ID>-<short-description>`, for example `fix/42-browser-title`, and
+refer to it as `tk-42` in commit messages and pull requests. This applies prospectively;
+do not rename active branches solely to satisfy the convention, and do not invent IDs
+for genuinely untracked maintenance work.
 
 **18.** Treat bypassing staging as a process problem. If a change is headed to `main`
 without going through `staging`, stop and call that out before merging.
@@ -1008,7 +1008,7 @@ owner saying `Ship`, `ship it`, `send it`, or an unambiguous equivalent for the 
 active ticket or named batch is explicit authorization to create its coherent commits,
 push its changed-content branches, integrate and verify staging, promote and deploy the
 unchanged approved release, apply any required guarded schema-first migration, and
-complete its Project tickets when every gate passes. Do not stop for repeated approval
+close its tracker items with `gh tk done` when every gate passes. Do not stop for repeated approval
 at each mechanical boundary. This authorization remains limited to the named work and
 small separately ticketed corrections required to satisfy its release gates; it never
 absorbs unrelated work or permits bypassing a failure. `Go`, `do it`, and equivalent
@@ -2262,145 +2262,64 @@ second general TODO system.
 
 #### Rule 41d — Issue Discovery And Ticket Creation Authority
 
-The project owner and the engineering agent are both authorized to create private
-Project tickets. When the agent discovers a concrete defect, regression, security or
+The project owner and the engineering agent are both authorized to create tracker
+items. When the agent discovers a concrete defect, regression, security or
 privacy risk, data-integrity problem, accessibility failure, maintainability issue, or
 other actionable gap while performing authorized work, it must preserve that finding in
 the Project rather than relying on memory or leaving it only in chat. The owner may add,
 revise, prioritize, or close tickets at any time.
 
-Before creating a ticket, search every active and completed Project item plus the legacy
-completed archive for the same behavior, ownership, and expected outcome. Update or link
-the existing item when one already represents the finding; never create duplicate,
-contradictory, or speculative queue noise. A new ticket must include observable evidence,
-affected ownership, impact and priority, an exact next action, a concrete completion
-condition, and reciprocal links to any explicit dependency or related ticket.
+Before creating an item, run `gh tk list --all` and search for the same behavior,
+ownership, and expected outcome. Update the existing item when one already represents
+the finding; never create duplicate, contradictory, or speculative queue noise. A new
+item states the problem, the owned scope, acceptance checkboxes and one `Next:` line,
+and links any explicit dependency inline.
 
-Creating or updating a ticket is administrative tracking. It does not expand the active
-implementation scope, move the item to `In Progress`, create a feature branch, authorize
+Creating or updating an item is administrative tracking. It does not expand the active
+implementation scope, move the item to In Progress, create a feature branch, authorize
 an external mutation, or grant commit, push, merge, deployment, or database-push
-permission. Fix a small discovery in the active ticket only when it belongs to the same
-responsibility and is required for that ticket's correct outcome; otherwise record it
+permission. Fix a small discovery in the active item only when it belongs to the same
+responsibility and is required for that item's correct outcome; otherwise record it
 once and continue the authorized task.
 
 <a id="rule-ticket-delivery-classification"></a>
 
-#### Rule 41e — Classify Tickets Before Lifecycle Mutation
+#### Rule 41e — Tracker Flow
 
-Before changing one or more approved tickets, write a compact pre-mutation table with
-the ticket ID, exactly one delivery classification, any unpublished commit or deployment
-delta, the evidence-bearing environment, and the next valid status. Use only these
-classifications:
+The tracker is the private `blendCalc Work` GitHub Project, read and written only with
+`gh tk` (configuration in `.tk.json`; commands and body convention in the extension's
+README). It has five statuses (Triage, Ready, In Progress, Needs You, Done), four fields
+(ID, Priority, Kind, Area) and no local mirror. The item says what and why; the pull
+request proves it.
 
-- **Verification-only** records observation of behavior owned and delivered elsewhere.
-  It never creates a Git release. When the user approves and the reviewed behavior is
-  already in the verified `main` tree, complete the ticket directly with that evidence.
-  When the behavior is not yet in `main`, keep the ticket approved and link its owning
-  implementation ticket instead of moving the QA ticket through staging or main.
-- **Implementation delivery** owns an unpublished code, schema, configuration, script,
-  or documentation delta on a dedicated branch. It alone follows commit, staging,
-  Ready for Main, main promotion, deployment, and post-merge verification.
-- **Operational/manual** owns an external action or direct observation rather than a Git
-  delta. Advance it only from its own completion evidence; never attach another ticket's
-  release path merely because both are approved at the same time.
+Use this sequence for every work session and every item:
 
-Never place different classifications in one lifecycle batch. Shared batch evidence
-must describe the common result without naming an unrelated ticket; ticket-specific
-evidence belongs on that ticket. A staging-review QA approval is verification-only, not
-implicit proof of an unpublished implementation. Confirm the classification and target
-status before the first Project mutation, then run lifecycle doctor immediately after.
+1. **Pick.** `gh tk list --status ready`, choose the highest-severity then
+   highest-priority item unless the owner names one, and recheck scope, dependencies and
+   duplicates (`gh tk list --all`) before claiming it.
+2. **Claim before working.** Create the dedicated branch `<type>/<ID>-<slug>` and run
+   `gh tk move <ID> progress`. Never work on an item left in Triage or Ready, and never
+   restart a Done item; create a new one.
+3. **Execute one responsibility.** Read the item and the applicable contracts, implement
+   only the coherent scope, and record unrelated discoveries once with `gh tk new`.
+4. **Verify and prove in the pull request.** Run the narrowest authoritative checks
+   while iterating and broaden by risk. The pull request body names the item as
+   `tk-<ID>`, carries the acceptance checklist with each box checked against evidence,
+   and links the verification runs. Observable browser, device or visual behavior that
+   needs the owner goes through `gh tk ask <ID>` with the exact branch, route, setup and
+   numbered steps in `Next:`.
+5. **Deliver.** `Ship` authorization (Rule 20) covers commit, push, staging integration,
+   main promotion, deployment and any guarded migration for the named item. After the
+   merge that completes the item, run `gh tk done <ID> <merged PR URL>`. Nothing else
+   marks Done. An item whose behavior is proven on `main` by automation is closed the
+   same way with the run URL.
+6. **Leave the board honest.** Every open item has a current `Next:` line. An item
+   waiting on something outside the team carries `Next: Blocked: <reason>`. Retire a
+   duplicate or obsolete item with `gh tk archive <ID> "<reason>"`. Correct a wrong
+   status immediately with `gh tk move`; never paper over it with body text.
 
-##### Required Project Management Flow
-
-Owner command fast lane:
-
-- **`Go`** performs one fresh Project recovery/doctor pass, selects the user's named
-  ticket or the highest-priority eligible Ready item, creates its local focused branch,
-  atomically records `In Progress`, implements the outcome, and runs affected
-  verification. Changed-content publication follows Rule 20 delivery authorization.
-  It does not request confirmation between those mechanical steps.
-- **`Ship`** carries the exact named implementation or homogeneous batch through the
-  full authorization in Rule 20. After the exact staging tree passes, use one
-  `ship-ready-batch` mutation to record the durable Approved-on-staging fact instead of
-  serially writing `In Staging`, `Ready for Main`, and `Approved`. After the exact main
-  tree, deployment, migration when applicable, and smoke checks pass, use one
-  `complete-batch` mutation. Verification-only and operational/manual tickets never use
-  this implementation fast lane.
-- Update the Project at durable outcome boundaries, not after every shell command. One
-  validated pull or `go` at pickup and one at handoff or closeout are sufficient while
-  state remains unchanged. The helper already validates its result; do not repeat a
-  manual pull/doctor after an unchanged successful helper. Rerun immediately after an error, external edit, or
-  lifecycle mutation that is not part of an atomic helper.
-
-Use this sequence for every work session and every ticket. Status is an operational
-fact, not a label to repair after work has started.
-
-1. **Recover and validate the queue.** Use one maintained `pull` or `go` at pickup;
-   each validates its result, so a second manual `doctor` is unnecessary while state
-   remains unchanged. Use `resume` only after
-   validation passes. Reconcile an externally changed status before
-   selecting work. Stop on stale ownership, an invalid lifecycle combination, a missing
-   active branch, or an uninspectable working tree.
-2. **Triage Inbox before pickup.** Compare each Work Queue Inbox item with the current
-   implementation, current `main`, deployment evidence, its dependencies, and active
-   and completed Project items. Move an already completed and fully proven item to
-   `Done`; move an unblocked actionable item to `Ready`; move an item waiting on a real
-   prerequisite or direct user input to `Blocked` with the correct owner and exact
-   unblock action; mark a duplicate, superseded, or obsolete item `Stale` with evidence;
-   and leave deliberately deferred discovery or future-policy work in `Inbox` only when
-   its deferral condition and selection trigger are explicit. Do not triage Personal
-   Notes as implementation work.
-3. **Select only an eligible ticket.** Choose the highest-priority eligible `Ready`
-   item unless the user explicitly selects another item. Recheck duplicates, scope,
-   dependencies, priority, and the current branch responsibility before claiming it.
-4. **Move the ticket before doing the work.** A newly selected Inbox item first moves to
-   `Ready`. Before implementation or active verification begins, create the required
-   local dedicated branch when the work owns a repository delta, then atomically
-   move the ticket to `In Progress` with `start`. Never leave actively worked content in
-   `Inbox`, `Ready`, or an unrelated lifecycle state, and never restart a `Done` ticket;
-   create or reopen the correct active responsibility instead.
-   When GitHub cannot be read, `go` may use a valid last-known ticket and inspectable
-   local branch with a visible warning. It does not invent a fresh status, approval or
-   completion, and it writes no pending mutation queue. Reconcile when the tracker is
-   available; actual delivery transitions still require live origin and Project
-   verification.
-
-5. **Execute one owned responsibility.** Read the complete ticket and applicable source
-   contracts, classify the outcome and ownership, inspect current implementation and
-   tests, implement only the coherent scope, and record discovered unrelated work once
-   through the duplicate-aware ticket process. Keep the active branch and Project item
-   mutually inspectable throughout the work.
-6. **Verify the stated outcome.** Run the narrowest authoritative checks while
-   iterating, broaden according to risk, and record exact evidence and the representative
-   corpus. Deterministic automation that proves the complete ticket closes it
-   immediately when no delivery remains. Observable browser, device, permission, or
-   subjective visual behavior moves to `User Verification` with an exact branch,
-   starting location, setup, numbered repro, boundaries, expected outcome, and pass or
-   fail follow-up.
-7. **Classify before approval handling.** Before mutating any approved item, write the
-   pre-mutation table required by this rule. Process verification-only,
-   implementation-delivery, and operational/manual items separately. Never infer that
-   adjacent approval, a shared test run, or another ticket's branch changes what the
-   approved ticket owns.
-8. **Deliver according to ownership.** Verification-only work already proven on `main`
-   goes directly to `Done`; if its behavior is not yet in `main`, it remains approved
-   and links to the implementation owner. Implementation delivery alone follows
-   authorized feature commit and push, staging integration, integrated verification,
-   the atomic Approved-on-staging Ship transition, main promotion, post-merge
-   verification, and `Done`. A scoped `Ship` instruction is the production-promotion
-   approval; do not ask for it again. Operational/manual work closes only from its own
-   external or observational evidence.
-9. **Reconcile before selecting the next ticket.** Pull the Project and run `doctor`
-   after lifecycle mutations and before moving on. Recheck Inbox and Ready items whose
-   prerequisites changed during the completed work. Update the active recovery context
-   and durable decision log, remove obsolete local artifacts, and leave every remaining
-   item with an honest owner and next action. Shipping adjacent work never advances a
-   ticket by association.
-10. **Correct lifecycle mistakes before continuing.** If a ticket entered the wrong
-    state, stop the queue, return every affected item to the state supported by its own
-    evidence, remove false shared evidence or relationships, rerun link reconciliation
-    and `doctor`, and only then resume. Never hide a transition error by weakening the
-    ticket contract or inventing a dependency.
+`Go` means steps 1 to 4 for the named or highest-priority Ready item without asking at
+mechanical boundaries. `Ship` means step 5 for the exact named item or batch.
 
 <a id="rule-qa-clearance"></a>
 
