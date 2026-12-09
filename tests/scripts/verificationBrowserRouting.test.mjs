@@ -406,6 +406,7 @@ describe("real workflow browser routing", () => {
 		);
 		expect(result.status, result.stderr).toBe(0);
 		expect(JSON.parse(readFileSync(output, "utf8"))).toEqual([
+			"tests/e2e/accountDataDeletion.spec.ts",
 			"tests/e2e/profileInteractions.spec.ts",
 			"--project=desktop-chromium",
 		]);
