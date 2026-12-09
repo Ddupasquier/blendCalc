@@ -31,6 +31,7 @@
 		conversionDetailsFoodId = null,
 		onOpenConversionDetails,
 		onCloseConversionDetails,
+		onOpenRecallNotice,
 		onRemove,
 		onServingChange,
 		open = true,
@@ -178,6 +179,7 @@
 							food.fdcId}
 						{onOpenConversionDetails}
 						{onCloseConversionDetails}
+						{onOpenRecallNotice}
 						nutrientContributionChips={getFoodNutrientChips(
 							food,
 							selectedNutrients.filter(

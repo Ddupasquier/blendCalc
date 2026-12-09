@@ -21,6 +21,7 @@ export type SelectedIngredientsPanelProps = MixSectionDisclosureProps & {
 	conversionDetailsFoodId?: number | null;
 	onOpenConversionDetails: (foodId: number) => void;
 	onCloseConversionDetails: () => void;
+	onOpenRecallNotice: (foodId: number) => void;
 	onRemove: (foodId: number) => void;
 	onServingChange: (
 		food: FoodItem,

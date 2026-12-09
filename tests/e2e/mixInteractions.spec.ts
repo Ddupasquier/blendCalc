@@ -909,6 +909,106 @@ test("Mix preference warnings preserve evidence and clear independently", async 
 	}
 });
 
+test("Mix shows the official recall notice on a recalled ingredient card as soon as it is added", async ({
+	page,
+}, testInfo) => {
+	test.skip(
+		testInfo.project.name !== "desktop-chromium",
+		"The dedicated preference persona is mutated by one deterministic browser.",
+	);
+
+	await signInLocalQaAccount({
+		page,
+		email: "qa-preferences@blendcalc.local",
+		nextPath: "/mix",
+	});
+	const chooser = await openMixSection(page, ".ingredient-chooser");
+	const search = chooser.getByRole("searchbox", { name: "Find ingredients" });
+	await search.fill("iceberg");
+	const option = chooser
+		.locator('.mix-ingredient-option[data-warning-tone="danger"]')
+		.filter({ hasText: /iceberg/i })
+		.first();
+	await expect(option).toBeVisible();
+	const foodName = (await option.locator("strong").textContent())?.trim() ?? "";
+	expect(foodName).not.toBe("");
+	const selectionAction = option.locator(".mix-ingredient-option__select");
+	const originallySelected =
+		(await selectionAction.getAttribute("aria-pressed")) === "true";
+	const setSelected = async (selected: boolean) => {
+		await openMixSection(page, ".ingredient-chooser");
+		await search.fill("iceberg");
+		if (
+			((await selectionAction.getAttribute("aria-pressed")) === "true") !==
+			selected
+		) {
+			await selectionAction.click();
+		}
+		await expect(selectionAction).toHaveAttribute(
+			"aria-pressed",
+			String(selected),
+		);
+	};
+
+	try {
+		await setSelected(false);
+		await setSelected(true);
+
+		const selectedPanel = await openMixSection(
+			page,
+			".selected-ingredients-panel",
+		);
+		const card = selectedPanel
+			.locator('.mix-ingredient-amount-card[data-warning-tone="danger"]')
+			.filter({
+				has: page.getByRole("heading", { name: foodName, exact: true }),
+			});
+		await expect(card).toHaveCount(1);
+		const notice = card.getByRole("region", {
+			name: "Official food safety alerts",
+		});
+		await expect(notice).toBeVisible();
+		await expect(notice).toContainText("Check your package");
+		await expect(notice).toContainText(
+			"This product may be part of an active recall. Check the affected package details before using it.",
+		);
+		await expect(
+			card.getByRole("button", {
+				name: new RegExp(
+					`^Show .*details for ${escapeRegularExpression(foodName)}$`,
+				),
+			}),
+		).toHaveAttribute("aria-expanded", "false");
+		await expect(page.locator(".secondary-delight-message")).toHaveCount(0);
+
+		const detailsAction = notice.getByRole("button", {
+			name: "View recall details",
+		});
+		await detailsAction.click();
+		await expect(page).toHaveURL(/\/mix\/ingredients\/-?\d+\/recall-notice$/);
+		const sheet = page.getByRole("dialog", { name: "Official safety notice" });
+		await expect(sheet).toBeVisible();
+		await expect(sheet).toContainText("Possible Cyclospora contamination");
+		await expect(sheet).toContainText("Taylor Fresh Foods");
+		await expect(
+			sheet.getByRole("link", { name: "Read the official notice" }),
+		).toHaveAttribute("href", /fda\.gov/);
+		await page.keyboard.press("Escape");
+		await expect(sheet).toBeHidden();
+		await expect(page).toHaveURL(/\/mix$/);
+		await expect(detailsAction).toBeFocused();
+
+		await detailsAction.click();
+		await expect(page).toHaveURL(/\/mix\/ingredients\/-?\d+\/recall-notice$/);
+		await page.goBack();
+		await expect(sheet).toBeHidden();
+		await expect(page).toHaveURL(/\/mix$/);
+		await expect(card).toHaveCount(1);
+	} finally {
+		await setSelected(originallySelected);
+	}
+});
+
 test("an empty inventory Mix links to Ingredients from its inline chooser", async ({
 	page,
 }, testInfo) => {

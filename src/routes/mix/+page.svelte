@@ -6,6 +6,7 @@
 	import ConfirmationDialog from "$lib/components/common/dialogs/ConfirmationDialog/ConfirmationDialog.svelte";
 	import TextInputDialog from "$lib/components/common/dialogs/TextInputDialog/TextInputDialog.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
+	import ProductSafetyAlertInformationSheet from "$lib/components/ingredients/nutrition/ProductSafetyAlertInformationSheet/ProductSafetyAlertInformationSheet.svelte";
 	import {
 		resolveDelightMessage,
 		resolveMixDelightMessage,
@@ -395,6 +396,9 @@
 			foodId,
 		});
 	};
+	const openRecallNoticeRoute = (foodId: number) => {
+		navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.recallNotice, foodId });
+	};
 
 	const assignMixState = (state: MixStateSnapshot) => {
 		goalConfiguration.replaceTrackedNutrients(state.selected, state.options);
@@ -713,9 +717,11 @@
 					foods: selectedFoods,
 					servingGrams,
 					goalDifferences: mixAnalysis.diffs,
-					hasDangerWarning: mixAnalysis.warnings.some(
-						(warning) => warning.severity === "danger",
-					),
+					hasDangerWarning:
+						mixAnalysis.warnings.some(
+							(warning) => warning.severity === "danger",
+						) ||
+						selectedFoods.some((food) => (food.safetyAlerts?.length ?? 0) > 0),
 					allowPlayfulMessages,
 				}),
 	);
@@ -1269,6 +1275,11 @@
 			? mixRouteState.foodId
 			: null,
 	);
+	const recallNoticeFoodId = $derived(
+		mixRouteState.overlay === MIX_ROUTE_OVERLAYS.recallNotice
+			? mixRouteState.foodId
+			: null,
+	);
 
 	const updateServingAmount = (
 		food: FoodItem,
@@ -1528,6 +1539,26 @@
 			closeMixOverlay();
 		}
 	});
+
+	const recallNoticeFood = $derived(
+		recallNoticeFoodId === null
+			? null
+			: (selectedFoods.find(
+					(food) =>
+						food.fdcId === recallNoticeFoodId &&
+						(food.safetyAlerts?.length ?? 0) > 0,
+				) ?? null),
+	);
+
+	$effect(() => {
+		if (
+			mixStateReady &&
+			recallNoticeFoodId !== null &&
+			recallNoticeFood === null
+		) {
+			closeMixOverlay();
+		}
+	});
 </script>
 
 <ViewFrame appShell>
@@ -1585,6 +1616,12 @@
 			navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.clearIngredients })}
 		onResetAll={() =>
 			navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.resetAll })}
+	/>
+
+	<ProductSafetyAlertInformationSheet
+		open={recallNoticeFood !== null}
+		alerts={recallNoticeFood?.safetyAlerts ?? []}
+		onClose={closeMixOverlay}
 	/>
 
 	<TextInputDialog
@@ -1892,9 +1929,11 @@
 										{conversionDetailsFoodId}
 										onOpenConversionDetails={openConversionDetailsRoute}
 										onCloseConversionDetails={closeMixOverlay}
+										onOpenRecallNotice={openRecallNoticeRoute}
 										onRemove={toggleFood}
 										onServingChange={updateServingAmount}
 										open={guideSection === sectionId ||
+											recallNoticeFoodId !== null ||
 											sectionPreferences.state.disclosureState[sectionId]}
 										onOpenChange={(open) =>
 											sectionPreferences.setDisclosure(sectionId, open)}

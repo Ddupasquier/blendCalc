@@ -18,6 +18,7 @@
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import ListControls from "$lib/components/common/lists/ListControls/ListControls.svelte";
 	import ListSortSheet from "$lib/components/common/lists/ListSortSheet/ListSortSheet.svelte";
+	import ProductSafetyAlertInformationSheet from "$lib/components/ingredients/nutrition/ProductSafetyAlertInformationSheet/ProductSafetyAlertInformationSheet.svelte";
 	import PaginatedListControls from "$lib/components/common/navigation/PaginatedListControls/PaginatedListControls.svelte";
 	import ViewBody from "$lib/components/common/view/ViewBody/ViewBody.svelte";
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
@@ -41,10 +42,18 @@
 	} from "$lib/utils/food/safety/foodSafetyFilters";
 	import { createScrollAwareHeaderVisibilityController } from "$lib/utils/navigation/scrollAwareHeaderVisibilityController.svelte";
 	import { navigateShallowRoute } from "$lib/utils/navigation/shallowRouteNavigation";
+	import { SHALLOW_ROUTE_PAGE_STATE_KEYS } from "$lib/utils/navigation/shallowRouteState";
 	import {
-		getActiveShallowRouteUrl,
-		SHALLOW_ROUTE_PAGE_STATE_KEYS,
-	} from "$lib/utils/navigation/shallowRouteState";
+		getRecipeRecallSummary,
+		recipeHasActiveRecall,
+	} from "$lib/utils/food/safety/recipeRecallSummary";
+	import {
+		buildSavedRecipesRouteHref,
+		getActiveSavedRecipesRouteUrl,
+		getSavedRecipesRouteState,
+		SAVED_RECIPES_ROUTE_OVERLAYS,
+		type SavedRecipesRouteTarget,
+	} from "$lib/utils/recipes/savedRecipesRouteState";
 	import {
 		deleteSavedRecipe,
 		normalizeSavedRecipe,
@@ -123,10 +132,18 @@
 			: visibleRecipes.length < filteredRecipes.length,
 	);
 	const activeSavedRecipesRouteUrl = $derived(
-		getActiveShallowRouteUrl(page.url, page.state.savedRecipesRouteHref),
+		getActiveSavedRecipesRouteUrl(page.url, page.state.savedRecipesRouteHref),
+	);
+	const savedRecipesRouteState = $derived(
+		getSavedRecipesRouteState(activeSavedRecipesRouteUrl),
 	);
 	const sortSheetOpen = $derived(
-		activeSavedRecipesRouteUrl.pathname === "/saved/sort",
+		savedRecipesRouteState.overlay === SAVED_RECIPES_ROUTE_OVERLAYS.sort,
+	);
+	const recallNoticeRecipeId = $derived(
+		savedRecipesRouteState.overlay === SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice
+			? savedRecipesRouteState.recipeId
+			: null,
 	);
 	const documentTitle = $derived(
 		getAppDocumentTitle(activeSavedRecipesRouteUrl),
@@ -290,26 +307,43 @@
 		headerVisibility.show(scrollContainer?.scrollTop ?? 0);
 	};
 
+	const navigateSavedRecipesRoute = (
+		target: SavedRecipesRouteTarget,
+		{ replaceState = false } = {},
+	) => {
+		navigateShallowRoute({
+			href: buildSavedRecipesRouteHref(page.url, target),
+			pageState: page.state,
+			routeStateKey: SHALLOW_ROUTE_PAGE_STATE_KEYS.savedRecipes,
+			replace: replaceState,
+		});
+	};
+
+	const closeSavedRecipesOverlay = () =>
+		navigateSavedRecipesRoute({ overlay: null }, { replaceState: true });
+
 	const openSortSheet = () => {
 		if (sortSheetOpen) return;
 		headerVisibility.show(scrollContainer?.scrollTop ?? 0);
-		const href = "/saved/sort";
-		navigateShallowRoute({
-			href,
-			pageState: page.state,
-			routeStateKey: SHALLOW_ROUTE_PAGE_STATE_KEYS.savedRecipes,
-		});
+		navigateSavedRecipesRoute({ overlay: SAVED_RECIPES_ROUTE_OVERLAYS.sort });
 	};
 
 	const closeSortSheet = () => {
 		if (!sortSheetOpen) return;
-		const href = "/saved";
-		navigateShallowRoute({
-			href,
-			pageState: page.state,
-			routeStateKey: SHALLOW_ROUTE_PAGE_STATE_KEYS.savedRecipes,
-			replace: true,
-		});
+		closeSavedRecipesOverlay();
+	};
+
+	const setRecallNoticeOpen = (recipe: SavedRecipe, open: boolean) => {
+		if (open) {
+			if (recallNoticeRecipeId === recipe.id) return;
+			navigateSavedRecipesRoute({
+				overlay: SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice,
+				recipeId: recipe.id,
+			});
+			return;
+		}
+		if (recallNoticeRecipeId !== recipe.id) return;
+		closeSavedRecipesOverlay();
 	};
 
 	const applySort = (
@@ -365,6 +399,31 @@
 	});
 
 	$effect(() => headerVisibility.observe(scrollContainer));
+
+	const recallNoticeRecipe = $derived(
+		recallNoticeRecipeId === null
+			? null
+			: ((favoritesOnly ? favoriteRecipes : recipes).find(
+					(recipe) =>
+						recipe.id === recallNoticeRecipeId &&
+						recipeHasActiveRecall(recipe.foods),
+				) ?? null),
+	);
+	const recallNoticeAlerts = $derived(
+		recallNoticeRecipe
+			? getRecipeRecallSummary(recallNoticeRecipe.foods).alerts
+			: [],
+	);
+
+	$effect(() => {
+		if (
+			recallNoticeRecipeId !== null &&
+			!loadingRecipes &&
+			recallNoticeRecipe === null
+		) {
+			closeSavedRecipesOverlay();
+		}
+	});
 </script>
 
 <svelte:head>
@@ -407,6 +466,12 @@
 	label="Filter and sort saved recipes"
 	onApply={applySort}
 	onClose={closeSortSheet}
+/>
+
+<ProductSafetyAlertInformationSheet
+	open={recallNoticeRecipe !== null}
+	alerts={recallNoticeAlerts}
+	onClose={closeSavedRecipesOverlay}
 />
 
 <ViewFrame appShell className="saved-page">
@@ -484,6 +549,9 @@
 										deleting={deletingRecipeId === recipe.id}
 										disabled={loadingRecipeId !== null ||
 											deletingRecipeId !== null}
+										recallNoticeOpen={recallNoticeRecipeId === recipe.id}
+										onRecallNoticeOpenChange={(open) =>
+											setRecallNoticeOpen(recipe, open)}
 										onLoad={(selectedRecipe) => void loadRecipe(selectedRecipe)}
 										onDelete={(selectedRecipe) =>
 											void removeRecipe(selectedRecipe)}

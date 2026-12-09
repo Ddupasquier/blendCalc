@@ -1,6 +1,7 @@
 import {
 	expect,
 	expectCompactHeaderHidesAndRevealsWithScroll,
+	signInLocalQaAccount,
 	test,
 	waitForAppReady,
 } from "./support/browserTest";
@@ -555,4 +556,101 @@ test("saved recipe controls expose warning and recall filters", async ({
 			name: "Recipes with active recalls",
 		}),
 	).toBeVisible();
+});
+
+test("saved recipes flag ingredients in an active recall and the recall filter matches exactly those recipes", async ({
+	page,
+}, testInfo) => {
+	test.skip(
+		testInfo.project.name !== "desktop-chromium",
+		"The dedicated preference persona is read by one deterministic browser.",
+	);
+
+	await signInLocalQaAccount({
+		page,
+		email: "qa-preferences@blendcalc.local",
+		nextPath: "/saved",
+	});
+	await waitForAppReady(page);
+
+	const recalledCard = page
+		.locator(".saved-recipe-card")
+		.filter({ has: page.getByText("QA Recall Check", { exact: true }) });
+	const cleanCard = page
+		.locator(".saved-recipe-card")
+		.filter({ has: page.getByText("QA Server Load", { exact: true }) });
+	await expect(recalledCard).toHaveCount(1);
+	await expect(cleanCard).toHaveCount(1);
+
+	const recallPill = recalledCard.getByLabel(/^Active recall: /);
+	await expect(recallPill).toBeVisible();
+	await expect(recallPill).toHaveAttribute("data-tone", "danger");
+	await expect(recallPill).toContainText(/iceberg/i);
+	await expect(cleanCard.getByLabel(/^Active recall: /)).toHaveCount(0);
+	const details = recalledCard.locator(":scope > details");
+	await expect(details).not.toHaveAttribute("open", "");
+
+	await details.locator(":scope > summary").click();
+	await expect(details).toHaveAttribute("open", "");
+	const notice = recalledCard.getByRole("region", {
+		name: "Official food safety alerts",
+	});
+	await expect(notice).toBeVisible();
+	await expect(notice).toContainText("Check your package");
+	await expect(notice).toContainText(
+		"An ingredient in this recipe may be part of an active recall. Check the affected package details before using it.",
+	);
+	await expect(
+		recalledCard.locator(".saved-recipe-card__recall-foods"),
+	).toContainText(/Active recall: .*iceberg/i);
+	await expect(
+		cleanCard.getByRole("region", { name: "Official food safety alerts" }),
+	).toHaveCount(0);
+
+	const detailsAction = notice.getByRole("button", {
+		name: "View recall details",
+	});
+	await detailsAction.click();
+	await expect(page).toHaveURL(
+		/\/saved\/recipes\/[0-9a-f-]{36}\/recall-notice$/,
+	);
+	const sheet = page.getByRole("dialog", { name: "Official safety notice" });
+	await expect(sheet).toBeVisible();
+	await expect(sheet).toContainText("Possible Cyclospora contamination");
+	await expect(sheet).toContainText("Taylor Fresh Foods");
+	await page.keyboard.press("Escape");
+	await expect(sheet).toBeHidden();
+	await expect(page).toHaveURL(/\/saved$/);
+	await expect(detailsAction).toBeFocused();
+
+	await detailsAction.click();
+	await expect(page).toHaveURL(
+		/\/saved\/recipes\/[0-9a-f-]{36}\/recall-notice$/,
+	);
+	const noticeUrl = page.url();
+	await page.goto(noticeUrl);
+	await waitForAppReady(page);
+	await expect(
+		page.getByRole("dialog", { name: "Official safety notice" }),
+	).toBeVisible();
+	await expect(recalledCard.locator(":scope > details")).toHaveAttribute(
+		"open",
+		"",
+	);
+	await page.keyboard.press("Escape");
+	await expect(page).toHaveURL(/\/saved$/);
+
+	await page
+		.getByRole("button", { name: "Filter and sort saved recipes" })
+		.click();
+	await expect(page).toHaveURL(/\/saved\/sort$/);
+	const filterSheet = page.getByRole("dialog", { name: "Filter and sort" });
+	await filterSheet
+		.getByRole("button", { name: "Recipes with active recalls" })
+		.click();
+	await filterSheet.getByRole("button", { name: "Apply" }).click();
+	await expect(page).toHaveURL(/\/saved$/);
+	await expect(page.locator(".saved-recipe-card")).toHaveCount(1);
+	await expect(recalledCard).toHaveCount(1);
+	await expect(cleanCard).toHaveCount(0);
 });

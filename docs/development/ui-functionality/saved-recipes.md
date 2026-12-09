@@ -1,6 +1,6 @@
 # Saved Recipes
 
-Routes: `/saved` and `/saved/sort`
+Routes: `/saved`, `/saved/sort` and `/saved/recipes/{recipeId}/recall-notice`
 
 Saved Recipes lets users find, inspect, load, share, and remove reusable food
 combinations.
@@ -26,6 +26,9 @@ The closed header shows:
 - recipe name;
 - total calories when supported by the saved data;
 - ingredient and recipe-serving counts;
+- a danger `Active recall` pill naming each ingredient in a current official recall,
+  whose accessible name lists those foods; it appears for exactly the recipes the
+  `Recipes with active recalls` filter matches;
 - a warning pill naming each saved food setting the recipe's ingredients conflict with,
   whose accessible name lists the foods for each setting;
 - one explicitly labelled overall Goal match percentage built from every goal with nutrient evidence; deficits and overages both lower the result;
@@ -34,6 +37,14 @@ The closed header shows:
 The expanded body shows:
 
 - creation date and ingredient count;
+- when any ingredient is in a current official recall, the same recall notice
+  Ingredients shows (identical title and `View recall details` action, with the
+  summary written for a recipe's ingredient) followed by the recalled ingredient
+  names, before any food-settings summary. Its details action opens the shared
+  official-notice sheet, listing every notice once, at
+  `/saved/recipes/{recipeId}/recall-notice`; dismissal and browser Back return to
+  `/saved` without resetting search, filter or sort, and the sheet closes when the
+  recipe is no longer listed with a recall;
 - when ingredients conflict with saved food settings, the same
   `Conflicts with your food settings` summary Mix shows, grouped by setting with each
   food listed once;
@@ -44,6 +55,12 @@ The expanded body shows:
 - every supported goal percentage, omitting nutrients with no reported or derived
   evidence rather than displaying zero;
 - compact Favorite, Share and confirmed Delete actions.
+
+Recall state is the server's current evaluation of each saved ingredient's shared
+product or barcode against the synchronized official-alert data at load time, shared
+by the page and `/api/saved-recipes`; it is not the snapshot saved with the recipe and
+makes no provider call. While that monitoring data is unavailable, the saved snapshot's
+alerts stay visible rather than disappearing.
 
 Before opening, read the current account draft and goals together through the captured
 account context. Empty or verified unchanged loaded drafts open directly; new unsaved

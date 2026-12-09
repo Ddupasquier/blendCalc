@@ -209,6 +209,84 @@ describe("SavedRecipeCard", () => {
 		expect(status).toHaveTextContent(summaryText);
 	});
 
+	it("flags recalled ingredients on the closed row and in the expanded details", async () => {
+		const recallAlert = {
+			id: "4db4c85d-91d1-48c3-bd2f-fc777fc98d76",
+			providerKey: "open-fda-food-enforcement",
+			sourceName: "openFDA Food Enforcement",
+			sourceAttribution: "U.S. Food and Drug Administration",
+			alertType: "recall" as const,
+			status: "Ongoing",
+			productDescription: "Iceberg lettuce",
+			reason: "Possible Cyclospora contamination",
+			sourceUrl: "https://www.fda.gov/safety/recalls",
+			matchType: "exact_gtin" as const,
+			requiresPackageCheck: false,
+			detectedAt: "2026-08-14T12:00:00.000Z",
+		};
+		const onRecallNoticeOpenChange = vi.fn();
+		const recalledRecipe: SavedRecipe = {
+			...recipe,
+			foods: recipe.foods.map((item) =>
+				item.description === "Spinach"
+					? { ...item, safetyAlerts: [recallAlert] }
+					: item,
+			),
+		};
+		const { rerender } = render(SavedRecipeCard, {
+			props: {
+				recipe: recalledRecipe,
+				onRecallNoticeOpenChange,
+				onLoad: vi.fn(),
+				onDelete: vi.fn(),
+			},
+		});
+
+		const pill = screen.getByLabelText("Active recall: Spinach");
+		expect(pill).toBeVisible();
+		expect(pill).toHaveAttribute("data-tone", "danger");
+		expect(
+			screen.getByText("Morning Green").closest("details"),
+		).not.toHaveAttribute("open");
+
+		await fireEvent.click(
+			screen.getByText("Morning Green").closest("summary")!,
+		);
+		const notice = screen.getByRole("region", {
+			name: "Official food safety alerts",
+		});
+		expect(notice).toHaveTextContent("Active food safety recall");
+		expect(notice).toHaveTextContent(
+			"An ingredient in this recipe appears in an active official recall. Review the recall details before using it.",
+		);
+		expect(screen.getByText("Spinach", { selector: "p" })).toBeInTheDocument();
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "View recall details" }),
+		);
+		expect(onRecallNoticeOpenChange).toHaveBeenCalledWith(true);
+
+		await fireEvent.click(
+			screen.getByText("Morning Green").closest("summary")!,
+		);
+		expect(
+			screen.getByText("Morning Green").closest("details"),
+		).not.toHaveAttribute("open");
+
+		await rerender({
+			recipe: recalledRecipe,
+			recallNoticeOpen: true,
+			onRecallNoticeOpenChange,
+			onLoad: vi.fn(),
+			onDelete: vi.fn(),
+		});
+		expect(
+			screen.getByText("Morning Green").closest("details"),
+		).toHaveAttribute("open");
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
 	it("shows no food-settings summary when no ingredient conflicts", () => {
 		render(SavedRecipeCard, {
 			props: { recipe, onLoad: vi.fn(), onDelete: vi.fn() },
@@ -219,6 +297,10 @@ describe("SavedRecipeCard", () => {
 		).not.toBeInTheDocument();
 		expect(
 			screen.queryByLabelText(/Conflicts with your food settings/),
+		).not.toBeInTheDocument();
+		expect(screen.queryByLabelText(/Active recall/)).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("region", { name: "Official food safety alerts" }),
 		).not.toBeInTheDocument();
 	});
 });

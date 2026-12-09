@@ -34,6 +34,7 @@ mounted:
 - `/mix/reset-all`
 - `/mix/warnings/{warningId}`
 - `/mix/ingredients/{foodId}/conversion-details`
+- `/mix/ingredients/{foodId}/recall-notice`
 - `/mix/ingredients/filters`
 - `/mix/goals/presets/save`
 - `/mix/goals/presets/{templateId}/delete`
@@ -284,7 +285,8 @@ The Nutrient Shape summary may show one quiet, DB-backed secondary line for a re
 non-safety state such as all tracked goals being met, a very small or large total
 serving, or an intentionally simple water/ice recipe. Composition messages outrank goal
 and serving messages, and the lowest-priority matching row wins. Any danger warning
-suppresses the line completely; jokes never alter math or appear inside Warnings.
+or any selected food with an official recall or similar safety alert suppresses the
+line completely; jokes never alter math or appear inside Warnings.
 When the account allows Playful messages, an eligible reviewed goal-match row may
 replace the standard line. Saving a recipe may likewise show one quiet reviewed line in
 the Mix header until the next edit. Both remain absent when the preference is off, and
@@ -373,6 +375,16 @@ remain in status summaries and accessible text.
   the shared focus treatment.
 - Keep complete preference wording in expanded details rather than crowding resting
   cards.
+- A selected food in a current official recall keeps the danger frame and shows the
+  same recall notice Ingredients shows (identical title, summary and
+  `View recall details` action) in the resting card directly below the amount row,
+  never inside the details disclosure. Its details action opens the shared
+  official-notice sheet at `/mix/ingredients/{foodId}/recall-notice`; dismissal and
+  browser Back return to `/mix`, and the sheet closes when that food leaves the Mix.
+  Adding a recalled food is never blocked, the notice appears as soon as the card
+  renders, and no playful copy appears while a recalled food is selected. Recall state
+  comes from the food's existing server-owned safety evaluation; Mix makes no provider
+  call.
 - Search and progressively load long selected-food lists. Show the total selected count
   once; show a filtered result count only while search narrows the list.
 - At either inner-scroll boundary, continued wheel or touch scrolling passes to the
