@@ -285,7 +285,12 @@ A block performs four separate operations:
    `moderation_email_deliveries`.
 
 Every action is appended to `moderation_actions`. Do not delete moderation evidence as
-part of normal operations.
+part of normal operations. When a person deletes their account data
+([`user-profiles.md`](user-profiles.md#account-data-deletion)), rows about them as the
+target stay; rows where they acted as a moderator lose `actor_user_id`; and any
+elevated role they held is removed with a `role_revoked` entry whose `reason_code` is
+`account_data_deleted` and whose actor is null, because the account owner, not an
+operator, caused it.
 
 ## Food Warning Reports
 

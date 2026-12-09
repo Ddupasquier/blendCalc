@@ -2250,7 +2250,7 @@ export type Database = {
 					report_details: string | null;
 					report_fingerprint: string;
 					report_reason: string;
-					reported_by: string;
+					reported_by: string | null;
 					resolution_action: string;
 					review_note: string | null;
 					reviewed_at: string | null;
@@ -2285,7 +2285,7 @@ export type Database = {
 					report_details?: string | null;
 					report_fingerprint: string;
 					report_reason: string;
-					reported_by: string;
+					reported_by?: string | null;
 					resolution_action?: string;
 					review_note?: string | null;
 					reviewed_at?: string | null;
@@ -2320,7 +2320,7 @@ export type Database = {
 					report_details?: string | null;
 					report_fingerprint?: string;
 					report_reason?: string;
-					reported_by?: string;
+					reported_by?: string | null;
 					resolution_action?: string;
 					review_note?: string | null;
 					reviewed_at?: string | null;
@@ -8282,7 +8282,7 @@ export type Database = {
 					details: string | null;
 					id: string;
 					reason_code: string;
-					reported_by: string;
+					reported_by: string | null;
 					reported_profile_user_id: string;
 					review_note: string | null;
 					reviewed_at: string | null;
@@ -8296,7 +8296,7 @@ export type Database = {
 					details?: string | null;
 					id?: string;
 					reason_code: string;
-					reported_by: string;
+					reported_by?: string | null;
 					reported_profile_user_id: string;
 					review_note?: string | null;
 					reviewed_at?: string | null;
@@ -8310,7 +8310,7 @@ export type Database = {
 					details?: string | null;
 					id?: string;
 					reason_code?: string;
-					reported_by?: string;
+					reported_by?: string | null;
 					reported_profile_user_id?: string;
 					review_note?: string | null;
 					reviewed_at?: string | null;
@@ -11079,6 +11079,10 @@ export type Database = {
 			default_profile_display_name: {
 				Args: { p_user_id: string };
 				Returns: string;
+			};
+			delete_current_user_account_data: {
+				Args: Record<PropertyKey, never>;
+				Returns: Json;
 			};
 			delete_saved_drink: { Args: { p_id: string }; Returns: boolean };
 			delete_user_mix_goal_template: {
