@@ -16,6 +16,7 @@ describe("URL-backed overlay routes", () => {
 			"mix/rename/shopping/[foodId=signedInteger]/+page.svelte",
 			"mix/warnings/[warningId]/+page.svelte",
 			"mix/ingredients/[foodId=signedInteger]/conversion-details/+page.svelte",
+			"mix/ingredients/[foodId=signedInteger]/recall-notice/+page.svelte",
 		];
 
 		for (const route of expectedRoutes) {

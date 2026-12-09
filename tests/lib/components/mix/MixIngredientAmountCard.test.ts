@@ -339,4 +339,67 @@ describe("MixIngredientAmountCard", () => {
 			"mix-ingredient-4-details",
 		);
 	});
+
+	it("shows an active recall notice in the resting card and asks the page for its details sheet", async () => {
+		const onOpenRecallNotice = vi.fn();
+		const food = {
+			fdcId: 6,
+			description: "Marketside Iceberg Salad",
+			foodNutrients: [],
+			safetyAlerts: [
+				{
+					id: "4db4c85d-91d1-48c3-bd2f-fc777fc98d76",
+					providerKey: "open-fda-food-enforcement",
+					sourceName: "openFDA Food Enforcement",
+					sourceAttribution: "U.S. Food and Drug Administration",
+					alertType: "recall" as const,
+					status: "Ongoing",
+					productDescription: "Iceberg lettuce",
+					reason: "Possible Cyclospora contamination",
+					sourceUrl: "https://www.fda.gov/safety/recalls",
+					matchType: "exact_gtin" as const,
+					requiresPackageCheck: true,
+					detectedAt: "2026-08-14T12:00:00.000Z",
+				},
+			],
+		};
+		const { container } = render(MixIngredientAmountCard, {
+			props: {
+				food,
+				sourceListLabel: "Fridge",
+				servingQuantity: 85,
+				servingUnit: "g",
+				convertedWeightLabel: null,
+				onOpenConversionDetails: vi.fn(),
+				onCloseConversionDetails: vi.fn(),
+				onOpenRecallNotice,
+				onRemove: vi.fn(),
+				onServingChange: vi.fn(),
+			},
+		});
+
+		expect(container.querySelector(".card-warning-frame")).toBeInTheDocument();
+		expect(
+			container.querySelector(".mix-ingredient-amount-card"),
+		).toHaveAttribute("data-warning-tone", "danger");
+		const notice = screen.getByRole("region", {
+			name: "Official food safety alerts",
+		});
+		expect(notice).toHaveTextContent("Check your package");
+		expect(notice).toHaveTextContent(
+			"This product may be part of an active recall. Check the affected package details before using it.",
+		);
+		expect(
+			screen.getByRole("button", {
+				name: "Show details for Marketside Iceberg Salad",
+			}),
+		).toHaveAttribute("aria-expanded", "false");
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "View recall details" }),
+		);
+		expect(onOpenRecallNotice).toHaveBeenCalledWith(6);
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
 });

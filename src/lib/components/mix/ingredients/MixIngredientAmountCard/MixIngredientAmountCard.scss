@@ -17,6 +17,16 @@
 		"details details";
 }
 
+// The notice row exists only while an official safety alert renders, so ordinary
+// cards keep their row count and gaps.
+.mix-ingredient-amount-card--notice {
+	grid-template-areas:
+		"copy actions"
+		"amount amount"
+		"notice notice"
+		"details details";
+}
+
 .mix-ingredient-amount-card--custom {
 	--ingredient-card-surface: color-mix(
 		in srgb,
@@ -71,6 +81,17 @@
 	ul {
 		padding-inline-start: $app-gap-md;
 	}
+}
+
+.mix-ingredient-amount-card__notice {
+	grid-area: notice;
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+	margin-inline-start: calc(
+		var(--ingredient-card-body-inset) - var(--ingredient-card-content-inset) +
+			#{$app-gap-sm}
+	);
 }
 
 .mix-ingredient-amount-card__actions {
@@ -159,6 +180,15 @@
 			"copy copy"
 			"actions actions"
 			"amount amount"
+			"details details";
+	}
+
+	.mix-ingredient-amount-card--notice {
+		grid-template-areas:
+			"copy copy"
+			"actions actions"
+			"amount amount"
+			"notice notice"
 			"details details";
 	}
 

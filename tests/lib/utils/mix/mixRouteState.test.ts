@@ -63,6 +63,15 @@ describe("mix route state", () => {
 			overlay: MIX_ROUTE_OVERLAYS.conversionDetails,
 			foodId: 42,
 		});
+		expect(
+			getMixRouteState(url("/mix/ingredients/-7/recall-notice")),
+		).toMatchObject({
+			overlay: MIX_ROUTE_OVERLAYS.recallNotice,
+			foodId: -7,
+		});
+		expect(
+			getMixRouteState(url("/mix/ingredients/42/recall-notice/extra")).overlay,
+		).toBeNull();
 		expect(getMixRouteState(url("/mix/goals/presets/save"))).toMatchObject({
 			overlay: MIX_ROUTE_OVERLAYS.saveGoalPreset,
 		});
@@ -103,6 +112,12 @@ describe("mix route state", () => {
 			}),
 		).toBe("/mix/goals/presets/save?view=chart");
 		expect(
+			buildMixRouteHref(url("/mix?view=chart"), {
+				overlay: MIX_ROUTE_OVERLAYS.recallNotice,
+				foodId: 42,
+			}),
+		).toBe("/mix/ingredients/42/recall-notice?view=chart");
+		expect(
 			buildMixRouteHref(url("/mix/reset-all?view=chart"), {
 				overlay: null,
 			}),
@@ -141,6 +156,9 @@ describe("mix route state", () => {
 		expect(
 			getMixRouteTitle(url("/mix/ingredients/42/conversion-details")),
 		).toBe("Serving Conversion Details");
+		expect(getMixRouteTitle(url("/mix/ingredients/42/recall-notice"))).toBe(
+			"Ingredient Recall Notice",
+		);
 		expect(getMixRouteTitle(url("/mix/goals/presets/save"))).toBe(
 			"Save Goal Preset",
 		);
@@ -164,6 +182,7 @@ describe("Mix ingredient entry context", () => {
 		MIX_ROUTE_OVERLAYS.ingredientFilters,
 		MIX_ROUTE_OVERLAYS.save,
 		MIX_ROUTE_OVERLAYS.conversionDetails,
+		MIX_ROUTE_OVERLAYS.recallNotice,
 	])("keeps supported existing ingredient/recipe surface %s", (overlay) => {
 		expect(getMixIngredientOverlayForContext(overlay, false)).toBe(overlay);
 	});
