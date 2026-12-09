@@ -10,7 +10,7 @@
 	<header>
 		<a href={resolve("/")}>{APP_NAME}</a>
 		<h1>Privacy &amp; advertising</h1>
-		<p>Last updated November 28, 2026</p>
+		<p>Last updated December 8, 2026</p>
 	</header>
 	<p>
 		{APP_NAME} is operated by ModernCraft LLC, Oregon. Contact
@@ -147,17 +147,21 @@
 		<h2 id="your-information">Your information and requests</h2>
 		<p>
 			You can edit your profile, preferences, saved foods and recipes in the
-			app. Contact <a href={`mailto:${APP_CONTACT_EMAIL}`}
-				>{APP_CONTACT_EMAIL}</a
-			> to request access, correction or deletion of account information, or ask a
-			privacy question. We may need to verify account ownership before acting. Available
-			rights depend on your location.
+			app. Profile also offers <strong>Delete account data</strong>, which
+			immediately deletes your profile, lists, custom foods, saved recipes, Mix
+			goals, preferences and private images, and signs out every device. Your
+			sign-in stays so you can return to an empty account. Contact
+			<a href={`mailto:${APP_CONTACT_EMAIL}`}>{APP_CONTACT_EMAIL}</a>
+			to request access or correction of account information, to remove the sign-in
+			itself, or to ask a privacy question. We may need to verify account ownership
+			before acting. Available rights depend on your location.
 		</p>
 		<p>
-			Account information supports your ongoing use of the app. Some security,
-			moderation, shared-catalog evidence and backup records may need to remain
-			after a deletion request for operational or legal reasons. Signing out or
-			clearing browser storage does not delete your account.
+			Products, photos and reports you shared with the community stay in the
+			shared catalog without your name. Security, moderation, consent and backup
+			records may need to remain after a deletion for operational or legal
+			reasons. Signing out or clearing browser storage does not delete your
+			account data.
 		</p>
 		<p>
 			Promotional email is optional and has separate preferences in Profile.

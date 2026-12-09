@@ -35,6 +35,9 @@ describe("Profile settings routes", () => {
 		expect(getProfileSettingsRouteTitle("/profile/image")).toBe(
 			"Profile Image",
 		);
+		expect(getProfileSettingsRouteTitle("/profile/delete-account-data")).toBe(
+			"Delete Account Data",
+		);
 		expect(getProfileSettingsRouteTitle("/profile/privileged-tools")).toBe(
 			"Privileged Tools",
 		);

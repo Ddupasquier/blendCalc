@@ -5,6 +5,10 @@ import {
 	saveProfileAppearance,
 	saveProfileDetails,
 } from "$lib/server/profile/profileAccountSettingsActions.server";
+import {
+	deleteAccountData,
+	signOutToReauthenticate,
+} from "$lib/server/profile/profileAccountDataDeletion.server";
 import { saveProfileFoodPreferences } from "$lib/server/profile/profileFoodPreferenceActions.server";
 import {
 	removeProfileImage,
@@ -21,4 +25,6 @@ export const actions: Actions = {
 	uploadAvatar: uploadProfileImage,
 	saveAvatarDescription: saveProfileImageDescription,
 	removeAvatar: removeProfileImage,
+	deleteAccountData,
+	signOutToReauthenticate,
 };

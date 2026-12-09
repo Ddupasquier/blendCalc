@@ -8,6 +8,8 @@
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
 	import ViewHeader from "$lib/components/common/view/ViewHeader/ViewHeader.svelte";
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
+	import ProfileAccountDataDeletion from "$lib/components/profile/ProfileAccountDataDeletion/ProfileAccountDataDeletion.svelte";
+	import ProfileAccountDataSettings from "$lib/components/profile/ProfileAccountDataSettings/ProfileAccountDataSettings.svelte";
 	import ProfileAppearanceSettings from "$lib/components/profile/ProfileAppearanceSettings/ProfileAppearanceSettings.svelte";
 	import ProfilePlayfulMessageSettings from "$lib/components/profile/ProfilePlayfulMessageSettings/ProfilePlayfulMessageSettings.svelte";
 	import ProfileDetailsSettings from "$lib/components/profile/ProfileDetailsSettings/ProfileDetailsSettings.svelte";
@@ -216,6 +218,23 @@
 	/>
 </BottomSheet>
 
+<BottomSheet
+	id="profile-delete-account-data-sheet"
+	open={activeSettingsRoute === PROFILE_SETTINGS_ROUTES.deleteAccountData}
+	title="Delete account data"
+	titleId="profile-delete-account-data-sheet-title"
+	onClose={closeSettingsRoute}
+>
+	<ProfileAccountDataDeletion
+		errorMessage={form?.accountDataDeletionError}
+		reauthenticationRequired={Boolean(
+			form &&
+			"accountDataDeletionReauthenticationRequired" in form &&
+			form.accountDataDeletionReauthenticationRequired,
+		)}
+	/>
+</BottomSheet>
+
 <RightSheet
 	id="profile-food-preferences-view"
 	open={activeSettingsRoute === PROFILE_SETTINGS_ROUTES.foodPreferences}
@@ -282,6 +301,11 @@
 
 			<ProfileTutorialSettings />
 			<ProfileSessionSettings />
+			<ProfileAccountDataSettings
+				controls="profile-delete-account-data-sheet"
+				onOpen={() =>
+					openSettingsRoute(PROFILE_SETTINGS_ROUTES.deleteAccountData)}
+			/>
 		</div>
 	</ViewBody>
 </ViewFrame>
