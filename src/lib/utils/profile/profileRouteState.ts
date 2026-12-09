@@ -5,6 +5,7 @@ export const PROFILE_SETTINGS_ROUTES = {
 	details: "details",
 	image: "image",
 	foodPreferences: "food-preferences",
+	deleteAccountData: "delete-account-data",
 	privilegedTools: "privileged-tools",
 	privilegedProductSubmissions: "privileged-tools/product-submissions",
 	privilegedFoodWarningReports: "privileged-tools/food-warning-reports",
@@ -29,6 +30,7 @@ const PROFILE_SETTINGS_ROUTE_TITLES: Record<ProfileSettingsRoute, string> = {
 	[PROFILE_SETTINGS_ROUTES.details]: "Profile Details",
 	[PROFILE_SETTINGS_ROUTES.image]: "Profile Image",
 	[PROFILE_SETTINGS_ROUTES.foodPreferences]: "Food Preferences",
+	[PROFILE_SETTINGS_ROUTES.deleteAccountData]: "Delete Account Data",
 	[PROFILE_SETTINGS_ROUTES.privilegedTools]: "Privileged Tools",
 	[PROFILE_SETTINGS_ROUTES.privilegedProductSubmissions]: "Product Submissions",
 	[PROFILE_SETTINGS_ROUTES.privilegedFoodWarningReports]:

@@ -188,8 +188,21 @@ Principles (owner decisions, December 8, 2026):
   the marketing consent ledger.
 - Every session ends server-side. Other devices lose access immediately.
 
-The routine is `delete_current_user_account_data()`: one transaction bound to the
-caller's `auth.uid()` that returns a count summary. A failure leaves the account intact.
+The flow is `src/lib/server/profile/profileAccountDataDeletion.server.ts`:
+
+1. The typed confirmation word `delete` is required; the two-step button is disabled
+   until it matches.
+2. The current session must have authenticated within the last 24 hours (newest `amr`
+   claim). Older sessions get a `Sign in again` action that ends the session and returns
+   to the sheet after sign-in.
+3. The account's own folders in the `profile-avatars` and `nutrition-label-ocr-temporary`
+   buckets are removed first. A storage failure stops before any database change, so the
+   request can simply be repeated.
+4. `delete_current_user_account_data()` runs as one transaction bound to the caller's
+   `auth.uid()` and returns a count summary. A failure leaves the account intact and
+   signed in.
+5. The local session is signed out and the person lands on
+   `/auth?notice=account_data_deleted`.
 
 Retention table. Every user-owned table and bucket has one outcome; the database test
 `supabase/tests/database/account_data_deletion.test.sql` enforces that no other table

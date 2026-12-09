@@ -16,6 +16,7 @@
 		PASSWORD_MIN_LENGTH,
 	} from "$lib/utils/auth/passwordPolicy";
 	import { createPendingSubmit } from "$lib/utils/forms/pendingSubmit";
+	import { ACCOUNT_DATA_DELETED_NOTICE } from "$lib/utils/profile/accountDataDeletion";
 	import type { AuthMode, AuthPageProps } from "./types";
 
 	let { data, form }: AuthPageProps = $props();
@@ -77,6 +78,15 @@
 		wrong_origin:
 			"Sign in returned to a different app address. Start sign in again from this page.",
 	};
+	const authNoticeMessages: Record<string, { title: string; message: string }> =
+		{
+			[ACCOUNT_DATA_DELETED_NOTICE]: {
+				title: "Your account data was deleted",
+				message:
+					"Every device was signed out. Your sign-in still works if you want to start again with an empty account.",
+			},
+		};
+	const authNotice = $derived(authNoticeMessages[data.authNotice] ?? null);
 
 	$effect(() => {
 		if (form?.email !== undefined) {
@@ -180,6 +190,13 @@
 				tone="danger"
 				title="Sign in didn’t complete"
 				message={authErrorMessages[data.authError] ?? "Try again."}
+			/>
+		{/if}
+		{#if authNotice}
+			<StatusMessage
+				tone="success"
+				title={authNotice.title}
+				message={authNotice.message}
 			/>
 		{/if}
 		{#if form?.message}

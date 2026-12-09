@@ -2,8 +2,8 @@
 
 Route: `/profile`
 
-Profile manages optional identity, display theme, avatar, food-preference, tutorial, and
-session settings. Detailed privacy and storage rules live in
+Profile manages optional identity, display theme, avatar, food-preference, tutorial,
+session and account-data settings. Detailed privacy, retention and storage rules live in
 [User Profiles](../user-profiles.md).
 
 ## Quick Navigation
@@ -13,6 +13,7 @@ session settings. Detailed privacy and storage rules live in
 | Profile navigation           | [Settings Surfaces](#settings-surfaces)                                                                                                                          |
 | Personal settings            | [Identity](#identity), [Light/Dark Mode](#lightdark-mode), [Playful Messages](#playful-messages), [Email Preferences](#email-preferences), and [Avatar](#avatar) |
 | Food and onboarding settings | [Food Preferences](#food-preferences) and [Tutorial And Session](#tutorial-and-session)                                                                          |
+| Leaving                      | [Account Data](#account-data)                                                                                                                                    |
 | Elevated access              | [Privileged Tools](#privileged-tools)                                                                                                                            |
 
 ## Settings Surfaces
@@ -27,8 +28,9 @@ session settings. Detailed privacy and storage rules live in
   visibility state.
 - Open Light/Dark Mode at `/profile/appearance`, Playful messages at
   `/profile/playful-messages`, Email preferences at `/profile/email-preferences`,
-  Profile details at `/profile/details`, and Profile image at `/profile/image` in the
-  shared route-backed `BottomSheet`.
+  Profile details at `/profile/details`, Profile image at `/profile/image`, and Delete
+  account data at `/profile/delete-account-data` in the shared route-backed
+  `BottomSheet`.
 - Let each bottom-sheet title own the visible heading. Keep control-level semantic
   labels available to assistive technology without repeating the same visible wording
   inside the sheet.
@@ -178,6 +180,30 @@ The app-shell contract owns its privacy and advertising-refusal behavior.
   password-upgrade state clear together.
 - Log out only the current browser session; other signed-in devices remain active.
 - Logging out never deletes profile, food, list, recipe, or Mix data.
+
+## Account Data
+
+- The last section of Profile is `Account data` with one launcher, `Delete account
+data`, that opens the route-backed sheet. Name the action for what it does: it deletes
+  the account's data and keeps the sign-in, so never label it "Delete account".
+- The sheet opens with a warning `StatusMessage` listing what is deleted right away and
+  that every device is signed out, then a plain "What stays" paragraph: the sign-in,
+  community contributions without the person's name, and required moderation and consent
+  records.
+- The `Confirmation` text field requires the word `delete` (case-insensitive, trimmed).
+  Until it matches, the two-step button stays disabled. The button follows the shared
+  `TwoStepConfirmation` pattern: `Delete my account data`, then `Confirm deletion` with
+  the live message explaining the second press. Use the neutral button variant; never
+  rely on color alone.
+- A failed request keeps the sheet open with a danger `StatusMessage`. When the server
+  reports that the sign-in is older than 24 hours, the sheet replaces the deletion form
+  with one `Sign in again` button that ends the session and returns to
+  `/profile/delete-account-data` after sign-in.
+- Success leaves the app: the person lands on `/auth?notice=account_data_deleted`,
+  where the sign-in page shows a success `StatusMessage` titled "Your account data was
+  deleted". Unknown `notice` values render nothing.
+- Signed-out visitors posting the action are redirected to sign-in; another account can
+  only ever delete its own data because the database function reads `auth.uid()`.
 
 ## Privileged Tools
 
