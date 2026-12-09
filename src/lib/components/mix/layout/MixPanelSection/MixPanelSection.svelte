@@ -5,6 +5,7 @@
 	let {
 		title,
 		titleId,
+		headingLevel = 2,
 		badge,
 		open = false,
 		attentionTone = "neutral",
@@ -25,6 +26,7 @@
 	<CollapsibleSection
 		{title}
 		{titleId}
+		{headingLevel}
 		{badge}
 		{open}
 		{tutorialReveal}

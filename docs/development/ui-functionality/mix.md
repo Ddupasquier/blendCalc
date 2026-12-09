@@ -97,7 +97,7 @@ outside the bounded numeric grid, so tall explanations cannot hide another value
 ## Header
 
 - Show the recipe name or `New Mix`, concise supporting copy, unsaved/loaded state, one circular options
-  action, and a labelled Save action. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. Keep Start new Mix and Open saved recipe visible
+  action, and a Save action whose accessible name is its visible text, `Save recipe`. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. Keep Start new Mix and Open saved recipe visible
   in the workspace; the empty builder leads with Add ingredient.
 - On short windows, omit the repeated header paragraph while retaining the recipe,
   temporary draft/24-hour label and Save action. Contextual Help retains the detailed
@@ -124,7 +124,9 @@ the selected editor and stays above analysis. Its stable identifier and disclosu
 preference are retained. The organizer represents both as fixed workspace rows above
 the movable analysis panels.
 The guest uses the workspace Add ingredient action instead of a duplicate empty panel.
-Every visible section uses the shared collapse.
+Every visible section uses the shared collapse. Section titles are level-two headings,
+so Mix headings descend one level at a time: the recipe title is the page `h1`, each
+section title is an `h2`, and ingredient cards and the summary's inner collapse are `h3`.
 
 - `Warnings`, `Suggested adjustments`, and `Where the nutrition comes from` default closed.
 - Other established sections default open unless the account has saved another state.
