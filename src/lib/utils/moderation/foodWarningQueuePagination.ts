@@ -17,7 +17,7 @@ export type FoodWarningQueuePage<Row> = {
 export type FoodWarningReport = {
 	id: string;
 	feedbackType: string;
-	reportedBy: string;
+	reportedBy: string | null;
 	sharedProductId: string | null;
 	sharedProductRevisionId: string | null;
 	sourceKey: string | null;
