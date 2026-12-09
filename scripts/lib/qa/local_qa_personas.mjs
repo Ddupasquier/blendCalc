@@ -141,6 +141,16 @@ export const localQaSavedRecipes = {
 		],
 		goals: { 1008: 250, 1003: 12, 1079: 8, 1005: 40, 1004: 15 },
 	},
+	recallCheck: {
+		name: "QA Recall Check",
+		createdAt: "2026-07-24T12:00:00.000Z",
+		// Marketside Iceberg Salad is covered by the seeded Taylor Fresh Foods recall.
+		ingredients: [
+			["00681131328944", 85],
+			["09000000000025", 118],
+		],
+		goals: { 1008: 150, 1003: 4, 1079: 5, 1005: 30, 1004: 2 },
+	},
 };
 
 export const localQaPrivateFoods = {
@@ -371,7 +381,7 @@ export const localQaPersonas = [
 		role: "user",
 		tutorialState: "completed",
 		lists: warningLists,
-		savedRecipeKeys: ["serverLoad"],
+		savedRecipeKeys: ["serverLoad", "recallCheck"],
 		activeMixKey: null,
 		privateFoodKeys: [],
 		preferences: {

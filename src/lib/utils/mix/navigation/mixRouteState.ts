@@ -16,6 +16,7 @@ export const MIX_ROUTE_OVERLAYS = {
 	resetAll: "reset-all",
 	warningDetails: "warning-details",
 	conversionDetails: "conversion-details",
+	recallNotice: "recall-notice",
 	saveGoalPreset: "save-goal-preset",
 	deleteGoalPreset: "delete-goal-preset",
 } as const;
@@ -50,6 +51,10 @@ export type MixRouteTarget =
 	  }
 	| {
 			overlay: typeof MIX_ROUTE_OVERLAYS.conversionDetails;
+			foodId: number;
+	  }
+	| {
+			overlay: typeof MIX_ROUTE_OVERLAYS.recallNotice;
 			foodId: number;
 	  }
 	| { overlay: typeof MIX_ROUTE_OVERLAYS.saveGoalPreset }
@@ -170,12 +175,13 @@ export const getMixRouteState = (url: ReadonlyURL): MixRouteState => {
 	if (
 		first === "ingredients" &&
 		parseFoodId(second) !== null &&
-		third === MIX_ROUTE_OVERLAYS.conversionDetails &&
+		(third === MIX_ROUTE_OVERLAYS.conversionDetails ||
+			third === MIX_ROUTE_OVERLAYS.recallNotice) &&
 		segments.length === 4
 	) {
 		return {
 			...EMPTY_MIX_ROUTE_STATE,
-			overlay: MIX_ROUTE_OVERLAYS.conversionDetails,
+			overlay: third,
 			foodId: parseFoodId(second),
 		};
 	}
@@ -254,7 +260,8 @@ export const buildMixRouteHref = (url: ReadonlyURL, target: MixRouteTarget) => {
 			nextUrl.pathname = `/mix/warnings/${encodeURIComponent(target.warningId)}`;
 			break;
 		case MIX_ROUTE_OVERLAYS.conversionDetails:
-			nextUrl.pathname = `/mix/ingredients/${target.foodId}/${MIX_ROUTE_OVERLAYS.conversionDetails}`;
+		case MIX_ROUTE_OVERLAYS.recallNotice:
+			nextUrl.pathname = `/mix/ingredients/${target.foodId}/${target.overlay}`;
 			break;
 		case MIX_ROUTE_OVERLAYS.saveGoalPreset:
 			nextUrl.pathname = "/mix/goals/presets/save";
@@ -298,6 +305,8 @@ export const getMixRouteTitle = (url: ReadonlyURL) => {
 			return "Mix Warning Details";
 		case MIX_ROUTE_OVERLAYS.conversionDetails:
 			return "Serving Conversion Details";
+		case MIX_ROUTE_OVERLAYS.recallNotice:
+			return "Ingredient Recall Notice";
 		case MIX_ROUTE_OVERLAYS.saveGoalPreset:
 			return "Save Goal Preset";
 		case MIX_ROUTE_OVERLAYS.deleteGoalPreset:

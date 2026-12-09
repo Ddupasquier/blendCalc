@@ -5,7 +5,7 @@
 	import FoodCategoryPicker from "$lib/components/ingredients/manual-entry/FoodCategoryPicker/FoodCategoryPicker.svelte";
 	import ManualEntryField from "$lib/components/ingredients/manual-entry/ManualEntryField/ManualEntryField.svelte";
 	import ManualEntryStepLayout from "$lib/components/ingredients/manual-entry/ManualEntryStepLayout/ManualEntryStepLayout.svelte";
-	import ProductSafetyAlerts from "$lib/components/ingredients/nutrition/ProductSafetyAlerts/ProductSafetyAlerts.svelte";
+	import IngredientProductSafetyAlerts from "$lib/components/ingredients/nutrition/IngredientProductSafetyAlerts/IngredientProductSafetyAlerts.svelte";
 	import type { IdentityStepProps } from "./types";
 
 	let {
@@ -80,7 +80,7 @@
 				{barcodeMessage}
 			</small>
 		{/if}
-		<ProductSafetyAlerts alerts={barcodeSafetyAlerts} />
+		<IngredientProductSafetyAlerts alerts={barcodeSafetyAlerts} />
 		{#if barcodeSuggestion}
 			<BarcodeAutofillSuggestion
 				name={barcodeSuggestion.name}

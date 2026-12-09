@@ -1,6 +1,7 @@
 <script lang="ts">
 	import IngredientCardMedia from "$lib/components/ingredients/card/IngredientCardMedia/IngredientCardMedia.svelte";
 	import IngredientActionSheet from "$lib/components/ingredients/sheets/IngredientActionSheet/IngredientActionSheet.svelte";
+	import ProductSafetyAlerts from "$lib/components/ingredients/nutrition/ProductSafetyAlerts/ProductSafetyAlerts.svelte";
 	import BottomSheetAction from "$lib/components/common/sheets/BottomSheetAction/BottomSheetAction.svelte";
 	import DotsHorizontal from "$lib/assets/icons/DotsHorizontal/DotsHorizontal.svelte";
 	import Leaf from "$lib/assets/icons/Leaf/Leaf.svelte";
@@ -53,6 +54,7 @@
 		isServingConversionDetailsOpen = false,
 		onOpenConversionDetails,
 		onCloseConversionDetails,
+		onOpenRecallNotice,
 		onRemove,
 		onServingChange,
 	}: MixIngredientAmountCardProps = $props();
@@ -94,6 +96,7 @@
 		}
 	};
 	const preferenceWarnings = $derived(food.preferenceWarnings ?? []);
+	const hasSafetyAlerts = $derived((food.safetyAlerts?.length ?? 0) > 0);
 	const warningFrameTone = $derived(getFoodWarningFrameTone(food));
 	const detailsElementId = $derived(`mix-ingredient-${food.fdcId}-details`);
 	const servingUnitOptions = $derived([
@@ -127,6 +130,7 @@
 	class="mix-ingredient-amount-card"
 	class:mix-ingredient-amount-card--custom={isPrivateCustomFood(food)}
 	class:mix-ingredient-amount-card--warning={warningFrameTone !== null}
+	class:mix-ingredient-amount-card--notice={hasSafetyAlerts}
 	data-warning-tone={warningFrameTone ?? undefined}
 	data-favorite={favorite.favoriteState?.favorite || undefined}
 	data-nutrition-gaps={nutritionGaps.length || undefined}
@@ -223,6 +227,18 @@
 			<X size={15} />
 		</CircleIconButton>
 	</div>
+
+	{#if hasSafetyAlerts}
+		<div class="mix-ingredient-amount-card__notice">
+			<ProductSafetyAlerts
+				{food}
+				renderInformationSheet={false}
+				onInformationSheetOpenChange={(open) => {
+					if (open) onOpenRecallNotice?.(food.fdcId);
+				}}
+			/>
+		</div>
+	{/if}
 
 	{#if detailsOpen}
 		<div

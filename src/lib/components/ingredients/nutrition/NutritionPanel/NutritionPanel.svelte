@@ -9,7 +9,7 @@
 	import ProductImagePanel from "$lib/components/ingredients/nutrition/ProductImagePanel/ProductImagePanel.svelte";
 	import ProductInformationPanel from "$lib/components/ingredients/nutrition/ProductInformationPanel/ProductInformationPanel.svelte";
 	import ProductIngredientsPanel from "$lib/components/ingredients/nutrition/ProductIngredientsPanel/ProductIngredientsPanel.svelte";
-	import ProductSafetyAlerts from "$lib/components/ingredients/nutrition/ProductSafetyAlerts/ProductSafetyAlerts.svelte";
+	import IngredientProductSafetyAlerts from "$lib/components/ingredients/nutrition/IngredientProductSafetyAlerts/IngredientProductSafetyAlerts.svelte";
 	import { DEFAULT_NUTRITION_VIEWING_CONVERSION } from "$lib/utils/food/nutrients/nutritionViewingAmount";
 	import type { NutritionPanelProps } from "./types";
 
@@ -30,7 +30,7 @@
 <section class="nutrition-panel">
 	<ProductImagePanel {food} mode="summary" />
 	{#if food}
-		<ProductSafetyAlerts {food} />
+		<IngredientProductSafetyAlerts {food} />
 	{/if}
 	<NutritionPreferenceConflict {food} mode="summary" />
 	<NutritionFactsLabel
