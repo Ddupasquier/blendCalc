@@ -7,11 +7,17 @@
 	import CollapsibleSection from "$lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte";
 	import MetadataPill from "$lib/components/common/display/MetadataPill/MetadataPill.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
+	import ProductSafetyAlerts from "$lib/components/ingredients/nutrition/ProductSafetyAlerts/ProductSafetyAlerts.svelte";
 	import {
 		formatRecipeFoodPreferenceSummary,
 		getRecipeFoodPreferenceSummary,
 		RECIPE_FOOD_PREFERENCE_SUMMARY_TITLE,
 	} from "$lib/utils/food/safety/recipeFoodPreferenceSummary";
+	import {
+		formatRecipeRecallSummary,
+		getRecipeRecallSummary,
+		RECIPE_RECALL_SUMMARY_LABEL,
+	} from "$lib/utils/food/safety/recipeRecallSummary";
 	import {
 		getSavedRecipeCalories,
 		getSavedRecipeGoalProgress,
@@ -28,11 +34,18 @@
 		deleting = false,
 		disabled = false,
 		tutorialTarget,
+		recallNoticeOpen = false,
+		onRecallNoticeOpenChange,
 		onLoad,
 		onDelete,
 	}: SavedRecipeCardProps = $props();
 
 	let expanded = $state(false);
+	// A URL-backed recall notice belongs to this card's expanded details, so a direct
+	// link or Back/Forward step that opens the sheet also reveals the notice it returns to.
+	$effect(() => {
+		if (recallNoticeOpen) expanded = true;
+	});
 
 	const titleId = $derived(`saved-recipe-${recipe.id}-title`);
 	const calories = $derived(getSavedRecipeCalories(recipe));
@@ -54,6 +67,8 @@
 	const foodPreferenceSummaryText = $derived(
 		formatRecipeFoodPreferenceSummary(foodPreferenceSummary),
 	);
+	const recallSummary = $derived(getRecipeRecallSummary(recipe.foods));
+	const recallSummaryText = $derived(formatRecipeRecallSummary(recallSummary));
 	const servingCountLabel = $derived(
 		`${recipe.servingCount ?? 1} ${(recipe.servingCount ?? 1) === 1 ? "serving" : "servings"}`,
 	);
@@ -83,6 +98,22 @@
 			<div class="saved-recipe-card__meta" aria-label="Saved recipe summary">
 				<span>{savedDate}</span>
 			</div>
+
+			{#if recallSummary.foodNames.length}
+				<div class="saved-recipe-card__recall">
+					<ProductSafetyAlerts
+						alerts={recallSummary.alerts}
+						subject="recipe"
+						renderInformationSheet={false}
+						onInformationSheetOpenChange={(open) =>
+							onRecallNoticeOpenChange?.(open)}
+					/>
+					<p class="saved-recipe-card__recall-foods">
+						<strong>{RECIPE_RECALL_SUMMARY_LABEL}:</strong>
+						{recallSummary.foodNames.join(", ")}
+					</p>
+				</div>
+			{/if}
 
 			{#if foodPreferenceSummary.length}
 				<StatusMessage
@@ -141,6 +172,15 @@
 			<span>{ingredientCountLabel}</span>
 			<span>{servingCountLabel}</span>
 		</p>
+		{#if recallSummary.foodNames.length}
+			<MetadataPill
+				class="saved-recipe-card__recall-pill"
+				label={RECIPE_RECALL_SUMMARY_LABEL}
+				value={recallSummary.foodNames.join(", ")}
+				ariaLabel={recallSummaryText}
+				tone="danger"
+			/>
+		{/if}
 		{#if foodPreferenceSummary.length}
 			<MetadataPill
 				class="saved-recipe-card__food-settings"

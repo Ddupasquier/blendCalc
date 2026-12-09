@@ -6,6 +6,8 @@ export type SavedRecipeCardProps = {
 	deleting?: boolean;
 	disabled?: boolean;
 	tutorialTarget?: string;
+	recallNoticeOpen?: boolean;
+	onRecallNoticeOpenChange?: (open: boolean) => void;
 	onLoad: (recipe: SavedRecipe) => void;
 	onDelete: (recipe: SavedRecipe) => void;
 };

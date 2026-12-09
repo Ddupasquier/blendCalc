@@ -5,6 +5,7 @@ import {
 } from "$lib/utils/storage/supabase";
 import { getUserFoodSafetyContext } from "$lib/server/food-safety/userFoodSafety.server";
 import { annotateFoodsWithFoodSafety } from "$lib/server/food-safety/foodSafetyEvaluation.server";
+import { refreshFoodsWithActiveSafetyAlerts } from "$lib/server/food-safety/foodSafetyAlertRefresh.server";
 import { hydrateFoodsWithCachedImages } from "$lib/utils/storage/supabase/foodImages";
 
 export const loadSavedRecipesPageData = async (
@@ -21,9 +22,13 @@ export const loadSavedRecipesPageData = async (
 		if (!savedRecipes) {
 			throw new Error("Authenticated saved recipes were unavailable.");
 		}
-		const foodsWithImages = await hydrateFoodsWithCachedImages(
-			cloudDataContext.supabase,
-			savedRecipes.flatMap((recipe) => recipe.foods),
+		// Saved snapshots carry save-time alerts; the current monitoring state
+		// decides what counts as an active recall on Saved and in the API filter.
+		const foodsWithImages = await refreshFoodsWithActiveSafetyAlerts(
+			await hydrateFoodsWithCachedImages(
+				cloudDataContext.supabase,
+				savedRecipes.flatMap((recipe) => recipe.foods),
+			),
 		);
 		let foodOffset = 0;
 		return {

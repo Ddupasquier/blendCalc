@@ -424,3 +424,27 @@ actual eligible catalog records and applies an example atomically. `TutorialOver
 renders the compact checklist and contextual instruction; `guestGuidePreference.ts`
 owns temporary guest dismissal. Durable account tutorial preferences retain their server
 owner. The retired spotlight geometry, steps and icon owner remain removed.
+
+### Official food safety notice owners
+
+`ingredients/nutrition/ProductSafetyAlerts` owns the shared official recall notice:
+the danger summary, its `View recall details` action and the composed
+`ProductSafetyAlertInformationSheet`, as a controlled component whose owner supplies
+the sheet's open state. `ingredients/nutrition/IngredientProductSafetyAlerts` owns the
+Ingredients recall-notice route state for Nutrition Details and Manual Entry. Owners
+that render the notice inside an isolated card surface
+(`mix/ingredients/MixIngredientAmountCard`, `saved/SavedRecipeCard`) pass
+`renderInformationSheet={false}`, and the Mix and Saved pages render
+`ProductSafetyAlertInformationSheet` once beside their other page-level sheets so it
+layers above sticky actions and the navigation. Mix owns
+its sheet state through `utils/mix/navigation/mixRouteState.ts`
+(`/mix/ingredients/{foodId}/recall-notice`) and Saved through
+`utils/recipes/savedRecipesRouteState.ts` (`/saved/sort` and
+`/saved/recipes/{recipeId}/recall-notice`); both route folders re-export their base
+page. `utils/food/safety/recipeRecallSummary.ts` derives a recipe's recalled
+ingredients and deduplicated notices from the same rule as the
+`foodSafetyFilters.ts` active-recalls filter.
+`server/food-safety/foodSafetyAlertRefresh.server.ts` re-evaluates stored food
+snapshots against the synchronized official-alert tables through the existing
+`server/products/productSafetyAlerts.server.ts` readers; it never calls a provider, and
+the Saved page data loader is its first consumer.

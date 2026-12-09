@@ -31,6 +31,13 @@ describe("page metadata", () => {
 		expect(getAppDocumentTitle(url("/saved/sort"))).toBe(
 			"Sort Saved Recipes · blendCalc",
 		);
+		expect(
+			getAppDocumentTitle(
+				url(
+					"/saved/recipes/00000000-0000-4000-8000-000000000042/recall-notice",
+				),
+			),
+		).toBe("Saved Recipe Recall Notice · blendCalc");
 		expect(getAppDocumentTitle(url("/mix/ingredients/42/recall-notice"))).toBe(
 			"Ingredient Recall Notice · blendCalc",
 		);
