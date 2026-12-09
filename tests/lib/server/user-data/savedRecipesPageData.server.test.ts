@@ -7,11 +7,16 @@ const cloudStorage = vi.hoisted(() => ({
 const foodSafety = vi.hoisted(() => ({
 	annotateFoodsWithFoodSafety: vi.fn(),
 	getUserFoodSafetyContext: vi.fn(),
+	refreshFoodsWithActiveSafetyAlerts: vi.fn(),
 }));
 
 vi.mock("$lib/utils/storage/supabase", () => cloudStorage);
 vi.mock("$lib/server/food-safety/foodSafetyEvaluation.server", () => ({
 	annotateFoodsWithFoodSafety: foodSafety.annotateFoodsWithFoodSafety,
+}));
+vi.mock("$lib/server/food-safety/foodSafetyAlertRefresh.server", () => ({
+	refreshFoodsWithActiveSafetyAlerts:
+		foodSafety.refreshFoodsWithActiveSafetyAlerts,
 }));
 vi.mock("$lib/server/food-safety/userFoodSafety.server", () => ({
 	getUserFoodSafetyContext: foodSafety.getUserFoodSafetyContext,
@@ -33,6 +38,9 @@ describe("loadSavedRecipesPageData", () => {
 		foodSafety.getUserFoodSafetyContext.mockResolvedValue({
 			policy: "current",
 		});
+		foodSafety.refreshFoodsWithActiveSafetyAlerts.mockImplementation(
+			async (foods: unknown[]) => foods,
+		);
 		foodSafety.annotateFoodsWithFoodSafety.mockReturnValue([
 			{ fdcId: 1, preferenceWarnings: [{ id: "warning-1" }] },
 		]);
@@ -52,6 +60,39 @@ describe("loadSavedRecipesPageData", () => {
 			[{ fdcId: 1 }],
 			{ policy: "current" },
 		);
+	});
+
+	it("evaluates saved snapshots against the current official recall state", async () => {
+		cloudStorage.readCloudSavedRecipes.mockResolvedValue([
+			{
+				id: "recipe-1",
+				foods: [{ fdcId: 1, safetyAlerts: [{ id: "stale" }] }],
+			},
+			{ id: "recipe-2", foods: [{ fdcId: 2 }, { fdcId: 3 }] },
+		]);
+		foodSafety.refreshFoodsWithActiveSafetyAlerts.mockResolvedValue([
+			{ fdcId: 1 },
+			{ fdcId: 2, safetyAlerts: [{ id: "current" }] },
+			{ fdcId: 3 },
+		]);
+		foodSafety.annotateFoodsWithFoodSafety.mockImplementation(
+			(foods: unknown[]) => foods,
+		);
+
+		const result = await loadSavedRecipesPageData(cloudDataContext);
+
+		expect(foodSafety.refreshFoodsWithActiveSafetyAlerts).toHaveBeenCalledWith([
+			{ fdcId: 1, safetyAlerts: [{ id: "stale" }] },
+			{ fdcId: 2 },
+			{ fdcId: 3 },
+		]);
+		expect(result.recipes).toEqual([
+			{ id: "recipe-1", foods: [{ fdcId: 1 }] },
+			{
+				id: "recipe-2",
+				foods: [{ fdcId: 2, safetyAlerts: [{ id: "current" }] }, { fdcId: 3 }],
+			},
+		]);
 	});
 
 	it("returns an honest empty state when saved recipes are unavailable", async () => {

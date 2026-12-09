@@ -82,6 +82,27 @@
 	flex: 0 0 auto;
 }
 
+.saved-recipe-card__recall {
+	display: grid;
+	gap: $app-gap-xs;
+	min-width: 0;
+}
+
+.saved-recipe-card__recall-foods {
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-xs;
+	overflow-wrap: anywhere;
+
+	strong {
+		color: $app-shell-text-primary;
+	}
+}
+
+:global(.saved-recipe-card__recall-pill) {
+	max-width: 100%;
+}
+
 .saved-recipe-card__no-ingredients {
 	margin: 0;
 	color: $app-shell-text-muted;

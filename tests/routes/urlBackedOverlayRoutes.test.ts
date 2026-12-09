@@ -25,10 +25,23 @@ describe("URL-backed overlay routes", () => {
 		expect(routeExists("mix/[...slug]")).toBe(false);
 	});
 
+	it("defines explicit Saved overlay routes without a catch-all", () => {
+		expect(routeExists("saved/sort/+page.svelte")).toBe(true);
+		expect(
+			routeExists("saved/recipes/[recipeId=uuid]/recall-notice/+page.svelte"),
+		).toBe(true);
+		expect(routeExists("saved/[...slug]")).toBe(false);
+	});
+
 	it("shares server data through parent layout loaders", () => {
 		expect(routeExists("ingredients/+layout.server.ts")).toBe(true);
 		expect(routeExists("mix/+layout.server.ts")).toBe(true);
 		expect(routeExists("saved/+layout.server.ts")).toBe(true);
 		expect(routeExists("saved/sort/+page.server.ts")).toBe(false);
+		expect(
+			routeExists(
+				"saved/recipes/[recipeId=uuid]/recall-notice/+page.server.ts",
+			),
+		).toBe(false);
 	});
 });
