@@ -1,3 +1,4 @@
+import { mixHeaderSaveButton } from "./support/mixHeader";
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import {
@@ -417,9 +418,7 @@ for (const viewport of viewports) {
 				].sort((a, b) => a - b);
 				await expect.poll(() => renderedFoodIds(selected)).toEqual(expectedIds);
 				const expectedNutrition = await nutrition(page);
-				await page
-					.getByRole("button", { name: "Save Mix recipe", exact: true })
-					.click();
+				await mixHeaderSaveButton(page).click();
 				const save = page.getByRole("dialog", {
 					name: "Review & Save Mix",
 					exact: true,

@@ -1,3 +1,4 @@
+import { mixHeaderSaveButton } from "./support/mixHeader";
 import { randomUUID } from "node:crypto";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import {
@@ -160,9 +161,7 @@ test("one completed save can reach the usage checkpoint without interrupting edi
 	try {
 		await page.goto("/mix");
 		await waitForAppReady(page);
-		await page
-			.getByRole("button", { name: "Save Mix recipe", exact: true })
-			.click();
+		await mixHeaderSaveButton(page).click();
 		const dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
 		await expect(dialog).toBeVisible();
 		await expect(page.locator(".app-advertising")).toHaveCount(0);

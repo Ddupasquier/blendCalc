@@ -130,6 +130,7 @@
 	{#if onServingCountChange || onNutritionViewChange || (onAddNutrient && onRemoveNutrient)}
 		<CollapsibleSection
 			title="Servings and nutrition choices"
+			headingLevel={3}
 			open={settingsOpen}
 			onOpenChange={(open) => (settingsOpen = open)}
 		>

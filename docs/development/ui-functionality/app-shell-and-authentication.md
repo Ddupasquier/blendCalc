@@ -175,6 +175,9 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   terminology.
 - Do not show the full account email in ordinary app chrome. Prefer a display name or
   generated username.
+- The profile link's accessible name starts with the visible initials so people who say
+  what they see can activate it, as in `QB, open profile for …`; when an avatar image
+  replaces the initials the name is `Open profile for …`.
 - Keep the active navigation state obvious and the header readable at compact widths.
 - Keep app release and API version metadata out of normal navigation and product views.
 
