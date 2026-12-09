@@ -625,6 +625,12 @@ Notes:
 - Observation seeds write in bounded idempotent batches and call
   `sync_nutrient_manual_entry_fields()` once after the import. The database does not
   rescan the full observation catalog after every batch.
+- `nutrient_manual_entry_fields` keys one row per nutrient definition (`nutrient_id`);
+  `dedupe_key` stays unique for observation matching, and the enabled index is
+  `(group_id, sort_order, nutrient_id) where enabled`. Production applied
+  `20260627170000` with that key while the tracked file keyed the table by
+  `dedupe_key`; `20261209173122_reconcile_nutrient_manual_entry_fields_key` converges every
+  replay on the production key and is a no-op where the key already matches.
 
 ### `nutrient_relationship_rules`
 
