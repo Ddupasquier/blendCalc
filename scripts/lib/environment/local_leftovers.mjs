@@ -94,37 +94,6 @@ export const readCurrentProjectIds = (checkoutRoots) => {
 	return ids;
 };
 
-/** Read ticket statuses from the generated Project mirror, when it exists. */
-export const readTicketStatuses = (projectItemsPath) => {
-	const text = readText(projectItemsPath);
-	if (!text) return null;
-	try {
-		const parsed = JSON.parse(text);
-		const items = Array.isArray(parsed) ? parsed : (parsed.items ?? []);
-		const statuses = new Map();
-		for (const item of items) {
-			const taskId = item?.["task ID"];
-			if (typeof taskId === "string" && taskId)
-				statuses.set(taskId, item.archived ? "Done" : item.status);
-		}
-		return statuses;
-	} catch {
-		return null;
-	}
-};
-
-const escapeRegularExpression = (value) =>
-	value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-
-/** Known ticket IDs named in a folder name, such as `2026-12-03-DEV-157-qa`. */
-export const ticketIdsInName = (name, statuses) =>
-	[...statuses.keys()].filter((taskId) =>
-		new RegExp(
-			`(?<![A-Za-z0-9])${escapeRegularExpression(taskId)}(?![0-9])`,
-			"u",
-		).test(name),
-	);
-
 /**
  * Walk an entry without following symlinks. With `cutoffMs`, stop as soon as anything
  * newer than the cutoff appears, because the entry is then still recent.
@@ -428,13 +397,7 @@ const findStaleWorkdirs = ({
 	return items;
 };
 
-const findFinishedBackups = ({
-	developmentRoot,
-	statuses,
-	now,
-	measureSize,
-	notes,
-}) => {
+const findFinishedBackups = ({ developmentRoot, now, measureSize, notes }) => {
 	const parts = [".local-data", "blendCalc", "backups"];
 	let parent = developmentRoot;
 	for (const part of parts) {
@@ -447,32 +410,12 @@ const findFinishedBackups = ({
 			return [];
 		}
 	}
-	if (!statuses)
-		notes.push(
-			"The Project mirror is unavailable, so task backups were judged by age only.",
-		);
 	const items = [];
 	for (const name of childNames(parent)) {
 		if (PROTECTED_BACKUP_NAME.test(name)) continue;
 		const target = join(parent, name);
 		if (lstatSync(target).isSymbolicLink()) {
 			notes.push(`Skipped symlink ${target}; inspect it manually.`);
-			continue;
-		}
-		const tickets = statuses ? ticketIdsInName(name, statuses) : [];
-		if (tickets.length) {
-			if (!tickets.every((taskId) => statuses.get(taskId) === "Done")) continue;
-			const measured = describeEntry(target, measureSize);
-			items.push(
-				pathItem({
-					category: "Task backup",
-					target,
-					parent,
-					measured,
-					now,
-					reason: `${tickets.join(", ")} ${tickets.length === 1 ? "is" : "are"} Done`,
-				}),
-			);
 			continue;
 		}
 		items.push(
@@ -484,7 +427,7 @@ const findFinishedBackups = ({
 				now,
 				measureSize,
 				notes,
-				reason: "names no ticket and is older than 7 days",
+				reason: "task backup older than 7 days",
 			}),
 		);
 	}
@@ -577,15 +520,6 @@ export const findLocalLeftovers = ({
 		}),
 		...findFinishedBackups({
 			developmentRoot: dirname(canonicalRoot),
-			statuses: readTicketStatuses(
-				join(
-					canonicalRoot,
-					"docs",
-					"workspace",
-					"project",
-					"project-items.json",
-				),
-			),
 			now,
 			measureSize,
 			notes,
