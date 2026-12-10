@@ -1220,11 +1220,7 @@ test("privileged tools stay hidden from regular accounts and use a landing dashb
 		);
 		expect(sharedGeometry.mediaRadius).toBe("50%");
 		expect(sharedGeometry.mediaOverflow).toEqual(["hidden", "hidden"]);
-		expect(sharedGeometry.mediaMask).toMatch(
-			/^linear-gradient\((?:to right|90deg),/,
-		);
-		for (const stop of ["72%", "88%", "100%"])
-			expect(sharedGeometry.mediaMask).toContain(stop);
+		expect(sharedGeometry.mediaMask).toBe("none");
 		expect(sharedGeometry.viewportOffsets).toEqual({
 			left: 0,
 			top: 0,

@@ -10,7 +10,7 @@ const authenticatedRoutes = [
 	},
 	{
 		path: "/mix",
-		heading: "Mix.",
+		heading: "New Mix",
 		title: /Mix · blendCalc$/,
 	},
 	{
