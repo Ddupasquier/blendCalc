@@ -1,3 +1,4 @@
+import { mixHeaderSaveButton } from "./support/mixHeader";
 import { randomUUID } from "node:crypto";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import {
@@ -35,6 +36,11 @@ test("content placements respect overlays, empty results and settings @compatibi
 			path: testInfo.outputPath(`ads-${route.split("/").at(-1)}.png`),
 		});
 	}
+	// Scrolling the placement into view hides the Saved header on phones, so
+	// bring the list back to the top before using the search field it carries.
+	await page
+		.locator(".saved-page__scroll")
+		.evaluate((list) => list.scrollTo({ top: 0, behavior: "auto" }));
 	await page
 		.getByPlaceholder("Search saved recipes…")
 		.fill("QA no matching advertising result");
@@ -160,9 +166,7 @@ test("one completed save can reach the usage checkpoint without interrupting edi
 	try {
 		await page.goto("/mix");
 		await waitForAppReady(page);
-		await page
-			.getByRole("button", { name: "Save Mix recipe", exact: true })
-			.click();
+		await mixHeaderSaveButton(page).click();
 		const dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
 		await expect(dialog).toBeVisible();
 		await expect(page.locator(".app-advertising")).toHaveCount(0);

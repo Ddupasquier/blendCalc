@@ -7,7 +7,10 @@ test(
 	async ({ page, context }) => {
 		await page.goto("/privacy");
 		const other = await context.newPage();
-		await other.goto("/privacy");
+		// Firefox sometimes never reports the load event for a second tab of a
+		// route that is already open, although every request completes; the
+		// switch assertions below wait for the hydrated page instead.
+		await other.goto("/privacy", { waitUntil: "commit" });
 		const currentBlock = page.getByRole("switch", {
 			name: "Block advertising on this browser",
 		});
@@ -222,12 +225,25 @@ test(
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = "200%";
 		});
-		await expect(page.locator("article header p")).toHaveCSS(
-			"color",
-			await page
-				.locator("article")
-				.evaluate((article) => getComputedStyle(article).color),
-		);
+		// WebKit applies the emulated scheme a frame later, so read both colours
+		// together instead of comparing against a value captured before the switch.
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const article = document.querySelector("article");
+					const paragraph = document.querySelector("article header p");
+					if (!article || !paragraph) return null;
+					const [articleColor, paragraphColor] = [article, paragraph].map(
+						(element) => getComputedStyle(element).color,
+					);
+					return {
+						articleColor,
+						paragraphColor,
+						same: articleColor === paragraphColor,
+					};
+				}),
+			)
+			.toMatchObject({ same: true });
 		expect(
 			await page.evaluate(
 				() => document.documentElement.scrollWidth <= window.innerWidth,

@@ -149,7 +149,9 @@ no database, and changes no deployment configuration. See the
 `operations/database/manage_test_database.mjs` owns every `db:test:*` command. It can
 start or reset only localhost Supabase, writes an ignored test environment, applies
 `supabase/seed.sql`, and repairs the maintained personas in
-`lib/qa/local_qa_personas.mjs`.
+`lib/qa/local_qa_personas.mjs`. A start that fails on a transient registry rate limit
+or a database port still bound by the containers of a failed start is stopped and
+retried up to three times with a growing pause; any other failure stops at once.
 
 `lib/environment/local_supabase_workdir.mjs` stages reviewed public CLI inputs under
 the primary checkout's ignored `.cache/local-supabase/<project-id>/`. Both primary and
@@ -303,6 +305,10 @@ maintained Vitest and Playwright ownership groups used by Quick and Feature chec
 `scripts/lib/quality/verification_scope.mjs` recognizes plain documentation for both
 the existing CI planner and local Quick/Feature checks. Unknown, mixed and renamed
 changes retain source checks; explicit release/nightly profiles stay broad.
+`scripts/operations/quality/install_phone_fonts.mjs` runs only on Linux GitHub Actions
+runners, after Playwright's browser install, and installs Roboto as the `system-ui` and
+`sans-serif` font so phone-layout assertions measure text like Android instead of DejaVu
+Sans, which is wider than any device font; it refuses to run outside GitHub Actions.
 `scripts/lib/releases/project_ticket_lifecycle.mjs` classifies verification-only,
 implementation-delivery, and operational/manual Project work before release batching;
 it rejects mixed delivery classes and ticket-specific shared evidence.

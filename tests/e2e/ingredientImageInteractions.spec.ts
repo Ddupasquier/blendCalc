@@ -825,7 +825,7 @@ test("placement controls update the exact card preview within safe movement boun
 	);
 	expect(defaultGeometry?.copyClearance).toBeGreaterThanOrEqual(0);
 	expect(defaultGeometry?.borderRadius).toBe("50%");
-	expect(defaultGeometry?.maskImage).toContain("linear-gradient");
+	expect(defaultGeometry?.maskImage).toBe("none");
 	expect(defaultGeometry?.imageCenterX).toBeCloseTo(
 		defaultGeometry?.laneCenterX ?? 0,
 		1,

@@ -1,3 +1,4 @@
+import { mixHeaderSaveButton } from "./support/mixHeader";
 import { openSavedRecipeInMix } from "./support/savedRecipeNavigation";
 import {
 	expect,
@@ -160,7 +161,7 @@ const saveCurrentMixAsNew = async (
 	page: import("@playwright/test").Page,
 	recipeName: string,
 ) => {
-	await page.getByRole("button", { name: "Save Mix recipe" }).click();
+	await mixHeaderSaveButton(page).click();
 	await expect(page).toHaveURL(/\/mix\/save$/);
 	const dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
 	await dialog.getByLabel("Mix name").fill(recipeName);
@@ -1289,9 +1290,7 @@ for (const viewport of [
 				),
 			).toEqual(originalRecipe);
 
-			await page
-				.getByRole("button", { name: "Save Mix recipe", exact: true })
-				.click();
+			await mixHeaderSaveButton(page).click();
 			const save = page.getByRole("dialog", {
 				name: "Review & Save Mix",
 				exact: true,
@@ -1527,7 +1526,11 @@ test("selected lists hand scrolling to Mix while the inline chooser appends resu
 	expect(wheelCorpus.innerMax).toBeGreaterThan(2);
 	expect(wheelCorpus.outerMax).toBeGreaterThan(20);
 	for (const result of wheelCorpus.results) {
-		expect(result.actual, result.name).toBeCloseTo(result.expected, 0);
+		// WebKit stores whole-pixel scroll offsets, so a fractional line delta may land
+		// up to one pixel short of the computed target in that engine.
+		expect(Math.abs(result.actual - result.expected), result.name).toBeLessThan(
+			1,
+		);
 		expect(result.prevented, result.name).toBe(result.expectedPrevented);
 	}
 
@@ -2604,7 +2607,7 @@ test("Mix goal values, units, trace precision, and statuses stay synchronized ac
 			expectedCurrentValue: string,
 			expectedStatus: "under" | "met" | "over",
 		) => {
-			await page.getByRole("button", { name: "Save Mix recipe" }).click();
+			await mixHeaderSaveButton(page).click();
 			const dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
 			await expect(dialog).toBeVisible();
 			const caloriesRow = dialog.locator(
@@ -2779,8 +2782,24 @@ test("Mix shows available nutrition and ingredient-specific gaps across servings
 				.getByText("Review nutrition gaps", { exact: true })
 				.click();
 		}
+		// WebKit reports sub-pixel intersection ratios on 3x displays, so check the
+		// box edges with a one-pixel allowance instead of asking for a ratio of 1.
 		for (const label of ["Protein", "Total Fat", "Dietary Fiber"])
-			await expect(row(label).locator("dd")).toBeInViewport({ ratio: 1 });
+			await expect
+				.poll(() =>
+					row(label)
+						.locator("dd")
+						.evaluate((value) => {
+							const box = value.getBoundingClientRect();
+							return (
+								box.top >= -1 &&
+								box.left >= -1 &&
+								box.bottom <= innerHeight + 1 &&
+								box.right <= innerWidth + 1
+							);
+						}),
+				)
+				.toBe(true);
 		const missing = page.locator(".mix-ingredient-amount-card").filter({
 			has: page.getByRole("heading", {
 				name: "QA missing protein",
@@ -2830,7 +2849,7 @@ test("Mix shows available nutrition and ingredient-specific gaps across servings
 		await expect(row("Protein").locator("dd")).toHaveText(
 			/2 g\s*Known subtotal/,
 		);
-		await page.getByRole("button", { name: "Save Mix recipe" }).click();
+		await mixHeaderSaveButton(page).click();
 		await expect(
 			page.getByRole("dialog", { name: "Review & Save Mix" }),
 		).toContainText("Known subtotal 4 g");
@@ -3255,7 +3274,7 @@ test("the Mix save dialog accepts text and cancels without saving", async ({
 }) => {
 	await page.goto("/mix");
 	await waitForAppReady(page);
-	await page.getByRole("button", { name: "Save Mix recipe" }).click();
+	await mixHeaderSaveButton(page).click();
 
 	const dialog = page.getByRole("dialog", { name: /Save/i });
 	await expect(dialog).toBeVisible();
@@ -3311,7 +3330,7 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 			page.getByText("Unsaved changes", { exact: true }),
 		).toBeVisible();
 
-		await page.getByRole("button", { name: "Save Mix recipe" }).click();
+		await mixHeaderSaveButton(page).click();
 		await expect(page).toHaveURL(/\/mix\/save$/);
 		let dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
 		await expect(dialog.locator(".save-goal-review__row")).toHaveCount(2);
@@ -3335,9 +3354,7 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 
 		await saveCurrentMixAsNew(page, recipePrefix);
 		await expect(page.locator(".mix-header")).toContainText(recipePrefix);
-		await expect(
-			page.getByRole("button", { name: "Save Mix recipe" }),
-		).toBeDisabled();
+		await expect(mixHeaderSaveButton(page)).toBeDisabled();
 		await expect(
 			page.getByText("Unsaved changes", { exact: true }),
 		).toHaveCount(0);
@@ -3356,9 +3373,7 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 		await page.reload();
 		await waitForAppReady(page);
 		await expect(page.locator(".mix-header")).toContainText(recipePrefix);
-		await expect(
-			page.getByRole("button", { name: "Save Mix recipe" }),
-		).toBeDisabled();
+		await expect(mixHeaderSaveButton(page)).toBeDisabled();
 		selectedSection = await openMixSection(page, ".selected-ingredients-panel");
 		await expect(
 			selectedSection.getByRole("spinbutton", {
@@ -3375,7 +3390,7 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 		await selectedSection
 			.getByRole("spinbutton", { name: "Quantity for Spinach, Raw" })
 			.fill("46");
-		await page.getByRole("button", { name: "Save Mix recipe" }).click();
+		await mixHeaderSaveButton(page).click();
 		dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
 		await expect(dialog.getByLabel("Mix name")).toHaveValue(recipePrefix);
 		await dialog.getByRole("button", { name: "Save as New" }).click();
@@ -3401,21 +3416,17 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 		await openSavedRecipeInMix(page, recipePrefix);
 		await expect(page).toHaveURL(/\/mix$/);
 		await expect(page.locator(".mix-header")).toContainText(recipePrefix);
-		await expect(
-			page.getByRole("button", { name: "Save Mix recipe" }),
-		).toBeDisabled();
+		await expect(mixHeaderSaveButton(page)).toBeDisabled();
 
 		selectedSection = await openMixSection(page, ".selected-ingredients-panel");
 		await selectedSection
 			.getByRole("spinbutton", { name: "Quantity for Spinach, Raw" })
 			.fill("52");
-		await page.getByRole("button", { name: "Save Mix recipe" }).click();
+		await mixHeaderSaveButton(page).click();
 		dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
 		await dialog.getByRole("button", { name: "Overwrite Existing" }).click();
 		await expect(dialog).toBeHidden();
-		await expect(
-			page.getByRole("button", { name: "Save Mix recipe" }),
-		).toBeDisabled();
+		await expect(mixHeaderSaveButton(page)).toBeDisabled();
 
 		await page.reload();
 		await waitForAppReady(page);
@@ -3430,7 +3441,7 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 		await selectedSection
 			.getByRole("spinbutton", { name: "Quantity for Spinach, Raw" })
 			.fill("60");
-		await page.getByRole("button", { name: "Save Mix recipe" }).click();
+		await mixHeaderSaveButton(page).click();
 		dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
 		await dialog.getByLabel("Mix name").fill(copiedRecipeName);
 		await dialog.getByRole("button", { name: "Save as New" }).click();

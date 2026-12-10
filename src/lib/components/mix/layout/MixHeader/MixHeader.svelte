@@ -54,7 +54,6 @@
 		</CircleIconButton>
 		<RoundedActionButton
 			className="mix-header__save"
-			ariaLabel="Save Mix recipe"
 			disabled={!canSave}
 			onclick={onSave}>Save recipe</RoundedActionButton
 		>

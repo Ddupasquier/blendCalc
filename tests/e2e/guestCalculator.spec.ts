@@ -1,3 +1,4 @@
+import { mixHeaderSaveButton } from "./support/mixHeader";
 import { openSavedRecipeInMix } from "./support/savedRecipeNavigation";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, waitForAppReady } from "./support/browserTest";
@@ -482,9 +483,7 @@ test("guest Save returns through real email sign-in for explicit saving while pr
 		const preservedAccountMix = await captureLocalQaMixGoalConfiguration(
 			info.parallelIndex,
 		);
-		await page
-			.getByRole("button", { name: "Save Mix recipe", exact: true })
-			.click();
+		await mixHeaderSaveButton(page).click();
 		const save = page.getByRole("dialog", {
 			name: "Review & Save Mix",
 			exact: true,
@@ -582,9 +581,7 @@ test("fresh registration confirms in a new tab and returns to the guest Mix for 
 	const recipeName = "QA New Account Guest Mix";
 	let confirmationTab: Page | null = null;
 	try {
-		await page
-			.getByRole("button", { name: "Save Mix recipe", exact: true })
-			.click();
+		await mixHeaderSaveButton(page).click();
 		const save = page.getByRole("dialog", {
 			name: "Review & Save Mix",
 			exact: true,
@@ -691,9 +688,7 @@ test("fresh registration confirms in a new tab and returns to the guest Mix for 
 			.click();
 		await expect(confirmationTab).toHaveURL(/\/mix$/);
 		await expect(quantityFor(confirmationTab, foodName)).toHaveValue("149");
-		await confirmationTab
-			.getByRole("button", { name: "Save Mix recipe", exact: true })
-			.click();
+		await mixHeaderSaveButton(confirmationTab).click();
 		await returnedSave
 			.getByRole("button", { name: "Save recipe", exact: true })
 			.click();
