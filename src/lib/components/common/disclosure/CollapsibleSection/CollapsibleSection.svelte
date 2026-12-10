@@ -7,6 +7,7 @@
 	let {
 		title,
 		titleId,
+		headingLevel,
 		badge,
 		open = false,
 		surface = "accent",
@@ -31,7 +32,11 @@
 	<summary data-tutorial-target={tutorialTarget}>
 		<span class="collapsible-section__heading">
 			<DisclosureChevron class="collapsible-section__chevron" />
-			<span id={titleId} class="collapsible-section__title">
+			<svelte:element
+				this={headingLevel ? `h${headingLevel}` : "span"}
+				id={titleId}
+				class="collapsible-section__title"
+			>
 				{title}
 				{#if tone === "danger"}
 					<span class="collapsible-section__attention"
@@ -43,7 +48,7 @@
 				{#if badge}
 					<TextBadge label={badge} tone="neutral" />
 				{/if}
-			</span>
+			</svelte:element>
 		</span>
 		{#if summaryEnd}
 			<span class="collapsible-section__actions">

@@ -64,8 +64,7 @@ export const registerQuickQaMfaTests = (
 				expect(identity.displayName).toBe(`QA ${persona}`);
 				expect(identity.role).toBe(persona.toLowerCase());
 				const identityLink = page.getByRole("link", {
-					name: `Open profile for QA ${persona}`,
-					exact: true,
+					name: new RegExp(`, open profile for QA ${persona}$`),
 				});
 				await expect(identityLink).toBeVisible();
 				await expect(page.getByLabel("Six-digit code")).toHaveCount(0);

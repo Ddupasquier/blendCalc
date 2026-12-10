@@ -19,7 +19,7 @@ describe("MixHeader", () => {
 		const optionsButton = screen.getByRole("button", {
 			name: "Open mix options",
 		});
-		const saveButton = screen.getByRole("button", { name: "Save Mix recipe" });
+		const saveButton = screen.getByRole("button", { name: "Save recipe" });
 
 		expect(optionsButton).toHaveAttribute("aria-expanded", "false");
 
@@ -71,7 +71,7 @@ describe("MixHeader", () => {
 				expected,
 			);
 			expect(
-				screen.getByRole("button", { name: "Save Mix recipe" }),
+				screen.getByRole("button", { name: "Save recipe" }),
 			).toBeDisabled();
 		},
 	);

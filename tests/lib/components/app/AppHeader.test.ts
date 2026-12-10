@@ -13,10 +13,12 @@ describe("AppHeader", () => {
 		});
 
 		const profileLink = screen.getByRole("link", {
-			name: "Open profile for QA Moderator",
+			name: "QM, open profile for QA Moderator",
 		});
 
-		expect(profileLink.querySelector(".circular-media-frame")).toBeInTheDocument();
+		expect(
+			profileLink.querySelector(".circular-media-frame"),
+		).toBeInTheDocument();
 		const crown = profileLink.querySelector(".privileged-action-badge");
 		expect(crown).toBeInTheDocument();
 		expect(crown).not.toHaveClass("circular-icon-frame");

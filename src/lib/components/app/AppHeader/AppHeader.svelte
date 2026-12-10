@@ -26,6 +26,13 @@
 			.map((part) => part[0]?.toLocaleUpperCase())
 			.join("") || "U",
 	);
+	// The visible initials lead the accessible name so people who say what they see
+	// can activate the link; an avatar image shows no text, so the name stays plain.
+	const profileLinkLabel = $derived(
+		avatarUrl
+			? `Open profile for ${displayName}`
+			: `${initials}, open profile for ${displayName}`,
+	);
 
 	const navigateToIngredients = (event: MouseEvent) => {
 		if (guest) return;
@@ -78,7 +85,7 @@
 					class="app-header__profile"
 					class:app-header__profile--moderator={role}
 					href="/profile"
-					aria-label={`Open profile for ${displayName}`}
+					aria-label={profileLinkLabel}
 					title={displayName}
 				>
 					{#if role}
