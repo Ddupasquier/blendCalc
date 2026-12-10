@@ -218,6 +218,91 @@ describe("privileged queue admission", () => {
 		expect(rpc).not.toHaveBeenCalled();
 	});
 
+	it("stops starting data-operations checks once the request budget is spent", async () => {
+		const occurrences = [
+			{
+				occurrence_key: "field:product-id:name",
+				issue_code: "CATALOG_FIELD_PROVENANCE_MISSING",
+				detected_at: "2026-09-11T20:00:00Z",
+			},
+			{
+				occurrence_key: "field:product-id:brand",
+				issue_code: "CATALOG_FIELD_PROVENANCE_MISSING",
+				detected_at: "2026-09-11T20:01:00Z",
+			},
+		];
+		const tables = new Map([
+			[
+				"app_issue_codes",
+				resultQuery([{ code: "CATALOG_FIELD_PROVENANCE_MISSING" }]),
+			],
+			["catalog_health_actionable_issue_occurrences", resultQuery(occurrences)],
+			["catalog_health_repair_runs", resultQuery([])],
+		]);
+		mocks.getSupabaseAdminClient.mockReturnValue({
+			from: vi.fn((table: string) => tables.get(table)),
+			rpc: vi.fn(),
+		});
+		const rpc = vi.fn().mockResolvedValue({
+			data: { runId: "dry-run-id", candidateCount: 0 },
+			error: null,
+		});
+		// Request start, first check inside the budget, second check past it.
+		const clock = [0, 1_000, 6_000];
+		const now = vi.fn(() => clock.shift() ?? 6_000);
+
+		await runPrivilegedQueueAdmission({ rpc } as never, ["data_operations"], {
+			now,
+		});
+
+		expect(rpc).toHaveBeenCalledTimes(1);
+		expect(rpc).toHaveBeenCalledWith("run_catalog_health_repair", {
+			p_occurrence_key: "field:product-id:name",
+			p_apply: false,
+		});
+	});
+
+	it("checks every oldest occurrence while the request budget lasts", async () => {
+		const occurrences = [
+			{
+				occurrence_key: "field:product-id:name",
+				issue_code: "CATALOG_FIELD_PROVENANCE_MISSING",
+				detected_at: "2026-09-11T20:00:00Z",
+			},
+			{
+				occurrence_key: "field:product-id:brand",
+				issue_code: "CATALOG_FIELD_PROVENANCE_MISSING",
+				detected_at: "2026-09-11T20:01:00Z",
+			},
+		];
+		const tables = new Map([
+			[
+				"app_issue_codes",
+				resultQuery([{ code: "CATALOG_FIELD_PROVENANCE_MISSING" }]),
+			],
+			["catalog_health_actionable_issue_occurrences", resultQuery(occurrences)],
+			["catalog_health_repair_runs", resultQuery([])],
+		]);
+		mocks.getSupabaseAdminClient.mockReturnValue({
+			from: vi.fn((table: string) => tables.get(table)),
+			rpc: vi.fn(),
+		});
+		const rpc = vi.fn().mockResolvedValue({
+			data: { runId: "dry-run-id", candidateCount: 0 },
+			error: null,
+		});
+
+		await runPrivilegedQueueAdmission({ rpc } as never, ["data_operations"], {
+			now: () => 0,
+		});
+
+		expect(rpc).toHaveBeenCalledTimes(2);
+		expect(rpc).toHaveBeenNthCalledWith(2, "run_catalog_health_repair", {
+			p_occurrence_key: "field:product-id:brand",
+			p_apply: false,
+		});
+	});
+
 	it("treats an occurrence closed by a concurrent admission pass as resolved", async () => {
 		const tables = new Map([
 			[

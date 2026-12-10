@@ -603,11 +603,15 @@ accepted-withheld disposition acknowledges that exact unresolved state; it is no
 evidence approval or catalog-submission rejection.
 
 Before data-operations work is returned, the shared admission service runs that same
-dry-run/apply boundary for up to 25 oldest repairable occurrences. It applies only
-exact candidates already authorized by the issue-code handler and preserves the
-ordinary user-attributed run/item audit. A current zero-candidate dry run suppresses
-repeat checks until the occurrence evidence timestamp changes. Unrepairable or
-ambiguous occurrences remain in Required work.
+dry-run/apply boundary for up to 25 oldest repairable occurrences, within a five-second
+budget per request. Each check is one database round trip, and under concurrent catalog
+activity one check can take a second or more, so a request repairs what fits in the
+budget and leaves the remaining occurrences, still ordered oldest first, for the next
+privileged request instead of stalling the page. It applies only exact candidates
+already authorized by the issue-code handler and preserves the ordinary user-attributed
+run/item audit. A current zero-candidate dry run suppresses repeat checks until the
+occurrence evidence timestamp changes. Unrepairable or ambiguous occurrences remain in
+Required work.
 
 Revision history no longer depends on a manually supplied summary when the immutable
 predecessor and successor snapshots already prove the distinction. The database stores
