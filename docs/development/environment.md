@@ -482,8 +482,11 @@ thresholds and unavailable measurements remain visible; they never block builds,
 tests, browser runs or database verification. No override environment variable is needed.
 
 Maintained runners retain the 4 GiB Node old-space limit, at most four Vitest workers
-and one or two Playwright workers. The local database manager retains its existing
-runtime ownership, isolation, four-CPU/four-GiB Colima configuration and cleanup rules.
+and one or two Playwright workers. The local database manager binds Colima ownership
+to the process or verification run that started it, stops the VM only for that owner
+and only while no other container is running, treats a marker whose owner has exited
+as stale, and keeps its isolation and four-CPU/four-GiB Colima configuration. Browser
+verification stops only the local stacks it started.
 Resource reporting never deletes files, stops unrelated processes, or modifies databases.
 
 ## Vercel

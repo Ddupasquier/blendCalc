@@ -275,6 +275,11 @@ for local commands. Generated config, migrations, seeds, tests, templates and CL
 live in `.cache/local-supabase/<project-id>/` under the primary checkout; they are derived
 local artifacts, never a second source authority or a feature-checkout mount dependency.
 
+`scripts/lib/environment/local_service_ownership.mjs` owns which local services a run may
+stop: it reports which local Supabase projects already have running containers, binds the
+Colima ownership marker to the starting process or run, treats an exited owner as stale,
+and refuses to stop the VM while other containers run.
+
 - Executable maintenance commands use a two-part ownership path under `scripts/`: the
   first folder names the operation (`audits`, `backfills`, `generators`, `imports`,
   `operations`, `qa`, or `seeds`) and the child folder names its domain (`catalog`,
