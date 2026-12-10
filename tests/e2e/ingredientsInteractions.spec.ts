@@ -169,6 +169,9 @@ const clickThroughCardSurface = async (
 	card: Locator,
 	target: Locator | "empty-padding",
 ) => {
+	// Short phone viewports leave later cards below the fold, where a hit test
+	// finds nothing, so bring the card on screen before measuring it.
+	await card.scrollIntoViewIfNeeded();
 	const bounds = await (
 		target === "empty-padding" ? card : target
 	).boundingBox();

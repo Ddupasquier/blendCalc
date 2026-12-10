@@ -100,10 +100,19 @@ const expectIngredientListSnapshot = async (
 	).toHaveCount(0);
 };
 
-const recordIngredientListRequests = (page: Page) => {
+const recordIngredientListRequests = (
+	page: Page,
+	listType: "fridge" | "shopping-list",
+) => {
 	const requestUrls: string[] = [];
+	// WebKit dispatches synthetic mouse moves after a layout change, which lets
+	// SvelteKit preload the sibling tab, so only the loaded list's own requests count.
 	const recordRequest = (request: Request) => {
-		if (new URL(request.url()).pathname.startsWith("/api/user-food-lists/")) {
+		if (
+			new URL(request.url()).pathname.startsWith(
+				`/api/user-food-lists/${listType}`,
+			)
+		) {
 			requestUrls.push(request.url());
 		}
 	};
@@ -129,7 +138,7 @@ test("Sort preserves the loaded Fridge cards and scroll position", async ({
 	expect(expectedSnapshot.lastVisibleFoodId).not.toBeNull();
 	expect(expectedSnapshot.scrollTop).toBeGreaterThan(0);
 
-	const listRequests = recordIngredientListRequests(page);
+	const listRequests = recordIngredientListRequests(page, "fridge");
 	await page
 		.getByRole("button", {
 			name: "Filter and sort saved ingredients",
@@ -168,7 +177,7 @@ test("Manual Entry preserves loaded Shopping List cards, selection, and scroll p
 	expect(expectedSnapshot.lastVisibleFoodId).not.toBeNull();
 	expect(expectedSnapshot.scrollTop).toBeGreaterThan(0);
 
-	const listRequests = recordIngredientListRequests(page);
+	const listRequests = recordIngredientListRequests(page, "shopping-list");
 	await openManualIngredientEntry(page);
 	await expect(page).toHaveURL(/\/ingredients\/shopping\/manual-entry$/);
 	await expect(
@@ -199,7 +208,7 @@ test("Actions and Nutrition preserve the loaded Fridge window without hidden pag
 	expect(expectedSnapshot.lastVisibleFoodId).not.toBeNull();
 	expect(expectedSnapshot.scrollTop).toBeGreaterThan(0);
 
-	const listRequests = recordIngredientListRequests(page);
+	const listRequests = recordIngredientListRequests(page, "fridge");
 	await page
 		.getByRole("button", {
 			name: `Open actions for ${foodName}`,

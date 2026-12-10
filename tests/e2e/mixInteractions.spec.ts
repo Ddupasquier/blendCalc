@@ -1527,7 +1527,11 @@ test("selected lists hand scrolling to Mix while the inline chooser appends resu
 	expect(wheelCorpus.innerMax).toBeGreaterThan(2);
 	expect(wheelCorpus.outerMax).toBeGreaterThan(20);
 	for (const result of wheelCorpus.results) {
-		expect(result.actual, result.name).toBeCloseTo(result.expected, 0);
+		// WebKit stores whole-pixel scroll offsets, so a fractional line delta may land
+		// up to one pixel short of the computed target in that engine.
+		expect(Math.abs(result.actual - result.expected), result.name).toBeLessThan(
+			1,
+		);
 		expect(result.prevented, result.name).toBe(result.expectedPrevented);
 	}
 
@@ -2779,8 +2783,24 @@ test("Mix shows available nutrition and ingredient-specific gaps across servings
 				.getByText("Review nutrition gaps", { exact: true })
 				.click();
 		}
+		// WebKit reports sub-pixel intersection ratios on 3x displays, so check the
+		// box edges with a one-pixel allowance instead of asking for a ratio of 1.
 		for (const label of ["Protein", "Total Fat", "Dietary Fiber"])
-			await expect(row(label).locator("dd")).toBeInViewport({ ratio: 1 });
+			await expect
+				.poll(() =>
+					row(label)
+						.locator("dd")
+						.evaluate((value) => {
+							const box = value.getBoundingClientRect();
+							return (
+								box.top >= -1 &&
+								box.left >= -1 &&
+								box.bottom <= innerHeight + 1 &&
+								box.right <= innerWidth + 1
+							);
+						}),
+				)
+				.toBe(true);
 		const missing = page.locator(".mix-ingredient-amount-card").filter({
 			has: page.getByRole("heading", {
 				name: "QA missing protein",

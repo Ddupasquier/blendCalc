@@ -167,8 +167,13 @@ test("production reporting queues initial and SPA pageviews with installed SDKs"
 					contentType: "application/javascript",
 					body: "",
 				});
+			// Firefox forwards the approved hostname's Host header with the rewritten
+			// URL and the server's host policy refuses it; let the fetch derive it.
+			const headers = { ...route.request().headers() };
+			delete headers.host;
 			const response = await route.fetch({
 				url: new URL(url.pathname + url.search, baseURL).toString(),
+				headers,
 			});
 			await route.fulfill({ response });
 		});

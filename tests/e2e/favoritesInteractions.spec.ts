@@ -291,6 +291,12 @@ test(
 			await waitForAppReady(page);
 			await card.locator("summary").first().click();
 			await expect(remove).toHaveAttribute("aria-pressed", "true");
+			// On phones the Saved header hides while the list scrolls down; scrolling
+			// back to the top reveals the filter control the way a person would.
+			if (isMobile)
+				await page
+					.locator(".saved-page__scroll")
+					.evaluate((list) => list.scrollTo({ top: 0, behavior: "auto" }));
 			await page
 				.getByRole("button", {
 					name: "Filter and sort saved recipes",
