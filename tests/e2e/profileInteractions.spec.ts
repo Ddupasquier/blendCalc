@@ -1622,6 +1622,9 @@ test.describe("administrator data operations", () => {
 			await expect(policyFooter).toContainText(
 				"10 of 25 policy and source reviews loaded",
 			);
+			// The redirect is a full document load; let it hydrate before leaving so
+			// the navigation does not cut off the app's own startup requests.
+			await waitForAppReady(page);
 			await page.goto(
 				`/profile/privileged-tools/food-warning-reports/follow-ups/${fixture.policyIds[0]}`,
 			);
@@ -1642,6 +1645,7 @@ test.describe("administrator data operations", () => {
 			await expect(policyFooter).toContainText(
 				"10 of 24 policy and source reviews loaded",
 			);
+			await waitForAppReady(page);
 		} finally {
 			await fixture.cleanup();
 			await deleteLocalQaAuthenticatorFactorsForEmail(adminEmail);
