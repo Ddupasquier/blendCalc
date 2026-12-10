@@ -389,7 +389,10 @@ remain in status summaries and accessible text.
   Adding a recalled food is never blocked, the notice appears as soon as the card
   renders, and no playful copy appears while a recalled food is selected. Recall state
   comes from the food's existing server-owned safety evaluation; Mix makes no provider
-  call.
+  call. The Mix page load re-evaluates the stored draft snapshot's foods against the
+  current official alert data before rendering, so reopening a draft or loading a saved
+  recipe shows a recall published after the snapshot was saved and drops one resolved
+  since; the stored identity, amounts and serving data stay unchanged.
 - Search and progressively load long selected-food lists. Show the total selected count
   once; show a filtered result count only while search narrows the list.
 - At either inner-scroll boundary, continued wheel or touch scrolling passes to the

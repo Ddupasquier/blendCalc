@@ -11,11 +11,16 @@ const favorites = vi.hoisted(() => ({ annotateFoodFavorites: vi.fn() }));
 const foodSafety = vi.hoisted(() => ({
 	annotateFoodsWithFoodSafety: vi.fn((foods) => foods),
 	getUserFoodSafetyContext: vi.fn(),
+	refreshFoodsWithActiveSafetyAlerts: vi.fn(),
 }));
 
 vi.mock("$lib/utils/storage/supabase", () => cloudStorage);
 vi.mock("$lib/server/user-data/foodLists.server", () => ingredientLists);
 vi.mock("$lib/server/user-data/favorites.server", () => favorites);
+vi.mock("$lib/server/food-safety/foodSafetyAlertRefresh.server", () => ({
+	refreshFoodsWithActiveSafetyAlerts:
+		foodSafety.refreshFoodsWithActiveSafetyAlerts,
+}));
 vi.mock("$lib/server/food-safety/foodSafetyEvaluation.server", () => ({
 	annotateFoodsWithFoodSafety: foodSafety.annotateFoodsWithFoodSafety,
 }));
@@ -70,11 +75,17 @@ describe("loadMixPageData", () => {
 				regionalProfiles: [],
 			},
 		});
+		foodSafety.refreshFoodsWithActiveSafetyAlerts.mockImplementation(
+			async (foods: unknown[]) => foods,
+		);
 	});
 
 	it("loads both ingredient lists and Mix preferences", async () => {
 		const result = await loadMixPageData(cloudDataContext);
 
+		expect(
+			foodSafety.refreshFoodsWithActiveSafetyAlerts,
+		).not.toHaveBeenCalled();
 		expect(result.fridge).toEqual([
 			{ fdcId: 1, favoriteState: { favorite: true } },
 		]);
@@ -91,6 +102,82 @@ describe("loadMixPageData", () => {
 		);
 		expect(result.preferences.nutrientGoals?.[1008]?.targetAmount).toBe(2000);
 		expect(result.loadError).toBe("");
+	});
+
+	it("re-evaluates the draft snapshot foods against the current official recall state", async () => {
+		const recalledDraftFood = {
+			fdcId: 1,
+			description: "QA Recall Check",
+			foodNutrients: [],
+			barcode: "0000000000017",
+			servingSizeUnit: "g",
+			safetyAlerts: [{ id: "stale" }],
+		};
+		const cleanDraftFood = {
+			fdcId: 2,
+			description: "Clean Oats",
+			foodNutrients: [],
+		};
+		cloudStorage.readCloudMixPreferences.mockResolvedValue({
+			mixState: {
+				version: 1,
+				foods: [recalledDraftFood, cleanDraftFood],
+				selectedFoodIds: [1, 2],
+				servingGrams: { 1: 50, 2: 40 },
+			},
+			sectionOrder: ["goals"],
+		});
+		foodSafety.refreshFoodsWithActiveSafetyAlerts.mockImplementation(
+			async (foods: Array<{ fdcId: number; safetyAlerts?: unknown }>) =>
+				foods.map(({ safetyAlerts: _saved, ...food }) =>
+					food.fdcId === 2
+						? { ...food, safetyAlerts: [{ id: "current" }] }
+						: food,
+				),
+		);
+
+		const result = await loadMixPageData(cloudDataContext);
+
+		const evaluatedFoods =
+			foodSafety.refreshFoodsWithActiveSafetyAlerts.mock.calls[0][0];
+		expect(evaluatedFoods).toEqual([
+			expect.objectContaining({ fdcId: 1, barcode: "0000000000017" }),
+			expect.objectContaining({ fdcId: 2 }),
+		]);
+		expect(result.preferences.mixState).toEqual({
+			version: 1,
+			foods: [
+				{
+					fdcId: 1,
+					description: "QA Recall Check",
+					foodNutrients: [],
+					barcode: "0000000000017",
+					servingSizeUnit: "g",
+				},
+				{ ...cleanDraftFood, safetyAlerts: [{ id: "current" }] },
+			],
+			selectedFoodIds: [1, 2],
+			servingGrams: { 1: 50, 2: 40 },
+		});
+		const draftFoods = result.preferences.mixState?.foods as unknown[];
+		expect(draftFoods[0]).not.toHaveProperty("safetyAlerts");
+		expect(result.preferences.sectionOrder).toEqual(["goals"]);
+	});
+
+	it("leaves an unreadable draft snapshot to the page's usual fallback", async () => {
+		const mixState = {
+			version: 1,
+			foods: [{ fdcId: "not-a-number", description: "Broken" }],
+			selectedFoodIds: [],
+		};
+		cloudStorage.readCloudMixPreferences.mockResolvedValue({ mixState });
+
+		const result = await loadMixPageData(cloudDataContext);
+
+		expect(
+			foodSafety.refreshFoodsWithActiveSafetyAlerts,
+		).not.toHaveBeenCalled();
+		expect(result.preferences.mixState).toBe(mixState);
 	});
 
 	it("returns an honest empty state when Mix data is unavailable", async () => {
