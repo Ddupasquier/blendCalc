@@ -191,6 +191,13 @@ both approved production hostnames against the budgets in
 - After an enhanced form action, assert its completed return route before reloading or
   navigating again. A submitted MFA code or completed click does not prove that the
   client has applied its authenticated redirect.
+- Import `test` from `tests/e2e/support/browserTest.ts` in every spec, and opt a
+  signed-out spec out of the worker session with an empty `storageState`. The shared
+  fixture also guards Firefox navigation: Playwright's Firefox driver occasionally never
+  reports a navigation the browser completed (microsoft/playwright#42183), so on Firefox
+  a `page.goto` that reports nothing within 15 seconds is issued once more to the same
+  URL. The guard changes no assertion and applies to every page of the context,
+  including pages a test opens itself.
 - Keep database mutations serial and deterministic; restore the local baseline when a
   scenario changes durable state.
 - Do not assume a shared QA queue is empty or delete existing records to make an
