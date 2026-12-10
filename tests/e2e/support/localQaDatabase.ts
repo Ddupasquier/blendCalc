@@ -828,6 +828,29 @@ export const captureLocalQaMixGoalConfiguration = async (
 		goals: goals ?? [],
 	};
 };
+const deadlockErrorCode = "40P01";
+
+/**
+ * Replay a QA write that lost a deadlock race. Postgres aborts one side of a
+ * deadlock with nothing applied, so a restoration that collided with a request
+ * still finishing for the same account is retried instead of leaving the
+ * worker's data half restored for every later test.
+ */
+const retryOnDeadlock = async <T>(operation: () => Promise<T>): Promise<T> => {
+	for (let attempt = 1; ; attempt += 1) {
+		try {
+			return await operation();
+		} catch (error) {
+			const code =
+				error && typeof error === "object" && "code" in error
+					? (error as { code?: unknown }).code
+					: undefined;
+			if (code !== deadlockErrorCode || attempt >= 4) throw error;
+			await new Promise<void>((resolve) => setTimeout(resolve, 200 * attempt));
+		}
+	}
+};
+
 export const restoreLocalQaMixGoalConfiguration = async (
 	parallelWorkerIndex: number,
 	snapshot: LocalQaMixGoalConfigurationSnapshot,
@@ -835,8 +858,10 @@ export const restoreLocalQaMixGoalConfiguration = async (
 	const supabase =
 		await getAuthenticatedLocalQaDatabaseClient(parallelWorkerIndex);
 
-	const [goalResult, stateResult] = await Promise.all([
-		supabase.rpc("save_mix_goal_configuration", {
+	// Both writes touch this account's Mix rows, so they run one after the
+	// other instead of as two concurrent transactions that can deadlock.
+	await retryOnDeadlock(async () => {
+		const { error } = await supabase.rpc("save_mix_goal_configuration", {
 			p_customized: snapshot.goalTemplateCustomized,
 			p_goal_basis: snapshot.goalBasis,
 			p_goals: snapshot.goals as Json,
@@ -848,13 +873,15 @@ export const restoreLocalQaMixGoalConfiguration = async (
 			...(snapshot.sourceUserGoalTemplateId
 				? { p_source_user_template_id: snapshot.sourceUserGoalTemplateId }
 				: {}),
-		}),
-		supabase.rpc("save_mix_preferences", {
+		});
+		if (error) throw error;
+	});
+	await retryOnDeadlock(async () => {
+		const { error } = await supabase.rpc("save_mix_preferences", {
 			p_mix_state: snapshot.mixState,
-		}),
-	]);
-	if (goalResult.error) throw goalResult.error;
-	if (stateResult.error) throw stateResult.error;
+		});
+		if (error) throw error;
+	});
 };
 
 export const saveLocalQaMixState = async (
@@ -864,10 +891,12 @@ export const saveLocalQaMixState = async (
 	const supabase =
 		await getAuthenticatedLocalQaDatabaseClient(parallelWorkerIndex);
 
-	const { error } = await supabase.rpc("save_mix_preferences", {
-		p_mix_state: mixState,
+	await retryOnDeadlock(async () => {
+		const { error } = await supabase.rpc("save_mix_preferences", {
+			p_mix_state: mixState,
+		});
+		if (error) throw error;
 	});
-	if (error) throw error;
 };
 
 export type LocalQaMixSectionPreferencesSnapshot = {
@@ -897,15 +926,18 @@ export const saveLocalQaMixSectionPreferences = async (
 ) => {
 	const supabase =
 		await getAuthenticatedLocalQaDatabaseClient(parallelWorkerIndex);
-	const orderResult = await supabase.rpc("save_mix_section_order", {
-		p_section_order: preferences.order,
+	await retryOnDeadlock(async () => {
+		const { error } = await supabase.rpc("save_mix_section_order", {
+			p_section_order: preferences.order,
+		});
+		if (error) throw error;
 	});
-	if (orderResult.error) throw orderResult.error;
-	const disclosureResult = await supabase.rpc(
-		"save_mix_section_disclosure_state",
-		{ p_section_disclosure_state: preferences.disclosureState },
-	);
-	if (disclosureResult.error) throw disclosureResult.error;
+	await retryOnDeadlock(async () => {
+		const { error } = await supabase.rpc("save_mix_section_disclosure_state", {
+			p_section_disclosure_state: preferences.disclosureState,
+		});
+		if (error) throw error;
+	});
 };
 
 export const restoreLocalQaMixSectionPreferences =
@@ -938,14 +970,14 @@ export const captureAndClearLocalQaIngredientLists = async (
 	if (listItemsError) throw listItemsError;
 
 	for (const listItem of listItems ?? []) {
-		const { data: removed, error } = await supabase.rpc(
-			"remove_user_food_list_item",
-			{
+		const removed = await retryOnDeadlock(async () => {
+			const { data, error } = await supabase.rpc("remove_user_food_list_item", {
 				p_fdc_id: listItem.fdc_id,
 				p_list_type: listItem.list_type,
-			},
-		);
-		if (error) throw error;
+			});
+			if (error) throw error;
+			return data;
+		});
 		if (!removed) {
 			throw new Error(
 				`Local QA food ${listItem.fdc_id} could not be removed from ${listItem.list_type}.`,
@@ -968,11 +1000,13 @@ export const restoreLocalQaIngredientLists = async (
 			.filter((listItem) => listItem.list_type === listType)
 			.map((listItem) => listItem.food);
 		if (foods.length === 0) continue;
-		const { error } = await supabase.rpc("place_user_food_list_items", {
-			p_foods: foods,
-			p_list_type: listType,
+		await retryOnDeadlock(async () => {
+			const { error } = await supabase.rpc("place_user_food_list_items", {
+				p_foods: foods,
+				p_list_type: listType,
+			});
+			if (error) throw error;
 		});
-		if (error) throw error;
 	}
 };
 
@@ -1026,11 +1060,14 @@ export const deleteLocalQaSavedRecipesByNamePrefix = async (
 	if (error) throw error;
 
 	for (const row of data ?? []) {
-		const { data: deleted, error: deleteError } = await supabase.rpc(
-			"delete_saved_drink",
-			{ p_id: row.id },
-		);
-		if (deleteError) throw deleteError;
+		const deleted = await retryOnDeadlock(async () => {
+			const { data: deletedRecipe, error: deleteError } = await supabase.rpc(
+				"delete_saved_drink",
+				{ p_id: row.id },
+			);
+			if (deleteError) throw deleteError;
+			return deletedRecipe;
+		});
 		if (deleted !== true) {
 			throw new Error(`Local QA recipe ${row.id} could not be deleted.`);
 		}

@@ -36,6 +36,11 @@ test("content placements respect overlays, empty results and settings @compatibi
 			path: testInfo.outputPath(`ads-${route.split("/").at(-1)}.png`),
 		});
 	}
+	// Scrolling the placement into view hides the Saved header on phones, so
+	// bring the list back to the top before using the search field it carries.
+	await page
+		.locator(".saved-page__scroll")
+		.evaluate((list) => list.scrollTo({ top: 0, behavior: "auto" }));
 	await page
 		.getByPlaceholder("Search saved recipes…")
 		.fill("QA no matching advertising result");

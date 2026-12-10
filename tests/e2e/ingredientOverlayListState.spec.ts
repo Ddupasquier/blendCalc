@@ -42,6 +42,27 @@ const scrollIngredientListAwayFromTop = async (page: Page) => {
 	await expect
 		.poll(() => list.evaluate((element) => element.scrollTop))
 		.toBe(targetScrollTop);
+	await waitForIngredientListLayoutToSettle(page);
+};
+
+// On phones the compact header slides away or back after the list scrolls,
+// which resizes the list over several frames, so a snapshot is comparable only
+// once the list geometry and scroll offset have stopped moving.
+const waitForIngredientListLayoutToSettle = async (page: Page) => {
+	await ingredientList(page).evaluate(async (element) => {
+		const read = () => {
+			const bounds = element.getBoundingClientRect();
+			return `${Math.round(bounds.top)}:${Math.round(bounds.height)}:${Math.round(element.scrollTop)}`;
+		};
+		let previous = read();
+		for (let attempt = 0; attempt < 40; attempt += 1) {
+			await new Promise((resolve) => setTimeout(resolve, 150));
+			const current = read();
+			if (current === previous) return;
+			previous = current;
+		}
+		throw new Error("The ingredient list layout kept moving for six seconds.");
+	});
 };
 
 const readIngredientListSnapshot = async (
@@ -170,6 +191,7 @@ test("Manual Entry preserves loaded Shopping List cards, selection, and scroll p
 		.locator(".saved-ingredient-card__select")
 		.nth(4)
 		.click();
+	await waitForIngredientListLayoutToSettle(page);
 	const expectedSnapshot = await readIngredientListSnapshot(page);
 	expect(expectedSnapshot.activeTabLabel).toContain("Shopping List");
 	expect(expectedSnapshot.renderedFoodIds.length).toBeGreaterThan(12);
@@ -200,6 +222,7 @@ test("Actions and Nutrition preserve the loaded Fridge window without hidden pag
 
 	const targetCard = ingredientList(page).locator("li[data-food-id]").nth(6);
 	await targetCard.scrollIntoViewIfNeeded();
+	await waitForIngredientListLayoutToSettle(page);
 	const foodName = await targetCard.locator("strong").innerText();
 	const expectedSnapshot = await readIngredientListSnapshot(page);
 	expect(expectedSnapshot.activeTabLabel).toContain("Fridge");
