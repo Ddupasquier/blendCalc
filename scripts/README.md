@@ -149,7 +149,9 @@ no database, and changes no deployment configuration. See the
 `operations/database/manage_test_database.mjs` owns every `db:test:*` command. It can
 start or reset only localhost Supabase, writes an ignored test environment, applies
 `supabase/seed.sql`, and repairs the maintained personas in
-`lib/qa/local_qa_personas.mjs`.
+`lib/qa/local_qa_personas.mjs`. A start that fails on a transient registry rate limit
+or a database port still bound by the containers of a failed start is stopped and
+retried up to three times with a growing pause; any other failure stops at once.
 
 `lib/environment/local_supabase_workdir.mjs` stages reviewed public CLI inputs under
 the primary checkout's ignored `.cache/local-supabase/<project-id>/`. Both primary and
