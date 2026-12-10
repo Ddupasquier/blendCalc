@@ -170,6 +170,10 @@
 		getIngredientListTab(page.url),
 	);
 	let searchViewOpen = $state(false);
+	// Owned here rather than by the search view: opening a result's Nutrition
+	// Details closes the search sheet, and browser Back must reopen it on
+	// Search foods instead of the method chooser.
+	let searchMethodOpen = $state(false);
 	let compactTopHidden = $state(false);
 	let searchAddFoodId = $state<number | null>(null);
 	let onHandVisibleCount = $state<number>(LIST_PAGE_SIZES.ingredientPills);
@@ -653,8 +657,13 @@
 		compactTopHidden = direction === "down";
 	};
 
+	const openSearchMethod = () => {
+		searchMethodOpen = true;
+	};
+
 	const closeSearchView = () => {
 		searchViewOpen = false;
+		searchMethodOpen = false;
 		void closeRoutedPopin();
 	};
 
@@ -1295,6 +1304,12 @@
 		const routeFood = getRouteFood();
 
 		searchViewOpen = routeState.view === INGREDIENT_ROUTE_VIEWS.search;
+		if (
+			routeState.view !== INGREDIENT_ROUTE_VIEWS.search &&
+			routeState.view !== INGREDIENT_ROUTE_VIEWS.nutrition
+		) {
+			searchMethodOpen = false;
+		}
 
 		if (routeState.modal === INGREDIENT_ROUTE_MODALS.barcodeScanner) {
 			if (!barcodeScannerRouteOpen) {
@@ -1550,6 +1565,8 @@
 	{otherListFoodIdentityKeys}
 	ingredientListIndex={listIndex}
 	{searchViewOpen}
+	{searchMethodOpen}
+	onOpenSearchMethod={openSearchMethod}
 	{provenanceOptions}
 	{selectedFood}
 	{selectedFoodShowListActions}
