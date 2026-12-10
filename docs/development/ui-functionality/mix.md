@@ -92,7 +92,10 @@ specific nutrient gaps and reasons in their details. A gap for one nutrient does
 exclude the food's other calculable nutrients. Contributions state their whole-recipe
 basis and mark partial known subtotals. On compact phones, align nutrient values first
 and collect missing-contribution explanations in one Review nutrition gaps disclosure
-outside the bounded numeric grid, so tall explanations cannot hide another value. Keep calculation precision separate from restrained, shared display precision.
+outside the bounded numeric grid, so tall explanations cannot hide another value. The
+bounded grid scrolls, so it is a keyboard focus stop with the shared focus outline and
+its hidden rows stay reachable without a pointer. Keep calculation precision separate
+from restrained, shared display precision.
 
 ## Header
 

@@ -303,6 +303,10 @@ maintained Vitest and Playwright ownership groups used by Quick and Feature chec
 `scripts/lib/quality/verification_scope.mjs` recognizes plain documentation for both
 the existing CI planner and local Quick/Feature checks. Unknown, mixed and renamed
 changes retain source checks; explicit release/nightly profiles stay broad.
+`scripts/operations/quality/install_phone_fonts.mjs` runs only on Linux GitHub Actions
+runners, after Playwright's browser install, and installs Roboto as the `system-ui` and
+`sans-serif` font so phone-layout assertions measure text like Android instead of DejaVu
+Sans, which is wider than any device font; it refuses to run outside GitHub Actions.
 `scripts/lib/releases/project_ticket_lifecycle.mjs` classifies verification-only,
 implementation-delivery, and operational/manual Project work before release batching;
 it rejects mixed delivery classes and ticket-specific shared evidence.

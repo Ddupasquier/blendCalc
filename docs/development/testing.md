@@ -392,7 +392,13 @@ The checked-in workflows use Node.js 24 and a clean dependency install:
   links but runs every scenario in all five projects **weekly, Monday at 10:00 UTC**,
   or on manual request before a substantial release. It is nonblocking for ordinary
   delivery. `npm run verify:nightly` remains the manual exhaustive profile, including
-  full unit and database coverage.
+  full unit and database coverage. The repository owner reads the Monday result the
+  same day it runs: a failed scheduled run becomes a tracker item (`gh tk new`) that
+  names the first failing test, and the next scheduled run after the fix must pass
+  without retries. Every Linux browser job first runs
+  `scripts/operations/quality/install_phone_fonts.mjs`, which installs Roboto as the
+  runner's `system-ui` and `sans-serif` font so phone-layout assertions measure text
+  the way Android does instead of with DejaVu Sans, which is wider than any device font.
 - `.github/workflows/database-verification.yml` rebuilds the local Supabase stack and
   runs pgTAP whenever migrations or database-test ownership files change. Its stable
   `Database Verification` conclusion still reports success when those files are
