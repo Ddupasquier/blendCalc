@@ -469,4 +469,31 @@ export const expectCompactHeaderHidesAndRevealsWithScroll = async (
 	await expect(header).not.toHaveClass(/view-top--compact-hidden/);
 };
 
+/**
+ * Scroll a control into view, then wait until it has not moved for several
+ * animation frames. Scrolling a phone layout can collapse or reveal the
+ * scroll-aware header, which shifts everything below it while Playwright is
+ * computing the click point; its own two-frame stability check can pass in
+ * the middle of that transition.
+ */
+export const scrollIntoViewAndSettle = async (locator: Locator) => {
+	await locator.scrollIntoViewIfNeeded();
+	await locator.evaluate(
+		(element) =>
+			new Promise<void>((resolve) => {
+				const settledFramesRequired = 12;
+				let previous = JSON.stringify(element.getBoundingClientRect());
+				let settledFrames = 0;
+				const check = () => {
+					const current = JSON.stringify(element.getBoundingClientRect());
+					settledFrames = current === previous ? settledFrames + 1 : 0;
+					previous = current;
+					if (settledFrames >= settledFramesRequired) resolve();
+					else requestAnimationFrame(check);
+				};
+				requestAnimationFrame(check);
+			}),
+	);
+};
+
 export { expect };

@@ -198,6 +198,17 @@ both approved production hostnames against the budgets in
   a `page.goto` that reports nothing within 15 seconds is issued once more to the same
   URL. The guard changes no assertion and applies to every page of the context,
   including pages a test opens itself.
+- Before clicking a control that a phone layout must scroll to, use
+  `scrollIntoViewAndSettle` from the same support file. Scrolling collapses or reveals
+  the scroll-aware header, and that transition moves the control while Playwright is
+  choosing its click point; the helper waits until the control has stopped moving.
+- A test that changes durable Mix state through the page must let that write land
+  before restoring the account: wait for the persisted configuration to reflect the
+  last change, then close the page, then restore. The page saves straight to the
+  database, so a restore issued while its save is in flight is overwritten.
+- After a form submission that answers with a full document load, call
+  `waitForAppReady` before navigating elsewhere. Leaving during startup cancels the
+  app's own module and stylesheet loads, which WebKit reports as a page error.
 - Keep database mutations serial and deterministic; restore the local baseline when a
   scenario changes durable state.
 - Do not assume a shared QA queue is empty or delete existing records to make an

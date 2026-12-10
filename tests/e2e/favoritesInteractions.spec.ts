@@ -1,4 +1,9 @@
-import { test, expect, waitForAppReady } from "./support/browserTest";
+import {
+	test,
+	expect,
+	scrollIntoViewAndSettle,
+	waitForAppReady,
+} from "./support/browserTest";
 import { LIST_PAGE_LIMITS, LIST_PAGE_SIZES } from "$lib/config/listPagination";
 
 test(
@@ -319,6 +324,9 @@ test(
 					});
 				else await route.continue();
 			});
+			// On phones, scrolling the control into view collapses the Saved
+			// header and shifts the card; let that finish before clicking.
+			await scrollIntoViewAndSettle(remove);
 			await remove.click();
 			await expect(card.getByRole("alert")).toHaveText(
 				"Favorite could not be saved. Try again.",
