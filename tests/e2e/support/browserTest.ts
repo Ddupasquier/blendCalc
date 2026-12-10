@@ -158,10 +158,51 @@ const createAuthenticatedBrowserState = async ({
 	}
 };
 
+// Playwright's Firefox driver occasionally never reports a navigation that the
+// browser completed: the document and its resources load, no navigation event
+// reaches the driver, and page.goto waits until the test times out
+// (microsoft/playwright#42183 on Firefox 153). A superseding navigation to the
+// same URL completes normally, so bound the first attempt and issue it once more.
+const FIREFOX_NAVIGATION_STALL_TIMEOUT_MS = 15_000;
+const firefoxNavigationGuardedPages = new WeakSet<Page>();
+
+const guardFirefoxNavigation = (page: Page) => {
+	if (firefoxNavigationGuardedPages.has(page)) return;
+	firefoxNavigationGuardedPages.add(page);
+	const navigate = page.goto.bind(page);
+	page.goto = async (url, options) => {
+		const requestedTimeout = options?.timeout;
+		const firstAttemptTimeout =
+			requestedTimeout && requestedTimeout > 0
+				? Math.min(requestedTimeout, FIREFOX_NAVIGATION_STALL_TIMEOUT_MS)
+				: FIREFOX_NAVIGATION_STALL_TIMEOUT_MS;
+		try {
+			return await navigate(url, { ...options, timeout: firstAttemptTimeout });
+		} catch (error) {
+			if (!(error instanceof Error) || error.name !== "TimeoutError") {
+				throw error;
+			}
+			return navigate(url, options);
+		}
+	};
+};
+
 export const test = playwrightTest.extend<
 	BrowserErrorFixture,
 	AuthenticatedBrowserWorkerFixture
 >({
+	context: async ({ context, browserName }, use) => {
+		if (browserName === "firefox") {
+			const newPage = context.newPage.bind(context);
+			context.newPage = async () => {
+				const page = await newPage();
+				guardFirefoxNavigation(page);
+				return page;
+			};
+			context.on("page", guardFirefoxNavigation);
+		}
+		await use(context);
+	},
 	authenticatedBrowserStatePath: [
 		async ({}, use, workerInfo) => {
 			const storageStatePath = await createAuthenticatedBrowserState({
