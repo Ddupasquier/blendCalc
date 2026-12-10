@@ -40,7 +40,9 @@ the baseline for other views.
   result in the other list offers an explicit Move action. A result already in the
   destination shows that membership and offers no duplicate placement action.
 - Adding or moving a result keeps search open and updates list membership immediately.
-  Opening the card remains the separate path to Nutrition Details.
+  Opening the card remains the separate path to Nutrition Details; it closes the search
+  sheet, and browser Back to the search route reopens it on Search foods rather than
+  the method chooser. Leaving the search and nutrition routes resets that choice.
 - Fridge and Shopping List membership remains exclusive throughout search placement;
   never instruct users to open another view merely to complete a known list move.
 

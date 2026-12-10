@@ -35,6 +35,8 @@
 		otherListFoodIdentityKeys,
 		ingredientListIndex,
 		searchViewOpen,
+		searchMethodOpen,
+		onOpenSearchMethod,
 		provenanceOptions,
 		selectedFood,
 		selectedFoodShowListActions,
@@ -160,6 +162,8 @@
 	onClose={onCloseSearch}
 >
 	<IngredientSearchView
+		searchOpen={searchMethodOpen}
+		onSearchOpen={onOpenSearchMethod}
 		scanning={barcodeLookupBusy}
 		filtersActive={activeSheet === "filters" ||
 			listFavoritesOnly ||
