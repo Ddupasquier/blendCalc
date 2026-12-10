@@ -14,7 +14,7 @@
 
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
@@ -22,6 +22,14 @@ import WebSocket from "ws";
 import { createCleanProcessEnvironment } from "../../lib/environment/runtime_environment.mjs";
 import { localSupabaseCommandArguments } from "../../lib/environment/local_supabase_workdir.mjs";
 import { assertLocalConfigurationChangeSafe } from "../../lib/environment/local_supabase.mjs";
+import {
+	RUNTIME_RUN_ID_VARIABLE,
+	decideRuntimeShutdown,
+	isProcessAlive,
+	listRunningContainers,
+	readRuntimeOwnership,
+	writeRuntimeOwnership,
+} from "../../lib/environment/local_service_ownership.mjs";
 import {
 	getLocalQaCatalogBarcodes,
 	localQaPrivateFoods,
@@ -107,11 +115,9 @@ const ensureContainerRuntime = () => {
 			"--disk",
 			"40",
 		]);
-		mkdirSync(fileURLToPath(new URL("../../../.cache", import.meta.url)), {
-			recursive: true,
-		});
-		writeFileSync(runtimeOwnershipPath, `${new Date().toISOString()}\n`, {
-			mode: 0o600,
+		writeRuntimeOwnership(runtimeOwnershipPath, {
+			pid: process.pid,
+			runId: process.env[RUNTIME_RUN_ID_VARIABLE] || null,
 		});
 	}
 
@@ -126,14 +132,27 @@ const stopLocalStack = ({ stopOwnedRuntime = true } = {}) => {
 	if (commandSucceeds("docker", ["info"])) {
 		runCommand("supabase", ["stop"]);
 	}
-	if (
-		stopOwnedRuntime &&
-		existsSync(runtimeOwnershipPath) &&
-		commandSucceeds("colima", ["version"])
-	) {
+	if (!stopOwnedRuntime || !commandSucceeds("colima", ["version"])) return;
+	const marker = readRuntimeOwnership(runtimeOwnershipPath);
+	if (!marker) return;
+	// Only the process or run that started Colima may stop it, and never while other
+	// stacks or projects still have containers running. A marker whose owner has
+	// exited is stale, not permission to stop the shared VM.
+	const decision = decideRuntimeShutdown({
+		marker,
+		currentPid: process.pid,
+		currentRunId: process.env[RUNTIME_RUN_ID_VARIABLE] || null,
+		ownerAlive: isProcessAlive(marker.pid),
+		runningContainers: listRunningContainers({ cwd: repositoryRoot }),
+	});
+	if (decision.stopRuntime) {
 		runCommand("colima", ["stop"]);
-		rmSync(runtimeOwnershipPath, { force: true });
+	} else {
+		console.log(
+			`Leaving Colima running: ${decision.reason}. Stop it with \`colima stop\` once nothing else needs it.`,
+		);
 	}
+	if (decision.removeMarker) rmSync(runtimeOwnershipPath, { force: true });
 };
 
 const parseStatusEnvironment = (output) => {

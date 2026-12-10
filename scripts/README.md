@@ -152,6 +152,15 @@ start or reset only localhost Supabase, writes an ignored test environment, appl
 `lib/qa/local_qa_personas.mjs`. A start that fails on a transient registry rate limit
 or a database port still bound by the containers of a failed start is stopped and
 retried up to three times with a growing pause; any other failure stops at once.
+Its `stop`, and the end of `verify`, stop Colima only when the same process or
+verification run started it: the ignored `.cache/test-database-runtime-owner` marker
+records the owning process id and run id, a marker whose owner has exited is stale and
+is removed without touching the VM, and Colima is never stopped while any other
+container is still running. `lib/environment/local_service_ownership.mjs` owns those
+decisions. `operations/quality/run_browser_verification.mjs` records which of the
+application and blendCalcAPI stacks already had running containers before
+`test:e2e:prepare` and stops only the stacks it started, passing its run id to the
+manager so a Colima it started is the only one it stops.
 
 `lib/environment/local_supabase_workdir.mjs` stages reviewed public CLI inputs under
 the primary checkout's ignored `.cache/local-supabase/<project-id>/`. Both primary and

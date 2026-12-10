@@ -85,14 +85,14 @@ fixed-ID submissions are not recreated by `start` after they have been reviewed;
 
 ## Commands
 
-| Command                     | Purpose                                                                                                                                                                                                                                  |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run db:test -- start`  | Start the local stack (retrying a start that hit a registry rate limit or a still-bound port up to three times), apply pending local migrations and reference fixtures, wait for Supabase services, and repair missing persona fixtures. |
-| `npm run db:test -- reset`  | Destroy local data, replay every migration, refresh the local gateway, and reseed reference fixtures and QA accounts after services are ready.                                                                                           |
-| `npm run db:test -- verify` | Reset and test the local database, then stop the stack and any Colima runtime started by the manager.                                                                                                                                    |
-| `npm run db:test -- status` | Print local service URLs and status.                                                                                                                                                                                                     |
-| `npm run db:test -- stop`   | Stop the local Supabase stack while retaining its Docker volume.                                                                                                                                                                         |
-| `npm run dev:test`          | Start SvelteKit in test mode against `.env.test.local` at `http://localhost:5174`.                                                                                                                                                       |
+| Command                     | Purpose                                                                                                                                                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:test -- start`  | Start the local stack (retrying a start that hit a registry rate limit or a still-bound port up to three times), apply pending local migrations and reference fixtures, wait for Supabase services, and repair missing persona fixtures.     |
+| `npm run db:test -- reset`  | Destroy local data, replay every migration, refresh the local gateway, and reseed reference fixtures and QA accounts after services are ready.                                                                                               |
+| `npm run db:test -- verify` | Reset and test the local database, then stop the stack; Colima stops only when this command started it and no other container is still running.                                                                                              |
+| `npm run db:test -- status` | Print local service URLs and status.                                                                                                                                                                                                         |
+| `npm run db:test -- stop`   | Stop the local Supabase stack while retaining its Docker volume. Colima stops only when the stopping process or verification run started it and nothing else is running; a marker left by an exited session is stale and never stops the VM. |
+| `npm run dev:test`          | Start SvelteKit in test mode against `.env.test.local` at `http://localhost:5174`.                                                                                                                                                           |
 
 `dev:test` also starts the isolated local blendCalcAPI workdir and injects both sets of
 local credentials through a clean process environment. The tracked `.env` file and
@@ -168,7 +168,9 @@ commands are the only maintained production migration entry points.
 
 Playwright is the browser-facing consumer of this disposable environment. It signs in
 through the real local Auth UI, uses the seeded personas and catalog, and stores generated
-session state only under ignored test output. See [Browser Testing](browser-testing.md)
+session state only under ignored test output. A browser verification run records which
+local stacks were already running before it prepared and stops only the ones it
+started, so a stack serving review or another session stays up afterwards. See [Browser Testing](browser-testing.md)
 for projects, snapshots, and commands, and [Testing Strategy](testing.md) for ownership
 and execution stages.
 
