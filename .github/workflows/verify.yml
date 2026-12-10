@@ -432,6 +432,8 @@ jobs:
         run: npm ci
       - name: Install browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Use a phone-like default font
+        run: node scripts/operations/quality/install_phone_fonts.mjs
       - name: Run browser project
         env:
           PLAYWRIGHT_PROJECT: ${{ matrix.project }}
@@ -492,6 +494,8 @@ jobs:
         run: npm ci
       - name: Install affected browsers
         run: node scripts/operations/quality/run_affected_tests.mjs browser --install-browsers
+      - name: Use a phone-like default font
+        run: node scripts/operations/quality/install_phone_fonts.mjs
       - name: Run affected browser flows
         run: npm run test:e2e:affected
 

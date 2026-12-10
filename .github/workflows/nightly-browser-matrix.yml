@@ -47,6 +47,8 @@ jobs:
         run: npm ci
       - name: Install browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Use a phone-like default font
+        run: node scripts/operations/quality/install_phone_fonts.mjs
       - name: Run exhaustive browser project
         run: npm run test:e2e -- --project=${{ matrix.project }}
       - name: Upload failure and timing evidence
