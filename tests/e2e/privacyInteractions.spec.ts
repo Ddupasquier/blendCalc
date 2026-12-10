@@ -222,12 +222,25 @@ test(
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = "200%";
 		});
-		await expect(page.locator("article header p")).toHaveCSS(
-			"color",
-			await page
-				.locator("article")
-				.evaluate((article) => getComputedStyle(article).color),
-		);
+		// WebKit applies the emulated scheme a frame later, so read both colours
+		// together instead of comparing against a value captured before the switch.
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const article = document.querySelector("article");
+					const paragraph = document.querySelector("article header p");
+					if (!article || !paragraph) return null;
+					const [articleColor, paragraphColor] = [article, paragraph].map(
+						(element) => getComputedStyle(element).color,
+					);
+					return {
+						articleColor,
+						paragraphColor,
+						same: articleColor === paragraphColor,
+					};
+				}),
+			)
+			.toMatchObject({ same: true });
 		expect(
 			await page.evaluate(
 				() => document.documentElement.scrollWidth <= window.innerWidth,

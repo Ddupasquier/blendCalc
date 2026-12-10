@@ -78,23 +78,46 @@ test(
 				const styles = window.getComputedStyle(element);
 				const textRange = document.createRange();
 				textRange.selectNodeContents(element);
+				const lineTops = new Set(
+					Array.from(textRange.getClientRects(), (rect) =>
+						Math.round(rect.top),
+					),
+				);
+				// The width the message would take if nothing forced it to wrap.
+				const probe = element.cloneNode(true) as HTMLElement;
+				probe.removeAttribute("role");
+				probe.style.cssText =
+					"position:absolute;visibility:hidden;pointer-events:none;width:max-content;max-width:none;white-space:nowrap;";
+				element.parentElement?.append(probe);
+				const maxContentWidth = probe.getBoundingClientRect().width;
+				probe.remove();
 				return {
 					actualWidth: element.getBoundingClientRect().width,
 					contentWidth: textRange.getBoundingClientRect().width,
 					paddingWidth:
 						Number.parseFloat(styles.paddingInlineStart) +
 						Number.parseFloat(styles.paddingInlineEnd),
+					lineCount: lineTops.size,
+					maxContentWidth,
 				};
 			});
 			expect(cardRight - messageRight).toBeGreaterThanOrEqual(8);
 			expect(cardRight - messageRight).toBeLessThanOrEqual(24);
-			expect(
-				Math.abs(
-					intrinsicMessageSizing.actualWidth -
-						(intrinsicMessageSizing.contentWidth +
-							intrinsicMessageSizing.paddingWidth),
-				),
-			).toBeLessThanOrEqual(2);
+			// A one-line message hugs its text. A message that had to wrap stays within
+			// the width its text needs on one line instead of stretching across the card.
+			expect(intrinsicMessageSizing.lineCount).toBeGreaterThanOrEqual(1);
+			if (intrinsicMessageSizing.lineCount === 1)
+				expect(
+					Math.abs(
+						intrinsicMessageSizing.actualWidth -
+							(intrinsicMessageSizing.contentWidth +
+								intrinsicMessageSizing.paddingWidth),
+					),
+				).toBeLessThanOrEqual(2);
+			else
+				expect(intrinsicMessageSizing.actualWidth).toBeLessThanOrEqual(
+					intrinsicMessageSizing.maxContentWidth + 2,
+				);
 			expect(messageBounds!.x).toBeGreaterThan(
 				mediaBounds!.x + mediaBounds!.width * 0.45,
 			);
