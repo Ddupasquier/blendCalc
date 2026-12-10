@@ -157,6 +157,11 @@
 		gap: $app-gap-xs;
 		max-block-size: calc(2 * #{$app-shell-control-height-narrow});
 		overflow-y: auto;
+		// The compact list scrolls, so keyboard users get a focus stop to reach it.
+		&:focus-visible {
+			outline: $app-focus-outline;
+			outline-offset: $app-focus-outline-offset;
+		}
 		> div {
 			display: flex;
 			flex-direction: column;

@@ -58,11 +58,13 @@
 		/>
 	{/if}
 	{#if ingredientCount > 0}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -- the compact list scrolls, so keyboard users need a focus stop to reach its hidden rows (WCAG 2.1.1) -->
 		<dl
 			class="mix-summary__nutrients"
 			aria-label={nutritionView === "per_serving"
 				? "Nutrition per serving"
 				: "Nutrition so far"}
+			tabindex={compact ? 0 : undefined}
 		>
 			{#each rows as row (row.id)}
 				<div>
