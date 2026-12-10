@@ -1073,3 +1073,49 @@ export const deleteLocalQaSavedRecipesByNamePrefix = async (
 		}
 	}
 };
+
+/** Save one recipe through the account's own write path, as the app does. */
+export const saveLocalQaSavedRecipe = async (
+	parallelWorkerIndex: number,
+	recipe: { id: string; name: string; createdAt: number } & Record<
+		string,
+		Json | undefined
+	>,
+) => {
+	const supabase =
+		await getAuthenticatedLocalQaDatabaseClient(parallelWorkerIndex);
+	const outcome = await retryOnDeadlock(async () => {
+		const { data, error } = await supabase.rpc("save_saved_drink", {
+			p_created_at: new Date(recipe.createdAt).toISOString(),
+			p_drink: recipe as Json,
+			p_id: recipe.id,
+			p_name: recipe.name,
+		});
+		if (error) throw error;
+		return data;
+	});
+	if (outcome !== "saved") {
+		throw new Error(`Local QA recipe ${recipe.name} was not saved: ${outcome}`);
+	}
+};
+
+/** The active catalog snapshot of one seeded product, shaped like a saved food. */
+export const readLocalQaCatalogFoodByBarcode = async (
+	barcode: string,
+): Promise<Record<string, Json | undefined>> => {
+	const admin = await createLocalQaServiceRoleDatabaseClient();
+	const { data, error } = await admin
+		.from("shared_products")
+		.select("id, barcode, food")
+		.eq("barcode", barcode)
+		.eq("status", "active")
+		.single();
+	if (error) throw error;
+	if (!data.food || typeof data.food !== "object" || Array.isArray(data.food))
+		throw new Error(`The catalog product ${barcode} has no food snapshot.`);
+	return {
+		...(data.food as Record<string, Json>),
+		barcode: data.barcode,
+		sharedProductId: data.id,
+	};
+};

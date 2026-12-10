@@ -13,6 +13,7 @@ import {
 	captureLocalQaMixGoalConfiguration,
 	captureLocalQaMixSectionPreferences,
 	deleteLocalQaSavedRecipesByNamePrefix,
+	readLocalQaCatalogFoodByBarcode,
 	readLocalQaSavedRecipesByNamePrefix,
 	restoreLocalQaIngredientLists,
 	restoreLocalQaMixGoalConfiguration,
@@ -20,11 +21,13 @@ import {
 	saveLocalQaMixGoalConfiguration,
 	saveLocalQaMixState,
 	saveLocalQaMixSectionPreferences,
+	saveLocalQaSavedRecipe,
 } from "./support/localQaDatabase";
 import { getLocalQaAccountForWorker } from "./support/localQaAccounts";
 import type { Json } from "$lib/types/database.types";
 import type { FoodItem } from "$lib/utils/food/types";
 import { normalizeMixSectionDisclosureState } from "$lib/utils/mix/ui/mixSectionOrder";
+import { randomUUID } from "node:crypto";
 
 const escapeRegularExpression = (value: string) =>
 	value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -3672,6 +3675,153 @@ test("Mix reset actions cancel safely, preserve their intended state, detach sav
 		await deleteLocalQaSavedRecipesByNamePrefix(
 			testInfo.parallelIndex,
 			recipeName,
+		);
+		await restoreLocalQaMixGoalConfiguration(
+			testInfo.parallelIndex,
+			originalGoalConfiguration,
+		);
+	}
+});
+
+test("reopening a Mix draft or a saved recipe re-evaluates its foods against the current official recalls", async ({
+	page,
+}, testInfo) => {
+	test.skip(
+		testInfo.project.name !== "desktop-chromium",
+		"One worker owns this account's Mix draft and saved recipes.",
+	);
+	type StoredFood = Record<string, Json | undefined>;
+	const originalGoalConfiguration = await captureLocalQaMixGoalConfiguration(
+		testInfo.parallelIndex,
+	);
+	const [cleanRecord] = await readLocalQaSavedRecipesByNamePrefix(
+		testInfo.parallelIndex,
+		"QA Morning Green",
+	);
+	expect(cleanRecord).toBeDefined();
+	const cleanRecipe = cleanRecord.recipe;
+	const withoutSavedAlerts = ({ safetyAlerts: _saved, ...food }: StoredFood) =>
+		food;
+	// Marketside Iceberg Salad is covered by the seeded Taylor Fresh Foods recall.
+	const recalledFood = withoutSavedAlerts(
+		await readLocalQaCatalogFoodByBarcode("00681131328944"),
+	);
+	const headingFor = (food: StoredFood) =>
+		new RegExp(`^${escapeRegularExpression(String(food.description))}$`, "i");
+	const cleanFoods = ((cleanRecipe.foods ?? []) as StoredFood[]).map(
+		withoutSavedAlerts,
+	);
+	expect(cleanFoods.length).toBeGreaterThan(1);
+	const servingMaps = (foods: StoredFood[]) => ({
+		servingGrams: Object.fromEntries(
+			foods.map((food) => [Number(food.fdcId), 100]),
+		),
+		servingQuantities: Object.fromEntries(
+			foods.map((food) => [Number(food.fdcId), 100]),
+		),
+		servingUnits: Object.fromEntries(
+			foods.map((food) => [Number(food.fdcId), "g"]),
+		),
+	});
+	const toDraft = (foods: StoredFood[]) =>
+		({
+			version: 1,
+			foods,
+			selectedFoodIds: foods.map((food) => food.fdcId),
+			selected: cleanRecipe.selected,
+			options: cleanRecipe.options,
+			servingCount: 1,
+			...servingMaps(foods),
+		}) as Json;
+	const resolvedAlert: Json = {
+		id: "qa-resolved-recall",
+		providerKey: "fda",
+		sourceName: "QA fixture",
+		sourceAttribution: "QA fixture",
+		alertType: "recall",
+		status: "ongoing",
+		productDescription: "QA recall resolved after the draft was saved",
+		sourceUrl: "https://www.fda.gov/",
+		matchType: "exact_gtin",
+		requiresPackageCheck: true,
+		detectedAt: "2026-01-01T00:00:00.000Z",
+	};
+	const recipePrefix = "QA Recall Draft Check";
+	const selectedCard = async (heading: RegExp) => {
+		const panel = await openMixSection(page, ".selected-ingredients-panel");
+		return panel.locator(".mix-ingredient-amount-card").filter({
+			has: page.getByRole("heading", { name: heading }),
+		});
+	};
+	const officialNotice = (card: ReturnType<typeof page.locator>) =>
+		card.getByRole("region", { name: "Official food safety alerts" });
+
+	try {
+		await deleteLocalQaSavedRecipesByNamePrefix(
+			testInfo.parallelIndex,
+			recipePrefix,
+		);
+		// A draft saved before the recall was published stores the food without alerts.
+		await saveLocalQaMixState(
+			testInfo.parallelIndex,
+			toDraft([recalledFood, cleanFoods[0]]),
+		);
+		const qaAccount = getLocalQaAccountForWorker(testInfo.parallelIndex);
+		await signInLocalQaAccount({
+			page,
+			email: qaAccount.email,
+			nextPath: "/mix",
+		});
+		const reopenedCard = await selectedCard(headingFor(recalledFood));
+		await expect(reopenedCard).toHaveCount(1);
+		await expect(reopenedCard).toHaveAttribute("data-warning-tone", "danger");
+		await expect(officialNotice(reopenedCard)).toBeVisible();
+		await expect(officialNotice(reopenedCard)).toContainText(
+			"This product may be part of an active recall.",
+		);
+
+		// A stored alert that no current official notice matches is dropped.
+		await saveLocalQaMixState(
+			testInfo.parallelIndex,
+			toDraft([
+				{ ...cleanFoods[0], safetyAlerts: [resolvedAlert] },
+				...cleanFoods.slice(1),
+			]),
+		);
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		const resolvedCard = await selectedCard(headingFor(cleanFoods[0]));
+		await expect(resolvedCard).toHaveCount(1);
+		await expect(officialNotice(resolvedCard)).toHaveCount(0);
+		await expect(resolvedCard).not.toHaveAttribute(
+			"data-warning-tone",
+			"danger",
+		);
+
+		// Loading a saved recipe whose snapshot predates the recall applies the same evaluation.
+		const recipeName = `${recipePrefix} ${randomUUID().slice(0, 8)}`;
+		const recipeFoods = [recalledFood, cleanFoods[0]];
+		await saveLocalQaSavedRecipe(testInfo.parallelIndex, {
+			...cleanRecipe,
+			id: randomUUID(),
+			name: recipeName,
+			createdAt: Date.now(),
+			foods: recipeFoods,
+			servingCount: 1,
+			...servingMaps(recipeFoods),
+		});
+		await page.goto("/saved");
+		await waitForAppReady(page);
+		await openSavedRecipeInMix(page, recipeName);
+		await waitForAppReady(page);
+		await expect(page.locator(".mix-header")).toContainText(recipeName);
+		const restoredCard = await selectedCard(headingFor(recalledFood));
+		await expect(restoredCard).toHaveCount(1);
+		await expect(officialNotice(restoredCard)).toBeVisible();
+	} finally {
+		await deleteLocalQaSavedRecipesByNamePrefix(
+			testInfo.parallelIndex,
+			recipePrefix,
 		);
 		await restoreLocalQaMixGoalConfiguration(
 			testInfo.parallelIndex,
