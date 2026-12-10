@@ -1038,6 +1038,39 @@ const seedTestAccounts = async (environment) => {
 	await seedModerationFixtures(admin, userIdsByPersonaKey.get("user"));
 };
 
+// Image pulls on shared CI runners can hit the public registry's rate limit, and
+// the containers a failed start leaves behind keep the database port bound.
+const transientStartFailure =
+	/Rate exceeded|toomanyrequests|address already in use|port is already allocated|TLS handshake timeout|i\/o timeout|connection reset by peer/i;
+const startAttempts = 3;
+
+const startSupabaseStack = async () => {
+	for (let attempt = 1; attempt <= startAttempts; attempt += 1) {
+		try {
+			runCommand(
+				"supabase",
+				["start", "--exclude", "edge-runtime,logflare,vector"],
+				{ capture: true },
+			);
+			return;
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			if (attempt === startAttempts || !transientStartFailure.test(message))
+				throw error;
+			const delaySeconds = 30 * attempt;
+			console.warn(
+				`supabase start hit a transient registry or port failure (attempt ${attempt} of ${startAttempts}); retrying in ${delaySeconds}s.`,
+			);
+			try {
+				runCommand("supabase", ["stop"], { capture: true });
+			} catch {
+				// Nothing was left running to stop.
+			}
+			await new Promise((resolve) => setTimeout(resolve, delaySeconds * 1000));
+		}
+	}
+};
+
 const startLocalStack = async ({
 	seedAccounts = true,
 	applyMigrations = true,
@@ -1045,11 +1078,7 @@ const startLocalStack = async ({
 } = {}) => {
 	ensureContainerRuntime();
 	console.log("Starting isolated local Supabase test stack...");
-	runCommand(
-		"supabase",
-		["start", "--exclude", "edge-runtime,logflare,vector"],
-		{ capture: true },
-	);
+	await startSupabaseStack();
 	if (applyMigrations) {
 		console.log("Applying pending local database migrations...");
 		runCommand("supabase", ["migration", "up", "--local"]);

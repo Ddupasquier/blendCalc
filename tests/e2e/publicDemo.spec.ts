@@ -210,6 +210,10 @@ test("production reporting queues initial and SPA pageviews with installed SDKs"
 		).toBe("https://www.blendcalc.food/demo");
 		expect(errors).toEqual([]);
 	} finally {
+		// A preloaded chunk can still be mid-fetch inside the route handler when
+		// the context closes; ignoring those in-flight routes keeps the teardown
+		// from failing an already proven test.
+		await context.unrouteAll({ behavior: "ignoreErrors" });
 		await context.close();
 	}
 });
