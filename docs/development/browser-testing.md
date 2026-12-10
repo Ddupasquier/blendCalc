@@ -209,6 +209,10 @@ both approved production hostnames against the budgets in
 - After a form submission that answers with a full document load, call
   `waitForAppReady` before navigating elsewhere. Leaving during startup cancels the
   app's own module and stylesheet loads, which WebKit reports as a page error.
+- Read geometry that one assertion compares, such as a control's box and the boundary
+  that clips it, in a single synchronous `evaluate`. Separate `boundingBox` calls land
+  in different frames while a sheet is still sliding in, and the parts then appear to
+  have moved apart although they travel together.
 - Keep database mutations serial and deterministic; restore the local baseline when a
   scenario changes durable state.
 - Do not assume a shared QA queue is empty or delete existing records to make an
