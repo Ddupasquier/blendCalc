@@ -184,7 +184,10 @@ test("production reporting queues initial and SPA pageviews with installed SDKs"
 			.poll(pageviews)
 			.toEqual([["pageview", { route: "/", path: "/" }]]);
 		await page
-			.getByRole("link", { name: "Explore the calculation", exact: false })
+			.getByRole("link", {
+				name: "How this sample is calculated",
+				exact: false,
+			})
 			.first()
 			.click();
 		await expect.poll(pageviews).toEqual([
