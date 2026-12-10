@@ -376,42 +376,53 @@ export const expectFocusOutlineInsideBoundary = async (
 	await focusTarget.focus();
 	await expect(focusTarget).toBeFocused();
 
-	const [focusTargetBounds, clippingBoundaryBounds, focusOutline] =
-		await Promise.all([
-			focusTarget.boundingBox(),
-			clippingBoundary.boundingBox(),
-			focusTarget.evaluate((element) => {
-				const styles = window.getComputedStyle(element);
-				const outlineWidthPixels = Number.parseFloat(styles.outlineWidth) || 0;
-				const outlineOffsetPixels =
-					Number.parseFloat(styles.outlineOffset) || 0;
+	// Read both boxes and the outline in one synchronous script. A sheet that
+	// is still sliding in moves between two separate measurements, which made
+	// the control look as if it sat outside a boundary it travels with.
+	const clippingBoundaryElement = await clippingBoundary.elementHandle();
+	expect(clippingBoundaryElement).not.toBeNull();
+	const { focusTargetBounds, clippingBoundaryBounds, focusOutline } =
+		await focusTarget.evaluate((element, boundary) => {
+			const readBounds = (node: Element) => {
+				const rect = node.getBoundingClientRect();
+				return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+			};
+			const styles = window.getComputedStyle(element);
+			const outlineWidthPixels = Number.parseFloat(styles.outlineWidth) || 0;
+			const outlineOffsetPixels = Number.parseFloat(styles.outlineOffset) || 0;
 
-				return {
+			return {
+				focusTargetBounds: readBounds(element),
+				clippingBoundaryBounds: readBounds(boundary),
+				focusOutline: {
 					extentPixels: Math.max(0, outlineWidthPixels + outlineOffsetPixels),
 					style: styles.outlineStyle,
-				};
-			}),
-		]);
+				},
+			};
+		}, clippingBoundaryElement!);
+	await clippingBoundaryElement!.dispose();
 
-	expect(focusTargetBounds).not.toBeNull();
-	expect(clippingBoundaryBounds).not.toBeNull();
+	expect(focusTargetBounds.width).toBeGreaterThan(0);
+	expect(focusTargetBounds.height).toBeGreaterThan(0);
+	expect(clippingBoundaryBounds.width).toBeGreaterThan(0);
+	expect(clippingBoundaryBounds.height).toBeGreaterThan(0);
 	expect(focusOutline.style).not.toBe("none");
 	expect(focusOutline.extentPixels).toBeGreaterThan(0);
 
 	const tolerancePixels = 1;
-	const focusTargetRight = focusTargetBounds!.x + focusTargetBounds!.width;
-	const focusTargetBottom = focusTargetBounds!.y + focusTargetBounds!.height;
+	const focusTargetRight = focusTargetBounds.x + focusTargetBounds.width;
+	const focusTargetBottom = focusTargetBounds.y + focusTargetBounds.height;
 	const clippingBoundaryRight =
-		clippingBoundaryBounds!.x + clippingBoundaryBounds!.width;
+		clippingBoundaryBounds.x + clippingBoundaryBounds.width;
 	const clippingBoundaryBottom =
-		clippingBoundaryBounds!.y + clippingBoundaryBounds!.height;
+		clippingBoundaryBounds.y + clippingBoundaryBounds.height;
 
 	expect(
-		focusTargetBounds!.x - focusOutline.extentPixels,
-	).toBeGreaterThanOrEqual(clippingBoundaryBounds!.x - tolerancePixels);
+		focusTargetBounds.x - focusOutline.extentPixels,
+	).toBeGreaterThanOrEqual(clippingBoundaryBounds.x - tolerancePixels);
 	expect(
-		focusTargetBounds!.y - focusOutline.extentPixels,
-	).toBeGreaterThanOrEqual(clippingBoundaryBounds!.y - tolerancePixels);
+		focusTargetBounds.y - focusOutline.extentPixels,
+	).toBeGreaterThanOrEqual(clippingBoundaryBounds.y - tolerancePixels);
 	expect(focusTargetRight + focusOutline.extentPixels).toBeLessThanOrEqual(
 		clippingBoundaryRight + tolerancePixels,
 	);
