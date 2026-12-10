@@ -728,6 +728,10 @@ test(
 			.click();
 		await expect(page).toHaveURL(/\/ingredients\/fridge\/nutrition\/9200001$/);
 		await expect(page).toHaveTitle("Spinach, Raw Nutrition · blendCalc");
+		// Nutrition Details closes the search sheet. Let it leave the page before
+		// going back so Back must restore Search foods rather than catch the sheet
+		// mid-exit.
+		await expect(searchDialog).toHaveCount(0);
 
 		await page.goBack();
 		await expect(page).toHaveURL(/\/ingredients\/fridge\/search$/);

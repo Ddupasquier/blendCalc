@@ -7,6 +7,12 @@ import type { FoodListSort } from "$lib/utils/list/listNavigation";
 export type IngredientSearchViewProps = {
 	scanning?: boolean;
 	filtersActive?: boolean;
+	/**
+	 * Whether Search foods is the active method. The route page owns it so the
+	 * choice survives the sheet closing and reopening around Nutrition Details.
+	 */
+	searchOpen?: boolean;
+	onSearchOpen?: () => void;
 	onSelect: (food: FoodItem) => void;
 	onAdd: (food: FoodItem) => void | Promise<void>;
 	addingFoodId?: number | null;

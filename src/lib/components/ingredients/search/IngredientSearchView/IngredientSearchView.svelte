@@ -16,6 +16,8 @@
 	let {
 		scanning = false,
 		filtersActive = false,
+		searchOpen = false,
+		onSearchOpen = () => {},
 		onSelect,
 		onAdd,
 		addingFoodId = null,
@@ -37,7 +39,6 @@
 	const destinationListLabel = $derived(
 		getIngredientListLabel(destinationListKey),
 	);
-	let searchOpen = $state(false);
 </script>
 
 <ViewFrame className="ingredient-search-view">
@@ -60,10 +61,7 @@
 			class="ingredient-search-view__methods"
 			aria-label="Ways to add an ingredient"
 		>
-			<RoundedActionButton
-				onclick={() => (searchOpen = true)}
-				aria-expanded={searchOpen}
-			>
+			<RoundedActionButton onclick={onSearchOpen} aria-expanded={searchOpen}>
 				Search foods
 			</RoundedActionButton>
 			<BarcodeScanButton {scanning} onclick={onScan} />

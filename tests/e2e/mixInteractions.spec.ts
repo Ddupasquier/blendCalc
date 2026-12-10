@@ -751,7 +751,19 @@ test("Mix warning severity follows under-target and over-target goal states", as
 		await expect(warningsSection.locator('[role="status"]')).toContainText(
 			"urgent",
 		);
+		// The page writes each rule change and the Mix draft straight to the
+		// database. Wait for the last write to land, then close the page before
+		// restoring so no late save can overwrite the restored configuration.
+		await expect
+			.poll(async () => {
+				const persisted = await captureLocalQaMixGoalConfiguration(
+					testInfo.parallelIndex,
+				);
+				return persisted.goals.find((goal) => goal.nutrient_id === 1008);
+			})
+			.toMatchObject({ goal_type: "maximum", target_amount: 0 });
 	} finally {
+		if (!page.isClosed()) await page.close();
 		await restoreLocalQaMixGoalConfiguration(
 			testInfo.parallelIndex,
 			originalGoalConfiguration,

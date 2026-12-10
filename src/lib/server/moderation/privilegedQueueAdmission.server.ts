@@ -9,6 +9,10 @@ import { getDefaultProductResolutionPolicy } from "$lib/server/products/productR
 const ADMISSION_LIMIT = 100;
 const PRODUCT_SUBMISSION_ADMISSION_CONCURRENCY = 4;
 const DATA_OPERATION_REPAIR_LIMIT = 25;
+// Each repair check is one database round trip. Under concurrent catalog
+// activity a single check can take a second or more, so one request repairs
+// what fits in this budget and leaves the rest for the next privileged request.
+const DATA_OPERATION_REPAIR_BUDGET_MS = 5_000;
 const ADMISSION_SCHEMA_ERROR_CODES = new Set([
 	"42883",
 	"42P01",
@@ -18,6 +22,11 @@ const ADMISSION_SCHEMA_ERROR_CODES = new Set([
 
 type AdmissionScope =
 	"catalog_review" | "data_operations" | "product_submissions";
+
+export type PrivilegedQueueAdmissionOptions = {
+	/** Monotonic clock in milliseconds; tests inject one to exhaust the budget. */
+	now?: () => number;
+};
 
 type DatabaseError = {
 	code?: string | null;
@@ -135,7 +144,9 @@ const applyProductSubmissionAdmission = async () => {
 
 const applyExactDataOperationRepairs = async (
 	supabase: SupabaseClient<Database>,
+	now: () => number,
 ) => {
+	const startedAt = now();
 	const admin = getSupabaseAdminClient();
 	const { data: issueCodes, error: issueCodeError } = await admin
 		.from("app_issue_codes")
@@ -188,6 +199,7 @@ const applyExactDataOperationRepairs = async (
 	}
 
 	for (const occurrence of repairableOccurrences) {
+		if (now() - startedAt >= DATA_OPERATION_REPAIR_BUDGET_MS) break;
 		const priorRun = latestRunByOccurrence.get(occurrence.occurrence_key);
 		if (
 			priorRun &&
@@ -233,6 +245,7 @@ const applyExactDataOperationRepairs = async (
 export const runPrivilegedQueueAdmission = async (
 	supabase: SupabaseClient<Database>,
 	scopes: readonly AdmissionScope[],
+	{ now = () => performance.now() }: PrivilegedQueueAdmissionOptions = {},
 ) => {
 	const scopeSet = new Set(scopes);
 	if (scopeSet.has("catalog_review") || scopeSet.has("product_submissions")) {
@@ -242,6 +255,6 @@ export const runPrivilegedQueueAdmission = async (
 		await applyProductSubmissionAdmission();
 	}
 	if (scopeSet.has("data_operations")) {
-		await applyExactDataOperationRepairs(supabase);
+		await applyExactDataOperationRepairs(supabase, now);
 	}
 };

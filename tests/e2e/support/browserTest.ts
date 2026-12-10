@@ -158,10 +158,51 @@ const createAuthenticatedBrowserState = async ({
 	}
 };
 
+// Playwright's Firefox driver occasionally never reports a navigation that the
+// browser completed: the document and its resources load, no navigation event
+// reaches the driver, and page.goto waits until the test times out
+// (microsoft/playwright#42183 on Firefox 153). A superseding navigation to the
+// same URL completes normally, so bound the first attempt and issue it once more.
+const FIREFOX_NAVIGATION_STALL_TIMEOUT_MS = 15_000;
+const firefoxNavigationGuardedPages = new WeakSet<Page>();
+
+const guardFirefoxNavigation = (page: Page) => {
+	if (firefoxNavigationGuardedPages.has(page)) return;
+	firefoxNavigationGuardedPages.add(page);
+	const navigate = page.goto.bind(page);
+	page.goto = async (url, options) => {
+		const requestedTimeout = options?.timeout;
+		const firstAttemptTimeout =
+			requestedTimeout && requestedTimeout > 0
+				? Math.min(requestedTimeout, FIREFOX_NAVIGATION_STALL_TIMEOUT_MS)
+				: FIREFOX_NAVIGATION_STALL_TIMEOUT_MS;
+		try {
+			return await navigate(url, { ...options, timeout: firstAttemptTimeout });
+		} catch (error) {
+			if (!(error instanceof Error) || error.name !== "TimeoutError") {
+				throw error;
+			}
+			return navigate(url, options);
+		}
+	};
+};
+
 export const test = playwrightTest.extend<
 	BrowserErrorFixture,
 	AuthenticatedBrowserWorkerFixture
 >({
+	context: async ({ context, browserName }, use) => {
+		if (browserName === "firefox") {
+			const newPage = context.newPage.bind(context);
+			context.newPage = async () => {
+				const page = await newPage();
+				guardFirefoxNavigation(page);
+				return page;
+			};
+			context.on("page", guardFirefoxNavigation);
+		}
+		await use(context);
+	},
 	authenticatedBrowserStatePath: [
 		async ({}, use, workerInfo) => {
 			const storageStatePath = await createAuthenticatedBrowserState({
@@ -335,42 +376,53 @@ export const expectFocusOutlineInsideBoundary = async (
 	await focusTarget.focus();
 	await expect(focusTarget).toBeFocused();
 
-	const [focusTargetBounds, clippingBoundaryBounds, focusOutline] =
-		await Promise.all([
-			focusTarget.boundingBox(),
-			clippingBoundary.boundingBox(),
-			focusTarget.evaluate((element) => {
-				const styles = window.getComputedStyle(element);
-				const outlineWidthPixels = Number.parseFloat(styles.outlineWidth) || 0;
-				const outlineOffsetPixels =
-					Number.parseFloat(styles.outlineOffset) || 0;
+	// Read both boxes and the outline in one synchronous script. A sheet that
+	// is still sliding in moves between two separate measurements, which made
+	// the control look as if it sat outside a boundary it travels with.
+	const clippingBoundaryElement = await clippingBoundary.elementHandle();
+	expect(clippingBoundaryElement).not.toBeNull();
+	const { focusTargetBounds, clippingBoundaryBounds, focusOutline } =
+		await focusTarget.evaluate((element, boundary) => {
+			const readBounds = (node: Element) => {
+				const rect = node.getBoundingClientRect();
+				return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+			};
+			const styles = window.getComputedStyle(element);
+			const outlineWidthPixels = Number.parseFloat(styles.outlineWidth) || 0;
+			const outlineOffsetPixels = Number.parseFloat(styles.outlineOffset) || 0;
 
-				return {
+			return {
+				focusTargetBounds: readBounds(element),
+				clippingBoundaryBounds: readBounds(boundary),
+				focusOutline: {
 					extentPixels: Math.max(0, outlineWidthPixels + outlineOffsetPixels),
 					style: styles.outlineStyle,
-				};
-			}),
-		]);
+				},
+			};
+		}, clippingBoundaryElement!);
+	await clippingBoundaryElement!.dispose();
 
-	expect(focusTargetBounds).not.toBeNull();
-	expect(clippingBoundaryBounds).not.toBeNull();
+	expect(focusTargetBounds.width).toBeGreaterThan(0);
+	expect(focusTargetBounds.height).toBeGreaterThan(0);
+	expect(clippingBoundaryBounds.width).toBeGreaterThan(0);
+	expect(clippingBoundaryBounds.height).toBeGreaterThan(0);
 	expect(focusOutline.style).not.toBe("none");
 	expect(focusOutline.extentPixels).toBeGreaterThan(0);
 
 	const tolerancePixels = 1;
-	const focusTargetRight = focusTargetBounds!.x + focusTargetBounds!.width;
-	const focusTargetBottom = focusTargetBounds!.y + focusTargetBounds!.height;
+	const focusTargetRight = focusTargetBounds.x + focusTargetBounds.width;
+	const focusTargetBottom = focusTargetBounds.y + focusTargetBounds.height;
 	const clippingBoundaryRight =
-		clippingBoundaryBounds!.x + clippingBoundaryBounds!.width;
+		clippingBoundaryBounds.x + clippingBoundaryBounds.width;
 	const clippingBoundaryBottom =
-		clippingBoundaryBounds!.y + clippingBoundaryBounds!.height;
+		clippingBoundaryBounds.y + clippingBoundaryBounds.height;
 
 	expect(
-		focusTargetBounds!.x - focusOutline.extentPixels,
-	).toBeGreaterThanOrEqual(clippingBoundaryBounds!.x - tolerancePixels);
+		focusTargetBounds.x - focusOutline.extentPixels,
+	).toBeGreaterThanOrEqual(clippingBoundaryBounds.x - tolerancePixels);
 	expect(
-		focusTargetBounds!.y - focusOutline.extentPixels,
-	).toBeGreaterThanOrEqual(clippingBoundaryBounds!.y - tolerancePixels);
+		focusTargetBounds.y - focusOutline.extentPixels,
+	).toBeGreaterThanOrEqual(clippingBoundaryBounds.y - tolerancePixels);
 	expect(focusTargetRight + focusOutline.extentPixels).toBeLessThanOrEqual(
 		clippingBoundaryRight + tolerancePixels,
 	);
@@ -426,6 +478,33 @@ export const expectCompactHeaderHidesAndRevealsWithScroll = async (
 		element.scrollTo({ top: Math.max(0, element.scrollTop - 160) }),
 	);
 	await expect(header).not.toHaveClass(/view-top--compact-hidden/);
+};
+
+/**
+ * Scroll a control into view, then wait until it has not moved for several
+ * animation frames. Scrolling a phone layout can collapse or reveal the
+ * scroll-aware header, which shifts everything below it while Playwright is
+ * computing the click point; its own two-frame stability check can pass in
+ * the middle of that transition.
+ */
+export const scrollIntoViewAndSettle = async (locator: Locator) => {
+	await locator.scrollIntoViewIfNeeded();
+	await locator.evaluate(
+		(element) =>
+			new Promise<void>((resolve) => {
+				const settledFramesRequired = 12;
+				let previous = JSON.stringify(element.getBoundingClientRect());
+				let settledFrames = 0;
+				const check = () => {
+					const current = JSON.stringify(element.getBoundingClientRect());
+					settledFrames = current === previous ? settledFrames + 1 : 0;
+					previous = current;
+					if (settledFrames >= settledFramesRequired) resolve();
+					else requestAnimationFrame(check);
+				};
+				requestAnimationFrame(check);
+			}),
+	);
 };
 
 export { expect };

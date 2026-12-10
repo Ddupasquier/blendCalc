@@ -191,6 +191,28 @@ both approved production hostnames against the budgets in
 - After an enhanced form action, assert its completed return route before reloading or
   navigating again. A submitted MFA code or completed click does not prove that the
   client has applied its authenticated redirect.
+- Import `test` from `tests/e2e/support/browserTest.ts` in every spec, and opt a
+  signed-out spec out of the worker session with an empty `storageState`. The shared
+  fixture also guards Firefox navigation: Playwright's Firefox driver occasionally never
+  reports a navigation the browser completed (microsoft/playwright#42183), so on Firefox
+  a `page.goto` that reports nothing within 15 seconds is issued once more to the same
+  URL. The guard changes no assertion and applies to every page of the context,
+  including pages a test opens itself.
+- Before clicking a control that a phone layout must scroll to, use
+  `scrollIntoViewAndSettle` from the same support file. Scrolling collapses or reveals
+  the scroll-aware header, and that transition moves the control while Playwright is
+  choosing its click point; the helper waits until the control has stopped moving.
+- A test that changes durable Mix state through the page must let that write land
+  before restoring the account: wait for the persisted configuration to reflect the
+  last change, then close the page, then restore. The page saves straight to the
+  database, so a restore issued while its save is in flight is overwritten.
+- After a form submission that answers with a full document load, call
+  `waitForAppReady` before navigating elsewhere. Leaving during startup cancels the
+  app's own module and stylesheet loads, which WebKit reports as a page error.
+- Read geometry that one assertion compares, such as a control's box and the boundary
+  that clips it, in a single synchronous `evaluate`. Separate `boundingBox` calls land
+  in different frames while a sheet is still sliding in, and the parts then appear to
+  have moved apart although they travel together.
 - Keep database mutations serial and deterministic; restore the local baseline when a
   scenario changes durable state.
 - Do not assume a shared QA queue is empty or delete existing records to make an

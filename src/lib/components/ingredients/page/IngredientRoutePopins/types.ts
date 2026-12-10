@@ -40,6 +40,9 @@ export type IngredientRoutePopinsProps = {
 	otherListFoodIdentityKeys: ReadonlySet<string>;
 	ingredientListIndex: CloudIngredientListIndex;
 	searchViewOpen: boolean;
+	/** Search foods stays the active method until the search route is left. */
+	searchMethodOpen: boolean;
+	onOpenSearchMethod: () => void;
 	provenanceOptions: readonly IngredientProvenanceOption[];
 	selectedFood: FoodItem | null;
 	selectedFoodShowListActions: boolean;

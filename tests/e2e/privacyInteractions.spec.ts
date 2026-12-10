@@ -1,5 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/browserTest";
 import type { GoogleAdvertisingWindow } from "$lib/utils/advertising/googleAdvertisingConsent";
+
+test.use({ storageState: { cookies: [], origins: [] } });
 
 test(
 	"privacy choice follows cross-tab updates and clearing",
@@ -7,10 +9,7 @@ test(
 	async ({ page, context }) => {
 		await page.goto("/privacy");
 		const other = await context.newPage();
-		// Firefox sometimes never reports the load event for a second tab of a
-		// route that is already open, although every request completes; the
-		// switch assertions below wait for the hydrated page instead.
-		await other.goto("/privacy", { waitUntil: "commit" });
+		await other.goto("/privacy");
 		const currentBlock = page.getByRole("switch", {
 			name: "Block advertising on this browser",
 		});
