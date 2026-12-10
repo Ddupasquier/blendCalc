@@ -2090,6 +2090,13 @@ and is intended for deployment checks and policy audits.
 Notes:
 
 - Built by `rebuild_food_preference_option_catalog`.
+- `rebuild_food_preference_option_catalog` first takes
+  `pg_advisory_xact_lock(hashtext('public.food_preference_option_catalog'))`
+  (`20261210223000_lock_food_preference_option_catalog_rebuild`), so the statement-level
+  rebuilds fired by concurrent `shared_products` or `food_preference_api_observations`
+  writers run one transaction at a time. The later writer's delete and insert see the
+  earlier commit instead of colliding on the `(category, normalized_value)` key, and the
+  lock releases with its transaction.
 - UI should query this table for allergen and dietary dropdown options.
 - `source_type` is `compatibility_tag`, `compatibility_fact`, `api_observation`, or
   `ingredient_list`. Canonical tags keep required selectable safety preferences
@@ -2644,7 +2651,7 @@ category, or serving fields.
 | `sync_shared_product_compatibility_summary`            | Trigger helper that refreshes a canonical summary after fact changes, with a bulk-backfill guard                                                                                                                                                                                                               |
 | `sync_user_compatibility_rules`                        | Resolves exact saved preferences against the active reviewed policy and keeps unmatched text explicitly unresolved                                                                                                                                                                                             |
 | `refresh_food_compatibility_preference_mapping_bundle` | Snapshots and hashes reviewed preference-term mappings into one policy version                                                                                                                                                                                                                                 |
-| `rebuild_food_preference_option_catalog`               | Rebuilds allergen/dietary/ingredient option catalog from product facts                                                                                                                                                                                                                                         |
+| `rebuild_food_preference_option_catalog`               | Rebuilds allergen/dietary/ingredient option catalog from product facts, one transaction at a time under the catalog advisory lock                                                                                                                                                                              |
 | `sync_nutrient_manual_entry_fields`                    | Rebuilds manual-entry nutrient groups/fields from observations                                                                                                                                                                                                                                                 |
 | `rebuild_custom_food_category_options`                 | Rebuilds manual custom-food category options from observations                                                                                                                                                                                                                                                 |
 | `normalize_food_category_value`                        | Normalizes category text for option and mapping lookup                                                                                                                                                                                                                                                         |
