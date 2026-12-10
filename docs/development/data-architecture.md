@@ -199,7 +199,10 @@ Presentation-only section preferences remain unchanged and do not invalidate the
 The client updates its disposable draft and loaded-recipe pointer only after confirmed
 success. Missing RPCs and transport failures never fall back to independent writes.
 Ordinary later autosaves retain their existing write semantics; this boundary does not
-provide generation protection for every in-flight or cross-tab writer.
+provide generation protection for every in-flight or cross-tab writer. The Mix layout
+load replaces each stored draft food's `safetyAlerts` with the official alerts active
+now, matched by shared product id or canonical barcode without a provider call, before
+the page renders; a stored snapshot is never the authority for recall state.
 
 Cookie-authenticated ingredient-list requests carry
 `x-blendcalc-expected-user-id` when started through that context. The server compares
