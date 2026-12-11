@@ -133,7 +133,7 @@ documentation browser runner. Use the npm family command instead of adding alias
 | `seeds/food-safety/`        | Ingredient, allergen, trace, and dietary evidence discovery             |
 | `seeds/nutrition/`          | Manual-entry nutrient-policy observations                               |
 | `lib/<domain>/`             | Reusable script-only code; never run directly                           |
-| `lib/environment/`          | Clean process environments and local Supabase service helpers           |
+| `lib/environment/`          | Clean process environments, local Supabase helpers, database passwords  |
 | `lib/documentation/`        | Static documentation shell and Markdown rendering                       |
 | `lib/reference-data/`       | Reviewed source queries, unit standards, and cautious matching catalogs |
 
@@ -354,7 +354,11 @@ push refreshes `origin/main` and compares every local migration byte for byte wi
 reviewed remote source before credentials are loaded or Supabase is called.
 The launcher passes the resolved password only through the child process's
 `SUPABASE_DB_PASSWORD` environment variable, never through command arguments or npm
-command notices. Existing privileged-file and Keychain credential sources are unchanged.
+command notices. It uses `SUPABASE_DB_PASSWORD` from the environment or
+`.env.moderation.local` first and otherwise the optional `blendcalc-supabase-db-password`
+macOS Keychain copy. When that copy is empty or differs, it warns without printing
+either value. `lib/environment/database_password.mjs` owns this lookup and the prompted
+Keychain save command for both launchers and the protected backup.
 
 | Command                | Behavior                                                    |
 | ---------------------- | ----------------------------------------------------------- |
