@@ -665,9 +665,23 @@ there; keep task-specific grid tracks and action arrangement with the owning car
 media frame. Its title can wrap. Ingredient/serving counts, a labeled Goal match when
 supported, and the dominant Open in Mix action stay visible while details are closed.
 The expanded body holds the date, ingredient/goal details and compact Favorite, Share
-and confirmed Delete controls. Do not place its primary action inside the disclosure
-summary. [Saved Recipes](ui-functionality/saved-recipes.md#recipe-cards) owns the loading,
+and confirmed Delete controls. Share opens the shared bottom sheet with the text and
+Story image actions rather than a feature-local menu. Do not place its primary action
+inside the disclosure summary.
+[Saved Recipes](ui-functionality/saved-recipes.md#recipe-cards) owns the loading,
 confirmation and recipe-state behavior.
+
+### Shared Recipe Story Image
+
+The Story image is an exported asset, not a themed view. It uses the fixed light brand
+palette from the social preview and light theme (`#1a1a2e` ink, `#626779` muted text,
+`#2d7143` accent text on an `#e8f5ee` accent surface, a white panel over the
+`#f8f8fb` to `#eef6f1` gradient) and the display, interface and data font stacks from
+the typography tokens, so it reads the same from every theme and keeps WCAG AA contrast
+on its panel. Branding stays subtle: one cup and wordmark at the top, attribution and
+the readable link in the footer. Overflow is always visible as an ellipsis or a
+`+ N more` row, never silently dropped content. `recipeStoryImageLayout.ts` owns the
+geometry and text fitting; change the image there, not in the canvas renderer.
 
 ### Ingredient Card Media
 

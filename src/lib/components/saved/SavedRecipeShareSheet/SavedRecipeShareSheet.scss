@@ -1,0 +1,20 @@
+@use "../../../../styles/variables" as *;
+
+.saved-recipe-share-sheet {
+	display: grid;
+	gap: $app-gap-md;
+	min-width: 0;
+}
+
+.saved-recipe-share-sheet__recipe {
+	margin: 0;
+	overflow-wrap: anywhere;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	line-height: $app-line-height-body;
+}
+
+.saved-recipe-share-sheet__actions {
+	display: grid;
+	gap: $app-gap-sm;
+}
