@@ -4,14 +4,15 @@
 	import ActionLink from "$lib/components/common/buttons/ActionLink/ActionLink.svelte";
 	import BreakfastBowlIllustration from "$lib/components/public/BreakfastBowlIllustration/BreakfastBowlIllustration.svelte";
 	import PublicPageShell from "$lib/components/public/PublicPageShell/PublicPageShell.svelte";
-	import {
-		calculateDemoMix,
-		createDemoAmounts,
-	} from "$lib/utils/demo/publicDemo";
 	import { formatNutritionAmount } from "$lib/utils/food/nutrients/nutritionDisplay";
+	import { HOMEMADE_RECIPE_NUTRITION_GUIDE } from "$lib/utils/guides/guideRoutes";
+	import {
+		calculateExampleRecipe,
+		createExampleRecipeEntries,
+	} from "$lib/utils/guides/homemadeRecipeExample";
 	import type { LandingPageProps } from "./types";
 	let { data }: LandingPageProps = $props();
-	const example = calculateDemoMix(createDemoAmounts())!;
+	const example = calculateExampleRecipe(createExampleRecipeEntries());
 </script>
 
 <PublicPageShell next={data.next} variant="landing">
@@ -69,8 +70,8 @@
 					</div>
 				</dl>
 				<div class="recipe-link">
-					<p class="fine-print">Illustrative sample values</p>
-					<a href={resolve("/demo")}
+					<p class="fine-print">USDA FoodData Central reference values</p>
+					<a href={resolve(HOMEMADE_RECIPE_NUTRITION_GUIDE.path)}
 						>How this sample is calculated <span aria-hidden="true">→</span></a
 					>
 				</div>

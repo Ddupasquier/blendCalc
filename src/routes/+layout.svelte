@@ -14,13 +14,13 @@
 	import TutorialOverlay from "$lib/components/app/TutorialOverlay/TutorialOverlay.svelte";
 	import ThemeSynchronizer from "$lib/components/app/ThemeSynchronizer/ThemeSynchronizer.svelte";
 	import {
-		APP_DESCRIPTION,
 		APP_SOCIAL_PREVIEW_ALT,
 		APP_SOCIAL_PREVIEW_URL,
 	} from "$lib/config/brand";
 	import { APP_BUILD_VERSION, APP_VERSION } from "$lib/config/version";
 	import { LIGHT_THEME_COLOR } from "$lib/utils/theme/themePreference";
 	import {
+		getAppDocumentDescription,
 		getAppDocumentTitle,
 		getCanonicalAppUrl,
 	} from "$lib/config/pageMetadata";
@@ -122,6 +122,9 @@
 	});
 	const documentTitle = $derived(
 		getAppDocumentTitle(page.url, null, page.status),
+	);
+	const documentDescription = $derived(
+		getAppDocumentDescription(page.url.pathname),
 	);
 	const canonicalUrl = $derived(
 		page.status < 400 ? getCanonicalAppUrl(page.url) : null,
@@ -301,7 +304,7 @@
 
 <svelte:head>
 	<title>{documentTitle}</title>
-	<meta name="description" content={APP_DESCRIPTION} />
+	<meta name="description" content={documentDescription} />
 	<meta name="theme-color" content={LIGHT_THEME_COLOR} />
 	<meta name="application-version" content={APP_VERSION} />
 	<meta name="application-build" content={APP_BUILD_VERSION} />
@@ -315,7 +318,7 @@
 		<meta property="og:type" content="website" />
 		<meta property="og:url" content={canonicalUrl} />
 		<meta property="og:title" content={documentTitle} />
-		<meta property="og:description" content={APP_DESCRIPTION} />
+		<meta property="og:description" content={documentDescription} />
 		<meta property="og:image" content={APP_SOCIAL_PREVIEW_URL} />
 		<meta property="og:image:type" content="image/png" />
 		<meta property="og:image:width" content="1200" />
@@ -323,7 +326,7 @@
 		<meta property="og:image:alt" content={APP_SOCIAL_PREVIEW_ALT} />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content={documentTitle} />
-		<meta name="twitter:description" content={APP_DESCRIPTION} />
+		<meta name="twitter:description" content={documentDescription} />
 		<meta name="twitter:image" content={APP_SOCIAL_PREVIEW_URL} />
 		<meta name="twitter:image:alt" content={APP_SOCIAL_PREVIEW_ALT} />
 		<svelte:element

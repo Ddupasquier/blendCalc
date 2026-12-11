@@ -8,7 +8,7 @@ welcome, and guided tutorial. Auth configuration and security details remain in
 
 | Need                | Section                                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Public entry        | [Landing page](#signed-out-landing-page), [calculator](#guest-recipe-calculator), and [calculation guide](#public-calculation-guide) |
+| Public entry        | [Landing page](#signed-out-landing-page), [calculator](#guest-recipe-calculator), and [calculation guide](#public-recipe-nutrition-guide) |
 | Account access      | [Sign-in](#sign-in) and [privileged verification](#privileged-identity-verification)                                                 |
 | App navigation      | [Authenticated shell](#authenticated-shell)                                                                                          |
 | Privacy controls    | [Privacy and advertising choices](#privacy-and-advertising-choices)                                                                  |
@@ -77,19 +77,33 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   state after selecting the new browser storage scope, preventing old private foods or
   loaded-recipe context from appearing under a guest or another account.
 
-## Public Calculation Guide
+## Public Recipe Nutrition Guide
 
-- `/demo` remains an exact, public, indexable route in the canonical sitemap. It explains
-  recipe arithmetic with original worked examples, source/rounding limits, preparation,
-  equal portions and missing-value semantics. Its primary action opens `/mix`.
-- The breakfast-bowl figures remain explicitly illustrative, render in server HTML and
-  never become actual catalog records or a second interactive calculator. The guide
-  itself performs no catalog/provider/account request, persistence or advertising.
+- `/guides/homemade-recipe-nutrition` is the one canonical public guide for calculating
+  the nutrition of a homemade recipe and, with the landing page, the only indexable route
+  in the canonical sitemap. The retired `/demo` address answers with a permanent `308`
+  redirect to it. Nested or similarly prefixed paths of either address do not inherit
+  public admission.
+- The guide explains the method (weigh, choose a matching record, scale, add, divide), a
+  worked breakfast-bowl example with its arithmetic shown, what changes when an amount or
+  ingredient changes, missing-value semantics (reported zero versus missing, known
+  subtotals, unsupported conversions), limitations and corrections. Its primary action
+  opens `/mix` and states that experimenting needs no account, one successful barcode
+  lookup is available before signing in, and saving a recipe requires an account.
+- The worked example quotes USDA FoodData Central SR Legacy reference values with their
+  FDC IDs, dataset release, retrieval date and CC0 attribution.
+  `utils/guides/homemadeRecipeExample.ts` owns those values and the arithmetic, which
+  render in server HTML on the guide and in the landing sample. They are quoted reference
+  values, never catalog records, label evidence or a second interactive calculator; the
+  guide performs no catalog/provider/account request, persistence or advertising.
+- The guide carries its own browser title and meta description through `pageMetadata`;
+  canonical, robots and social metadata follow the shared indexable-page rules.
 - Signed-in visitors see the same public explanation without private profile or food
-  hydration. Nested or similarly prefixed paths do not inherit public admission.
-- Calculation examples never imply laboratory accuracy, suitability or safety. Missing
-  values stay incomplete; explicit zeros remain distinct. No volume-to-mass or cooked
-  weight conversion is assumed without documented evidence.
+  hydration.
+- Calculation examples never imply laboratory accuracy, suitability, safety or medical
+  personalization. Missing values stay incomplete and are never shown as zero; explicit
+  zeros remain distinct. No volume-to-mass or cooked weight conversion is assumed without
+  documented evidence.
 
 ## Sign-In
 

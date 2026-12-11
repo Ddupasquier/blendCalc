@@ -100,6 +100,9 @@ Official reference: [FoodData Central API Guide](https://fdc.nal.usda.gov/api-gu
   and source publication/availability/update/discontinued dates alongside their USDA
   observation; absent values remain absent.
 - blendCalcAPI v1 returns USDA in `sourceAttributions` when an accepted field uses it.
+- The public recipe nutrition guide quotes SR Legacy reference values for its worked
+  example with FDC IDs, dataset release, retrieval date and CC0 attribution; they are
+  cited reference values, not catalog records.
 - Canonical gap-filling is allowed because the registry explicitly permits it; the
   provider name alone does not grant permission.
 

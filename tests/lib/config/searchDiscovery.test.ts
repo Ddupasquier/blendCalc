@@ -13,10 +13,19 @@ import {
 
 describe("public search discovery", () => {
 	it("keeps one explicit indexable public-route allowlist", () => {
-		expect(PUBLIC_INDEXABLE_PATHS).toEqual(["/", "/demo"]);
+		expect(PUBLIC_INDEXABLE_PATHS).toEqual([
+			"/",
+			"/guides/homemade-recipe-nutrition",
+		]);
 		expect(isIndexablePublicPath("/")).toBe(true);
-		expect(isIndexablePublicPath("/demo")).toBe(true);
-		expect(isIndexablePublicPath("/demo/private")).toBe(false);
+		expect(isIndexablePublicPath("/guides/homemade-recipe-nutrition")).toBe(
+			true,
+		);
+		expect(
+			isIndexablePublicPath("/guides/homemade-recipe-nutrition/private"),
+		).toBe(false);
+		expect(isIndexablePublicPath("/guides")).toBe(false);
+		expect(isIndexablePublicPath("/demo")).toBe(false);
 		expect(isIndexablePublicPath("/auth")).toBe(false);
 		expect(isIndexablePublicPath("/ingredients/fridge")).toBe(false);
 		expect(isIndexablePublicPath("/api/v1/categories")).toBe(false);
@@ -41,7 +50,7 @@ describe("public search discovery", () => {
 	it("generates a root sitemap from the same absolute canonical allowlist", () => {
 		expect(PUBLIC_SITEMAP_URLS).toEqual([
 			`${APP_PRODUCTION_ORIGIN}/`,
-			`${APP_PRODUCTION_ORIGIN}/demo`,
+			`${APP_PRODUCTION_ORIGIN}/guides/homemade-recipe-nutrition`,
 		]);
 		expect(PUBLIC_SITEMAP_XML).toContain(
 			'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -49,7 +58,9 @@ describe("public search discovery", () => {
 		expect(PUBLIC_SITEMAP_XML).toContain(
 			`<loc>${APP_PRODUCTION_ORIGIN}/</loc>`,
 		);
-		expect(PUBLIC_SITEMAP_XML).not.toMatch(/auth|ingredients|profile|api\/v1/);
+		expect(PUBLIC_SITEMAP_XML).not.toMatch(
+			/auth|ingredients|profile|api\/v1|demo/,
+		);
 	});
 
 	it("names the canonical sitemap without blocking page crawling", () => {

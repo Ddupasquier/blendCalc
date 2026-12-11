@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { APP_DESCRIPTION } from "$lib/config/brand";
 import {
 	formatDocumentTitle,
+	getAppDocumentDescription,
 	getAppDocumentTitle,
 	getCanonicalAppUrl,
 } from "$lib/config/pageMetadata";
@@ -15,6 +17,18 @@ describe("page metadata", () => {
 		expect(getAppDocumentTitle(url("/terms"))).toBe(
 			"Terms of Service · blendCalc",
 		);
+	});
+
+	it("names and describes the public recipe nutrition guide", () => {
+		expect(getAppDocumentTitle(url("/guides/homemade-recipe-nutrition"))).toBe(
+			"How to Calculate Nutrition for a Homemade Recipe · blendCalc",
+		);
+		expect(getAppDocumentDescription("/guides/homemade-recipe-nutrition")).toBe(
+			"Work out calories, protein, carbohydrate, fat and fiber for a homemade recipe: scale each ingredient, add them up and divide by servings, with a worked example.",
+		);
+		expect(getAppDocumentDescription("/")).toBe(APP_DESCRIPTION);
+		expect(getAppDocumentDescription("/mix")).toBe(APP_DESCRIPTION);
+		expect(getAppDocumentTitle(url("/demo"))).toBe("blendCalc");
 	});
 
 	it("puts the useful view name before the app name", () => {

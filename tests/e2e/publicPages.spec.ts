@@ -1,11 +1,14 @@
 import { expect, test, waitForAppReady } from "./support/browserTest";
 
+const GUIDE_PATH = "/guides/homemade-recipe-nutrition";
+const GUIDE_URL = `https://www.blendcalc.food${GUIDE_PATH}`;
+
 test.use({
 	storageState: { cookies: [], origins: [] },
 	contextOptions: { reducedMotion: "reduce" },
 });
 
-test("@mobile @compatibility guests read the public calculation guide without private requests", async ({
+test("@mobile @compatibility guests read the homemade recipe nutrition guide without private requests", async ({
 	page,
 }) => {
 	const forbiddenRequests: string[] = [];
@@ -15,53 +18,77 @@ test("@mobile @compatibility guests read the public calculation guide without pr
 		)
 			forbiddenRequests.push(request.url());
 	});
-	await page.goto("/demo");
+	await page.goto(GUIDE_PATH);
 	await waitForAppReady(page);
 	await expect(
 		page.getByRole("heading", {
-			name: "Understand the food you put together.",
+			level: 1,
+			name: "How to calculate nutrition for a homemade recipe",
+		}),
+	).toBeVisible();
+	const calculatorLinks = page.getByRole("link", {
+		name: "Open the recipe calculator",
+		exact: true,
+	});
+	await expect(calculatorLinks).toHaveCount(2);
+	await expect(calculatorLinks.first()).toHaveAttribute("href", "/mix");
+	await expect(
+		page.getByRole("heading", {
+			name: "Worked example: a breakfast bowl for two",
 		}),
 	).toBeVisible();
 	await expect(
-		page.getByRole("link", { name: "Open recipe calculator", exact: true }),
-	).toHaveAttribute("href", "/mix");
-	await expect(
-		page.getByRole("heading", { name: "An illustrative breakfast bowl" }),
-	).toBeVisible();
-	await expect(page.getByLabel("Illustrative recipe nutrition")).toContainText(
-		"508 kcal",
+		page.getByLabel("Rolled oats, dry: per 100 g and in 80 g"),
+	).toContainText("303.2 kcal in 80 g");
+	const wholeBowl = page.getByLabel("Whole recipe nutrition");
+	await expect(wholeBowl).toContainText("437 kcal");
+	await expect(wholeBowl).toContainText("16.3 g");
+	await expect(wholeBowl).toContainText("9.9 g");
+	await expect(page.getByLabel("Per serving nutrition")).toContainText(
+		"219 kcal",
 	);
 	await expect(
-		page.getByRole("heading", { name: "A worked example" }),
+		page.getByText("Oats: 379 × 80 ÷ 100 = 303.2 kcal", { exact: false }),
 	).toBeVisible();
 	await expect(
-		page.getByText("Missing fiber or other values stay incomplete", {
+		page.getByText("An unknown value is never written down as zero.", {
 			exact: false,
 		}),
 	).toBeVisible();
 	await expect(page.getByRole("textbox")).toHaveCount(0);
-	const disclosure = page
-		.getByText("Illustrative nutrition per 100 g", { exact: true })
-		.first();
-	await disclosure.click();
-	await expect(
-		page.getByText("Oats may contain gluten.", { exact: false }),
-	).toBeVisible();
-	await page.keyboard.press("Tab");
-	await page.keyboard.press("Shift+Tab");
-	await expect(disclosure).toBeFocused();
-	expect(
-		await disclosure.evaluate(
-			(element) => getComputedStyle(element).outlineStyle,
-		),
-	).not.toBe("none");
-	const response = await page.request.get("/demo");
-	const html = await response.text();
+	await expect(page).toHaveTitle(
+		"How to Calculate Nutrition for a Homemade Recipe · blendCalc",
+	);
+
+	const response = await page.request.get(GUIDE_PATH);
 	expect(response.status()).toBe(200);
-	expect(html).toContain("Rolled oats");
-	expect(html).toContain("Illustrative nutrition per 100 g");
-	expect(html).toContain('content="index,follow,max-image-preview:large"');
-	await expect(page).toHaveTitle("Recipe Nutrition Guide · blendCalc");
+	expect(response.headers()["x-robots-tag"]).toBeUndefined();
+	const html = await response.text();
+	expect(html).toContain("Rolled oats, dry");
+	expect(html).toContain("FDC ID 173904");
+	expect(html).toContain("437 kcal");
+	expect(html).toContain(
+		'<meta name="robots" content="index,follow,max-image-preview:large"',
+	);
+	expect(html).toContain(`<link rel="canonical" href="${GUIDE_URL}"`);
+	expect(html).toContain(
+		'<meta name="description" content="Work out calories, protein, carbohydrate, fat and fiber for a homemade recipe',
+	);
+	expect(html).toContain(
+		'<meta property="og:description" content="Work out calories',
+	);
+	expect(html).toContain(`<meta property="og:url" content="${GUIDE_URL}"`);
+
+	const retiredResponse = await page.request.get("/demo", {
+		maxRedirects: 0,
+	});
+	expect(retiredResponse.status()).toBe(308);
+	expect(retiredResponse.headers()["location"]).toBe(GUIDE_PATH);
+	const nestedResponse = await page.request.get(`${GUIDE_PATH}/private`, {
+		maxRedirects: 0,
+	});
+	expect(nestedResponse.status()).toBe(404);
+
 	for (const colorScheme of ["light", "dark"] as const) {
 		await page.emulateMedia({ colorScheme });
 		expect(
@@ -70,12 +97,14 @@ test("@mobile @compatibility guests read the public calculation guide without pr
 			),
 		).toBe(true);
 		await page.screenshot({
-			path: `test-results/DEV-146/public-guide-${test.info().project.name}-${colorScheme}.png`,
+			path: `test-results/public-pages/guide-${test.info().project.name}-${colorScheme}.png`,
 			fullPage: true,
 			animations: "disabled",
 		});
 	}
 	expect(forbiddenRequests).toEqual([]);
+	await calculatorLinks.last().click();
+	await expect(page).toHaveURL(/\/mix$/);
 });
 
 test("@mobile @compatibility the public landing links the working calculator, support and account access", async ({
@@ -95,6 +124,12 @@ test("@mobile @compatibility the public landing links the working calculator, su
 	await expect(
 		page.getByRole("heading", { name: "What’s in the food you make?" }),
 	).toBeVisible();
+	await expect(page.getByLabel("Example breakfast bowl")).toContainText(
+		"437 kcal",
+	);
+	await expect(
+		page.getByRole("link", { name: "How this sample is calculated" }),
+	).toHaveAttribute("href", GUIDE_PATH);
 	await expect(
 		page.getByRole("link", { name: "Support on Buy Me a Coffee" }),
 	).toHaveAttribute("href", "https://buymeacoffee.com/dylandupasquier");
@@ -106,7 +141,7 @@ test("@mobile @compatibility the public landing links the working calculator, su
 			),
 		).toBe(true);
 		await page.screenshot({
-			path: `test-results/DEV-146/landing-${test.info().project.name}-${colorScheme}.png`,
+			path: `test-results/public-pages/landing-${test.info().project.name}-${colorScheme}.png`,
 			fullPage: true,
 			animations: "disabled",
 		});
@@ -122,7 +157,7 @@ test("@mobile @compatibility the public landing links the working calculator, su
 				),
 			).toBe(true);
 			await page.screenshot({
-				path: `test-results/DEV-146/landing-width-${width}.png`,
+				path: `test-results/public-pages/landing-width-${width}.png`,
 				fullPage: true,
 				animations: "disabled",
 			});
@@ -197,17 +232,17 @@ test("production reporting queues initial and SPA pageviews with installed SDKs"
 			.click();
 		await expect.poll(pageviews).toEqual([
 			["pageview", { route: "/", path: "/" }],
-			["pageview", { route: "/demo", path: "/demo" }],
+			["pageview", { route: GUIDE_PATH, path: GUIDE_PATH }],
 		]);
 		await expect(page.locator('script[src*="speed-insights"]')).toHaveAttribute(
 			"data-route",
-			"/demo",
+			GUIDE_PATH,
 		);
 		expect(
 			await page.evaluate<string>(
-				"window.vaq.find(command => command[0] === 'beforeSend')[1]({url: 'https://www.blendcalc.food/demo?private=secret#private'}).url",
+				`window.vaq.find(command => command[0] === 'beforeSend')[1]({url: '${GUIDE_URL}?private=secret#private'}).url`,
 			),
-		).toBe("https://www.blendcalc.food/demo");
+		).toBe(GUIDE_URL);
 		expect(errors).toEqual([]);
 	} finally {
 		// A preloaded chunk can still be mid-fetch inside the route handler when

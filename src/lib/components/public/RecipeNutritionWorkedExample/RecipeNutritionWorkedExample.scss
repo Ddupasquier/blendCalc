@@ -1,0 +1,113 @@
+@use "../../../../styles/variables" as *;
+
+.worked-example {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: $app-gap-lg;
+	align-items: start;
+}
+.worked-example__ingredients,
+.worked-example__totals,
+.example-food,
+.example-panel {
+	display: grid;
+	gap: $app-gap-md;
+	min-width: 0;
+}
+.example-food,
+.example-panel {
+	border: $app-border;
+	border-radius: $app-shell-radius-card;
+	padding: $app-gap-lg;
+	background: $app-shell-surface-panel;
+}
+.example-panel:first-child {
+	background: $app-guest-surface;
+}
+h3 {
+	color: $app-shell-text-primary;
+	font-family: $app-font-family-display;
+	font-size: $app-font-size-lg;
+	font-weight: $app-font-weight-bold;
+	line-height: $app-line-height-heading;
+}
+p {
+	color: $app-shell-text-muted;
+	line-height: $app-line-height-body;
+}
+a {
+	color: $app-shell-text-primary;
+	text-underline-offset: 0.2em;
+}
+a:focus-visible {
+	outline: $app-focus-outline;
+	outline-offset: $app-focus-outline-offset;
+}
+.example-food__heading {
+	display: flex;
+	gap: $app-gap-sm;
+	justify-content: space-between;
+	align-items: start;
+}
+.category,
+.source-record,
+.field-help {
+	font-size: $app-font-size-sm;
+}
+.amount-badge {
+	flex-shrink: 0;
+	padding: $app-gap-inline-compact $app-gap-sm;
+	border-radius: $app-shell-radius-pill;
+	background: $app-shell-accent-soft;
+	color: $app-shell-text-primary;
+	font-size: $app-font-size-sm;
+	white-space: nowrap;
+}
+dl {
+	display: grid;
+	gap: $app-gap-sm;
+}
+dl div {
+	display: flex;
+	gap: $app-gap-sm;
+	justify-content: space-between;
+	align-items: baseline;
+	padding-block: $app-gap-xs;
+	border-bottom: $app-border;
+}
+dd {
+	margin: 0;
+	font-weight: $app-font-weight-bold;
+	text-align: end;
+}
+.scaled-values dd {
+	display: grid;
+	justify-items: end;
+}
+.reference-value {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-regular;
+}
+.recipe-weight {
+	font-family: $app-font-family-display;
+	font-size: $app-font-size-2xl;
+	font-weight: $app-font-weight-heavy;
+	color: $app-shell-text-primary;
+}
+.recipe-weight span {
+	font-family: $app-font-family-interface;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-regular;
+}
+@media (max-width: $app-breakpoint-md) {
+	.worked-example {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: $app-breakpoint-xs) {
+	.example-food,
+	.example-panel {
+		padding: $app-gap-md;
+	}
+}
