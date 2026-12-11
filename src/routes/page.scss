@@ -168,6 +168,8 @@ figcaption {
 }
 .landing-features dt {
 	font-weight: $app-font-weight-medium;
+	// Wrapped terms break evenly instead of stranding a last word.
+	text-wrap: balance;
 }
 .landing-features dd {
 	margin: 0;
@@ -183,6 +185,7 @@ figcaption {
 .landing-information p {
 	font-size: $app-font-size-sm;
 }
+.landing-guides,
 .landing-maker {
 	display: grid;
 	grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
@@ -190,12 +193,35 @@ figcaption {
 	padding-block: calc($app-gap-lg * 2);
 	border-top: $app-border;
 }
-.landing-support,
-.landing-projects {
+.landing-guides__intro,
+.landing-maker__copy {
 	display: grid;
 	align-content: start;
 	gap: $app-gap-md;
 	min-width: 0;
+}
+.landing-guides h2 {
+	font-size: $app-font-size-xl;
+}
+.landing-guides__intro a {
+	display: inline-flex;
+	align-items: center;
+	justify-self: start;
+	gap: $app-gap-xs;
+	min-height: $app-shell-control-height-narrow;
+	font-size: $app-font-size-sm;
+}
+// An even gap, not a minimum height, so wrapped titles keep the same rhythm.
+.landing-guides ul {
+	display: grid;
+	align-content: start;
+	gap: $app-gap-md;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.landing-guides li a {
+	font-weight: $app-font-weight-medium;
 }
 .landing-maker h2 {
 	font-family: $app-font-family-interface;
@@ -203,26 +229,20 @@ figcaption {
 	font-weight: $app-font-weight-medium;
 }
 .landing-maker p,
-.landing-maker a,
-.landing-maker dd {
+.landing-maker a {
 	font-size: $app-font-size-sm;
 }
-.landing-maker a {
+.landing-maker__links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: $app-gap-sm $app-gap-lg;
+}
+.landing-maker__links a {
 	display: inline-flex;
 	align-items: center;
 	gap: $app-gap-sm;
 	min-height: $app-shell-control-height-narrow;
-}
-.landing-projects dl {
-	display: grid;
-	gap: $app-gap-md;
-}
-.landing-projects dt {
-	font-weight: $app-font-weight-medium;
-}
-.landing-projects dd {
-	margin: 0;
-	color: $app-shell-text-muted;
 }
 @media (max-width: $app-breakpoint-md) {
 	.landing-hero {
@@ -245,9 +265,10 @@ figcaption {
 		grid-template-columns: minmax(0, 1fr);
 		gap: $app-gap-md;
 	}
+	.landing-guides,
 	.landing-maker {
 		grid-template-columns: minmax(0, 1fr);
-		gap: calc($app-gap-lg * 2);
+		gap: $app-gap-lg;
 	}
 }
 @media (max-width: $app-breakpoint-xs) {
@@ -258,7 +279,9 @@ figcaption {
 		grid-template-columns: minmax(0, 1fr);
 		gap: $app-gap-sm;
 	}
-	.landing-features {
+	.landing-features,
+	.landing-guides,
+	.landing-maker {
 		padding-block: $app-gap-lg;
 	}
 }

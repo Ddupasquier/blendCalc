@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import AppHeader from "$lib/components/app/AppHeader/AppHeader.svelte";
 
@@ -26,5 +26,30 @@ describe("AppHeader", () => {
 		expect(
 			profileLink.querySelectorAll(".centered-icon").length,
 		).toBeGreaterThanOrEqual(2);
+	});
+
+	it("leaves guest Help and Sign in to the calculator navigation", () => {
+		render(AppHeader, {
+			props: { displayName: "Guest", guest: true, onHelp: vi.fn() },
+		});
+
+		expect(
+			screen.getByRole("link", { name: "Open blendCalc home" }),
+		).toHaveAttribute("href", "/");
+		expect(screen.queryByRole("button", { name: "Recipe help" })).toBeNull();
+		expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+	});
+
+	it("keeps Help beside the profile for account users", () => {
+		render(AppHeader, {
+			props: { displayName: "Ada Lovelace", onHelp: vi.fn() },
+		});
+
+		expect(
+			screen.getByRole("button", { name: "Recipe help" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: "AL, open profile for Ada Lovelace" }),
+		).toHaveAttribute("href", "/profile");
 	});
 });

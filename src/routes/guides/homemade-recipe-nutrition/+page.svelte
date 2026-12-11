@@ -1,9 +1,10 @@
 <script lang="ts">
 	import ActionLink from "$lib/components/common/buttons/ActionLink/ActionLink.svelte";
-	import PublicPageShell from "$lib/components/public/PublicPageShell/PublicPageShell.svelte";
+	import PublicArticle from "$lib/components/public/PublicArticle/PublicArticle.svelte";
 	import RecipeNutritionWorkedExample from "$lib/components/public/RecipeNutritionWorkedExample/RecipeNutritionWorkedExample.svelte";
-	import { APP_CONTACT_EMAIL } from "$lib/config/brand";
+	import { MODERNCRAFT_CONTACT_EMAIL } from "$lib/config/brand";
 	import { formatNutritionAmount } from "$lib/utils/food/nutrients/nutritionDisplay";
+	import { HOMEMADE_RECIPE_NUTRITION_GUIDE } from "$lib/utils/guides/guideRoutes";
 	import {
 		calculateExampleRecipe,
 		createExampleRecipeEntries,
@@ -43,10 +44,11 @@
 	const exact = formatExactAmount;
 </script>
 
-<PublicPageShell next="/mix">
-	<section class="guide-section" aria-labelledby="guide-title">
-		<p class="eyebrow">Recipe nutrition guide</p>
-		<h1 id="guide-title">How to calculate nutrition for a homemade recipe</h1>
+<PublicArticle
+	guide={HOMEMADE_RECIPE_NUTRITION_GUIDE}
+	heading="How to calculate nutrition for a homemade recipe"
+>
+	{#snippet lead()}
 		<p>
 			A food label or a database entry describes one ingredient at one amount.
 			Your recipe is several ingredients at your amounts, shared between however
@@ -58,12 +60,12 @@
 			account needed.
 		</p>
 		<ActionLink href="/mix">Open the recipe calculator</ActionLink>
-		<a href="#worked-example-title">Jump to the worked example</a>
-	</section>
+		<p><a href="#worked-example-title">Jump to the worked example</a></p>
+	{/snippet}
 
-	<section class="guide-section" aria-labelledby="method-title">
+	<section class="public-article__section" aria-labelledby="method-title">
 		<h2 id="method-title">The method in five steps</h2>
-		<ol class="steps">
+		<ol>
 			<li>
 				<strong>List every ingredient with the amount you actually used,</strong
 				>
@@ -91,7 +93,7 @@
 		</p>
 	</section>
 
-	<section class="guide-section" aria-labelledby="weigh-title">
+	<section class="public-article__section" aria-labelledby="weigh-title">
 		<h2 id="weigh-title">1. Weigh what goes in</h2>
 		<p>
 			Nutrition records are tied to weight, so a kitchen scale is the most
@@ -105,7 +107,7 @@
 		</p>
 	</section>
 
-	<section class="guide-section" aria-labelledby="record-title">
+	<section class="public-article__section" aria-labelledby="record-title">
 		<h2 id="record-title">2. Choose a matching record</h2>
 		<p>
 			Two kinds of record work. A package label gives nutrients per serving and
@@ -127,14 +129,14 @@
 		</p>
 	</section>
 
-	<section class="guide-section" aria-labelledby="scale-title">
+	<section class="public-article__section" aria-labelledby="scale-title">
 		<h2 id="scale-title">3. Scale each ingredient to your amount</h2>
 		<p>
 			A record tells you how much of a nutrient is in a reference amount; you
 			want to know how much is in your amount. Multiply the reference value by
 			your grams and divide by the record’s grams.
 		</p>
-		<p class="formula">
+		<p class="public-article__formula">
 			nutrient in your amount = reference value × your grams ÷ reference grams
 		</p>
 		<p>
@@ -148,7 +150,7 @@
 		</p>
 	</section>
 
-	<section class="guide-section" aria-labelledby="add-title">
+	<section class="public-article__section" aria-labelledby="add-title">
 		<h2 id="add-title">4. Add the ingredients together</h2>
 		<p>
 			The whole recipe is the sum of the scaled ingredients, nutrient by
@@ -160,7 +162,7 @@
 		</p>
 	</section>
 
-	<section class="guide-section" aria-labelledby="divide-title">
+	<section class="public-article__section" aria-labelledby="divide-title">
 		<h2 id="divide-title">5. Divide by servings</h2>
 		<p>
 			Decide how many equal servings the batch makes and divide each recipe
@@ -174,10 +176,10 @@
 	</section>
 
 	<section
-		class="guide-section guide-section--wide"
+		class="public-article__section public-article__section--wide"
 		aria-labelledby="worked-example-title"
 	>
-		<p class="eyebrow">All five steps on one bowl</p>
+		<p class="public-article__eyebrow">All five steps on one bowl</p>
 		<h2 id="worked-example-title">Worked example: a breakfast bowl for two</h2>
 		<p>
 			{oats.grams} g of dry rolled oats, {yogurt.grams} g of plain whole-milk yogurt
@@ -227,13 +229,13 @@
 		</p>
 	</section>
 
-	<section class="guide-section" aria-labelledby="changes-title">
+	<section class="public-article__section" aria-labelledby="changes-title">
 		<h2 id="changes-title">What changes when you change the recipe</h2>
 		<p>
 			Because each ingredient’s contribution is computed on its own, a change
 			touches only the rows it belongs to.
 		</p>
-		<ul class="examples">
+		<ul>
 			<li>
 				<strong>Double the oats</strong> to {oats.grams * 2} g and only the oats row
 				changes: the bowl rises from {amount(example.nutrients.energy)} to
@@ -261,7 +263,7 @@
 		</ul>
 	</section>
 
-	<section class="guide-section" aria-labelledby="missing-title">
+	<section class="public-article__section" aria-labelledby="missing-title">
 		<h2 id="missing-title">When a value is missing</h2>
 		<p>
 			Records are incomplete more often than people expect, and the difference
@@ -299,7 +301,7 @@
 		</p>
 	</section>
 
-	<section class="guide-section" aria-labelledby="limits-title">
+	<section class="public-article__section" aria-labelledby="limits-title">
 		<h2 id="limits-title">What the totals can’t tell you</h2>
 		<p>
 			A correct calculation is still a calculation about records. Reference
@@ -314,7 +316,7 @@
 		</p>
 	</section>
 
-	<section class="guide-section" aria-labelledby="calculator-title">
+	<section class="public-article__section" aria-labelledby="calculator-title">
 		<h2 id="calculator-title">Do the same calculation in blendCalc</h2>
 		<p>
 			The recipe calculator performs these steps as you go: search for a food or
@@ -327,21 +329,21 @@
 			ongoing barcode scanning need an account.
 		</p>
 		<ActionLink href="/mix">Open the recipe calculator</ActionLink>
-		<p class="field-help">Sign in only when you want to keep a recipe.</p>
+		<p class="public-article__note">
+			Sign in only when you want to keep a recipe.
+		</p>
 	</section>
 
-	<section class="guide-section" aria-labelledby="about-title">
+	<section class="public-article__section" aria-labelledby="about-title">
 		<h2 id="about-title">About this guide and corrections</h2>
 		<p>
 			blendCalc is made by ModernCraft LLC in Oregon. This guide was reviewed on
 			{EXAMPLE_SOURCE.retrieved} against the USDA records cited above. If a figure
 			or an explanation looks wrong, send a reproducible example to
-			<a href={`mailto:${APP_CONTACT_EMAIL}`}>{APP_CONTACT_EMAIL}</a> with the values
-			you used and the result you expected, and leave out private health information.
+			<a href={`mailto:${MODERNCRAFT_CONTACT_EMAIL}`}
+				>{MODERNCRAFT_CONTACT_EMAIL}</a
+			> with the values you used and the result you expected, and leave out private
+			health information.
 		</p>
 	</section>
-</PublicPageShell>
-
-<style lang="scss">
-	@use "./page.scss";
-</style>
+</PublicArticle>

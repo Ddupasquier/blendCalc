@@ -52,7 +52,13 @@ describe("public policy page admission", () => {
 		"/auth",
 		"/privacy",
 		"/terms",
+		"/guides",
+		"/guides/nutrition-facts-label",
+		"/guides/per-serving-vs-per-100-grams",
+		"/guides/raw-vs-cooked-weight",
 		"/guides/homemade-recipe-nutrition",
+		"/guides/batch-cooking-nutrition",
+		"/about",
 		// The retired guide address stays admitted so its page can redirect.
 		"/demo",
 	])(
@@ -73,9 +79,12 @@ describe("public policy page admission", () => {
 		"/privacy-extra",
 		"/terms/private",
 		"/terms-extra",
-		"/guides",
+		"/guides/unknown",
+		"/guides-extra",
 		"/guides/homemade-recipe-nutrition/private",
 		"/guides/homemade-recipe-nutrition-extra",
+		"/about/private",
+		"/about-extra",
 		"/demo/private",
 		"/demo-extra",
 	])("keeps %s protected", async (pathname) => {
@@ -126,21 +135,25 @@ describe("public policy page admission", () => {
 			location: "/mix/ingredients/add",
 		});
 	});
-	it.each(["/privacy", "/terms", "/guides/homemade-recipe-nutrition", "/demo"])(
-		"permits %s during a required password upgrade",
-		async (pathname) => {
-			vi.mocked(getPasswordUpgradeNext).mockReturnValue("/ingredients/fridge");
-			const user = { id: "user-1" };
-			expect(await load(event(pathname, user) as never)).toMatchObject({
-				authUser: null,
-				storageUserId: "user-1",
-			});
-			expect(getUserProfile).not.toHaveBeenCalled();
-			await expect(load(event("/saved", user) as never)).rejects.toMatchObject({
-				status: 303,
-				location:
-					"/auth/update-password?reason=policy&next=%2Fingredients%2Ffridge",
-			});
-		},
-	);
+	it.each([
+		"/privacy",
+		"/terms",
+		"/guides",
+		"/guides/homemade-recipe-nutrition",
+		"/about",
+		"/demo",
+	])("permits %s during a required password upgrade", async (pathname) => {
+		vi.mocked(getPasswordUpgradeNext).mockReturnValue("/ingredients/fridge");
+		const user = { id: "user-1" };
+		expect(await load(event(pathname, user) as never)).toMatchObject({
+			authUser: null,
+			storageUserId: "user-1",
+		});
+		expect(getUserProfile).not.toHaveBeenCalled();
+		await expect(load(event("/saved", user) as never)).rejects.toMatchObject({
+			status: 303,
+			location:
+				"/auth/update-password?reason=policy&next=%2Fingredients%2Ffridge",
+		});
+	});
 });

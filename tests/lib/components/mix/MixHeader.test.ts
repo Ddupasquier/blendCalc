@@ -28,6 +28,24 @@ describe("MixHeader", () => {
 
 		expect(onOpenOptions).toHaveBeenCalledOnce();
 		expect(onSave).toHaveBeenCalledOnce();
+		expect(saveButton).toHaveAttribute("data-variant", "primary");
+	});
+
+	it("steps Save recipe back to an outline while the first-Mix guide leads", async () => {
+		const onSave = vi.fn();
+		render(MixHeader, {
+			props: {
+				canSave: true,
+				guided: true,
+				onOpenOptions: vi.fn(),
+				onSave,
+			},
+		});
+
+		const saveButton = screen.getByRole("button", { name: "Save recipe" });
+		expect(saveButton).toHaveAttribute("data-variant", "outline");
+		await fireEvent.click(saveButton);
+		expect(onSave).toHaveBeenCalledOnce();
 	});
 
 	it("places the unsaved status below the title and keeps friendly guidance visible", () => {

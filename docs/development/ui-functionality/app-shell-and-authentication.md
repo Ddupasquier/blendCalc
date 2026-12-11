@@ -6,39 +6,43 @@ welcome, and guided tutorial. Auth configuration and security details remain in
 
 ## Quick Navigation
 
-| Need                | Section                                                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Public entry        | [Landing page](#signed-out-landing-page), [calculator](#guest-recipe-calculator), and [calculation guide](#public-recipe-nutrition-guide) |
-| Account access      | [Sign-in](#sign-in) and [privileged verification](#privileged-identity-verification)                                                      |
-| App navigation      | [Authenticated shell](#authenticated-shell)                                                                                               |
-| Privacy controls    | [Privacy and advertising choices](#privacy-and-advertising-choices)                                                                       |
-| Ad presentation     | [Advertising foundation](#advertising-design-foundation)                                                                                  |
-| Publisher ownership | [AdSense verification](#adsense-site-verification)                                                                                        |
-| Onboarding          | [Daily welcome](#daily-welcome) and [guided tutorial](#guided-tutorial)                                                                   |
+| Need                | Section                                                                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Public entry        | [Landing page](#signed-out-landing-page), [calculator](#guest-recipe-calculator), and [guides and About](#public-guides-and-about) |
+| Account access      | [Sign-in](#sign-in) and [privileged verification](#privileged-identity-verification)                                               |
+| App navigation      | [Authenticated shell](#authenticated-shell)                                                                                        |
+| Privacy controls    | [Privacy and advertising choices](#privacy-and-advertising-choices)                                                                |
+| Ad presentation     | [Advertising foundation](#advertising-design-foundation)                                                                           |
+| Publisher ownership | [AdSense verification](#adsense-site-verification)                                                                                 |
+| Onboarding          | [Daily welcome](#daily-welcome) and [guided tutorial](#guided-tutorial)                                                            |
 
 ## Signed-Out Landing Page
 
-- The public root explains Ingredients, Mix, Saved, information limits, privacy, optional
-  email preferences and owner-configured donations. Keep account creation optional for
-  using the public recipe calculator. Authenticated root visits restore the last
-  meaningful primary workspace when its account-scoped route hint is valid; otherwise
-  they open Mix. An explicit safe return destination keeps priority.
+- The public root explains, in plain language, adding ingredients, trying changes and
+  saving recipes, and keeps information limits, privacy, optional email preferences and
+  owner-configured donations quiet. Keep account creation optional for using the public
+  recipe calculator. Authenticated root visits restore the last meaningful primary
+  workspace when its account-scoped route hint is valid; otherwise they open Mix. An
+  explicit safe return destination keeps priority.
 - Use the established cream/navy/green palette, existing food illustrations, a sample
   Mix preview, and clear calculator and account-entry links. The public marketing canvas has
   a local 68rem maximum width; at the existing compact breakpoint its columns stack.
   This does not change the authenticated app's content cap or authentication shell.
-- Keep the landing concise: a recipe-focused hero, a warm cream canvas, an original vector breakfast-bowl illustration, calculated sample Mix totals, direct Ingredients/Mix/Saved descriptions, and quiet privacy/limits/support text. The landing has its own shell variant, with stronger supporting ink derived from the existing primary/surface colors for contrast on cream; the demo retains the default illustrated background.
-- A quiet Instagram link with its recognizable icon points to
-  `https://www.instagram.com/blendcalc/` and identifies `@blendcalc`. Keep it beside
-  the existing support information; it does not embed social scripts or images.
-- A quiet Instagram link beside support displays the Instagram mark and `@blendcalc`,
-  linking directly to `https://www.instagram.com/blendcalc/` without an embed or tracker.
-- The approved optional support link goes to the owner's Buy Me a Coffee page. It is
-  not a subscription, required payment, or purchase of ad-free access.
-- Beside support, a compact “More from ModernCraft” section features Rehearsal first
-  and Rehearsal for VS Code second, with benefit-led descriptions and official project
-  documentation links. Stack these sections at compact widths; keep BlendCalc's recipe
-  calculator and account entry as the page's primary actions.
+- Keep the landing calm and concise, in this order: a recipe-focused hero with an
+  original vector breakfast-bowl illustration and calculated sample Mix totals; three
+  short steps (add ingredients, try a change, save the good ones); the guide titles with
+  a link to all guides; one quiet information-limits and privacy note; and who makes
+  blendCalc. Avoid app-only nouns a first-time visitor cannot place. The landing has its
+  own shell variant, with stronger supporting ink derived from the existing
+  primary/surface colors for contrast on cream; other public pages keep the default
+  illustrated background.
+- “Who makes blendCalc” names ModernCraft LLC, Oregon, and mentions Rehearsal and
+  Rehearsal for VS Code naturally in one sentence, linking their official project
+  documentation. It carries the approved optional Buy Me a Coffee support link, which is
+  not a subscription, required payment or purchase of ad-free access, and a quiet
+  Instagram link that displays the Instagram mark and `@blendcalc`, linking directly to
+  `https://www.instagram.com/blendcalc/` without an embed or tracker. Keep BlendCalc's
+  recipe calculator and account entry as the page's primary actions.
 
 ## Guest Recipe Calculator
 
@@ -72,19 +76,32 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   ordinary validation, licensing, qualification and moderation pipeline even though
   the guest recipe is not saved. A submission or successful barcode match does not
   imply an accepted public record or a food-safety guarantee.
-- Guest chrome exposes Calculator, Help and Sign in. Account users retain their ordinary
+- Guest chrome exposes Calculator, Help and Sign in once, in the calculator navigation;
+  the guest header shows only the brand link home. Account users retain their ordinary
   Ingredients, Mix, Saved and Profile navigation. Identity changes remount route-owned
   state after selecting the new browser storage scope, preventing old private foods or
   loaded-recipe context from appearing under a guest or another account.
 
-## Public Recipe Nutrition Guide
+## Public Guides And About
 
-- `/guides/homemade-recipe-nutrition` is the one canonical public guide for calculating
-  the nutrition of a homemade recipe and, with the landing page, the only indexable route
-  in the canonical sitemap. The retired `/demo` address answers with a permanent `308`
-  redirect to it. Nested or similarly prefixed paths of either address do not inherit
-  public admission.
-- The guide explains the method (weigh, choose a matching record, scale, add, divide), a
+- Public information pages share one public shell. Its header links the brand home,
+  Calculator, Guides, About and, for signed-out visitors, Sign in, and marks the current
+  section. Its footer links About, Guides, Contact (`/about#contact`), Privacy &
+  advertising and Terms of service, with the ModernCraft LLC, Oregon credit. Its page
+  background stays still; the moving fruit background belongs to the sign-in surface.
+- `/guides` lists five short guides in reading order: reading a Nutrition Facts label,
+  per serving versus per 100 g, raw versus cooked weight, homemade recipe nutrition and
+  batch cooking for meal prep. Each guide stays brief, shows the arithmetic of a worked
+  example, ends with the recipe calculator and lists the other guides. `/about` explains
+  who makes blendCalc, where its numbers come from and their limits, how the service is
+  paid for, and how to get in touch. About, the privacy notice, the terms and the guide
+  corrections line all show `contact@moderncraft.build`.
+- The landing page, `/guides`, the five guides and `/about` are the indexable routes in
+  the canonical sitemap. The retired `/demo` address answers with a permanent `308`
+  redirect to the homemade recipe guide. Nested or similarly prefixed paths of these
+  addresses do not inherit public admission.
+- `/guides/homemade-recipe-nutrition` is the canonical guide for calculating the
+  nutrition of a homemade recipe. It explains the method (weigh, choose a matching record, scale, add, divide), a
   worked breakfast-bowl example with its arithmetic shown, what changes when an amount or
   ingredient changes, missing-value semantics (reported zero versus missing, known
   subtotals, unsupported conversions), limitations and corrections. Its primary action
@@ -96,10 +113,18 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   render in server HTML on the guide and in the landing sample. They are quoted reference
   values, never catalog records, label evidence or a second interactive calculator; the
   guide performs no catalog/provider/account request, persistence or advertising.
-- The guide carries its own browser title and meta description through `pageMetadata`;
+- The raw-versus-cooked guide quotes the same dataset's rice and chicken breast records
+  with the same citation details. The label, per-100 g and batch figures are labelled
+  illustrative. `utils/guides/guideExamples.ts` owns those figures and their arithmetic;
+  like the homemade guide, the shorter guides make no catalog, provider or account request.
+- Each page carries its own browser title and meta description through `pageMetadata`;
   canonical, robots and social metadata follow the shared indexable-page rules.
 - Signed-in visitors see the same public explanation without private profile or food
-  hydration.
+  hydration; the public header omits Sign in for them.
+- Signed-out visitors outside the calculator see a missing or failed page inside the
+  public shell, with the plain-language issue text and links home, to the calculator and
+  to the guides. The HTTP status is preserved. Account users and the guest calculator
+  keep the app error view inside the app chrome.
 - Calculation examples never imply laboratory accuracy, suitability, safety or medical
   personalization. Missing values stay incomplete and are never shown as zero; explicit
   zeros remain distinct. No volume-to-mass or cooked weight conversion is assumed without
@@ -224,20 +249,23 @@ activation settings.
 
 ## Privacy And Advertising Choices
 
-- `/privacy` and `/terms` are readable without signing in and uses the guest shell, shared tokens and
+- `/privacy` and `/terms` are readable without signing in and use the public page shell, shared tokens and
   descriptive page metadata. Its root-layout response omits profile and reference data while preserving the
   verified account ID for existing draft-storage scoping;
   a required password upgrade does not prevent reading this information. Protected app
   routes retain their existing admission checks.
-- Landing/sign-in guest surfaces and Profile session settings link to both pages through
-  `PublicPolicyLinks`. `LegalNoticeShell` owns their shared readable content layout.
+- The public shell footer, the sign-in surface and Profile session settings link to both
+  pages through `PublicPolicyLinks`. `LegalNoticeShell` owns their shared readable
+  content layout.
 - The consumer terms identify ModernCraft LLC, Oregon, and describe current service,
   accounts, information limits, submissions, acceptable use, support and the absence of
   a paid offer. Operator signoff is the consumer publication gate; it does not assert
   independent legal review. API review remains separate.
 - The notice describes current account, food, upload, service-provider, storage and
   analytics behavior. Google ads remain disabled; future-use disclosures do not assert
-  that an ad network or certified consent platform has been activated.
+  that an ad network or certified consent platform has been activated. The advertising
+  section links Google's ad personalization controls and the `www.aboutads.info`
+  opt-out for third-party vendors' personalized-advertising cookies.
 - The browser-wide advertising opt-out remains separate from accounts,
   and honors a supported Global Privacy Control signal. Unavailable or malformed
   preference storage fails closed. No stored preference leaves initial consent to the
@@ -298,6 +326,9 @@ requires a separate privacy, consent and account-eligibility integration.
 - Keep the page interactive. The guide is an inline region without a backdrop, focus
   trap or inert application. Amount/nutrition steps bring the real control into view;
   temporary section reveals do not overwrite saved disclosure preferences.
+- While the lesson leads (not ordinary Help), its own action is the only filled primary
+  action: Mix's Add ingredient and the header Save recipe use the outline style until
+  the lesson closes. Both stay available.
 - Closing an ordinary nonmodal picker restores its remembered trigger unless the user
   has deliberately focused another control. Late sheet transitions must not steal the
   guide's amount focus. Modal and explicit nested return targets retain their existing
@@ -307,7 +338,8 @@ requires a separate privacy, consent and account-eligibility integration.
   example results. A failed lookup preserves the Mix with retry or ordinary selection. Failed
   account completion writes keep retryable guidance; unavailable guest preference
   storage permits dismissal in memory rather than trapping the user.
-- Help is consistently labelled in the header and navigation. Ordinary Help uses contextual recipe guidance without resetting the lesson or loading example foods. Explicit Replay first-Mix guide restarts the lesson, also available through Profile. Reopening help preserves the current recipe;
+- Help is consistently labelled: account users find it in the header and navigation,
+  and guests find it once, in the calculator navigation. Ordinary Help uses contextual recipe guidance without resetting the lesson or loading example foods. Explicit Replay first-Mix guide restarts the lesson, also available through Profile. Reopening help preserves the current recipe;
   closing help stays in the working Mix. Replay does not change the stored account
   completion preference. Account Skip and Finish keep the ordinary authoritative
   completion write; guest dismissal is temporary browser preference state.

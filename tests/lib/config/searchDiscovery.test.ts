@@ -11,20 +11,29 @@ import {
 	shouldSendNoIndexHeader,
 } from "$lib/config/searchDiscovery";
 
+const PUBLIC_PAGE_PATHS = [
+	"/",
+	"/guides",
+	"/guides/nutrition-facts-label",
+	"/guides/per-serving-vs-per-100-grams",
+	"/guides/raw-vs-cooked-weight",
+	"/guides/homemade-recipe-nutrition",
+	"/guides/batch-cooking-nutrition",
+	"/about",
+];
+
 describe("public search discovery", () => {
 	it("keeps one explicit indexable public-route allowlist", () => {
-		expect(PUBLIC_INDEXABLE_PATHS).toEqual([
-			"/",
-			"/guides/homemade-recipe-nutrition",
-		]);
-		expect(isIndexablePublicPath("/")).toBe(true);
-		expect(isIndexablePublicPath("/guides/homemade-recipe-nutrition")).toBe(
-			true,
-		);
+		expect(PUBLIC_INDEXABLE_PATHS).toEqual(PUBLIC_PAGE_PATHS);
+		for (const pathname of PUBLIC_PAGE_PATHS) {
+			expect(isIndexablePublicPath(pathname)).toBe(true);
+		}
 		expect(
 			isIndexablePublicPath("/guides/homemade-recipe-nutrition/private"),
 		).toBe(false);
-		expect(isIndexablePublicPath("/guides")).toBe(false);
+		expect(isIndexablePublicPath("/guides/")).toBe(false);
+		expect(isIndexablePublicPath("/guides/unknown")).toBe(false);
+		expect(isIndexablePublicPath("/about/team")).toBe(false);
 		expect(isIndexablePublicPath("/demo")).toBe(false);
 		expect(isIndexablePublicPath("/auth")).toBe(false);
 		expect(isIndexablePublicPath("/ingredients/fridge")).toBe(false);
@@ -48,10 +57,11 @@ describe("public search discovery", () => {
 	});
 
 	it("generates a root sitemap from the same absolute canonical allowlist", () => {
-		expect(PUBLIC_SITEMAP_URLS).toEqual([
-			`${APP_PRODUCTION_ORIGIN}/`,
-			`${APP_PRODUCTION_ORIGIN}/guides/homemade-recipe-nutrition`,
-		]);
+		expect(PUBLIC_SITEMAP_URLS).toEqual(
+			PUBLIC_PAGE_PATHS.map(
+				(pathname) => `${APP_PRODUCTION_ORIGIN}${pathname}`,
+			),
+		);
 		expect(PUBLIC_SITEMAP_XML).toContain(
 			'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
 		);

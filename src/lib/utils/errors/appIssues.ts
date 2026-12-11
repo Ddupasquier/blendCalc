@@ -183,8 +183,7 @@ export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	UNEXPECTED_ERROR: {
 		kind: "error",
 		title: "We hit a snag",
-		message:
-			"We couldn’t load this screen. Try again or return to Ingredients.",
+		message: "We couldn’t load this page. Please try again in a moment.",
 	},
 	MODERATION_DATA_UNAVAILABLE: {
 		kind: "error",

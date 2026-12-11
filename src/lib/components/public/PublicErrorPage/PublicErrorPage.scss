@@ -1,0 +1,45 @@
+@use "../../../../styles/variables" as *;
+
+.public-error-page {
+	display: grid;
+	align-content: start;
+	gap: $app-gap-md;
+	max-width: 36rem;
+	padding-block: calc($app-gap-lg * 2);
+}
+
+h1 {
+	color: $app-shell-text-primary;
+	font-family: $app-font-family-display;
+	font-size: $app-font-size-2xl;
+	font-weight: $app-font-weight-heavy;
+	line-height: $app-line-height-heading;
+}
+
+p {
+	color: $app-shell-text-muted;
+	line-height: $app-line-height-body;
+}
+
+.public-error-page__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: $app-gap-sm $app-gap-lg;
+	padding-block-start: $app-gap-sm;
+}
+
+a {
+	display: inline-flex;
+	align-items: center;
+	min-height: $app-shell-control-height-narrow;
+	color: $app-shell-text-primary;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-medium;
+	text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+	outline: $app-focus-outline;
+	outline-offset: $app-focus-outline-offset;
+}

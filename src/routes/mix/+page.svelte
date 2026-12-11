@@ -144,6 +144,8 @@
 		FIRST_MIX_CONTEXT,
 	);
 	const isGuest = $derived(!page.data.authUser);
+	// While the first-Mix guide runs, its action is the only filled primary action.
+	const guidedStart = $derived(Boolean(firstMixProgress?.state.lessonActive));
 	const ownerUserId = page.data.authUser?.id ?? null;
 	let importingGuestDraft = $state(false);
 	const calculatorOnly = $derived(isGuest || importingGuestDraft);
@@ -1594,6 +1596,7 @@
 			delightMessage={recipeSavedDelightMessage}
 			isDirty={loadedSavedRecipe?.isDirty ?? selectedFoodIds.length > 0}
 			canSave={canSaveCurrentMix}
+			guided={guidedStart}
 			optionsOpen={optionsSheetOpen}
 			onSave={openSaveDialog}
 			onOpenOptions={() =>
@@ -1783,7 +1786,9 @@
 				{:else}
 					<section class="mix-panel" aria-label="Mix builder">
 						<div class="mix-entry-actions" aria-label="Recipe actions">
-							<RoundedActionButton onclick={openIngredientPicker}
+							<RoundedActionButton
+								variant={guidedStart ? "outline" : "primary"}
+								onclick={openIngredientPicker}
 								>Add ingredient</RoundedActionButton
 							>
 							<RoundedActionButton
