@@ -6,15 +6,15 @@ welcome, and guided tutorial. Auth configuration and security details remain in
 
 ## Quick Navigation
 
-| Need                | Section                                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Need                | Section                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Public entry        | [Landing page](#signed-out-landing-page), [calculator](#guest-recipe-calculator), and [calculation guide](#public-recipe-nutrition-guide) |
-| Account access      | [Sign-in](#sign-in) and [privileged verification](#privileged-identity-verification)                                                 |
-| App navigation      | [Authenticated shell](#authenticated-shell)                                                                                          |
-| Privacy controls    | [Privacy and advertising choices](#privacy-and-advertising-choices)                                                                  |
-| Ad presentation     | [Advertising foundation](#advertising-design-foundation)                                                                             |
-| Publisher ownership | [AdSense verification](#adsense-site-verification)                                                                                   |
-| Onboarding          | [Daily welcome](#daily-welcome) and [guided tutorial](#guided-tutorial)                                                              |
+| Account access      | [Sign-in](#sign-in) and [privileged verification](#privileged-identity-verification)                                                      |
+| App navigation      | [Authenticated shell](#authenticated-shell)                                                                                               |
+| Privacy controls    | [Privacy and advertising choices](#privacy-and-advertising-choices)                                                                       |
+| Ad presentation     | [Advertising foundation](#advertising-design-foundation)                                                                                  |
+| Publisher ownership | [AdSense verification](#adsense-site-verification)                                                                                        |
+| Onboarding          | [Daily welcome](#daily-welcome) and [guided tutorial](#guided-tutorial)                                                                   |
 
 ## Signed-Out Landing Page
 
