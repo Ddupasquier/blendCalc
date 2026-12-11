@@ -1,3 +1,4 @@
+import { APP_NAME, APP_PRODUCTION_ORIGIN } from "$lib/config/brand";
 import {
 	getFoodNutrientAmountForServingConversion,
 	resolveFoodNutrient,
@@ -7,8 +8,66 @@ import { getServingMeasureOption } from "$lib/utils/serving/servingMeasureCatalo
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
 import { convertServingAmount } from "$lib/utils/serving/servingAmount";
 
+export type SavedRecipeShareNutrientStatus =
+	"complete" | "incomplete" | "unknown";
+
+export type SavedRecipeShareUnknownReason =
+	| "no calculable nutrient data"
+	| "incompatible nutrient units"
+	| "total unavailable";
+
+export type SavedRecipeShareIngredient = {
+	foodId: number;
+	amountText: string;
+	description: string;
+};
+
+export type SavedRecipeShareNutrient = {
+	nutrientId: number;
+	label: string;
+	status: SavedRecipeShareNutrientStatus;
+	/** Known amount with its unit, such as `16 kcal`; null while the total is unknown. */
+	amountText: string | null;
+	knownIngredientCount: number;
+	ingredientCount: number;
+	unknownReason: SavedRecipeShareUnknownReason | null;
+};
+
+/**
+ * One saved-recipe snapshot shared by every export surface. The text and the Story
+ * image render this structure so they never disagree about amounts or completeness.
+ */
+export type SavedRecipeShareSnapshot = {
+	name: string;
+	servingCount: number;
+	ingredients: SavedRecipeShareIngredient[];
+	/** Whole-recipe totals for the recipe's selected nutrients, in selection order. */
+	nutrients: SavedRecipeShareNutrient[];
+	hasIncompleteNutrition: boolean;
+	/** Canonical HTTPS link a recipient follows to reach blendCalc. */
+	link: string;
+	/** The same link without its scheme, for drawn or printed surfaces. */
+	linkLabel: string;
+};
+
+export const SAVED_RECIPE_SHARE_LINK = APP_PRODUCTION_ORIGIN;
+export const SAVED_RECIPE_SHARE_LINK_LABEL = APP_PRODUCTION_ORIGIN.replace(
+	/^https:\/\//,
+	"",
+);
+export const SAVED_RECIPE_SHARE_ATTRIBUTION = `Created with ${APP_NAME}`;
+export const SAVED_RECIPE_INCOMPLETE_NUTRITION_NOTE =
+	"Nutrition is incomplete where an ingredient's nutrient amount or serving conversion is unavailable.";
+
 const formatAmount = (value: number) =>
 	new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+
+export const getSavedRecipeServingCount = (recipe: SavedRecipe) =>
+	Number.isInteger(recipe.servingCount) &&
+	Number(recipe.servingCount) >= 1 &&
+	Number(recipe.servingCount) <= 1000
+		? Number(recipe.servingCount)
+		: 1;
 
 export const formatSavedRecipeIngredientAmount = (
 	recipe: SavedRecipe,
@@ -27,96 +86,156 @@ export const formatSavedRecipeIngredientAmount = (
 		: "Amount not saved";
 };
 
-export const buildSavedRecipeExportText = (recipe: SavedRecipe) => {
-	const getContribution = (food: FoodItem, nutrientId: number) => {
-		const nutrient = resolveFoodNutrient(food, nutrientId).nutrient;
-		if (
-			!nutrient ||
-			!Number.isFinite(nutrient.value) ||
-			nutrient.value < 0 ||
-			["missing", "invalid", "unknown", "present-unquantified"].includes(
-				nutrient.valueStatus ?? "",
-			) ||
-			nutrient.mappingStatus === "unmapped" ||
-			nutrient.mappingStatus === "excluded"
-		)
-			return null;
+const getSavedRecipeNutrientContribution = (
+	recipe: SavedRecipe,
+	food: FoodItem,
+	nutrientId: number,
+) => {
+	const nutrient = resolveFoodNutrient(food, nutrientId).nutrient;
+	if (
+		!nutrient ||
+		!Number.isFinite(nutrient.value) ||
+		nutrient.value < 0 ||
+		["missing", "invalid", "unknown", "present-unquantified"].includes(
+			nutrient.valueStatus ?? "",
+		) ||
+		nutrient.mappingStatus === "unmapped" ||
+		nutrient.mappingStatus === "excluded"
+	)
+		return null;
 
-		const quantity = recipe.servingQuantities[food.fdcId];
-		const unit = recipe.servingUnits[food.fdcId];
-		const grams = recipe.servingGrams[food.fdcId];
-		const hasMeasure =
-			Number.isFinite(quantity) && quantity >= 0 && Boolean(unit);
-		const hasGrams = Number.isFinite(grams) && grams >= 0;
-		if (!hasMeasure && !hasGrams) return null;
-		const conversion = convertServingAmount(
-			hasMeasure ? quantity : 0,
-			hasMeasure ? unit : "g",
-			food,
-		);
-		const amount = getFoodNutrientAmountForServingConversion(food, nutrientId, {
-			...conversion,
-			grams: hasGrams ? grams : hasMeasure ? conversion.grams : null,
-			milliliters: hasMeasure ? conversion.milliliters : null,
-			servings: hasMeasure ? conversion.servings : null,
-			servingLabel: hasMeasure ? conversion.servingLabel : null,
-		});
-		return amount !== null && Number.isFinite(amount) && amount >= 0
-			? { amount, unit: nutrient.unitName.toLowerCase() }
-			: null;
-	};
-	const ingredientLines = recipe.foods.map(
-		(food) =>
-			`- ${formatSavedRecipeIngredientAmount(recipe, food.fdcId)} ${food.description}`,
+	const quantity = recipe.servingQuantities[food.fdcId];
+	const unit = recipe.servingUnits[food.fdcId];
+	const grams = recipe.servingGrams[food.fdcId];
+	const hasMeasure =
+		Number.isFinite(quantity) && quantity >= 0 && Boolean(unit);
+	const hasGrams = Number.isFinite(grams) && grams >= 0;
+	if (!hasMeasure && !hasGrams) return null;
+	const conversion = convertServingAmount(
+		hasMeasure ? quantity : 0,
+		hasMeasure ? unit : "g",
+		food,
 	);
+	const amount = getFoodNutrientAmountForServingConversion(food, nutrientId, {
+		...conversion,
+		grams: hasGrams ? grams : hasMeasure ? conversion.grams : null,
+		milliliters: hasMeasure ? conversion.milliliters : null,
+		servings: hasMeasure ? conversion.servings : null,
+		servingLabel: hasMeasure ? conversion.servingLabel : null,
+	});
+	return amount !== null && Number.isFinite(amount) && amount >= 0
+		? { amount, unit: nutrient.unitName.toLowerCase() }
+		: null;
+};
+
+const getSavedRecipeShareNutrient = (
+	recipe: SavedRecipe,
+	nutrientId: number,
+	label: string,
+): SavedRecipeShareNutrient => {
+	const contributions = recipe.foods.map((food) =>
+		getSavedRecipeNutrientContribution(recipe, food, nutrientId),
+	);
+	const known = contributions.filter((value) => value !== null);
+	const base = {
+		nutrientId,
+		label,
+		knownIngredientCount: known.length,
+		ingredientCount: recipe.foods.length,
+	};
+	const unknown = (
+		unknownReason: SavedRecipeShareUnknownReason,
+	): SavedRecipeShareNutrient => ({
+		...base,
+		status: "unknown",
+		amountText: null,
+		unknownReason,
+	});
+	if (known.length === 0) return unknown("no calculable nutrient data");
+	const unit = known[0].unit;
+	if (known.some((value) => value.unit !== unit))
+		return unknown("incompatible nutrient units");
+	const total = known.reduce((sum, value) => sum + value.amount, 0);
+	if (!Number.isFinite(total)) return unknown("total unavailable");
+	return {
+		...base,
+		status: known.length === recipe.foods.length ? "complete" : "incomplete",
+		amountText: `${formatAmount(total)}${unit ? ` ${unit}` : ""}`,
+		unknownReason: null,
+	};
+};
+
+export const getSavedRecipeShareSnapshot = (
+	recipe: SavedRecipe,
+): SavedRecipeShareSnapshot => {
 	const selectedIds = [...new Set(recipe.selected.map(Number))].filter(
 		Number.isFinite,
 	);
-	const nutrientLines = selectedIds.flatMap((nutrientId) => {
+	const nutrients = selectedIds.flatMap((nutrientId) => {
 		const option = recipe.options.find(
 			(item) => Number(item.id) === nutrientId,
 		);
-		if (!option) return [];
-
-		const contributions = recipe.foods.map((food) =>
-			getContribution(food, nutrientId),
-		);
-		const known = contributions.filter((value) => value !== null);
-		if (known.length === 0)
-			return [`- ${option.label}: Unknown (no calculable nutrient data)`];
-		const unit = known[0].unit;
-		if (known.some((value) => value.unit !== unit))
-			return [`- ${option.label}: Unknown (incompatible nutrient units)`];
-		const total = known.reduce((sum, value) => sum + value.amount, 0);
-		if (!Number.isFinite(total))
-			return [`- ${option.label}: Unknown (total unavailable)`];
-		const amount = `${formatAmount(total)}${unit ? ` ${unit}` : ""}`;
-		return [
-			known.length === recipe.foods.length
-				? `- ${option.label}: ${amount}`
-				: `- ${option.label}: ${amount} known; total incomplete (${known.length} of ${recipe.foods.length} ingredients)`,
-		];
+		return option
+			? [getSavedRecipeShareNutrient(recipe, nutrientId, option.label)]
+			: [];
 	});
 
+	return {
+		name: recipe.name,
+		servingCount: getSavedRecipeServingCount(recipe),
+		ingredients: recipe.foods.map((food) => ({
+			foodId: food.fdcId,
+			amountText: formatSavedRecipeIngredientAmount(recipe, food.fdcId),
+			description: food.description,
+		})),
+		nutrients,
+		hasIncompleteNutrition: nutrients.some(
+			(nutrient) => nutrient.status !== "complete",
+		),
+		link: SAVED_RECIPE_SHARE_LINK,
+		linkLabel: SAVED_RECIPE_SHARE_LINK_LABEL,
+	};
+};
+
+/** The value column of one nutrient line, in the wording shared text has always used. */
+export const formatSavedRecipeShareNutrientValue = (
+	nutrient: SavedRecipeShareNutrient,
+) => {
+	if (nutrient.status === "unknown" || nutrient.amountText === null)
+		return `Unknown (${nutrient.unknownReason ?? "total unavailable"})`;
+	if (nutrient.status === "incomplete")
+		return `${nutrient.amountText} known; total incomplete (${nutrient.knownIngredientCount} of ${nutrient.ingredientCount} ingredients)`;
+	return nutrient.amountText;
+};
+
+export const buildSavedRecipeExportText = (recipe: SavedRecipe) => {
+	const snapshot = getSavedRecipeShareSnapshot(recipe);
+	const nutrientLines = snapshot.nutrients.map(
+		(nutrient) =>
+			`- ${nutrient.label}: ${formatSavedRecipeShareNutrientValue(nutrient)}`,
+	);
+
 	return [
-		recipe.name,
+		snapshot.name,
+		...(snapshot.servingCount > 1
+			? [`Makes ${snapshot.servingCount} servings`]
+			: []),
 		"",
 		"Ingredients",
-		...(ingredientLines.length > 0
-			? ingredientLines
+		...(snapshot.ingredients.length > 0
+			? snapshot.ingredients.map(
+					(ingredient) =>
+						`- ${ingredient.amountText} ${ingredient.description}`,
+				)
 			: ["- No ingredients saved"]),
 		...(nutrientLines.length > 0
 			? ["", "Nutrition totals", ...nutrientLines]
 			: []),
 		"",
-		...(nutrientLines.some(
-			(line) => line.includes("total incomplete") || line.includes(": Unknown"),
-		)
-			? [
-					"Nutrition is incomplete where an ingredient's nutrient amount or serving conversion is unavailable.",
-					"",
-				]
+		...(snapshot.hasIncompleteNutrition
+			? [SAVED_RECIPE_INCOMPLETE_NUTRITION_NOTE, ""]
 			: []),
-		"Created with blendCalc",
+		SAVED_RECIPE_SHARE_ATTRIBUTION,
+		snapshot.link,
 	].join("\n");
 };

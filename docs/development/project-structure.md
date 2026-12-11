@@ -179,6 +179,16 @@ The private favorites domain keeps canonical hydration and account reads in
 and Ingredients discovery in `ingredients/list/FavoriteFoodsList`. Its entity-specific
 relationships and authoritative writes remain migration-owned.
 
+Saved recipe sharing keeps one snapshot owner in `utils/recipes/recipeExport.ts`: the
+shared text and the structured share snapshot carrying the canonical brand link.
+`utils/recipes/recipeStoryImageLayout.ts` owns pure Story image geometry and text
+fitting, `utils/recipes/recipeStoryImage.client.ts` owns canvas drawing, PNG encoding
+and the download flow, and `utils/recipes/recipeShareDelivery.ts` owns share-sheet and
+clipboard outcomes. `components/saved/SavedRecipeExportAction` owns the card's Share
+control, `SavedRecipeShareSheet` composes the shared bottom sheet with the text and
+Story image actions, and `SavedRecipeStoryImagePanel` owns image creation, preview,
+share and download.
+
 The advertising domain keeps policy, disposable account-scoped session state, browser
 refusal and Google consent/delivery adapters under `src/lib/utils/advertising/`.
 `components/advertising/AppAdvertising` owns application placement; `AdPlacement` owns

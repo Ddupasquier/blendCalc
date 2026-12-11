@@ -1,0 +1,48 @@
+@use "../../../../styles/variables" as *;
+
+$story-image-preview-max-height: 28rem;
+
+.saved-recipe-story-image {
+	display: grid;
+	gap: $app-gap-md;
+	min-width: 0;
+}
+
+.saved-recipe-story-image__preview {
+	display: grid;
+	gap: $app-gap-sm;
+	justify-items: center;
+	margin: 0;
+	min-width: 0;
+
+	img {
+		display: block;
+		width: auto;
+		max-width: 100%;
+		max-height: 50vh;
+		max-height: min(50vh, $story-image-preview-max-height);
+		aspect-ratio: 9 / 16;
+		border: 1px solid $app-shell-border-subtle;
+		border-radius: $app-shell-radius-card;
+		background: $app-shell-surface-soft;
+	}
+
+	figcaption {
+		margin: 0;
+		color: $app-shell-text-muted;
+		font-size: $app-font-size-sm;
+		line-height: $app-line-height-body;
+		text-align: center;
+	}
+}
+
+.saved-recipe-story-image__actions {
+	display: grid;
+	gap: $app-gap-sm;
+}
+
+@media (min-width: $app-breakpoint-sm) {
+	.saved-recipe-story-image__actions {
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+	}
+}
