@@ -729,7 +729,9 @@ Notes:
   attribution. A source such as USDA may retain a direct provider record identifier even
   when the same provider also owns imported composition datasets. Dataset-derived rows
   must instead reference an exact active, approved, imported release with complete
-  release metadata.
+  release metadata. Readiness evaluates the helper once per distinct source and
+  reference pair of a product's nutrients and selected field observations; the
+  per-row reference and confidence checks stay per row.
 
 ### `product_source_daily_metrics`
 
@@ -1405,8 +1407,8 @@ Notes:
   history, and API publication remain unchanged. Changed product, revision, observation,
   submission, occurrence timestamp, or issue-set evidence automatically becomes
   actionable again. Fingerprints are evaluated only for their matching disposition
-  outcome through a product-scoped lateral aggregate, so unrelated review categories
-  do not cause repeated readiness evaluation.
+  outcome and once per disposed product through materialized CTEs, so unrelated review
+  categories and repeated occurrence rows do not cause repeated readiness evaluation.
 - `catalog_health_repair_runs` is the immutable audit header for one AAL2 dry run or
   apply request against an open occurrence. It records the requesting user, issue,
   approved handler, linked dry run, status, bounded outcome counts, summary, and timing.
