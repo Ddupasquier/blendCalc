@@ -11,6 +11,11 @@ import { readFileSync as readTextFile } from "node:fs";
 import { spawn } from "node:child_process";
 import { config } from "dotenv";
 import {
+	formatKeychainPasswordSaveCommand,
+	readKeychainPassword,
+	resolveDatabasePassword,
+} from "../../lib/environment/database_password.mjs";
+import {
 	findMigrationsNotIdenticalToRemoteMain,
 	formatMigrationPromotionFailure,
 	refreshRemoteMainReference,
@@ -57,34 +62,25 @@ if (!isDryRun) {
 	}
 }
 
-const getKeychainPassword = () => {
-	try {
-		return execFileSync(
-			"security",
-			[
-				"find-generic-password",
-				"-s",
-				keychainService,
-				"-a",
-				process.env.USER ?? "",
-				"-w",
-			],
-			{
-				encoding: "utf8",
-				stdio: ["ignore", "pipe", "ignore"],
-			},
-		).trim();
-	} catch {
-		return "";
-	}
-};
-
-const dbPassword =
-	process.env.BLENDCALC_API_SUPABASE_DB_PASSWORD?.trim() ||
-	getKeychainPassword();
+const { password: dbPassword, warning: keychainWarning } =
+	resolveDatabasePassword({
+		environmentPassword: process.env.BLENDCALC_API_SUPABASE_DB_PASSWORD,
+		environmentVariable: "BLENDCALC_API_SUPABASE_DB_PASSWORD",
+		keychainPassword: readKeychainPassword({
+			service: keychainService,
+			account: process.env.USER,
+			run: execFileSync,
+		}),
+		service: keychainService,
+	});
+if (keychainWarning) console.error(keychainWarning);
 if (!dbPassword) {
 	console.error(
-		`Missing isolated database password. Store it in the ${keychainService} Keychain item or .env.blendCalcAPI.hosted.local.`,
+		[
+			"Missing isolated database password. Add BLENDCALC_API_SUPABASE_DB_PASSWORD to .env.blendCalcAPI.hosted.local, or store it once in macOS Keychain:",
+			formatKeychainPasswordSaveCommand(keychainService),
+			"macOS asks for the password twice; paste it at each prompt.",
+		].join("\n"),
 	);
 	process.exit(1);
 }

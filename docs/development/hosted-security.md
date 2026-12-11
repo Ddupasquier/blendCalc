@@ -116,8 +116,9 @@ The operation writes the public schema, public data, the exact linked migration 
 every Storage object and its available content metadata, a Storage manifest, and SHA-256
 checksums. Directories are owner-only and files deny group/public access. It reads
 production but never changes it. The database password comes from
-`SUPABASE_DB_PASSWORD` or the maintained macOS Keychain item; Storage access comes from
-the gitignored moderation environment.
+`SUPABASE_DB_PASSWORD` or the maintained macOS Keychain item, and the backup warns when
+that Keychain copy is empty or differs; Storage access comes from the gitignored
+moderation environment.
 
 This supplemental logical backup does not contain Supabase Auth records or managed
 platform state. Daily managed physical backups remain authoritative for complete

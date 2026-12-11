@@ -10,6 +10,11 @@
 import { execFileSync, spawn } from "node:child_process";
 import { config } from "dotenv";
 import {
+	formatKeychainPasswordSaveCommand,
+	readKeychainPassword,
+	resolveDatabasePassword,
+} from "../../lib/environment/database_password.mjs";
+import {
 	findMigrationsNotIdenticalToRemoteMain,
 	formatMigrationPromotionFailure,
 	refreshRemoteMainReference,
@@ -41,37 +46,26 @@ if (!isDryRun) {
 	}
 }
 
-const getKeychainPassword = () => {
-	try {
-		return execFileSync(
-			"security",
-			[
-				"find-generic-password",
-				"-s",
-				keychainService,
-				"-a",
-				process.env.USER ?? "",
-				"-w",
-			],
-			{
-				encoding: "utf8",
-				stdio: ["ignore", "pipe", "ignore"],
-			},
-		).trim();
-	} catch {
-		return "";
-	}
-};
-
-const dbPassword =
-	process.env.SUPABASE_DB_PASSWORD?.trim() || getKeychainPassword();
+const { password: dbPassword, warning: keychainWarning } =
+	resolveDatabasePassword({
+		environmentPassword: process.env.SUPABASE_DB_PASSWORD,
+		environmentVariable: "SUPABASE_DB_PASSWORD",
+		keychainPassword: readKeychainPassword({
+			service: keychainService,
+			account: process.env.USER,
+			run: execFileSync,
+		}),
+		service: keychainService,
+	});
+if (keychainWarning) console.error(keychainWarning);
 
 if (!dbPassword) {
 	console.error(
 		[
 			"Missing Supabase database password.",
 			"Copy config/environments/privileged-operations.example.env to .env.moderation.local and add SUPABASE_DB_PASSWORD, or store it once in macOS Keychain:",
-			`read -s -p "Supabase DB password: " DB_PASS; echo; security add-generic-password -a "$USER" -s ${keychainService} -w "$DB_PASS" -U; unset DB_PASS`,
+			formatKeychainPasswordSaveCommand(keychainService),
+			"macOS asks for the password twice; paste it at each prompt. It never appears in the command or shell history.",
 			"Then run npm run db:push:auto again.",
 		].join("\n"),
 	);

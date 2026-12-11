@@ -25,6 +25,11 @@ import {
 	parseLinkedMigrationList,
 	resolveProtectedBackupRoot,
 } from "../../lib/recovery/protectedBackup.mjs";
+import {
+	formatKeychainPasswordSaveCommand,
+	readKeychainPassword,
+	resolveDatabasePassword,
+} from "../../lib/environment/database_password.mjs";
 import { getCanonicalLocalRepositoryRoot } from "../../lib/environment/local_supabase_workdir.mjs";
 
 config({ path: ".env.moderation.local", quiet: true });
@@ -41,30 +46,24 @@ const getTimestampDirectoryName = () =>
 		.replace(/[-:]/g, "")
 		.replace(/\.\d{3}Z$/, "Z");
 
-const readDatabasePassword = () => {
-	const environmentPassword = process.env.SUPABASE_DB_PASSWORD?.trim();
-	if (environmentPassword) return environmentPassword;
-	if (process.platform !== "darwin") return "";
+const databasePasswordKeychainService = "blendcalc-supabase-db-password";
 
-	try {
-		return execFileSync(
-			"security",
-			[
-				"find-generic-password",
-				"-s",
-				"blendcalc-supabase-db-password",
-				"-a",
-				process.env.USER ?? "",
-				"-w",
-			],
-			{
-				encoding: "utf8",
-				stdio: ["ignore", "pipe", "ignore"],
-			},
-		).trim();
-	} catch {
-		return "";
-	}
+const readDatabasePassword = () => {
+	const { password, warning } = resolveDatabasePassword({
+		environmentPassword: process.env.SUPABASE_DB_PASSWORD,
+		environmentVariable: "SUPABASE_DB_PASSWORD",
+		keychainPassword:
+			process.platform === "darwin"
+				? readKeychainPassword({
+						service: databasePasswordKeychainService,
+						account: process.env.USER,
+						run: execFileSync,
+					})
+				: null,
+		service: databasePasswordKeychainService,
+	});
+	if (warning) console.warn(warning);
+	return password;
 };
 
 const getSafeStoragePath = (backupDirectory, bucketName, objectPath) => {
@@ -144,7 +143,7 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
 if (!databasePassword) {
 	throw new Error(
-		"SUPABASE_DB_PASSWORD is unavailable from the environment or macOS Keychain.",
+		`SUPABASE_DB_PASSWORD is unavailable from the environment or macOS Keychain. Add it to .env.moderation.local or store it with: ${formatKeychainPasswordSaveCommand(databasePasswordKeychainService)}`,
 	);
 }
 if (!supabaseUrl || !serviceRoleKey) {
