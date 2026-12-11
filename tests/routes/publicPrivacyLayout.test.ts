@@ -47,7 +47,15 @@ const event = (pathname: string, user: unknown = null) => ({
 
 describe("public policy page admission", () => {
 	beforeEach(() => vi.clearAllMocks());
-	it.each(["/", "/auth", "/privacy", "/terms", "/demo"])(
+	it.each([
+		"/",
+		"/auth",
+		"/privacy",
+		"/terms",
+		"/guides/homemade-recipe-nutrition",
+		// The retired guide address stays admitted so its page can redirect.
+		"/demo",
+	])(
 		"admits signed-out readers at %s without account data",
 		async (pathname) => {
 			const result = await load(event(pathname) as never);
@@ -65,6 +73,9 @@ describe("public policy page admission", () => {
 		"/privacy-extra",
 		"/terms/private",
 		"/terms-extra",
+		"/guides",
+		"/guides/homemade-recipe-nutrition/private",
+		"/guides/homemade-recipe-nutrition-extra",
 		"/demo/private",
 		"/demo-extra",
 	])("keeps %s protected", async (pathname) => {
@@ -115,7 +126,7 @@ describe("public policy page admission", () => {
 			location: "/mix/ingredients/add",
 		});
 	});
-	it.each(["/privacy", "/terms", "/demo"])(
+	it.each(["/privacy", "/terms", "/guides/homemade-recipe-nutrition", "/demo"])(
 		"permits %s during a required password upgrade",
 		async (pathname) => {
 			vi.mocked(getPasswordUpgradeNext).mockReturnValue("/ingredients/fridge");

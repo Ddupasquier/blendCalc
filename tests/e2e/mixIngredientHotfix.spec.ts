@@ -577,11 +577,11 @@ for (const viewport of viewports) {
 						.getByRole("link", { name: /ingredients/i })
 						.click();
 					await expect(page).toHaveURL(/\/ingredients\/fridge$/);
-					await page.goto("/demo");
+					await page.goto("/guides/homemade-recipe-nutrition");
 					await waitForAppReady(page);
 					await expect(
 						page.getByRole("heading", {
-							name: "Understand the food you put together.",
+							name: "How to calculate nutrition for a homemade recipe",
 							exact: true,
 						}),
 					).toBeVisible();

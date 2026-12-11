@@ -1,6 +1,10 @@
 import { APP_NAME, APP_PRODUCTION_ORIGIN } from "$lib/config/brand";
+import { HOMEMADE_RECIPE_NUTRITION_GUIDE } from "$lib/utils/guides/guideRoutes";
 
-export const PUBLIC_INDEXABLE_PATHS = ["/", "/demo"] as const;
+export const PUBLIC_INDEXABLE_PATHS = [
+	"/",
+	HOMEMADE_RECIPE_NUTRITION_GUIDE.path,
+] as const;
 
 const publicIndexablePathSet = new Set<string>(PUBLIC_INDEXABLE_PATHS);
 const SEARCH_CONTROL_PATHS = new Set(["/robots.txt", "/sitemap.xml"]);

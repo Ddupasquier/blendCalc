@@ -311,7 +311,8 @@ remain in status summaries and accessible text.
   which owns catalog search, barcode scanning and manual food creation for accounts.
 - Account scan/manual-entry deep links return to the inline chooser before those controls
   mount. The guest calculator retains its separate public picker, catalog search, barcode
-  trial and label entry; `/demo` continues to link to that calculator.
+  trial and label entry; the public guide at `/guides/homemade-recipe-nutrition`
+  continues to link to that calculator.
 - Adding any food selects a recipe-owned snapshot immediately without saving or moving
   inventory. Search text and results stay open for multiple additions. Editing recipe
   amounts does not edit a saved ingredient. Saving a food to Fridge or Shopping is a

@@ -201,12 +201,16 @@ The deterministic preview remains test material under `tests/fixtures/advertisin
 privacy copy, while `AdvertisingPrivacyChoices` owns browser/provider choices. The
 repeated guest/Profile link is `common/navigation/PrivacyPolicyLink`.
 
-The public landing and `/demo` calculation guide share
+The public landing and the `/guides/homemade-recipe-nutrition` guide share
 `components/public/PublicPageShell`; its landing variant owns the cream canvas and its
 default retains the fruit background. `components/public/BreakfastBowlIllustration`
-owns decorative landing artwork. `utils/demo/publicDemo.ts` owns only the explicitly
-illustrative sample facts and arithmetic rendered in the landing/guide; it neither
-hydrates actual catalog/account data nor persists drafts. The retired standalone label
+owns decorative landing artwork. `components/public/RecipeNutritionWorkedExample` owns
+the guide's worked-example ingredient cards and totals. `utils/guides/guideRoutes.ts`
+owns the guide's path, title and description plus the retired `/demo` alias, which
+`routes/demo/+page.server.ts` redirects permanently.
+`utils/guides/homemadeRecipeExample.ts` owns the cited USDA reference values, example
+amounts and arithmetic rendered in the landing sample and the guide; it neither hydrates
+actual catalog/account data nor persists drafts. The retired standalone label
 calculator has no remaining component or second calculation state owner. All working
 recipe controls belong to Mix, reached through the shared public calculator links.
 `searchDiscovery` owns the guide's indexability and sitemap entry, while the root
