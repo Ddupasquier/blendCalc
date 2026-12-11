@@ -170,7 +170,7 @@ test("@mobile @compatibility the public landing links the working calculator, su
 		.click();
 	await expect(page).toHaveURL(/\/mix$/);
 	await page
-		.getByRole("banner")
+		.getByRole("navigation", { name: "Main navigation" })
 		.getByRole("link", { name: "Sign in", exact: true })
 		.click();
 	await expect(page).toHaveURL(/\/auth\?next=%2Fmix$/);
@@ -182,6 +182,222 @@ test("@mobile @compatibility the public landing links the working calculator, su
 		maxRedirects: 0,
 	});
 	expect(nestedResponse.status()).toBe(404);
+});
+
+const SHORT_GUIDES = [
+	{
+		path: "/guides/nutrition-facts-label",
+		heading: "How to read a Nutrition Facts label",
+		title: "How to Read a Nutrition Facts Label",
+		example: "g bowl is 150 × 60 ÷ 40 = 225 calories",
+	},
+	{
+		path: "/guides/per-serving-vs-per-100-grams",
+		heading: "Per serving vs per 100 g",
+		title: "Per Serving vs Per 100 g: How to Compare Food Labels",
+		example: "110 × 100 ÷ 28 ≈ 393 calories per 100 g",
+	},
+	{
+		path: "/guides/raw-vs-cooked-weight",
+		heading: "Raw vs cooked weight",
+		title: "Raw vs Cooked Weight: Which Nutrition Record to Use",
+		example: "by mistake and you get 730 kcal",
+	},
+	{
+		path: "/guides/batch-cooking-nutrition",
+		heading: "Nutrition for batch cooking and meal prep",
+		title: "Nutrition for Batch Cooking and Meal Prep",
+		example: "container holds 434 kcal and 26.6 g of protein",
+	},
+] as const;
+
+test("@mobile @compatibility guests browse the guides, About and site navigation without broken links", async ({
+	page,
+}) => {
+	const forbiddenRequests: string[] = [];
+	page.on("request", (request) => {
+		if (
+			/\/api\/|supabase\.co|googlesyndication|doubleclick/.test(request.url())
+		)
+			forbiddenRequests.push(request.url());
+	});
+	const internalLinks = new Set<string>();
+	const collectInternalLinks = async () => {
+		for (const href of await page
+			.locator('a[href^="/"]')
+			.evaluateAll((links) => links.map((link) => link.getAttribute("href")!)))
+			internalLinks.add(href.split("#")[0]);
+	};
+	const expectFitsViewport = async () =>
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= window.innerWidth,
+			),
+		).toBe(true);
+
+	await page.goto("/guides");
+	await waitForAppReady(page);
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Guides", exact: true }),
+	).toBeVisible();
+	await expect(page).toHaveTitle(
+		"Food Label and Recipe Nutrition Guides · blendCalc",
+	);
+	const guideList = page.getByRole("navigation", { name: "All guides" });
+	await expect(guideList.getByRole("link")).toHaveCount(5);
+	const publicNavigation = page.getByRole("navigation", {
+		name: "Public navigation",
+	});
+	await expect(
+		publicNavigation.getByRole("link", { name: "Guides", exact: true }),
+	).toHaveAttribute("aria-current", "page");
+	const footerNavigation = page.getByRole("navigation", { name: "Footer" });
+	await expect(
+		footerNavigation.getByRole("link", { name: "Contact", exact: true }),
+	).toHaveAttribute("href", "/about#contact");
+	await expectFitsViewport();
+	await collectInternalLinks();
+	// Keyboard visitors see a focus ring on the site navigation.
+	const guidesNavigationLink = publicNavigation.getByRole("link", {
+		name: "Guides",
+		exact: true,
+	});
+	await page.keyboard.press("Tab");
+	await guidesNavigationLink.focus();
+	await expect(guidesNavigationLink).toBeFocused();
+	expect(
+		await guidesNavigationLink.evaluate(
+			(link) => getComputedStyle(link).outlineStyle,
+		),
+	).not.toBe("none");
+
+	for (const guide of SHORT_GUIDES) {
+		// Each guide opens from the keyboard.
+		await guideList.getByRole("link", { name: guide.title }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(new RegExp(`${guide.path}$`));
+		await expect(
+			page.getByRole("heading", { level: 1, name: guide.heading }),
+		).toBeVisible();
+		await expect(page).toHaveTitle(`${guide.title} · blendCalc`);
+		await expect(page.getByText(guide.example, { exact: false })).toBeVisible();
+		await expect(
+			page.getByRole("link", { name: "Open the recipe calculator" }),
+		).toHaveAttribute("href", "/mix");
+		await expect(
+			page
+				.getByRole("navigation", { name: "More guides" })
+				.getByRole("link", { name: guide.title }),
+		).toHaveCount(0);
+		const html = await (await page.request.get(guide.path)).text();
+		expect(html).toContain(
+			'<meta name="robots" content="index,follow,max-image-preview:large"',
+		);
+		expect(html).toContain(
+			`<link rel="canonical" href="https://www.blendcalc.food${guide.path}"`,
+		);
+		for (const colorScheme of ["light", "dark"] as const) {
+			await page.emulateMedia({ colorScheme });
+			await expectFitsViewport();
+			await page.screenshot({
+				path: `test-results/public-pages/${guide.path.split("/").at(-1)}-${test.info().project.name}-${colorScheme}.png`,
+				fullPage: true,
+				animations: "disabled",
+			});
+		}
+		await page.emulateMedia({ colorScheme: "light" });
+		await collectInternalLinks();
+		await page.goto("/guides");
+	}
+
+	await publicNavigation
+		.getByRole("link", { name: "About", exact: true })
+		.click();
+	await expect(page).toHaveURL(/\/about$/);
+	await expect(
+		page.getByRole("heading", { level: 1, name: "About blendCalc" }),
+	).toBeVisible();
+	await expect(page).toHaveTitle("About · blendCalc");
+	await expect(
+		page.getByRole("link", { name: "contact@moderncraft.build" }),
+	).toHaveAttribute("href", "mailto:contact@moderncraft.build");
+	await expectFitsViewport();
+	await page.screenshot({
+		path: `test-results/public-pages/about-${test.info().project.name}-light.png`,
+		fullPage: true,
+		animations: "disabled",
+	});
+	await collectInternalLinks();
+	await page.goto("/privacy");
+	await expect(publicNavigation).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: "www.aboutads.info" }),
+	).toHaveAttribute("href", "https://www.aboutads.info/");
+	// Privacy questions reach the same address as About.
+	await expect(
+		page.getByRole("link", { name: "contact@moderncraft.build" }).first(),
+	).toHaveAttribute("href", "mailto:contact@moderncraft.build");
+	// Reading pages keep a still background.
+	await expect(page.locator(".fruit-background")).toHaveCount(0);
+	await collectInternalLinks();
+
+	for (const href of internalLinks) {
+		const response = await page.request.get(href, { maxRedirects: 0 });
+		expect(response.status(), href).toBeLessThan(400);
+	}
+	expect([...internalLinks]).toEqual(
+		expect.arrayContaining([
+			"/",
+			"/mix",
+			"/guides/batch-cooking-nutrition",
+			"/about",
+			"/privacy",
+			"/terms",
+		]),
+	);
+	expect(forbiddenRequests).toEqual([]);
+});
+
+test("@mobile @compatibility a missing page keeps guests oriented without an alarm", async ({
+	page,
+	unexpectedBrowserErrors,
+}) => {
+	const response = await page.goto("/missing-page");
+	expect(response?.status()).toBe(404);
+	await waitForAppReady(page);
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Page not found" }),
+	).toBeVisible();
+	await expect(
+		page.getByText("We couldn’t find that page.", { exact: false }),
+	).toBeVisible();
+	await expect(page.getByRole("alert")).toHaveCount(0);
+	await expect(
+		page.getByRole("link", { name: "Open Ingredients" }),
+	).toHaveCount(0);
+	await expect(
+		page.getByRole("navigation", { name: "Public navigation" }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: "Browse the guides" }),
+	).toHaveAttribute("href", "/guides");
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= window.innerWidth,
+		),
+	).toBe(true);
+	await page.screenshot({
+		path: `test-results/public-pages/missing-page-${test.info().project.name}.png`,
+		fullPage: true,
+		animations: "disabled",
+	});
+	// Some engines log the intended 404 document once; every other error still fails.
+	const notFoundLog = unexpectedBrowserErrors.indexOf(
+		"console.error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+	);
+	if (notFoundLog >= 0) unexpectedBrowserErrors.splice(notFoundLog, 1);
+	await page.getByRole("link", { name: "Go to the home page" }).click();
+	await expect(page).toHaveURL(/\/$/);
 });
 
 test("production reporting queues initial and SPA pageviews with installed SDKs", async ({

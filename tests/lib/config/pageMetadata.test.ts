@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APP_DESCRIPTION } from "$lib/config/brand";
+import { PUBLIC_INFORMATION_PAGES } from "$lib/config/publicPages";
 import {
 	formatDocumentTitle,
 	getAppDocumentDescription,
@@ -29,6 +30,27 @@ describe("page metadata", () => {
 		expect(getAppDocumentDescription("/")).toBe(APP_DESCRIPTION);
 		expect(getAppDocumentDescription("/mix")).toBe(APP_DESCRIPTION);
 		expect(getAppDocumentTitle(url("/demo"))).toBe("blendCalc");
+	});
+
+	it("gives every public information page its own title and description", () => {
+		expect(getAppDocumentTitle(url("/guides"))).toBe(
+			"Food Label and Recipe Nutrition Guides · blendCalc",
+		);
+		expect(getAppDocumentTitle(url("/guides/raw-vs-cooked-weight"))).toBe(
+			"Raw vs Cooked Weight: Which Nutrition Record to Use · blendCalc",
+		);
+		expect(getAppDocumentTitle(url("/about"))).toBe("About · blendCalc");
+		for (const page of PUBLIC_INFORMATION_PAGES) {
+			expect(getAppDocumentTitle(url(page.path))).toBe(
+				formatDocumentTitle(page.title),
+			);
+			expect(getAppDocumentDescription(page.path)).toBe(page.description);
+			expect(page.description).not.toBe(APP_DESCRIPTION);
+		}
+		expect(
+			new Set(PUBLIC_INFORMATION_PAGES.map((page) => page.description)).size,
+		).toBe(PUBLIC_INFORMATION_PAGES.length);
+		expect(getAppDocumentTitle(url("/guides/unknown"))).toBe("blendCalc");
 	});
 
 	it("puts the useful view name before the app name", () => {

@@ -1,8 +1,6 @@
 @use "../../../../styles/variables" as *;
 
 .public-page-shell {
-	position: relative;
-	isolation: isolate;
 	min-height: 100vh;
 	min-height: 100dvh;
 	padding: max($app-gap-lg, env(safe-area-inset-top))
@@ -22,60 +20,81 @@
 	background: $app-guest-surface;
 }
 .public-page-shell__content {
-	position: relative;
-	z-index: 1;
 	max-width: 68rem;
 	margin-inline: auto;
 	display: grid;
 	gap: $app-gap-lg;
 }
-header,
-nav {
+.public-page-shell__header,
+.public-page-shell__nav,
+.public-page-shell__footer-links,
+.public-page-shell__footer-nav {
 	display: flex;
 	align-items: center;
-	gap: $app-gap-md;
 	flex-wrap: wrap;
 }
-header {
+.public-page-shell__header {
 	justify-content: space-between;
+	gap: $app-gap-sm $app-gap-md;
 	padding-block: $app-gap-sm;
+}
+.public-page-shell__nav {
+	gap: $app-gap-md;
 }
 a {
 	color: $app-shell-text-primary;
 	text-underline-offset: 0.2em;
 }
-nav a {
+a:focus-visible {
+	outline: $app-focus-outline;
+	outline-offset: $app-focus-outline-offset;
+}
+.public-page-shell__nav a {
 	display: inline-flex;
 	min-height: $app-shell-control-height-narrow;
 	align-items: center;
 	font-weight: $app-font-weight-medium;
 	text-decoration: none;
 }
-nav a:hover {
+.public-page-shell__nav a:hover,
+.public-page-shell__nav a[aria-current="page"] {
 	text-decoration: underline;
 }
-a:focus-visible {
-	outline: $app-focus-outline;
-	outline-offset: $app-focus-outline-offset;
+.public-page-shell__nav a[aria-current="page"] {
+	text-decoration-thickness: 0.125em;
 }
-.brand {
+.public-page-shell__brand {
 	font-family: $app-font-family-display;
 	font-weight: $app-font-weight-heavy;
 	font-size: $app-font-size-xl;
 	text-decoration: none;
 }
-footer {
+.public-page-shell__footer {
 	display: grid;
 	gap: $app-gap-sm;
 	padding-block: $app-gap-lg;
 	border-top: $app-border;
 }
-footer p {
+.public-page-shell__footer-links,
+.public-page-shell__footer-nav {
+	gap: $app-gap-md;
+}
+.public-page-shell__footer-nav a {
+	display: inline-flex;
+	align-items: center;
+	min-height: $app-shell-control-height;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+}
+.public-page-shell__footer p {
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
 }
 @media (max-width: $app-breakpoint-xs) {
 	.public-page-shell {
 		padding-inline: $app-gap-md;
+	}
+	.public-page-shell__brand {
+		font-size: $app-font-size-lg;
 	}
 }

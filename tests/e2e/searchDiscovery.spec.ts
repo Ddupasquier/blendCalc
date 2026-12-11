@@ -80,10 +80,12 @@ test("robots and sitemap expose only the intended public routes", async ({
 		"application/xml",
 	);
 	const sitemap = await sitemapResponse.text();
-	expect(sitemap.match(/<url>/g)).toHaveLength(2);
+	expect(sitemap.match(/<url>/g)).toHaveLength(8);
 	expect(sitemap).toContain("<loc>https://www.blendcalc.food/</loc>");
+	expect(sitemap).toContain("<loc>https://www.blendcalc.food/guides</loc>");
 	expect(sitemap).toContain(
 		"<loc>https://www.blendcalc.food/guides/homemade-recipe-nutrition</loc>",
 	);
+	expect(sitemap).toContain("<loc>https://www.blendcalc.food/about</loc>");
 	expect(sitemap).not.toContain("/demo");
 });

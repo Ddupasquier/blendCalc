@@ -1,0 +1,189 @@
+@use "../../../../styles/variables" as *;
+
+$public-article-reading-width: 48rem;
+
+@mixin public-article-eyebrow {
+	color: $app-shell-accent-info;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-heavy;
+	letter-spacing: $app-letter-spacing-wide;
+	text-transform: uppercase;
+}
+
+.public-article {
+	display: grid;
+	gap: $app-gap-lg;
+	min-width: 0;
+
+	// Pages render their prose as `.public-article__section` children. Only that direct
+	// prose is styled here, so embedded components keep their own scoped styles.
+	:global(.public-article__section) {
+		display: grid;
+		gap: $app-gap-md;
+		max-width: $public-article-reading-width;
+		padding-block: $app-gap-lg;
+	}
+
+	:global(.public-article__section--wide) {
+		max-width: none;
+	}
+
+	:global(.public-article__section--wide > :is(p, h2, h3)) {
+		max-width: $public-article-reading-width;
+	}
+
+	:global(.public-article__section > :is(h2, h3)) {
+		color: $app-shell-text-primary;
+		font-family: $app-font-family-display;
+		font-weight: $app-font-weight-bold;
+		line-height: $app-line-height-heading;
+	}
+
+	:global(.public-article__section > h2) {
+		font-size: $app-font-size-xl;
+	}
+
+	:global(.public-article__section > h3) {
+		font-size: $app-font-size-lg;
+	}
+
+	:global(.public-article__section > :is(p, ol, ul)) {
+		color: $app-shell-text-muted;
+		line-height: $app-line-height-body;
+	}
+
+	:global(.public-article__section > :is(ol, ul)) {
+		display: grid;
+		gap: $app-gap-sm;
+		margin: 0;
+		padding-inline-start: $app-gap-lg;
+	}
+
+	:global(.public-article__section > :is(p, ol, ul) strong) {
+		color: $app-shell-text-primary;
+		font-weight: $app-font-weight-semibold;
+	}
+
+	:global(.public-article__header > p) {
+		color: $app-shell-text-muted;
+		line-height: $app-line-height-body;
+	}
+
+	// Calls to action keep their natural width instead of filling the reading column.
+	:global(
+		:is(.public-article__header, .public-article__section) > .action-link
+	) {
+		justify-self: start;
+	}
+
+	:global(
+		:is(.public-article__header, .public-article__section) > :is(p, ol, ul) a
+	) {
+		color: $app-shell-text-primary;
+		text-underline-offset: 0.2em;
+	}
+
+	:global(
+		:is(.public-article__header, .public-article__section)
+			> :is(p, ol, ul)
+			a:focus-visible
+	) {
+		outline: $app-focus-outline;
+		outline-offset: $app-focus-outline-offset;
+	}
+
+	:global(.public-article__section > .public-article__eyebrow) {
+		@include public-article-eyebrow;
+	}
+
+	:global(.public-article__section > .public-article__formula) {
+		padding: $app-gap-md;
+		border: $app-border;
+		border-radius: $app-shell-radius-card;
+		background: $app-shell-surface-soft;
+		color: $app-shell-text-primary;
+		font-weight: $app-font-weight-semibold;
+	}
+
+	:global(.public-article__section > .public-article__note) {
+		font-size: $app-font-size-sm;
+	}
+}
+
+.public-article__header {
+	display: grid;
+	gap: $app-gap-md;
+	max-width: $public-article-reading-width;
+	padding-block-start: $app-gap-lg;
+}
+
+.public-article__index-link {
+	@include public-article-eyebrow;
+	justify-self: start;
+	display: inline-flex;
+	align-items: center;
+	min-height: $app-shell-control-height-narrow;
+	text-underline-offset: 0.2em;
+}
+
+h1 {
+	color: $app-shell-text-primary;
+	font-family: $app-font-family-display;
+	font-size: $app-font-size-hero-title;
+	font-weight: $app-font-weight-heavy;
+	letter-spacing: $app-letter-spacing-tight;
+	line-height: $app-line-height-heading;
+}
+
+.public-article__guides {
+	display: grid;
+	gap: $app-gap-md;
+	max-width: $public-article-reading-width;
+	padding-block: $app-gap-lg;
+	border-top: $app-border;
+}
+
+.public-article__guides h2 {
+	color: $app-shell-text-primary;
+	font-family: $app-font-family-display;
+	font-size: $app-font-size-lg;
+	font-weight: $app-font-weight-bold;
+	line-height: $app-line-height-heading;
+}
+
+.public-article__guides ul {
+	display: grid;
+	gap: $app-gap-md;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.public-article__guides li {
+	display: grid;
+	gap: $app-gap-xs;
+}
+
+.public-article__guides a {
+	justify-self: start;
+	color: $app-shell-text-primary;
+	font-weight: $app-font-weight-semibold;
+	text-underline-offset: 0.2em;
+}
+
+.public-article__guides span {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	line-height: $app-line-height-body;
+}
+
+a:focus-visible {
+	outline: $app-focus-outline;
+	outline-offset: $app-focus-outline-offset;
+}
+
+@media (max-width: $app-breakpoint-xs) {
+	h1 {
+		font-size: $app-font-size-2xl;
+	}
+}

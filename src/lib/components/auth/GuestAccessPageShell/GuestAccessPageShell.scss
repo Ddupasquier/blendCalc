@@ -32,10 +32,6 @@
 	border-radius: $app-shell-radius-sheet;
 }
 
-.guest-access-page-shell__card[data-width="wide"] {
-	width: min(100%, 33rem);
-}
-
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
 	.guest-access-page-shell {

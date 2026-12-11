@@ -1,20 +1,20 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import LegalNoticeShell from "$lib/components/privacy/LegalNoticeShell/LegalNoticeShell.svelte";
-	import { APP_NAME, APP_CONTACT_EMAIL } from "$lib/config/brand";
+	import { APP_NAME, MODERNCRAFT_CONTACT_EMAIL } from "$lib/config/brand";
 </script>
 
 <LegalNoticeShell>
 	<header>
-		<a href={resolve("/")}>{APP_NAME}</a>
 		<h1>Terms of service</h1>
 		<p>Effective October 16, 2026</p>
 	</header>
 	<p>
 		{APP_NAME} is operated by ModernCraft LLC, Oregon. These terms describe the consumer
 		app and the rules for using it. Contact
-		<a href={`mailto:${APP_CONTACT_EMAIL}`}>{APP_CONTACT_EMAIL}</a> with questions
-		about the service, your account or these terms.
+		<a href={`mailto:${MODERNCRAFT_CONTACT_EMAIL}`}
+			>{MODERNCRAFT_CONTACT_EMAIL}</a
+		> with questions about the service, your account or these terms.
 	</p>
 	<nav aria-label="Terms sections">
 		<a href="#the-service">The service</a>

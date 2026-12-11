@@ -5,7 +5,11 @@
 	import BreakfastBowlIllustration from "$lib/components/public/BreakfastBowlIllustration/BreakfastBowlIllustration.svelte";
 	import PublicPageShell from "$lib/components/public/PublicPageShell/PublicPageShell.svelte";
 	import { formatNutritionAmount } from "$lib/utils/food/nutrients/nutritionDisplay";
-	import { HOMEMADE_RECIPE_NUTRITION_GUIDE } from "$lib/utils/guides/guideRoutes";
+	import {
+		GUIDES_INDEX_PAGE,
+		HOMEMADE_RECIPE_NUTRITION_GUIDE,
+		PUBLIC_GUIDES,
+	} from "$lib/utils/guides/guideRoutes";
 	import {
 		calculateExampleRecipe,
 		createExampleRecipeEntries,
@@ -86,94 +90,85 @@
 		</div>
 		<dl>
 			<div>
-				<dt>Find food and experiment.</dt>
+				<dt>Add your ingredients.</dt>
 				<dd>
-					Search foods and enter label information in the calculator. Try one
-					successful barcode lookup before signing in for ongoing scanning. An
-					account also keeps what you have in Fridge and what you need in
-					Shopping.
+					Search for a food or type in the numbers from its label. Use the
+					amounts you actually cook with.
 				</dd>
 			</div>
 			<div>
 				<dt>Try a change.</dt>
 				<dd>
-					An extra spoonful of yogurt? A smaller portion of oats? Put your
-					ingredients in a Mix and change the amounts to see what they
-					contribute to the recipe’s nutrition.
+					An extra spoonful of yogurt? A smaller portion of oats? Change an
+					amount and see what it does to the whole recipe and each serving.
 				</dd>
 			</div>
 			<div>
 				<dt>Save the good ones.</dt>
 				<dd>
-					Got your smoothie just right? Keep the recipe in Saved, mark it as a
-					favorite, and come back to the same ingredients and amounts next time.
+					Sign in to save a recipe and make it again. An account also keeps
+					lists of what you have and what you need to buy.
 				</dd>
 			</div>
 		</dl>
 	</section>
 
+	<section class="landing-guides" aria-labelledby="guides-title">
+		<div class="landing-guides__intro">
+			<h2 id="guides-title">New to the numbers?</h2>
+			<p>Short guides that explain them, a few minutes each.</p>
+			<a href={resolve(GUIDES_INDEX_PAGE.path)}
+				>All guides <span aria-hidden="true">→</span></a
+			>
+		</div>
+		<ul>
+			{#each PUBLIC_GUIDES as guide (guide.path)}
+				<li><a href={guide.path}>{guide.title}</a></li>
+			{/each}
+		</ul>
+	</section>
+
 	<aside class="landing-information" aria-label="Food information and privacy">
 		<p>
-			Nutrition, allergen, recall, and food-preference information can be
-			incomplete. Missing data or an absence of warnings does not mean a food is
-			safe. Check the package and current recall notices. blendCalc doesn’t
-			provide medical or dietary advice.
+			Food information can be incomplete, and a missing warning doesn’t mean a
+			food is safe. Check the package and current recall notices. blendCalc
+			doesn’t give medical or dietary advice.
 		</p>
 		<p>
-			The calculator keeps a temporary browser draft for recovery. Sign in to
-			save recipes. Promotional email is optional; manage it in Profile. <a
+			The calculator keeps your draft in this browser for up to 24 hours after
+			your last change. Promotional email is optional; manage it in Profile. <a
 				href={resolve("/privacy")}>Privacy &amp; advertising choices</a
 			>
 		</p>
 	</aside>
 
-	<div class="landing-maker">
-		<section class="landing-support" aria-labelledby="support-title">
-			<h2 id="support-title">Finding blendCalc useful?</h2>
-			<a href="https://www.instagram.com/blendcalc/" rel="me">
-				<Instagram /> <span>Follow @blendcalc on Instagram</span>
-			</a>
+	<section class="landing-maker" aria-labelledby="maker-title">
+		<h2 id="maker-title">Who makes blendCalc</h2>
+		<div class="landing-maker__copy">
 			<p>
-				You can help keep this independent project going by buying me a coffee.
+				blendCalc is made by ModernCraft LLC, a small independent business in
+				Oregon. We also make
+				<a href="https://ddupasquier.github.io/rehearsal-db/">Rehearsal</a>,
+				which helps developers test database changes against realistic data
+				before they ship, and
+				<a href="https://ddupasquier.github.io/rehearsal-db/vscode/"
+					>Rehearsal for VS Code</a
+				>, which brings the same checks into the editor.
+			</p>
+			<p>
+				Finding blendCalc useful? You can help keep it going with a coffee.
 				There’s no obligation, and donations don’t purchase ad-free access.
 			</p>
-			<a href="https://buymeacoffee.com/dylandupasquier"
-				>Support on Buy Me a Coffee <span aria-hidden="true">↗</span></a
-			>
-		</section>
-		<section class="landing-projects" aria-labelledby="projects-title">
-			<h2 id="projects-title">More from ModernCraft</h2>
-			<p>
-				We make blendCalc—and tools that help other developers ship better
-				software.
-			</p>
-			<dl>
-				<div>
-					<dt>
-						<a href="https://ddupasquier.github.io/rehearsal-db/"
-							>Rehearsal <span aria-hidden="true">↗</span></a
-						>
-					</dt>
-					<dd>
-						Catch database problems before your users do. Test changes against
-						realistic data in a disposable local environment before you deploy.
-					</dd>
-				</div>
-				<div>
-					<dt>
-						<a href="https://ddupasquier.github.io/rehearsal-db/vscode/"
-							>Rehearsal for VS Code <span aria-hidden="true">↗</span></a
-						>
-					</dt>
-					<dd>
-						The same workflow, right in your editor. Review migrations, run
-						checks, and see what needs attention without juggling terminal
-						commands.
-					</dd>
-				</div>
-			</dl>
-		</section>
-	</div>
+			<div class="landing-maker__links">
+				<a href="https://buymeacoffee.com/dylandupasquier"
+					>Support on Buy Me a Coffee <span aria-hidden="true">↗</span></a
+				>
+				<a href="https://www.instagram.com/blendcalc/" rel="me">
+					<Instagram /> <span>Follow @blendcalc on Instagram</span>
+				</a>
+			</div>
+		</div>
+	</section>
 </PublicPageShell>
 
 <style lang="scss">

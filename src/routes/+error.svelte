@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from "$app/state";
 	import AppError from "$lib/components/app/AppError/AppError.svelte";
+	import PublicErrorPage from "$lib/components/public/PublicErrorPage/PublicErrorPage.svelte";
 	import {
 		getAppIssueMessage,
 		getAppIssueTitle,
@@ -19,6 +20,16 @@
 			message: getAppIssueMessage(code, params),
 		};
 	});
+	// Signed-out visitors outside the calculator have no app chrome to recover with.
+	const publicVisitor = $derived(
+		!page.data.authUser &&
+			page.url.pathname !== "/mix" &&
+			!page.url.pathname.startsWith("/mix/"),
+	);
 </script>
 
-<AppError title={issue.title} message={issue.message} />
+{#if publicVisitor}
+	<PublicErrorPage title={issue.title} message={issue.message} />
+{:else}
+	<AppError title={issue.title} message={issue.message} />
+{/if}

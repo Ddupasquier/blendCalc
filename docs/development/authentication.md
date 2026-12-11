@@ -282,8 +282,9 @@ the separate public API review contract in `blendCalcAPI/public-release.md` or
 Google/provider approval.
 
 `TermsNotice` owns the consumer terms; `PrivacyNotice` owns the data/advertising
-notice. Both use `LegalNoticeShell` and the shared guest shell. `PublicPolicyLinks`
-exposes both routes from guest surfaces and Profile session settings. These pages do
+notice. Both use `LegalNoticeShell` inside the shared public page shell.
+`PublicPolicyLinks` exposes both routes from the public footer, the sign-in surface and
+Profile session settings. These pages do
 not add paid checkout, a new mandatory acceptance workflow, consent grants or public API
 rights. Future changes to pricing, processing or submission rights need their own review.
 

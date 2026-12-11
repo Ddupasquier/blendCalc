@@ -28,10 +28,8 @@ import {
 	THEME_PREFERENCE_COOKIE,
 } from "$lib/utils/theme/themePreference";
 import { measureServerTiming } from "$lib/server/observability/serverTiming.server";
-import {
-	HOMEMADE_RECIPE_NUTRITION_GUIDE,
-	RETIRED_DEMO_GUIDE_PATH,
-} from "$lib/utils/guides/guideRoutes";
+import { PUBLIC_INFORMATION_PAGES } from "$lib/config/publicPages";
+import { RETIRED_DEMO_GUIDE_PATH } from "$lib/utils/guides/guideRoutes";
 import { isGuestCalculatorPath } from "$lib/utils/mix/navigation/guestCalculatorRoutes";
 import { readGuestBarcodeTrialAvailable } from "$lib/server/products/guestProductActor.server";
 
@@ -39,7 +37,7 @@ import { readGuestBarcodeTrialAvailable } from "$lib/server/products/guestProduc
 const PUBLIC_INFORMATION_PATHS = new Set([
 	"/privacy",
 	"/terms",
-	HOMEMADE_RECIPE_NUTRITION_GUIDE.path,
+	...PUBLIC_INFORMATION_PAGES.map((page) => page.path),
 	RETIRED_DEMO_GUIDE_PATH,
 ]);
 const PUBLIC_PATHS = new Set(["/", "/auth", ...PUBLIC_INFORMATION_PATHS]);
