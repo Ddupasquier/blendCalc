@@ -265,6 +265,20 @@ cp config/environments/privileged-operations.example.env .env.moderation.local
 Confirm the target project before every write. Local test-database commands do not use
 these hosted credentials.
 
+The hosted database password belongs in `SUPABASE_DB_PASSWORD`. An optional macOS
+Keychain copy named `blendcalc-supabase-db-password` is used only when that variable is
+absent. Save or replace the copy with this command; macOS asks for the password twice,
+so it works in zsh and bash and the value never enters a command argument or shell
+history:
+
+```bash
+security add-generic-password -U -a "$USER" -s blendcalc-supabase-db-password -w
+```
+
+The migration launchers and the protected backup warn, without printing either value,
+when the Keychain copy is empty or differs from `SUPABASE_DB_PASSWORD`. After rotating
+the password, update both copies or delete the Keychain item.
+
 The maintained hosted Auth command reads temporary Turnstile and custom SMTP inputs
 only from this privileged file:
 
@@ -299,8 +313,10 @@ blendCalc application project. Hosted blendCalcAPI commands use
 `infrastructure/blendCalcAPI` as their explicit workdir; local commands stage its public
 inputs in an independent local-state root. A hosted write verifies
 `BLENDCALC_API_SUPABASE_PROJECT_ID`. The database password may instead use the dedicated
-`blendCalcAPI-supabase-db-password` macOS Keychain item. Do not reuse the application
-database password or Keychain name.
+`blendCalcAPI-supabase-db-password` macOS Keychain item, saved with the same prompted
+command and checked the same way as the application copy in
+[Privileged Local Operations](#privileged-local-operations). Do not reuse the
+application database password or Keychain name.
 
 ## Test Environment
 
@@ -560,7 +576,8 @@ When adding, removing, or rotating an environment variable:
 1. Identify the exact consumer before naming the variable.
 2. Add the empty name and plain-language purpose only to that consumer's tracked
    example file.
-3. Update the ignored local value file used by that consumer.
+3. Update the ignored local value file used by that consumer, and any macOS Keychain
+   copy of the same secret (see [Privileged Local Operations](#privileged-local-operations)).
 4. Update Vercel or Supabase only when that deployed runtime consumes the variable.
 5. Remove superseded aliases from source, examples, local files, and deployed settings
    after the replacement is confirmed.

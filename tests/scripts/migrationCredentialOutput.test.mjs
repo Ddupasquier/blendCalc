@@ -1,6 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import {
+	formatKeychainPasswordSaveCommand,
+	readKeychainPassword,
+	resolveDatabasePassword,
+} from "../../scripts/lib/environment/database_password.mjs";
 
 const wrapperSources = Object.fromEntries(
 	await Promise.all(
@@ -16,11 +21,12 @@ const wrapperSources = Object.fromEntries(
 	),
 );
 
+// `keychainPassword: null` models a missing Keychain item; "" models an existing empty one.
 function runWrapper({
 	wrapper = "application",
 	args = [],
 	password,
-	keychainPassword = "",
+	keychainPassword = null,
 	failures = [],
 	linkedProjectRef = "synthetic-publication",
 }) {
@@ -29,6 +35,9 @@ function runWrapper({
 	let exitCode;
 	const exit = new Error("Synthetic process exit");
 	const context = {
+		formatKeychainPasswordSaveCommand,
+		readKeychainPassword,
+		resolveDatabasePassword,
 		config: () => {},
 		readTextFile: (filePath) => {
 			calls.push({ kind: "link", filePath });
@@ -42,7 +51,8 @@ function runWrapper({
 		formatMigrationPromotionFailure: () => "Unreviewed migration refused.",
 		execFileSync: (command, commandArgs) => {
 			calls.push({ kind: "keychain", command, args: commandArgs });
-			return keychainPassword;
+			if (keychainPassword === null) throw new Error("Synthetic missing item");
+			return `${keychainPassword}\n`;
 		},
 		spawn: (command, commandArgs, options) => {
 			calls.push({ kind: "spawn", command, args: commandArgs, options });
@@ -89,10 +99,57 @@ describe("migration launcher credential boundary", () => {
 		expect(child.command).toBe("npx");
 		expect(child.args).toEqual(["supabase", "db", "push", "--dry-run"]);
 		expect(child.options.env.SUPABASE_DB_PASSWORD).toBe(password);
-		expect(result.calls.some((call) => call.kind === "keychain")).toBe(false);
+		// The Keychain is read only to compare an existing copy; a missing item is silent.
+		expect(
+			result.calls.filter((call) => call.kind === "keychain"),
+		).toHaveLength(1);
 		expect(JSON.stringify(child.args)).not.toContain(password);
 		expect(result.output.stdout).not.toContain(password);
-		expect(result.output.stderr).not.toContain(password);
+		expect(result.output.stderr).toBe("");
+	});
+
+	it.each([
+		[
+			"does not match SUPABASE_DB_PASSWORD",
+			"synthetic-stale-keychain-credential",
+		],
+		["is empty", ""],
+	])(
+		"warns that the Keychain copy %s without printing either value",
+		(message, keychainPassword) => {
+			const password = "synthetic-rotated-credential";
+			const result = runWrapper({
+				args: ["--dry-run"],
+				password,
+				keychainPassword,
+			});
+			const child = result.calls.find((call) => call.kind === "spawn");
+
+			expect(result.exitCode).toBe(0);
+			expect(child.options.env.SUPABASE_DB_PASSWORD).toBe(password);
+			expect(result.output.stderr).toContain(
+				`The blendcalc-supabase-db-password Keychain item ${message}`,
+			);
+			expect(result.output.stderr).toContain(
+				'security add-generic-password -U -a "$USER" -s blendcalc-supabase-db-password -w',
+			);
+			expect(result.output.stderr).not.toContain(password);
+			if (keychainPassword) {
+				expect(result.output.stderr).not.toContain(keychainPassword);
+			}
+		},
+	);
+
+	it("stays quiet when the Keychain copy matches the environment password", () => {
+		const password = "synthetic-matching-credential";
+		const result = runWrapper({
+			args: ["--dry-run"],
+			password,
+			keychainPassword: password,
+		});
+
+		expect(result.exitCode).toBe(0);
+		expect(result.output.stderr).toBe("");
 	});
 
 	it("checks promoted source before resolving a Keychain password", () => {
@@ -129,6 +186,25 @@ describe("migration launcher credential boundary", () => {
 
 		expect(result.exitCode).toBe(1);
 		expect(result.calls.map((call) => call.kind)).toEqual(["keychain"]);
+		expect(result.output.stderr).toContain(
+			"Missing Supabase database password.",
+		);
+		// The prompted save command works in zsh and keeps the password out of argv.
+		expect(result.output.stderr).toContain(
+			'security add-generic-password -U -a "$USER" -s blendcalc-supabase-db-password -w\n',
+		);
+		expect(result.output.stderr).not.toContain("read -s -p");
+		expect(result.output.stderr).not.toMatch(/-w "\$/);
+	});
+
+	it("names an existing empty Keychain item when no environment password exists", () => {
+		const result = runWrapper({ args: ["--dry-run"], keychainPassword: "" });
+
+		expect(result.exitCode).toBe(1);
+		expect(result.calls.some((call) => call.kind === "spawn")).toBe(false);
+		expect(result.output.stderr).toContain(
+			"The blendcalc-supabase-db-password Keychain item exists but is empty.",
+		);
 		expect(result.output.stderr).toContain(
 			"Missing Supabase database password.",
 		);
@@ -194,8 +270,24 @@ describe("migration launcher credential boundary", () => {
 
 		expect(result.exitCode).toBe(0);
 		expect(child.options.env.SUPABASE_DB_PASSWORD).toBe(password);
-		expect(result.calls.some((call) => call.kind === "keychain")).toBe(false);
+		const keychainReads = result.calls.filter(
+			(call) => call.kind === "keychain",
+		);
+		expect(keychainReads).toHaveLength(1);
+		expect(keychainReads[0].args).toContain(
+			"blendCalcAPI-supabase-db-password",
+		);
 		expect(result.output.stdout).not.toContain(password);
-		expect(result.output.stderr).not.toContain(password);
+		expect(result.output.stderr).toBe("");
+	});
+
+	it("gives the publication launcher the same prompted save command", () => {
+		const result = runWrapper({ wrapper: "publication", args: ["--dry-run"] });
+
+		expect(result.exitCode).toBe(1);
+		expect(result.output.stderr).toContain(
+			'security add-generic-password -U -a "$USER" -s blendCalcAPI-supabase-db-password -w',
+		);
+		expect(result.output.stderr).not.toMatch(/-w "\$/);
 	});
 });

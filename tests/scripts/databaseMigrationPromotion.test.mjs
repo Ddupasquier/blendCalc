@@ -50,9 +50,13 @@ describe("linked migration promotion guard", () => {
 		expect(pushWorkflowSource).toContain(
 			"findMigrationsNotIdenticalToRemoteMain",
 		);
+		const credentialResolution = pushWorkflowSource.indexOf(
+			"resolveDatabasePassword({",
+		);
+		expect(credentialResolution).toBeGreaterThan(-1);
 		expect(
 			pushWorkflowSource.indexOf("findMigrationsNotIdenticalToRemoteMain()"),
-		).toBeLessThan(pushWorkflowSource.indexOf("const dbPassword"));
+		).toBeLessThan(credentialResolution);
 	});
 
 	it("accepts migrations whose exact contents are already on remote main", async () => {

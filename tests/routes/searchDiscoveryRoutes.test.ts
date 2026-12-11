@@ -26,6 +26,9 @@ describe("public search discovery routes", () => {
 		expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
 		expect(xml.match(/<url>/g)).toHaveLength(2);
 		expect(xml).toContain("<loc>https://www.blendcalc.food/</loc>");
-		expect(xml).toContain("<loc>https://www.blendcalc.food/demo</loc>");
+		expect(xml).toContain(
+			"<loc>https://www.blendcalc.food/guides/homemade-recipe-nutrition</loc>",
+		);
+		expect(xml).not.toContain("/demo");
 	});
 });
