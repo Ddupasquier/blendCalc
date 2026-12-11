@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { APP_PRODUCTION_ORIGIN } from "$lib/config/brand";
 import {
 	buildSavedRecipeExportText,
 	formatSavedRecipeIngredientAmount,
+	getSavedRecipeShareSnapshot,
+	SAVED_RECIPE_SHARE_LINK,
 } from "$lib/utils/recipes/recipeExport";
 import { configureServingMeasureCatalog } from "$lib/utils/serving/servingMeasureCatalog";
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
@@ -218,6 +221,108 @@ describe("saved recipe export", () => {
 		const snapshot = structuredClone(recipe);
 		const before = structuredClone(snapshot);
 		buildSavedRecipeExportText(snapshot);
+		getSavedRecipeShareSnapshot(snapshot);
 		expect(snapshot).toEqual(before);
+	});
+
+	it("ends with the attribution and the canonical HTTPS blendCalc link", () => {
+		const text = buildSavedRecipeExportText(recipe);
+
+		expect(SAVED_RECIPE_SHARE_LINK).toBe(APP_PRODUCTION_ORIGIN);
+		expect(SAVED_RECIPE_SHARE_LINK.startsWith("https://")).toBe(true);
+		expect(
+			text.endsWith(`\nCreated with blendCalc\n${APP_PRODUCTION_ORIGIN}`),
+		).toBe(true);
+		expect(text).toBe(
+			[
+				"Berry Test",
+				"",
+				"Ingredients",
+				"- 0.5 cup Strawberries",
+				"",
+				"Nutrition totals",
+				"- Calories: 16 kcal",
+				"",
+				"Created with blendCalc",
+				APP_PRODUCTION_ORIGIN,
+			].join("\n"),
+		);
+	});
+
+	it("states the serving count only when the recipe makes more than one serving", () => {
+		expect(
+			buildSavedRecipeExportText({ ...recipe, servingCount: 3 }),
+		).toContain("Berry Test\nMakes 3 servings\n\nIngredients");
+		expect(
+			buildSavedRecipeExportText({ ...recipe, servingCount: 1 }),
+		).not.toContain("Makes");
+		expect(
+			getSavedRecipeShareSnapshot({ ...recipe, servingCount: 5000 })
+				.servingCount,
+		).toBe(1);
+		expect(getSavedRecipeShareSnapshot(recipe).servingCount).toBe(1);
+	});
+
+	it("exposes the structured snapshot that the Story image and text both render", () => {
+		const snapshot = getSavedRecipeShareSnapshot({
+			...recipe,
+			selected: [1008, 1003],
+			options: [...recipe.options, { id: 1003, label: "Protein" }],
+			foods: [
+				...recipe.foods,
+				{ fdcId: 2, description: "Unknown Food", foodNutrients: [] },
+			],
+			servingGrams: { ...recipe.servingGrams, 2: 20 },
+		});
+
+		expect(snapshot.name).toBe("Berry Test");
+		expect(snapshot.ingredients).toEqual([
+			{ foodId: 1, amountText: "0.5 cup", description: "Strawberries" },
+			{ foodId: 2, amountText: "20 g", description: "Unknown Food" },
+		]);
+		expect(snapshot.nutrients).toEqual([
+			{
+				nutrientId: 1008,
+				label: "Calories",
+				status: "incomplete",
+				amountText: "16 kcal",
+				knownIngredientCount: 1,
+				ingredientCount: 2,
+				unknownReason: null,
+			},
+			{
+				nutrientId: 1003,
+				label: "Protein",
+				status: "unknown",
+				amountText: null,
+				knownIngredientCount: 0,
+				ingredientCount: 2,
+				unknownReason: "no calculable nutrient data",
+			},
+		]);
+		expect(snapshot.hasIncompleteNutrition).toBe(true);
+		expect(snapshot.link).toBe(APP_PRODUCTION_ORIGIN);
+		expect(snapshot.linkLabel).toBe("www.blendcalc.food");
+	});
+
+	it("marks a complete reported zero as complete in the snapshot", () => {
+		const [calories] = getSavedRecipeShareSnapshot({
+			...recipe,
+			foods: [
+				{
+					...recipe.foods[0],
+					foodNutrients: [
+						{
+							...recipe.foods[0].foodNutrients[0],
+							value: 0,
+							valueStatus: "reported-zero",
+						},
+					],
+				},
+			],
+		}).nutrients;
+
+		expect(calories.status).toBe("complete");
+		expect(calories.amountText).toBe("0 kcal");
 	});
 });

@@ -124,8 +124,11 @@ const browserDomainMappings = [
 		],
 	},
 	{
-		owners: ["/saved/", "src/routes/saved"],
-		specs: ["tests/e2e/savedRecipeInteractions.spec.ts"],
+		owners: ["/saved/", "src/routes/saved", "src/lib/utils/recipes"],
+		specs: [
+			"tests/e2e/savedRecipeInteractions.spec.ts",
+			"tests/e2e/savedRecipeExport.spec.ts",
+		],
 	},
 	{
 		owners: ["/auth/", "src/routes/auth", "src/lib/server/auth"],

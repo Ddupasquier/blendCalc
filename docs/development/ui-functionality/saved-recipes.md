@@ -85,16 +85,45 @@ two-step confirmation.
 
 ## Sharing And Copying
 
-Share uses the device share sheet when supported and otherwise copies readable text.
-Both paths include the recipe name, saved ingredient amounts, selected nutrition and
-`Created with blendCalc`. Sharing or cancelling does not modify the recipe.
+The card's Share control opens the `Share recipe` bottom sheet, which names the
+recipe and offers two user-initiated deliveries:
 
-A nutrition total is complete only when every ingredient has a usable numeric amount
-on its saved serving basis. Missing data or an unavailable exact serving conversion
-produces a labeled known subtotal and an incomplete-total explanation. If no ingredient
-has calculable data, the selected nutrient is unknown rather than zero. A reported zero
-remains zero; incompatible units never form one total. This export rule does not change
-Mix calculation fallback or stored food data.
+- **Share recipe text**, labelled **Copy recipe text** when the device has no share
+  sheet. The text holds the recipe name, `Makes N servings` when the recipe makes more
+  than one serving, saved ingredient amounts, selected nutrition totals, the
+  incompleteness note when it applies, `Created with blendCalc` and, as its last line,
+  the canonical HTTPS blendCalc link from the brand configuration.
+- **Create Story image**, an optional 1080×1920 PNG drawn in the browser from the same
+  share snapshot. It shows the blendCalc cup and wordmark, the recipe name on up to
+  three lines, the ingredient and serving counts, the ingredient list, a `Nutrition`
+  block labelled `Estimates · whole recipe`, the incompleteness note when it applies,
+  `Created with blendCalc` and the readable link `www.blendcalc.food`, all inside the
+  Story safe area. The preview carries alternative text describing its contents.
+  `Share Story image` appears only when the browser confirms it can share files;
+  `Download Story image` is always offered and names the file after the recipe. When
+  the browser cannot draw images the action stays visible but disabled with an
+  explanation, and text sharing remains available.
+
+Text and image render one snapshot under the same serving conversion and nutrition
+rules. A nutrition total is complete only when every ingredient has a usable numeric
+amount on its saved serving basis. Missing data or an unavailable exact serving
+conversion produces a labelled known subtotal (`known; total incomplete (1 of 2
+ingredients)` in text, `Known subtotal · 1 of 2 ingredients` in the image) and the
+incompleteness note. If no ingredient has calculable data, the selected nutrient is
+unknown rather than zero. A reported zero remains zero; incompatible units never form
+one total. Nutrition is always whole-recipe and labelled as estimates. This export rule
+does not change Mix calculation fallback or stored food data.
+
+Overflow is explicit, never silent: a name longer than three lines ends with an
+ellipsis, a row that does not fit its column is shortened with an ellipsis, and
+ingredients or nutrients that do not fit become `+ N more ingredients` and
+`+ N more nutrients` rows. The preview caption and alternative text repeat those counts
+and point to the recipe text, which always lists everything.
+
+Sharing, copying, downloading, closing the device share sheet, an unsupported image
+share and a failed creation or share never modify the recipe, publish it anywhere or
+create a public page. Closing the sheet discards the preview and returns focus to the
+Share control.
 
 ## Empty And Loading States
 
