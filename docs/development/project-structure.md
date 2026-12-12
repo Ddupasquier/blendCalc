@@ -196,7 +196,6 @@ its shared visual frame. Ingredients supplies a footer snippet to its existing l
 scroll owner; Mix and Saved mount the same component within their own scroll surfaces.
 `server/advertising/advertising.server.ts` and `/api/advertising/access` own trusted
 eligibility/configuration; the schema owns the service-managed access projection.
-The deterministic preview remains test material under `tests/fixtures/advertising/`.
 `src/routes/privacy` composes `components/privacy/PrivacyNotice`; the notice owns public
 privacy copy, while `AdvertisingPrivacyChoices` owns browser/provider choices. The
 repeated public/Profile links are `common/navigation/PublicPolicyLinks`.
