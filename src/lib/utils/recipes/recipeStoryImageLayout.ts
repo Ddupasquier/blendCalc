@@ -20,9 +20,9 @@ export const STORY_IMAGE_SAFE_BOTTOM = 1670;
 /** Font stacks mirror the shared typography tokens in `src/styles/_variables.scss`. */
 export const STORY_IMAGE_FONT_FAMILIES = {
 	display:
-		'"Plus Jakarta Sans", "Avenir Next", "Segoe UI Variable Display", "Trebuchet MS", system-ui, sans-serif',
+		'"Avenir Next", "Segoe UI Variable Display", "Trebuchet MS", system-ui, sans-serif',
 	interface:
-		'"DM Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif',
+		'"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif',
 	data: '"Arial Narrow", "Aptos Narrow", Arial, sans-serif',
 } as const;
 
