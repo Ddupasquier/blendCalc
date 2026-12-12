@@ -68,7 +68,11 @@ export default defineConfig({
 				command: "npm run test:e2e:server",
 				url: applicationBaseUrl,
 				reuseExistingServer: !process.env.CI,
-				timeout: 180_000,
+				// The test-mode build and preview start take about two minutes on an
+				// idle machine. Locally they share the development Mac with both local
+				// Supabase stacks and the external checkout drive, where they have
+				// taken up to seven minutes, so only local runs wait longer.
+				timeout: process.env.CI ? 180_000 : 600_000,
 			},
 	projects: [
 		{
