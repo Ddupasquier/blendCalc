@@ -15,7 +15,6 @@ import type {
 	NutrientMeta,
 } from "./nutrientTypes";
 import type { MixGoalMap, MixNutrientGoal } from "$lib/utils/mix/goals/types";
-import { evaluateMixGoal } from "$lib/utils/mix/goals/goalEvaluation";
 import type { ServingConversion } from "$lib/utils/serving/servingAmount";
 import { formatMixQuantity } from "$lib/utils/mix/formatting/mixQuantity";
 import { getMixNutrientContribution } from "./nutrientAvailability";
@@ -42,7 +41,7 @@ export const getDefaultNutrientGoal = (
 	return getDefaultMixGoals()[id] ?? null;
 };
 
-export const getEffectiveNutrientGoal = (
+const getEffectiveNutrientGoal = (
 	nutrient: NutrientMeta,
 	nutrientGoals: MixGoalMap,
 ) => nutrientGoals[Number(nutrient.id)] ?? null;
@@ -60,7 +59,7 @@ export const getFoodNutrientAmount = (
 		servingConversions,
 	);
 
-export const getFoodNutrientAmountForMixServing = (
+const getFoodNutrientAmountForMixServing = (
 	food: FoodItem,
 	nutrientId: number,
 	servingGrams: Record<number, number>,
@@ -210,26 +209,3 @@ export const getNutrientProgress = (
 		];
 	});
 };
-
-export const getNutrientGoalEvaluations = (
-	nutrients: NutrientMeta[],
-	foods: FoodItem[],
-	nutrientGoals: MixGoalMap,
-	servingGrams: Record<number, number>,
-	servingConversions?: MixServingConversionMap,
-) =>
-	nutrients.flatMap((nutrient) => {
-		const goal = getEffectiveNutrientGoal(nutrient, nutrientGoals);
-		if (!goal) return [];
-		return [
-			evaluateMixGoal(
-				goal,
-				getNutrientTotal(
-					foods,
-					Number(nutrient.id),
-					servingGrams,
-					servingConversions,
-				),
-			),
-		];
-	});

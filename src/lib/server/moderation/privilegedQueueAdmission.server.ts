@@ -23,7 +23,7 @@ const ADMISSION_SCHEMA_ERROR_CODES = new Set([
 type AdmissionScope =
 	"catalog_review" | "data_operations" | "product_submissions";
 
-export type PrivilegedQueueAdmissionOptions = {
+type PrivilegedQueueAdmissionOptions = {
 	/** Monotonic clock in milliseconds; tests inject one to exhaust the budget. */
 	now?: () => number;
 };

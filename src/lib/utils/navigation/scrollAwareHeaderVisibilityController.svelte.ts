@@ -69,7 +69,3 @@ export const createScrollAwareHeaderVisibilityController = ({
 
 	return { state, handleScroll, observe, show };
 };
-
-export type ScrollAwareHeaderVisibilityController = ReturnType<
-	typeof createScrollAwareHeaderVisibilityController
->;

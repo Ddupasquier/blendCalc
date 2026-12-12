@@ -5,7 +5,7 @@ import {
 	readBlendCalcAPIReadMode,
 } from "../v1/blendCalcAPIIsolatedClient.server";
 
-export type BlendCalcAPIOperation =
+type BlendCalcAPIOperation =
 	"categories" | "product" | "revisions" | "search" | "unknown";
 
 export type BlendCalcAPIDatabaseObservation = {

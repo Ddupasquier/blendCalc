@@ -1,4 +1,4 @@
-export type PrivilegedActionBadgeVariant = "action" | "profile";
+type PrivilegedActionBadgeVariant = "action" | "profile";
 
 export type PrivilegedActionBadgeProps = {
 	label?: string;

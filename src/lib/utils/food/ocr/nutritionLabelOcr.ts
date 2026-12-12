@@ -32,7 +32,7 @@ export type NutritionLabelServingCandidate = {
 	gramWeight: number;
 };
 
-export type NutritionLabelOcrResult = {
+type NutritionLabelOcrResult = {
 	candidates: NutritionLabelOcrCandidate[];
 	qualitativeFacts: NutritionLabelOcrQualitativeFact[];
 	serving: NutritionLabelServingCandidate | null;

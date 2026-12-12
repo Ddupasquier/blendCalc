@@ -1,13 +1,13 @@
 import { UserFacingError } from "$lib/utils/errors/userFacingErrors";
 
-export type SmartImagePlacementFailurePhase =
+type SmartImagePlacementFailurePhase =
 	| "image-load"
 	| "image-prepare"
 	| "worker-load"
 	| "worker-configure"
 	| "recognition";
 
-export type SmartImagePlacementFailureReasonCode =
+type SmartImagePlacementFailureReasonCode =
 	| "photo-unavailable"
 	| "photo-unreadable"
 	| "canvas-unavailable"
@@ -15,7 +15,7 @@ export type SmartImagePlacementFailureReasonCode =
 	| "ocr-configuration-failed"
 	| "ocr-recognition-failed";
 
-export type SmartImagePlacementDiagnostic = {
+type SmartImagePlacementDiagnostic = {
 	phase: SmartImagePlacementFailurePhase | "unknown";
 	reasonCode: SmartImagePlacementFailureReasonCode | "unexpected-failure";
 };

@@ -1,4 +1,4 @@
-export const AD_BREAK_ACTION_THRESHOLD = 10;
+const AD_BREAK_ACTION_THRESHOLD = 10;
 export const AD_BREAK_GRACE_MS = 5 * 60_000;
 export const AD_BREAK_INTERVAL_MS = 30 * 60_000;
 
@@ -17,7 +17,7 @@ export type AdContext = {
 	publisherContentAvailable: boolean;
 };
 
-export type AdUsage = {
+type AdUsage = {
 	version: 1;
 	startedAt: number;
 	completedActions: number;

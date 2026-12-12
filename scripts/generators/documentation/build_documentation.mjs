@@ -32,13 +32,8 @@ import {
 } from "../../lib/documentation/render_markdown.mjs";
 import { renderSite } from "../../lib/documentation/render_site.mjs";
 
-export const repositoryRoot = fileURLToPath(
-	new URL("../../../", import.meta.url),
-);
-export const documentationOutput = resolve(
-	repositoryRoot,
-	"dist/documentation",
-);
+const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
+const documentationOutput = resolve(repositoryRoot, "dist/documentation");
 
 export function buildDocumentation({
 	base = "/",

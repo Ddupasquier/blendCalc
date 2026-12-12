@@ -1,7 +1,7 @@
 import type { FoodItem, FoodSafetyAlert } from "$lib/utils/food/types";
 
 /** `product` describes one food; `recipe` describes a saved recipe's recalled ingredients. */
-export type ProductSafetyAlertsSubject = "product" | "recipe";
+type ProductSafetyAlertsSubject = "product" | "recipe";
 
 export type ProductSafetyAlertsProps = {
 	food?: FoodItem;

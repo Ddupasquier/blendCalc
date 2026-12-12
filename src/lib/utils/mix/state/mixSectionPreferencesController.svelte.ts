@@ -105,7 +105,3 @@ export const createMixSectionPreferencesController = ({
 		setDisclosure,
 	};
 };
-
-export type MixSectionPreferencesController = ReturnType<
-	typeof createMixSectionPreferencesController
->;

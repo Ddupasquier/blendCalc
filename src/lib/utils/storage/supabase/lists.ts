@@ -18,7 +18,7 @@ import {
 
 type CloudListType = "fridge" | "shopping";
 
-export type CloudListPlacementResult =
+type CloudListPlacementResult =
 	| "added"
 	| "duplicate"
 	| "moved"
@@ -26,7 +26,7 @@ export type CloudListPlacementResult =
 	| "move-required:shopping"
 	| "error";
 
-export type CloudListRenameResult =
+type CloudListRenameResult =
 	"renamed" | "duplicate" | "missing" | "unchanged" | "invalid" | "error";
 
 export type CloudIngredientListIndex = Record<

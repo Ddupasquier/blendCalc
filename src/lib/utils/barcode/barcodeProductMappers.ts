@@ -120,7 +120,7 @@ export type OpenFoodFactsProduct = {
 	nutriments?: OpenFoodFactsNutriments;
 };
 
-export type OpenFoodFactsIngredient = {
+type OpenFoodFactsIngredient = {
 	id?: string;
 	text?: string;
 	percent?: number | string;
@@ -242,7 +242,7 @@ const normalizeAlcoholByVolumeUnit = (value: unknown) =>
 		.toLocaleLowerCase()
 		.replace(/\s+/g, "");
 
-export const parseOpenFoodFactsAlcoholByVolume = (
+const parseOpenFoodFactsAlcoholByVolume = (
 	nutriments: OpenFoodFactsNutriments | undefined,
 ): FoodAlcoholByVolume | undefined => {
 	if (!nutriments) return undefined;

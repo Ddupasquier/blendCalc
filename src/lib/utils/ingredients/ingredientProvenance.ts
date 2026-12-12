@@ -3,17 +3,15 @@ import type { Database } from "$lib/types/database.types";
 import type { FoodItem, FoodTrustStatus } from "$lib/utils/food/types";
 import { isPrivateCustomFood } from "$lib/utils/food/records/foodClassification";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-export type IngredientProvenanceDimension = "source" | "trust";
-export type IngredientSourceKey =
+type IngredientSourceKey =
 	| "usda"
 	| "open-food-facts"
 	| "national-dataset"
 	| "shared-catalog"
 	| "custom"
 	| "unknown";
-export type IngredientTrustStatus = FoodTrustStatus;
-export type IngredientBadgeTone = "info" | "success" | "custom" | "neutral";
+type IngredientTrustStatus = FoodTrustStatus;
+type IngredientBadgeTone = "info" | "success" | "custom" | "neutral";
 
 export type IngredientProvenanceOption = Pick<
 	Database["public"]["Tables"]["ingredient_provenance_options"]["Row"],
@@ -68,15 +66,17 @@ export const isIngredientTrustFilter = (value: string) =>
 	value === "any" || TRUST_STATUSES.has(value as IngredientTrustStatus);
 
 export const getFoodSourceKey = (food: FoodItem): IngredientSourceKey => {
-	const sourceKey = food.sourceKey === "fdc"
-		? "usda"
-		: food.sourceKey === "health-canada-cnf" ||
-				food.sourceKey === "uk-cofid" ||
-				food.sourceKey === "fsanz-afcd"
-			? "national-dataset"
-		: food.sourceKey === "community-reviewed" || food.sourceKey === "community"
-			? "shared-catalog"
-			: food.sourceKey;
+	const sourceKey =
+		food.sourceKey === "fdc"
+			? "usda"
+			: food.sourceKey === "health-canada-cnf" ||
+				  food.sourceKey === "uk-cofid" ||
+				  food.sourceKey === "fsanz-afcd"
+				? "national-dataset"
+				: food.sourceKey === "community-reviewed" ||
+					  food.sourceKey === "community"
+					? "shared-catalog"
+					: food.sourceKey;
 	if (food.sharedProductId && (!sourceKey || sourceKey === "custom")) {
 		return "shared-catalog";
 	}
@@ -102,7 +102,7 @@ export const getFoodTrustStatus = (food: FoodItem): IngredientTrustStatus => {
 	) {
 		return food.sharedProductConfidence === "imported"
 			? "unverified"
-			: food.sharedProductConfidence as IngredientTrustStatus;
+			: (food.sharedProductConfidence as IngredientTrustStatus);
 	}
 	if (isPrivateCustomFood(food)) return "user-private";
 	return "unverified";

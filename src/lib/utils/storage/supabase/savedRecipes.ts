@@ -8,7 +8,7 @@ import {
 	toJson,
 } from "./shared";
 
-export type CloudSavedRecipeWriteResult = "saved" | "duplicate" | "error";
+type CloudSavedRecipeWriteResult = "saved" | "duplicate" | "error";
 
 const hasFavoriteRecipeTarget = (relationship: unknown, recipeId: string) => {
 	const rows = Array.isArray(relationship) ? relationship : [relationship];

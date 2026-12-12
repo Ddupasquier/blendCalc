@@ -2,13 +2,13 @@ import { createHmac } from "node:crypto";
 import * as env from "$app/env/private";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 
-export type RequestRateLimitPolicy = {
+type RequestRateLimitPolicy = {
 	scope: string;
 	limit: number;
 	windowSeconds: number;
 };
 
-export type RequestRateLimitLayer = RequestRateLimitPolicy & {
+type RequestRateLimitLayer = RequestRateLimitPolicy & {
 	subject: string;
 };
 

@@ -30,7 +30,7 @@ export const EXAMPLE_SOURCE = {
 export const getExampleSourceRecordUrl = (fdcId: number) =>
 	`https://fdc.nal.usda.gov/food-details/${fdcId}/nutrients`;
 
-export type ExampleFood = {
+type ExampleFood = {
 	id: string;
 	name: string;
 	category: string;
@@ -122,8 +122,8 @@ export const EXAMPLE_RECORDS_WITHOUT_FIBER = [
 
 export const EXAMPLE_SERVINGS = 2;
 
-export type ExampleRecipeEntry = { food: ExampleFood; grams: number };
-export type ExampleContribution = ExampleRecipeEntry & {
+type ExampleRecipeEntry = { food: ExampleFood; grams: number };
+type ExampleContribution = ExampleRecipeEntry & {
 	nutrients: ExampleNutrients;
 };
 export type ExampleRecipe = {
@@ -147,7 +147,7 @@ export const createExampleRecipeEntries = (): ExampleRecipeEntry[] =>
 	EXAMPLE_FOODS.map((food) => ({ food, grams: food.grams }));
 
 /** Reference value × grams used ÷ the record's basis grams, exactly as the guide states it. */
-export const scaleExampleValue = (valuePer100g: number, grams: number) =>
+const scaleExampleValue = (valuePer100g: number, grams: number) =>
 	(valuePer100g * grams) / NUTRIENT_DATA_BASIS_GRAMS;
 
 /** Scale every ingredient to its amount, add the ingredients, then divide by equal servings. */

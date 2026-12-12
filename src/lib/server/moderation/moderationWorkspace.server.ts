@@ -77,7 +77,7 @@ type ModerationLoadEvent = Pick<RequestEvent, "locals" | "url">;
 type ModerationAction = (
 	event: Pick<RequestEvent, "locals" | "request">,
 ) => Promise<unknown>;
-export type ModerationWorkspaceDataScope =
+type ModerationWorkspaceDataScope =
 	| "product-submissions"
 	| "food-warning-reports"
 	| "profile-images"

@@ -66,7 +66,7 @@ const isDifferenceSeverity = (
 ): value is ProductDifferenceSeverity =>
 	value === "low" || value === "medium" || value === "high";
 
-export const readDefaultProductResolutionPolicy = async (
+const readDefaultProductResolutionPolicy = async (
 	supabase: SupabaseClient<Database>,
 ): Promise<ProductResolutionPolicy> => {
 	const policyResult = await supabase

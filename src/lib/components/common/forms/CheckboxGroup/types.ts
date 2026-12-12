@@ -1,4 +1,4 @@
-export type CheckboxGroupOption = {
+type CheckboxGroupOption = {
 	id: string | number;
 	label: string;
 };

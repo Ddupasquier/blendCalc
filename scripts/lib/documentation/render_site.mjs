@@ -36,7 +36,7 @@ const icon = (name) => {
 };
 
 /** @param {DocumentationSections} sections @param {string} current @param {string} base */
-export function renderNavigation(sections, current, base) {
+function renderNavigation(sections, current, base) {
 	return sections
 		.map(
 			(section) =>

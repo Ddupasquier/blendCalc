@@ -6,10 +6,10 @@ export const SAVED_RECIPES_ROUTE_OVERLAYS = {
 	recallNotice: "recall-notice",
 } as const;
 
-export type SavedRecipesRouteOverlay =
+type SavedRecipesRouteOverlay =
 	(typeof SAVED_RECIPES_ROUTE_OVERLAYS)[keyof typeof SAVED_RECIPES_ROUTE_OVERLAYS];
 
-export type SavedRecipesRouteState = {
+type SavedRecipesRouteState = {
 	overlay: SavedRecipesRouteOverlay | null;
 	recipeId: string | null;
 };

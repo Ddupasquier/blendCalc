@@ -1,7 +1,7 @@
 import type { StatusMessageTone } from "$lib/components/common/feedback/StatusMessage/types";
 import type { FoodDataQualityNotice } from "./foodDataQuality";
 
-export type FoodDataQualityMessage = {
+type FoodDataQualityMessage = {
 	tone: StatusMessageTone;
 	title: string;
 	message: string;

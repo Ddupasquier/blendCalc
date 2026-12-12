@@ -4,10 +4,12 @@
  * Run: `node scripts/operations/recovery/verify_protected_hosted_backup.mjs /absolute/path/to/backup`
  */
 
-import { createHash } from "node:crypto";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { validateMigrationManifest } from "../../lib/recovery/protectedBackup.mjs";
+import {
+	hashFile,
+	validateMigrationManifest,
+} from "../../lib/recovery/protectedBackup.mjs";
 
 const backupArgument = process.argv[2];
 if (!backupArgument || !isAbsolute(backupArgument)) {
@@ -29,15 +31,6 @@ const getSafeBackupPath = (relativePath) => {
 	}
 	return targetPath;
 };
-
-const hashFile = (filePath) =>
-	new Promise((resolveHash, rejectHash) => {
-		const hash = createHash("sha256");
-		const input = createReadStream(filePath);
-		input.on("data", (chunk) => hash.update(chunk));
-		input.on("error", rejectHash);
-		input.on("end", () => resolveHash(hash.digest("hex")));
-	});
 
 const requiredFiles = [
 	"public-schema.sql",

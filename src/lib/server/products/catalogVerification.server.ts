@@ -27,7 +27,7 @@ import { createCatalogFoodFromDraft } from "./catalogFood.server";
 import type { CatalogSourceAccuracyConflict } from "./catalogSourceAccuracy.server";
 import type { ResolvedFoodCategory } from "./categoryMapping.server";
 
-export type CatalogObservationSource =
+type CatalogObservationSource =
 	"usda" | "open-food-facts" | "user-label" | "manufacturer" | "gs1";
 
 export type CatalogObservation = {
@@ -369,20 +369,6 @@ export const buildUsdaVerifiedCatalogBundle = (
 		userFood,
 		usdaDraft,
 		[usdaDraft],
-		category,
-		policy,
-	);
-
-export const buildOpenFoodFactsCatalogBundle = (
-	userFood: FoodItem,
-	openFoodFactsDraft: BarcodeProductDraft,
-	category: ResolvedFoodCategory,
-	policy: ProductResolutionPolicy,
-): CatalogVerificationBundle =>
-	buildCombinedSourceCatalogBundle(
-		userFood,
-		openFoodFactsDraft,
-		[openFoodFactsDraft],
 		category,
 		policy,
 	);

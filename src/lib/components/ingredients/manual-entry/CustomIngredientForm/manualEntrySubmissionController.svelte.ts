@@ -258,7 +258,3 @@ export const createManualEntrySubmissionController = ({
 		handleSubmit,
 	};
 };
-
-export type ManualEntrySubmissionController = ReturnType<
-	typeof createManualEntrySubmissionController
->;

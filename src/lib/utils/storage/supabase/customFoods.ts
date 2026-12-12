@@ -14,11 +14,8 @@ import {
 	toJson,
 } from "./shared";
 
-export type CloudCustomFoodWriteResult =
-	| "saved"
-	| "duplicate-name"
-	| "duplicate-barcode"
-	| "error";
+type CloudCustomFoodWriteResult =
+	"saved" | "duplicate-name" | "duplicate-barcode" | "error";
 
 type CloudCustomFoodRow = Pick<
 	Database["public"]["Tables"]["custom_foods"]["Row"],
@@ -44,9 +41,7 @@ const hydrateCloudCustomFoods = async (
 
 	return rows.map((row) => {
 		const catalogFood = hydrateFoodWithCatalogState(
-			normalizeFoodProductName(
-				row.food as unknown as FoodItem,
-			) as FoodItem,
+			normalizeFoodProductName(row.food as unknown as FoodItem) as FoodItem,
 			{
 				shared_product_id:
 					(row.food as unknown as FoodItem).sharedProductId ?? null,

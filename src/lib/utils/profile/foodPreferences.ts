@@ -1,12 +1,12 @@
 import type { RegulatoryRegionOption } from "./regulatoryRegion";
 
-export const FOOD_PREFERENCE_MAX_ITEMS = 30;
+const FOOD_PREFERENCE_MAX_ITEMS = 30;
 export const FOOD_PREFERENCE_MAX_LENGTH = 60;
-export const DEFAULT_SERVING_SIZE_MAX_GRAMS = 5000;
-export const OUNCE_TO_GRAMS = 28.349523125;
+const DEFAULT_SERVING_SIZE_MAX_GRAMS = 5000;
+const OUNCE_TO_GRAMS = 28.349523125;
 
-export const FOOD_PREFERENCE_UNIT_SYSTEMS = ["metric", "us"] as const;
-export const DEFAULT_SERVING_UNITS = ["g", "oz"] as const;
+const FOOD_PREFERENCE_UNIT_SYSTEMS = ["metric", "us"] as const;
+const DEFAULT_SERVING_UNITS = ["g", "oz"] as const;
 
 export type FoodPreferenceUnitSystem =
 	(typeof FOOD_PREFERENCE_UNIT_SYSTEMS)[number];
@@ -113,7 +113,7 @@ export const getExactServingSizeConversionPreview = (
 	return `${formatExactServingConversionAmount(parsedQuantity)} ${unit} = ${formatExactServingConversionAmount(convertedAmount)} ${convertedUnit} · Exact unit conversion`;
 };
 
-export const hasFoodPreferenceValues = (values: FoodPreferenceFormValues) =>
+const hasFoodPreferenceValues = (values: FoodPreferenceFormValues) =>
 	Boolean(
 		values.unitSystem ||
 		values.regulatoryRegionCode ||

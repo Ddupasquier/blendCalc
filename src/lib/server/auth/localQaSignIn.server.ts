@@ -21,7 +21,7 @@ export type LocalQaRuntimeInput = {
 	accountsBase64?: string;
 };
 
-export type LocalQaSignInAccount = {
+type LocalQaSignInAccount = {
 	key: string;
 	displayName: string;
 	email: string;
@@ -29,7 +29,7 @@ export type LocalQaSignInAccount = {
 	purpose: string;
 };
 
-export type LocalQaSignInPageData = {
+type LocalQaSignInPageData = {
 	accounts: LocalQaSignInAccount[];
 };
 

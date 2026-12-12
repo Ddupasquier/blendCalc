@@ -19,7 +19,7 @@ export const escapeHtml = (value) =>
 	);
 
 /** @param {string} html */
-export const plainText = (html) =>
+const plainText = (html) =>
 	html.replace(/<[^>]*>/g, "").replace(
 		/&(?:amp|lt|gt|quot|#39);/g,
 		(entity) =>

@@ -1,7 +1,7 @@
 import type { CollapsibleSectionHeadingLevel } from "$lib/components/common/disclosure/CollapsibleSection/types";
 import type { Snippet } from "svelte";
 
-export type MixPanelAttentionTone = "neutral" | "warning" | "danger";
+type MixPanelAttentionTone = "neutral" | "warning" | "danger";
 
 export type MixPanelSectionProps = {
 	title: string;

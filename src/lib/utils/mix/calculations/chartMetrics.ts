@@ -1,4 +1,3 @@
-import { getMixRuntimeConfiguration } from "$lib/utils/food/reference/appReferenceCatalog";
 import type { FoodItem } from "$lib/utils/food/types";
 import type { NutrientChartMetric, NutrientMeta } from "./nutrientTypes";
 import { getDefaultNutrientGoal, getNutrientTotal } from "./nutrientTotals";
@@ -89,38 +88,6 @@ export const getGoalValues = (metrics: NutrientChartMetric[]) => {
 	);
 };
 
-export const getChartColors = (progress: number) => {
-	const thresholds = getMixRuntimeConfiguration().progressThresholds;
-	if (progress <= thresholds.atGoal) {
-		return CHART_COLORS.atGoal;
-	}
-
-	if (progress <= thresholds.barelyOver) {
-		return CHART_COLORS.barelyOver;
-	}
-
-	if (progress <= thresholds.midwayOver) {
-		return CHART_COLORS.midwayOver;
-	}
-
-	return CHART_COLORS.wayOver;
-};
-
-export const getPointColors = (progressValues: number[]) => {
-	const tolerance = getMixRuntimeConfiguration().pointGoalTolerance;
-	return progressValues.map((progress) => {
-		if (progress > 1 + tolerance) {
-			return CHART_COLORS.wayOver;
-		}
-
-		if (progress >= 1 - tolerance) {
-			return CHART_COLORS.atGoal;
-		}
-
-		return CHART_COLORS.barelyOver;
-	});
-};
-
 export const getEvaluationChartColors = (evaluations: MixGoalEvaluation[]) => {
 	if (evaluations.some((evaluation) => evaluation.tone === "danger")) {
 		return CHART_COLORS.wayOver;
@@ -138,7 +105,7 @@ export const getEvaluationPointColors = (evaluations: MixGoalEvaluation[]) =>
 		return CHART_COLORS.atGoal;
 	});
 
-export const clampChartValue = (value: number) => {
+const clampChartValue = (value: number) => {
 	if (!Number.isFinite(value)) return 0;
 	return Math.max(0, Math.min(value, 1));
 };

@@ -10,7 +10,6 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
 	chmodSync,
-	createReadStream,
 	mkdirSync,
 	readdirSync,
 	statSync,
@@ -22,6 +21,7 @@ import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
 import {
 	buildMigrationManifest,
+	hashFile,
 	parseLinkedMigrationList,
 	resolveProtectedBackupRoot,
 } from "../../lib/recovery/protectedBackup.mjs";
@@ -115,15 +115,6 @@ const listStorageObjects = async (supabase, bucketName, prefix = "") => {
 
 	return objects;
 };
-
-const hashFile = (filePath) =>
-	new Promise((resolveHash, rejectHash) => {
-		const hash = createHash("sha256");
-		const input = createReadStream(filePath);
-		input.on("data", (chunk) => hash.update(chunk));
-		input.on("error", rejectHash);
-		input.on("end", () => resolveHash(hash.digest("hex")));
-	});
 
 const listFiles = (directory) =>
 	readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

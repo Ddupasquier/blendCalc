@@ -1,6 +1,6 @@
 import type { Snippet } from "svelte";
 
-export type StatusIconBadgeTone = "info" | "success" | "warning" | "error";
+type StatusIconBadgeTone = "info" | "success" | "warning" | "error";
 
 export type StatusIconBadgeProps = {
 	label: string;

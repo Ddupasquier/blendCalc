@@ -21,7 +21,7 @@ const createFinding = (id, label, status, detail) => ({
 	detail,
 });
 
-export const splitRedirectUrls = (value) =>
+const splitRedirectUrls = (value) =>
 	String(value ?? "")
 		.split(",")
 		.map((redirectUrl) => redirectUrl.trim())

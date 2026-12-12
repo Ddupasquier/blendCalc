@@ -241,6 +241,6 @@ export const createAdvertisingSession = () => {
 		persistUsage,
 	};
 };
-export type AdvertisingSession = ReturnType<typeof createAdvertisingSession>;
+type AdvertisingSession = ReturnType<typeof createAdvertisingSession>;
 export const getAdvertisingSession = () =>
 	getContext<AdvertisingSession | undefined>(ADVERTISING_SESSION_CONTEXT);

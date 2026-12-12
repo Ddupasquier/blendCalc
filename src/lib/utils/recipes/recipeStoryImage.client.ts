@@ -13,7 +13,7 @@ import {
 	type StoryImageTextStyle,
 } from "./recipeStoryImageLayout";
 
-export const STORY_IMAGE_MIME_TYPE = "image/png";
+const STORY_IMAGE_MIME_TYPE = "image/png";
 
 export type SavedRecipeStoryImage = {
 	blob: Blob;

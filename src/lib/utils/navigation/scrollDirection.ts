@@ -1,6 +1,6 @@
 export type ScrollDirection = "up" | "down";
 
-export type ScrollDirectionTrackerOptions = {
+type ScrollDirectionTrackerOptions = {
 	hideDistance?: number;
 	revealDistance?: number;
 	topBoundary?: number;
@@ -74,8 +74,7 @@ export const createScrollDirectionTracker = ({
 		}
 
 		previousScrollTop = nextScrollTop;
-		const threshold =
-			nextDirection === "down" ? hideDistance : revealDistance;
+		const threshold = nextDirection === "down" ? hideDistance : revealDistance;
 
 		if (
 			Math.abs(nextScrollTop - directionAnchor) < threshold ||

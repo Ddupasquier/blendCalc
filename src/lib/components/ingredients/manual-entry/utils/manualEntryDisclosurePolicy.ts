@@ -4,14 +4,14 @@ import type {
 	ManualEntryNutrientGroup,
 } from "$lib/utils/food/nutrients/nutrientDefinitions";
 
-export type ManualEntryDisclosurePolicy = {
+type ManualEntryDisclosurePolicy = {
 	profile: ProductRegulatoryDisclosureProfile | null;
 	requiresStandardNutrition: boolean;
 	allowsMissingServingWeight: boolean;
 	requiresAlcoholByVolume: boolean;
 };
 
-export type ManualEntryNutritionFieldPolicy = {
+type ManualEntryNutritionFieldPolicy = {
 	requiresNutritionFields: boolean;
 	helper: string;
 };

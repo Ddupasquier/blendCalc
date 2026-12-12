@@ -41,7 +41,7 @@ const resolutionActions = new Set([
 	"duplicate",
 ] as const);
 
-export type FoodCompatibilityFeedbackReview = {
+type FoodCompatibilityFeedbackReview = {
 	id: string;
 	status: "confirmed" | "dismissed";
 	resolutionAction:
@@ -53,7 +53,7 @@ export type FoodCompatibilityFeedbackReview = {
 	reviewNote: string;
 };
 
-export type FoodCompatibilityFeedbackReviewResult = {
+type FoodCompatibilityFeedbackReviewResult = {
 	reviewed: boolean;
 	followUpStatus: "not_required" | "open";
 	followUpType:
@@ -61,7 +61,7 @@ export type FoodCompatibilityFeedbackReviewResult = {
 	followUpId: string | null;
 };
 
-export type MissingFoodWarningFeedbackRequest = {
+type MissingFoodWarningFeedbackRequest = {
 	sharedProductId: string | null;
 	sourceKey: string | null;
 	sourceId: string;

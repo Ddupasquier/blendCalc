@@ -60,10 +60,9 @@ const normalizeLegacyUsdaNdbNumber = (value: number | string | undefined) => {
 	return digits ? digits.padStart(5, "0") : null;
 };
 
-export const FDC_CONFIGURATION_MESSAGE =
-	"Food search is temporarily unavailable.";
+const FDC_CONFIGURATION_MESSAGE = "Food search is temporarily unavailable.";
 
-export class FdcConfigurationError extends Error {
+class FdcConfigurationError extends Error {
 	constructor(message = FDC_CONFIGURATION_MESSAGE) {
 		super(message);
 		this.name = "FdcConfigurationError";

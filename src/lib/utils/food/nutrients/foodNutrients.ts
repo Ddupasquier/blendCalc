@@ -17,7 +17,7 @@ import {
 export type NutrientResolutionMethod =
 	"exact" | "mapped" | "derived" | "missing";
 
-export type ResolvedFoodNutrient = {
+type ResolvedFoodNutrient = {
 	nutrient: FoodNutrient | null;
 	value: number | null;
 	source: NutrientResolutionMethod;
@@ -72,7 +72,7 @@ export const getFoodNutrientExactMassBasisGrams = (
 	return serving?.gramWeight ? basisQuantity * serving.gramWeight : null;
 };
 
-export type ComparableFoodNutrientAmount = {
+type ComparableFoodNutrientAmount = {
 	value: number;
 	basisKey: string;
 };

@@ -24,7 +24,7 @@ import { readNormalizedNutrientsByParent } from "$lib/utils/storage/supabase/nor
 import { readFoodServingsByParent } from "$lib/utils/storage/supabase/servings";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type CloudFoodListHydrationRow = Pick<
+type CloudFoodListHydrationRow = Pick<
 	Database["public"]["Tables"]["user_food_list_items"]["Row"],
 	| "id"
 	| "food"

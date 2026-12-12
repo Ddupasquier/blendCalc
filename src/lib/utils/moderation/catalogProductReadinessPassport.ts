@@ -16,20 +16,20 @@ export type CatalogProductReadinessIssue = {
 	impact: "blocks_publication" | "does_not_block_publication";
 };
 
-export type CatalogProductReviewCompletion = {
+type CatalogProductReviewCompletion = {
 	requiredSafeRepairCheckCount: number;
 	completedSafeRepairCheckCount: number;
 	canFinish: boolean;
 };
 
-export type CatalogProductReviewDisposition = {
+type CatalogProductReviewDisposition = {
 	outcome: "accepted_withheld" | "accepted_evidence_gap";
 	reviewNote: string;
 	issueCount: number;
 	reviewedAt: string;
 };
 
-export type CatalogProductRevisionChange = {
+type CatalogProductRevisionChange = {
 	fieldPath: string;
 	fieldLabel: string;
 	changeType: "added" | "removed" | "changed";
@@ -38,7 +38,7 @@ export type CatalogProductRevisionChange = {
 	severity: "low" | "medium" | "high";
 };
 
-export type CatalogProductRevisionContext = {
+type CatalogProductRevisionContext = {
 	id: string;
 	number: number;
 	labelObservedAt: string;

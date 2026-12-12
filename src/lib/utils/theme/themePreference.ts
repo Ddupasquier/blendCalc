@@ -1,25 +1,21 @@
-export const THEME_PREFERENCES = ["system", "light", "dark"] as const;
+const THEME_PREFERENCES = ["system", "light", "dark"] as const;
 
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
-export type ResolvedTheme = Exclude<ThemePreference, "system">;
+type ResolvedTheme = Exclude<ThemePreference, "system">;
 
 export const THEME_PREFERENCE_COOKIE = "blendcalc-theme";
 export const LIGHT_THEME_COLOR = "#f8f8fb";
 export const DARK_THEME_COLOR = "#11141c";
 
-export const normalizeThemePreference = (
-	value: unknown,
-): ThemePreference => {
-	return isThemePreference(value)
-		? (value as ThemePreference)
-		: "system";
+export const normalizeThemePreference = (value: unknown): ThemePreference => {
+	return isThemePreference(value) ? (value as ThemePreference) : "system";
 };
 
-export const isThemePreference = (
-	value: unknown,
-): value is ThemePreference => {
-	return typeof value === "string" &&
-		THEME_PREFERENCES.includes(value as ThemePreference);
+export const isThemePreference = (value: unknown): value is ThemePreference => {
+	return (
+		typeof value === "string" &&
+		THEME_PREFERENCES.includes(value as ThemePreference)
+	);
 };
 
 export const resolveThemePreference = (

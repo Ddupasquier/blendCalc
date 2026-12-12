@@ -2,7 +2,7 @@ import type { FoodItem } from "$lib/utils/food/types";
 import { normalizePrivateCustomFoodFlag } from "$lib/utils/food/records/foodClassification";
 import { isIngredientTrustStatus } from "./ingredientProvenance";
 
-export type IngredientCatalogStateRow = {
+type IngredientCatalogStateRow = {
 	shared_product_id: string | null;
 	shared_product_submission_id: string | null;
 	source_key: string | null;

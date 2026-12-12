@@ -1,6 +1,6 @@
 import { SvelteMap } from "svelte/reactivity";
 
-export type ProgressiveListPage<Row> = {
+type ProgressiveListPage<Row> = {
 	items: Row[];
 	total: number;
 	nextCursor: string | null;

@@ -8,15 +8,14 @@ import { getServingMeasureOption } from "$lib/utils/serving/servingMeasureCatalo
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
 import { convertServingAmount } from "$lib/utils/serving/servingAmount";
 
-export type SavedRecipeShareNutrientStatus =
-	"complete" | "incomplete" | "unknown";
+type SavedRecipeShareNutrientStatus = "complete" | "incomplete" | "unknown";
 
-export type SavedRecipeShareUnknownReason =
+type SavedRecipeShareUnknownReason =
 	| "no calculable nutrient data"
 	| "incompatible nutrient units"
 	| "total unavailable";
 
-export type SavedRecipeShareIngredient = {
+type SavedRecipeShareIngredient = {
 	foodId: number;
 	amountText: string;
 	description: string;
@@ -51,7 +50,7 @@ export type SavedRecipeShareSnapshot = {
 };
 
 export const SAVED_RECIPE_SHARE_LINK = APP_PRODUCTION_ORIGIN;
-export const SAVED_RECIPE_SHARE_LINK_LABEL = APP_PRODUCTION_ORIGIN.replace(
+const SAVED_RECIPE_SHARE_LINK_LABEL = APP_PRODUCTION_ORIGIN.replace(
 	/^https:\/\//,
 	"",
 );
@@ -62,7 +61,7 @@ export const SAVED_RECIPE_INCOMPLETE_NUTRITION_NOTE =
 const formatAmount = (value: number) =>
 	new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
 
-export const getSavedRecipeServingCount = (recipe: SavedRecipe) =>
+const getSavedRecipeServingCount = (recipe: SavedRecipe) =>
 	Number.isInteger(recipe.servingCount) &&
 	Number(recipe.servingCount) >= 1 &&
 	Number(recipe.servingCount) <= 1000
@@ -198,7 +197,7 @@ export const getSavedRecipeShareSnapshot = (
 };
 
 /** The value column of one nutrient line, in the wording shared text has always used. */
-export const formatSavedRecipeShareNutrientValue = (
+const formatSavedRecipeShareNutrientValue = (
 	nutrient: SavedRecipeShareNutrient,
 ) => {
 	if (nutrient.status === "unknown" || nutrient.amountText === null)

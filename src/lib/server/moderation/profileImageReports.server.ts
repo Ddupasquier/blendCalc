@@ -2,17 +2,13 @@ import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import { PROFILE_AVATAR_BUCKET } from "$lib/utils/profile/profile";
 import { getDefaultDisplayName } from "$lib/utils/profile/profileValidation";
 
-export const PROFILE_IMAGE_REPORT_REASON_CODES = [
-	"explicit_content",
-	"graphic_violence",
-	"hate_or_harassment",
-	"impersonation",
-	"other",
-] as const;
-
 export type ProfileImageReportReasonCode =
-	(typeof PROFILE_IMAGE_REPORT_REASON_CODES)[number];
-export type ProfileImageReportDecision = "dismissed" | "removed";
+	| "explicit_content"
+	| "graphic_violence"
+	| "hate_or_harassment"
+	| "impersonation"
+	| "other";
+type ProfileImageReportDecision = "dismissed" | "removed";
 
 type DatabaseError = {
 	code?: string | null;

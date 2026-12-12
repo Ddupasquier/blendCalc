@@ -37,7 +37,7 @@ export type FoodCompatibilityMatchRule = {
 	priority: number;
 };
 
-export type FoodAllergenRegionalProfile = {
+type FoodAllergenRegionalProfile = {
 	key: string;
 	regionCode: string;
 	displayName: string;
@@ -84,7 +84,7 @@ export type FoodCompatibilityNeutralIngredientAlias = {
 	languageCode: string | null;
 };
 
-export type FoodCompatibilityPolicyExemption = {
+type FoodCompatibilityPolicyExemption = {
 	jurisdictionCode: string;
 	ingredientTermId: string | null;
 	ingredientTermKey: string | null;

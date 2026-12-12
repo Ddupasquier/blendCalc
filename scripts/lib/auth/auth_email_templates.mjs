@@ -85,7 +85,7 @@ export const AUTH_EMAIL_NOTIFICATION_DEFINITIONS = [
 	},
 ];
 
-export const AUTH_EMAIL_TEMPLATE_DIRECTORY = "supabase/templates";
+const AUTH_EMAIL_TEMPLATE_DIRECTORY = "supabase/templates";
 
 export const loadAuthEmailTemplateCatalog = ({
 	rootDirectory = process.cwd(),
@@ -114,7 +114,7 @@ export const loadAuthEmailTemplateCatalog = ({
 	})),
 });
 
-export const buildAuthEmailTemplatePatch = (catalog) => {
+const buildAuthEmailTemplatePatch = (catalog) => {
 	const patch = {
 		mailer_notifications_phone_changed_enabled: false,
 	};

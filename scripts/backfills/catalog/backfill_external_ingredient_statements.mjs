@@ -110,7 +110,7 @@ const uniqueStatements = (values) => {
 	});
 };
 
-export const buildNormalizedExternalIngredientFood = (
+const buildNormalizedExternalIngredientFood = (
 	food,
 	fallbackIngredientSource,
 	fallbackSourceReference,

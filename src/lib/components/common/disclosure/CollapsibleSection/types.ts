@@ -1,7 +1,7 @@
 import type { Snippet } from "svelte";
 
-export type CollapsibleSectionSurface = "accent" | "panel";
-export type CollapsibleSectionTone = "neutral" | "warning" | "danger";
+type CollapsibleSectionSurface = "accent" | "panel";
+type CollapsibleSectionTone = "neutral" | "warning" | "danger";
 export type CollapsibleSectionHeadingLevel = 2 | 3 | 4 | 5 | 6;
 
 export type CollapsibleSectionProps = {

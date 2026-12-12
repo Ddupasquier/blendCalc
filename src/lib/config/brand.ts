@@ -3,7 +3,7 @@ import { APP_VERSION } from "$lib/config/version";
 export const APP_NAME = "blendCalc";
 export const APP_PRODUCTION_ORIGIN = "https://www.blendcalc.food";
 /** Technical contact named in the User-Agent of outbound food-data requests. */
-export const APP_CONTACT_EMAIL = "support@blendcalc.food";
+const APP_CONTACT_EMAIL = "support@blendcalc.food";
 /** ModernCraft LLC's contact address, shown to visitors on About, privacy, terms and guides. */
 export const MODERNCRAFT_CONTACT_EMAIL = "contact@moderncraft.build";
 export const APP_DESCRIPTION =

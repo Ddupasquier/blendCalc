@@ -26,7 +26,7 @@ export const STORY_IMAGE_FONT_FAMILIES = {
 	data: '"Arial Narrow", "Aptos Narrow", Arial, sans-serif',
 } as const;
 
-export type StoryImageFontRole = keyof typeof STORY_IMAGE_FONT_FAMILIES;
+type StoryImageFontRole = keyof typeof STORY_IMAGE_FONT_FAMILIES;
 
 /**
  * The exported image is not themed, so it uses the fixed light brand palette from the
@@ -47,7 +47,7 @@ export const STORY_IMAGE_COLORS = {
 	cupFill: "#f7a6a1",
 } as const;
 
-export type StoryImageColorRole = keyof typeof STORY_IMAGE_COLORS;
+type StoryImageColorRole = keyof typeof STORY_IMAGE_COLORS;
 
 export type StoryImageTextStyle = {
 	role: StoryImageFontRole;
@@ -56,7 +56,7 @@ export type StoryImageTextStyle = {
 	color: StoryImageColorRole;
 };
 
-export type StoryImageTextAlign = "left" | "right";
+type StoryImageTextAlign = "left" | "right";
 
 export type StoryImageTextBlock = {
 	kind: "text";
@@ -80,7 +80,7 @@ export type StoryImageRectBlock = {
 	stroke?: StoryImageColorRole;
 };
 
-export type StoryImageRuleBlock = {
+type StoryImageRuleBlock = {
 	kind: "rule";
 	x: number;
 	y: number;
@@ -95,13 +95,13 @@ export type StoryImageBrandMarkBlock = {
 	size: number;
 };
 
-export type StoryImageBlock =
+type StoryImageBlock =
 	| StoryImageTextBlock
 	| StoryImageRectBlock
 	| StoryImageRuleBlock
 	| StoryImageBrandMarkBlock;
 
-export type StoryImageLayout = {
+type StoryImageLayout = {
 	width: number;
 	height: number;
 	blocks: StoryImageBlock[];

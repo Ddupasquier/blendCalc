@@ -1,18 +1,18 @@
 import type { FoodItem, FoodTrustStatus } from "$lib/utils/food/types";
 import { getFoodServings } from "$lib/utils/food/servings/foodServings";
 
-export type FoodPassportAvailabilityRow = {
+type FoodPassportAvailabilityRow = {
 	label: string;
 	value: string;
 	available: boolean;
 };
 
-export type FoodPassportHistoryRow = {
+type FoodPassportHistoryRow = {
 	label: string;
 	value: string;
 };
 
-export type FoodPassportPresentation = {
+type FoodPassportPresentation = {
 	statusLabel: string;
 	summary: string;
 	historyRows: FoodPassportHistoryRow[];

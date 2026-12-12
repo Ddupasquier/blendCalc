@@ -1,6 +1,6 @@
 type JsonRecord = Record<string, unknown>;
 
-export type NutrientMappingCandidate = {
+type NutrientMappingCandidate = {
 	nutrientId: number;
 	nutrientName: string;
 	nutrientNumber: string | null;

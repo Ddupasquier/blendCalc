@@ -44,7 +44,7 @@ import {
 export const SAVED_RECIPES_CHANGED_EVENT = "blendcalc-saved-recipes-changed";
 export const LOADED_SAVED_RECIPE_STORAGE_KEY = "blendcalc-loaded-saved-recipe";
 
-export type SavedRecipeNutrientOption = {
+type SavedRecipeNutrientOption = {
 	id: string | number;
 	label: string;
 };
@@ -67,11 +67,11 @@ export type SavedRecipe = {
 
 export type SavedRecipeInput = Omit<SavedRecipe, "id" | "createdAt">;
 
-export type SavedRecipeMutationResult =
+type SavedRecipeMutationResult =
 	| { ok: true; recipe: SavedRecipe }
 	| { ok: false; reason: "duplicate" | "missing" | "unavailable" };
 
-export type SavedRecipeMutationOptions = {
+type SavedRecipeMutationOptions = {
 	expectedStateToken?: string;
 	notify?: boolean;
 	isCurrent?: () => boolean;
@@ -332,7 +332,7 @@ const getWorkingGoalKey = (goals: MixGoalMap, basis: MixGoalBasis) => ({
 		]),
 });
 
-export type SavedRecipeLoadGuard =
+type SavedRecipeLoadGuard =
 	| { status: "ready"; stateToken: string }
 	| { status: "confirmation-required"; draftKey: string; stateToken: string }
 	| { status: "unavailable" };

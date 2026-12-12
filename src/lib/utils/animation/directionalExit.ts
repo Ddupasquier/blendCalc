@@ -1,13 +1,13 @@
 import { prefersReducedMotion } from "./motion";
 
-export type DirectionalExitDirection = "left" | "right";
+type DirectionalExitDirection = "left" | "right";
 
-export type DirectionalExitController = {
+type DirectionalExitController = {
 	finished: Promise<void>;
 	cancel: () => void;
 };
 
-export type DirectionalExitOptions = {
+type DirectionalExitOptions = {
 	anticipationPercent?: number;
 	staggerMs?: number;
 	unclipFromContainer?: boolean;
@@ -110,23 +110,18 @@ export const animateDirectionalExit = (
 			options.unclipFromContainer
 				? createUnclippedTarget(element)
 				: {
-						animate: (
-							frames: Keyframe[],
-							timing: KeyframeAnimationOptions,
-						) => element.animate(frames, timing),
+						animate: (frames: Keyframe[], timing: KeyframeAnimationOptions) =>
+							element.animate(frames, timing),
 						cleanup: () => undefined,
 					},
 		);
 	const animations = targets.map((target, index) =>
-		target.animate(
-			keyframes,
-			{
-				delay: index * Math.max(0, options.staggerMs ?? 0),
-				duration: EXIT_DURATION_MS,
-				easing: EXIT_EASING,
-				fill: "forwards",
-			},
-		),
+		target.animate(keyframes, {
+			delay: index * Math.max(0, options.staggerMs ?? 0),
+			duration: EXIT_DURATION_MS,
+			easing: EXIT_EASING,
+			fill: "forwards",
+		}),
 	);
 
 	if (animations.length === 0) return completedController();

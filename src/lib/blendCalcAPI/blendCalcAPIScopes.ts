@@ -7,7 +7,7 @@ export const BLENDCALC_API_SCOPE_KEYS = [
 	"administration",
 ] as const;
 
-export type BlendCalcAPIScope = (typeof BLENDCALC_API_SCOPE_KEYS)[number];
+type BlendCalcAPIScope = (typeof BLENDCALC_API_SCOPE_KEYS)[number];
 
 export const BLENDCALC_API_OPERATION_SCOPE_REQUIREMENTS = {
 	"catalog.read": "catalog.read",
@@ -18,7 +18,7 @@ export const BLENDCALC_API_OPERATION_SCOPE_REQUIREMENTS = {
 	"administration.manage": "administration",
 } as const satisfies Record<string, BlendCalcAPIScope>;
 
-export type BlendCalcAPIOperation =
+type BlendCalcAPIOperation =
 	keyof typeof BLENDCALC_API_OPERATION_SCOPE_REQUIREMENTS;
 
 const BLENDCALC_API_IMPLIED_SCOPES: Readonly<
@@ -34,9 +34,8 @@ const BLENDCALC_API_IMPLIED_SCOPES: Readonly<
 
 const BLENDCALC_API_SCOPE_KEY_SET = new Set<string>(BLENDCALC_API_SCOPE_KEYS);
 
-export const isBlendCalcAPIScope = (
-	value: string,
-): value is BlendCalcAPIScope => BLENDCALC_API_SCOPE_KEY_SET.has(value);
+const isBlendCalcAPIScope = (value: string): value is BlendCalcAPIScope =>
+	BLENDCALC_API_SCOPE_KEY_SET.has(value);
 
 export const readValidBlendCalcAPIScopes = (
 	storedScopes: readonly string[],

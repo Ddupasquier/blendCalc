@@ -2,16 +2,12 @@ export const PROFILE_DISPLAY_NAME_MAX_LENGTH = 25;
 export const PROFILE_BIO_MAX_LENGTH = 150;
 export const PROFILE_AVATAR_ALT_TEXT_MAX_LENGTH = 160;
 export const PROFILE_AVATAR_MAX_BYTES = 5 * 1024 * 1024;
-export const DEFAULT_DISPLAY_NAME_PREFIX = "User";
-export const DEFAULT_DISPLAY_NAME_DIGITS = 14;
+const DEFAULT_DISPLAY_NAME_PREFIX = "User";
+const DEFAULT_DISPLAY_NAME_DIGITS = 14;
 
-export const PROFILE_AVATAR_TYPES = [
-	"image/jpeg",
-	"image/png",
-	"image/webp",
-] as const;
+const PROFILE_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
-export type ProfileAvatarType = (typeof PROFILE_AVATAR_TYPES)[number];
+type ProfileAvatarType = (typeof PROFILE_AVATAR_TYPES)[number];
 
 export const normalizeOptionalProfileText = (
 	value: FormDataEntryValue | null,

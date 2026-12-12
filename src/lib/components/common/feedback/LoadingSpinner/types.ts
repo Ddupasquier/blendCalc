@@ -1,4 +1,4 @@
-export type LoadingSpinnerSize = "small" | "medium" | "large";
+type LoadingSpinnerSize = "small" | "medium" | "large";
 
 export type LoadingSpinnerProps = {
 	size?: LoadingSpinnerSize;

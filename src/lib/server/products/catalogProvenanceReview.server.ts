@@ -21,12 +21,10 @@ type ProvenanceFieldRow = {
 	selected: boolean;
 	created_at: string;
 	shared_product_observations:
-		| ProvenanceObservationRow
-		| ProvenanceObservationRow[]
-		| null;
+		ProvenanceObservationRow | ProvenanceObservationRow[] | null;
 };
 
-export type CatalogProvenanceReviewRecord = {
+type CatalogProvenanceReviewRecord = {
 	product: {
 		id: string;
 		barcode: string;
@@ -93,7 +91,8 @@ type NutrientReviewRow = Pick<
 
 const readSourceNutrientReview = (food: Json): Json[] => {
 	if (!food || Array.isArray(food) || typeof food !== "object") return [];
-	const review = (food as Record<string, Json | undefined>).nutrientSourceReview;
+	const review = (food as Record<string, Json | undefined>)
+		.nutrientSourceReview;
 	return Array.isArray(review) ? review : [];
 };
 
@@ -101,43 +100,46 @@ export const readCatalogProvenanceReviewRecord = async (
 	sharedProductId: string,
 ): Promise<CatalogProvenanceReviewRecord | null> => {
 	const admin = getSupabaseAdminClient();
-	const [productResponse, provenanceResponse, nutrientResponse] = await Promise.all([
-		admin
-			.from("shared_products")
-			.select("id, barcode, product_name, food")
-			.eq("id", sharedProductId)
-			.eq("status", "active")
-			.maybeSingle(),
-		admin
-			.from("shared_product_field_provenance")
-			.select(
-				"id, field_path, source_value, normalized_value, confidence, verification_method, selected, created_at, shared_product_observations(id, source, source_reference, source_license, observed_at, created_at, expires_at)",
-			)
-			.eq("shared_product_id", sharedProductId)
-			.order("field_path", { ascending: true })
-			.order("selected", { ascending: false }),
-		admin
-			.from("food_nutrients")
-			.select(
-				"nutrient_id, amount_per_100g, unit_name, value_status, standard_error, source, source_reference, source_observation_id, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, derivation_method, nutrient_definitions(nutrient_name)",
-			)
-			.eq("shared_product_id", sharedProductId)
-			.order("nutrient_id", { ascending: true }),
-	]);
+	const [productResponse, provenanceResponse, nutrientResponse] =
+		await Promise.all([
+			admin
+				.from("shared_products")
+				.select("id, barcode, product_name, food")
+				.eq("id", sharedProductId)
+				.eq("status", "active")
+				.maybeSingle(),
+			admin
+				.from("shared_product_field_provenance")
+				.select(
+					"id, field_path, source_value, normalized_value, confidence, verification_method, selected, created_at, shared_product_observations(id, source, source_reference, source_license, observed_at, created_at, expires_at)",
+				)
+				.eq("shared_product_id", sharedProductId)
+				.order("field_path", { ascending: true })
+				.order("selected", { ascending: false }),
+			admin
+				.from("food_nutrients")
+				.select(
+					"nutrient_id, amount_per_100g, unit_name, value_status, standard_error, source, source_reference, source_observation_id, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, derivation_method, nutrient_definitions(nutrient_name)",
+				)
+				.eq("shared_product_id", sharedProductId)
+				.order("nutrient_id", { ascending: true }),
+		]);
 
 	if (productResponse.error) throw productResponse.error;
 	if (provenanceResponse.error) throw provenanceResponse.error;
 	if (nutrientResponse.error) throw nutrientResponse.error;
 	if (!productResponse.data) return null;
 
-	const fields = ((provenanceResponse.data ?? []) as ProvenanceFieldRow[])
-		.flatMap((row) => {
-			const observation = Array.isArray(row.shared_product_observations)
-				? row.shared_product_observations[0]
-				: row.shared_product_observations;
-			if (!observation) return [];
+	const fields = (
+		(provenanceResponse.data ?? []) as ProvenanceFieldRow[]
+	).flatMap((row) => {
+		const observation = Array.isArray(row.shared_product_observations)
+			? row.shared_product_observations[0]
+			: row.shared_product_observations;
+		if (!observation) return [];
 
-			return [{
+		return [
+			{
 				id: row.id,
 				fieldPath: row.field_path,
 				sourceValue: row.source_value,
@@ -155,8 +157,9 @@ export const readCatalogProvenanceReviewRecord = async (
 					createdAt: observation.created_at,
 					expiresAt: observation.expires_at,
 				},
-			}];
-		});
+			},
+		];
+	});
 
 	return {
 		product: {

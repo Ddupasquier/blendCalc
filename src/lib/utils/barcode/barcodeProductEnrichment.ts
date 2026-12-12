@@ -13,9 +13,9 @@ import {
 	validateNutrientRelationshipRules,
 } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
 
-export type MissingBarcodeProductFields = Record<FoodTrackedField, boolean>;
+type MissingBarcodeProductFields = Record<FoodTrackedField, boolean>;
 
-export type BarcodeProductSupplementPlan = MissingBarcodeProductFields & {
+type BarcodeProductSupplementPlan = MissingBarcodeProductFields & {
 	ingredientList: boolean;
 	missingNutrientIds: number[];
 };

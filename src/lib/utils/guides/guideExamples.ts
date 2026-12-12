@@ -42,7 +42,7 @@ export const LABEL_EXAMPLE_RESULT = {
 } as const;
 
 /** Two illustrative granola labels whose serving sizes differ. */
-export const SERVING_COMPARISON_EXAMPLE = [
+const SERVING_COMPARISON_EXAMPLE = [
 	{ name: "Granola A", servingGrams: 40, energy: 150 },
 	{ name: "Granola B", servingGrams: 28, energy: 110 },
 ] as const;
@@ -54,7 +54,7 @@ export const SERVING_COMPARISON_RESULT = SERVING_COMPARISON_EXAMPLE.map(
 	}),
 );
 
-export type RawCookedRecord = {
+type RawCookedRecord = {
 	/** The record's description exactly as FoodData Central publishes it. */
 	sourceDescription: string;
 	fdcId: number;

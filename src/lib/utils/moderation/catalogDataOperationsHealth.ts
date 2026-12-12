@@ -1,6 +1,6 @@
 type JsonRecord = Record<string, unknown>;
 
-export type CatalogDataOperationsOverview = {
+type CatalogDataOperationsOverview = {
 	activeProducts: number;
 	publicationReadyProducts: number;
 	unresolvedConflicts: number;
@@ -14,7 +14,7 @@ export type CatalogDataOperationsOverview = {
 	compatibilityCoverageGaps: number;
 };
 
-export type CatalogSourceOperationalHealth = {
+type CatalogSourceOperationalHealth = {
 	key: string;
 	displayName: string;
 	sourceType: string;
@@ -53,7 +53,7 @@ export type CatalogSourceOperationalHealth = {
 	} | null;
 };
 
-export type CatalogDatasetOperationalHealth = {
+type CatalogDatasetOperationalHealth = {
 	key: string;
 	sourceKey: string;
 	displayName: string;
@@ -71,7 +71,7 @@ export type CatalogDatasetOperationalHealth = {
 	issues: string[];
 };
 
-export type FoodWarningPolicyOperationalHealth = {
+type FoodWarningPolicyOperationalHealth = {
 	version: number | null;
 	effectiveAt: string | null;
 	reviewedAt: string | null;

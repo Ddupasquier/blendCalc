@@ -53,7 +53,7 @@ export const readAllCursorPages = async <Row extends { id: string }>(
 	}
 };
 
-export const getCurrentUserId = async () => {
+const getCurrentUserId = async () => {
 	const supabase = getSupabaseBrowserClient();
 	if (!supabase) return null;
 
@@ -86,9 +86,4 @@ export const toRequiredJson = (value: unknown): NonNullable<Json> => {
 	const json = toJson(value);
 	if (json === null) throw new Error("A required JSON value cannot be null.");
 	return json;
-};
-
-export const getObjectRecord = (value: Json): Record<string, unknown> => {
-	if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-	return value as Record<string, unknown>;
 };

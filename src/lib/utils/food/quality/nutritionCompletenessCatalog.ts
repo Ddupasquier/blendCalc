@@ -3,11 +3,10 @@ import { resolveFoodIdentityType } from "$lib/utils/food/identity/foodIdentity";
 
 export type NutritionCompletenessProfileScope =
 	"generic" | "manual" | "packaged";
-export type NutritionCompletenessScope =
-	NutritionCompletenessProfileScope | "unknown";
+type NutritionCompletenessScope = NutritionCompletenessProfileScope | "unknown";
 export type NutritionRequirementLevel = "required" | "recommended";
 
-export type NutritionCompletenessNutrient = {
+type NutritionCompletenessNutrient = {
 	nutrientId: number;
 	label: string;
 	unitName: string;
@@ -76,7 +75,7 @@ export const configureNutritionCompletenessCatalog = (
 	configuredCatalog = catalog ?? { profiles: [] };
 };
 
-export const getNutritionCompletenessScope = (
+const getNutritionCompletenessScope = (
 	food: Pick<
 		FoodItem,
 		| "barcode"

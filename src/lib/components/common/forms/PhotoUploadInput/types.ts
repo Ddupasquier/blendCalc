@@ -1,4 +1,4 @@
-export type PhotoUploadCapture = "user" | "environment";
+type PhotoUploadCapture = "user" | "environment";
 export type PhotoUploadStatus =
 	"preparing" | "ready" | "uploading" | "uploaded" | "needs-attention";
 

@@ -46,7 +46,7 @@ const readLocalBlendCalcAPIEnvironment = () => {
 	};
 };
 
-export const main = async (args = process.argv.slice(2)) => {
+const main = async (args = process.argv.slice(2)) => {
 	const commandArguments = args[0] === "--" ? args.slice(1) : args;
 	const [command, ...rest] = commandArguments;
 	if (!command) {

@@ -21,13 +21,13 @@ import {
 import { basename, dirname, join } from "node:path";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const OUTPUT_MAX_AGE_MS = DAY_MS;
-export const TEMPORARY_MAX_AGE_MS = 7 * DAY_MS;
-export const UNTAGGED_BACKUP_MAX_AGE_MS = 7 * DAY_MS;
+const OUTPUT_MAX_AGE_MS = DAY_MS;
+const TEMPORARY_MAX_AGE_MS = 7 * DAY_MS;
+const UNTAGGED_BACKUP_MAX_AGE_MS = 7 * DAY_MS;
 const MEASURE_ENTRY_LIMIT = 50_000;
 
 /** Files the verification tooling reads between runs; they are never leftovers. */
-export const RETAINED_TEST_RESULT_FILES = Object.freeze([
+const RETAINED_TEST_RESULT_FILES = Object.freeze([
 	"affected-test-selection.json",
 	"playwright-slow-tests.json",
 ]);
@@ -41,8 +41,7 @@ const REHEARSAL_PROJECT_ID =
 const SUPABASE_PROJECT_LABEL = "com.supabase.cli.project";
 
 /** BlendCalc's local Supabase project IDs all start with `blendcalc`. */
-export const isBlendCalcProjectId = (projectId) =>
-	/^blendcalc/iu.test(projectId);
+const isBlendCalcProjectId = (projectId) => /^blendcalc/iu.test(projectId);
 
 const readText = (path) => {
 	try {
@@ -65,7 +64,7 @@ const listDirectoryNames = (path) => {
 };
 
 /** Read every project ID the given checkouts currently configure. */
-export const readCurrentProjectIds = (checkoutRoots) => {
+const readCurrentProjectIds = (checkoutRoots) => {
 	const ids = new Set();
 	for (const root of checkoutRoots) {
 		const rehearsalRoot = join(root, "infrastructure", "rehearsal");
@@ -160,7 +159,7 @@ const ageDays = (now, timeMs) =>
 	timeMs ? Math.max(0, Math.floor((now - timeMs) / DAY_MS)) : null;
 
 /** Run a bounded external command without a shell. */
-export const runBoundedCommand = (command, args, { timeout = 10_000 } = {}) => {
+const runBoundedCommand = (command, args, { timeout = 10_000 } = {}) => {
 	const result = spawnSync(command, args, {
 		encoding: "utf8",
 		timeout,
@@ -599,7 +598,7 @@ export const removeLocalLeftovers = (
 	return results;
 };
 
-export const formatBytes = (bytes, capped = false) => {
+const formatBytes = (bytes, capped = false) => {
 	if (bytes === null || bytes === undefined) return "size unknown";
 	const units = ["B", "KiB", "MiB", "GiB", "TiB"];
 	let value = bytes;
@@ -617,7 +616,7 @@ const describeItem = (item) => {
 	return `  ${item.category.padEnd(16)} ${item.target}\n${" ".repeat(19)}${formatBytes(item.bytes, item.sizeCapped)}, ${age}: ${item.reason}`;
 };
 
-export const NOT_COVERED =
+const NOT_COVERED =
 	"Not covered here: Git worktrees and branches, Docker images and anonymous volumes (global handoff check); Rehearsal runtimes and snapshots (`npx rehearsal cleanup`).";
 
 /** Format a preview or check report. */

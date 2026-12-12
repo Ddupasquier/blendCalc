@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Tables } from "$lib/types/database.types";
+import type { Database } from "$lib/types/database.types";
 
 export const PROFILE_AVATAR_BUCKET = "profile-avatars";
-export const PROFILE_AVATAR_URL_TTL_SECONDS = 60 * 60;
+const PROFILE_AVATAR_URL_TTL_SECONDS = 60 * 60;
 const PROFILE_AVATAR_CACHE_TTL_MILLISECONDS = 50 * 60 * 1_000;
 const PROFILE_AVATAR_CACHE_MAX_ENTRIES = 250;
 
@@ -13,8 +13,6 @@ type SignedAvatarCacheEntry = {
 
 const signedAvatarCache = new Map<string, SignedAvatarCacheEntry>();
 const pendingSignedAvatarReads = new Map<string, Promise<string | null>>();
-
-export type UserProfile = Tables<"profiles">;
 
 type ProfileReadError = {
 	code?: string;

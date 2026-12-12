@@ -2,7 +2,7 @@ import sharp from "sharp";
 
 const UPLOAD_IMAGE_MAX_INPUT_PIXELS = 40_000_000;
 
-export type NormalizedImageUpload = {
+type NormalizedImageUpload = {
 	bytes: Uint8Array;
 	contentType: "image/webp";
 	extension: "webp";

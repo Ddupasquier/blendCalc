@@ -1,6 +1,6 @@
 import { normalizeBarcode } from "$lib/utils/barcode/barcode";
 
-export type Gs1DigitalLinkProduct = {
+type Gs1DigitalLinkProduct = {
 	canonicalValue: string;
 	productReference: string;
 };
@@ -31,16 +31,14 @@ export const parseGs1DigitalLink = (
 	if (url.protocol !== "https:" || url.username || url.password) return null;
 
 	const segments = decodePathSegments(url.pathname);
-	const identifierIndex = segments.findIndex(
-		(segment, index) => {
-			const candidate = segments[index + 1] ?? "";
-			return (
-				segment === GS1_GTIN_APPLICATION_IDENTIFIER &&
-				/^\d{14}$/.test(candidate) &&
-				normalizeBarcode(candidate) === candidate
-			);
-		},
-	);
+	const identifierIndex = segments.findIndex((segment, index) => {
+		const candidate = segments[index + 1] ?? "";
+		return (
+			segment === GS1_GTIN_APPLICATION_IDENTIFIER &&
+			/^\d{14}$/.test(candidate) &&
+			normalizeBarcode(candidate) === candidate
+		);
+	});
 	if (identifierIndex < 0) return null;
 
 	const gtin = segments[identifierIndex + 1];

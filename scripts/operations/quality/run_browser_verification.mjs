@@ -35,7 +35,7 @@ const applicationWorkdir = "";
 const blendCalcAPIWorkdir = "infrastructure/blendCalcAPI";
 
 /** Which local stacks already have running containers before this run prepares. */
-export const readRunningLocalStacks = ({
+const readRunningLocalStacks = ({
 	isRunning = isLocalSupabaseProjectRunning,
 	readProjectId = readLocalSupabaseProjectId,
 } = {}) => ({
@@ -60,7 +60,7 @@ const runCommand = (command, args, environment) =>
 		stdio: "inherit",
 	}).status ?? 1;
 
-export const main = (playwrightArguments = process.argv.slice(2)) => {
+const main = (playwrightArguments = process.argv.slice(2)) => {
 	const servicesToStop = selectServicesToStop({
 		runningBefore: readRunningLocalStacks(),
 	});

@@ -6,14 +6,14 @@ import {
 import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
 import type { SaveGoalDiff } from "$lib/utils/mix/ui/mixUi";
 
-export type DelightMessageSelection = {
+type DelightMessageSelection = {
 	contextKey: AppDelightMessage["contextKey"];
 	triggerKey: string;
 	matchKeys?: readonly string[];
 	numericValue?: number | null;
 };
 
-export type DelightMessageResolutionOptions = {
+type DelightMessageResolutionOptions = {
 	allowPlayfulMessages?: boolean;
 	catalog?: ReturnType<typeof getConfiguredAppReferenceCatalog>;
 };

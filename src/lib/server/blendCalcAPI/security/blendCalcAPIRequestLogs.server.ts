@@ -2,13 +2,13 @@ import { createHmac } from "node:crypto";
 import * as env from "$app/env/private";
 import { getBlendCalcAPIIsolatedClient } from "$lib/server/blendCalcAPI/v1/blendCalcAPIIsolatedClient.server";
 
-export type BlendCalcAPIRequestActorType =
+type BlendCalcAPIRequestActorType =
 	"authenticated-user" | "api-key" | "anonymous";
 
 export type BlendCalcAPIRateLimitResult =
 	"allowed" | "denied" | "unavailable" | "not-evaluated";
 
-export type BlendCalcAPISafeEndpoint =
+type BlendCalcAPISafeEndpoint =
 	| "/api/v1/categories"
 	| "/api/v1/foods/search"
 	| "/api/v1/products/{barcode}"

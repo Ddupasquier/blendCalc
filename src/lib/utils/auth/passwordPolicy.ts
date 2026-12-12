@@ -2,13 +2,10 @@ export const PASSWORD_POLICY_VERSION = 1;
 export const PASSWORD_MIN_LENGTH = 15;
 export const PASSWORD_MAX_LENGTH = 128;
 
-export type PasswordPolicyIssueCode =
-	| "too_short"
-	| "too_long"
-	| "common"
-	| "contains_email";
+type PasswordPolicyIssueCode =
+	"too_short" | "too_long" | "common" | "contains_email";
 
-export type PasswordPolicyIssue = {
+type PasswordPolicyIssue = {
 	code: PasswordPolicyIssueCode;
 	message: string;
 };

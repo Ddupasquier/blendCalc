@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ingredientComponentRoot = "src/lib/components/ingredients";
@@ -18,15 +18,12 @@ const ingredientViewFiles = [
 ];
 
 describe("ingredient icon architecture", () => {
-	it("keeps feature SVG markup inside explicitly reusable icon components", () => {
+	it("keeps feature SVG markup inside reusable icon components", () => {
 		const inlineSvgFiles = ingredientViewFiles
 			.filter((file) => readFileSync(file, "utf8").includes("<svg"))
 			.map((file) => relative(".", file));
 
-		expect(inlineSvgFiles).toEqual([
-			"src/lib/components/ingredients/barcode/BarcodeScannerIcon/BarcodeScannerIcon.svelte",
-		]);
-		expect(basename(inlineSvgFiles[0])).toMatch(/Icon\.svelte$/);
+		expect(inlineSvgFiles).toEqual([]);
 	});
 
 	it("uses one directional chevron component throughout Ingredients", () => {
@@ -36,7 +33,9 @@ describe("ingredient icon architecture", () => {
 
 		expect(componentSource).not.toMatch(/ChevronDown|ChevronRight|ArrowLeft/);
 		expect(componentSource).not.toMatch(/content:\s*["'](?:⌄|⌃|›|‹)["']/);
-		expect(componentSource).toContain("$lib/assets/icons/Chevron/Chevron.svelte");
+		expect(componentSource).toContain(
+			"$lib/assets/icons/Chevron/Chevron.svelte",
+		);
 	});
 
 	it("uses shared circular frames for non-interactive ingredient icons", () => {
@@ -128,7 +127,9 @@ describe("ingredient icon architecture", () => {
 		expect(centeredIconStyles).not.toContain("optical-offset");
 		expect(centeredIconStyles).toContain("width: 100%");
 		expect(centeredIconStyles).toContain("height: 100%");
-		expect(circularIconFrameComponent).toContain('@use "./CircularIconFrame.scss"');
+		expect(circularIconFrameComponent).toContain(
+			'@use "./CircularIconFrame.scss"',
+		);
 		expect(circularIconFrameStyles).toContain("overflow: hidden");
 		expect(circularIconFrameStyles).toContain("align-items: center");
 		expect(circularIconFrameStyles).toContain("justify-content: center");
@@ -145,12 +146,8 @@ describe("ingredient icon architecture", () => {
 			expect(sharedContainerStyles).toContain("justify-content: center");
 		}
 		expect(statusBadge).not.toContain("centered-icon-optical-offset");
-		expect(statusBadgeStyles).toContain(
-			"--circular-icon-frame-icon-transform",
-		);
-		expect(verifiedStatusBadge).toContain(
-			'@use "./VerifiedStatusBadge.scss"',
-		);
+		expect(statusBadgeStyles).toContain("--circular-icon-frame-icon-transform");
+		expect(verifiedStatusBadge).toContain('@use "./VerifiedStatusBadge.scss"');
 		expect(verifiedStatusBadgeStyles).toContain(
 			"--circular-icon-frame-icon-transform",
 		);

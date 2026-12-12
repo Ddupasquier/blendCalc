@@ -6,7 +6,7 @@ import {
 	readBlendCalcRuntimeEnvironment,
 } from "$lib/server/environment/runtimeEnvironment.server";
 
-export type BlendCalcAPIReadMode = "source" | "shadow" | "isolated";
+type BlendCalcAPIReadMode = "source" | "shadow" | "isolated";
 export type BlendCalcAPIIsolatedClient = SupabaseClient<
 	BlendCalcAPIDatabase,
 	"blendcalc_api"

@@ -71,11 +71,11 @@ export const normalizeFoodServingIdentityLabel = (label: string) =>
 		.replace(/\s*\(\s*\d+(?:\.\d+)?\s*(?:g|gram|grams)\s*\)\s*$/i, "")
 		.replace(/\s+/g, " ");
 
-export const hasExactFoodServingGramWeight = (serving: FoodServing) =>
+const hasExactFoodServingGramWeight = (serving: FoodServing) =>
 	toFinitePositiveNumber(serving.gramWeight) !== null &&
 	serving.gramWeightMethod !== "unknown";
 
-export const isFoodServingHouseholdDisplayMeasure = (serving: FoodServing) => {
+const isFoodServingHouseholdDisplayMeasure = (serving: FoodServing) => {
 	if (
 		serving.isHouseholdMeasure === true ||
 		serving.origin === "source-household-measure"
