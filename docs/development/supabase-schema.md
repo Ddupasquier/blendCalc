@@ -1712,6 +1712,9 @@ catalog-review permission and AAL2. The workspace bounds rows and groups; the ex
 existing role-filtered snapshot. Private validation/eligibility/audit helpers
 have no browser execution grants. Shared audit records remain separate from personal
 preferences and never invent moderator provenance for automatic publication.
+The placement normalizer and value helpers are `stable`, not `immutable`
+(`20261212211904_image_placement_lint_cleanup`), because `jsonb_build_object` builds
+their result; no index, constraint or column default depends on them.
 
 Account/image foreign keys clean up their owned rows on deletion. Indexes cover
 owner/time quotas, active image proposals, reviewed-product eligibility, reverse image
