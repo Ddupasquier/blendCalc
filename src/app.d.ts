@@ -34,6 +34,8 @@ declare global {
 			user: VerifiedAuthUser | null;
 			serverTimings?: Record<string, number>;
 			blendCalcAPIDatabaseObservation?: BlendCalcAPIDatabaseObservation;
+			/** Profile theme the root layout resolved; the handle hook mirrors it into the theme cookie. */
+			profileThemePreference?: ThemePreference;
 		}
 		interface PageData {
 			authUser: AuthUser | null;

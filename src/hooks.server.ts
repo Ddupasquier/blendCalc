@@ -24,10 +24,12 @@ import {
 import { completeServerBackgroundTask } from "$lib/server/runtime/backgroundTask.server";
 import {
 	DARK_THEME_COLOR,
+	getThemePreferenceCookieOptions,
 	LIGHT_THEME_COLOR,
 	normalizeThemePreference,
 	THEME_PREFERENCE_COOKIE,
 } from "$lib/utils/theme/themePreference";
+import { dev } from "$app/env";
 import { recordBlendCalcAPIRequestObservation } from "$lib/server/blendCalcAPI/operations/blendCalcAPIOperations.server";
 import { getLocalQaBrowserRateLimitClientAddress } from "$lib/server/auth/localQaSignIn.server";
 import {
@@ -274,9 +276,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 				return name === "content-encoding" || name === "content-range";
 			},
 			transformPageChunk: ({ html }) => {
-				const preference = normalizeThemePreference(
-					event.cookies.get(THEME_PREFERENCE_COOKIE),
-				);
+				const preference =
+					event.locals.profileThemePreference ??
+					normalizeThemePreference(event.cookies.get(THEME_PREFERENCE_COOKIE));
 				const themedHtml = html.replace(
 					'<html lang="en" data-theme="system">',
 					`<html lang="en" data-theme="${preference}">`,
@@ -298,6 +300,24 @@ export const handle: Handle = async ({ event, resolve }) => {
 			status: 500,
 		});
 		response = blendCalcAPIV1Error("unexpected_error");
+	}
+
+	// Mirror the profile theme here rather than in the root layout load, so the
+	// cookie is never written after a sibling load has already answered. When
+	// the layout finishes after that answer, the next request syncs it instead.
+	const profileThemePreference = event.locals.profileThemePreference;
+	if (
+		profileThemePreference &&
+		event.cookies.get(THEME_PREFERENCE_COOKIE) !== profileThemePreference
+	) {
+		response.headers.append(
+			"set-cookie",
+			event.cookies.serialize(
+				THEME_PREFERENCE_COOKIE,
+				profileThemePreference,
+				getThemePreferenceCookieOptions(!dev),
+			),
+		);
 	}
 
 	return finalizeHandledResponse(response, user?.id ?? null);
