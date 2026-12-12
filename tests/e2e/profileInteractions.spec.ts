@@ -213,6 +213,9 @@ test("a stale theme cookie follows the saved Device theme", async ({
 		'<html lang="en" data-theme="system">',
 	);
 	expect(await readThemeCookie()).toBe("system");
+	// Leaving during startup cancels the app's module loads, which WebKit and
+	// Firefox report as page errors.
+	await waitForAppReady(page);
 
 	// A client-side visit to / is redirected before the root layout finishes.
 	// The redirect target's own request then reconciles the cookie.
@@ -725,6 +728,23 @@ test("Profile settings use routed sheets and restore launcher focus", async ({
 	await page.goto("/profile");
 	await waitForAppReady(page);
 
+	// Safari leaves a clicked button unfocused and focuses its nearest focusable
+	// container instead. Reproduce that on every engine for the launcher click.
+	await page.evaluate(() => {
+		window.addEventListener(
+			"mousedown",
+			(event) => {
+				const container =
+					event.target instanceof Element
+						? event.target.closest<HTMLElement>("main")
+						: null;
+				if (!container) return;
+				event.preventDefault();
+				container.focus();
+			},
+			{ capture: true, once: true },
+		);
+	});
 	const detailsLauncher = page.getByRole("button", { name: /Profile details/ });
 	await detailsLauncher.click();
 	await expect(page).toHaveURL(/\/profile\/details$/);
