@@ -190,6 +190,48 @@ test("appearance choices use native radios and preview the selected theme", asyn
 	await expect(page).toHaveTitle("Profile · blendCalc");
 });
 
+test("a stale theme cookie follows the saved Device theme", async ({
+	context,
+	page,
+	unexpectedBrowserErrors,
+}) => {
+	const appUrl = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:5174";
+	const plantStaleThemeCookie = () =>
+		context.addCookies([
+			{ name: "blendcalc-theme", value: "dark", url: appUrl },
+		]);
+	const readThemeCookie = async () =>
+		(await context.cookies(appUrl)).find(
+			(cookie) => cookie.name === "blendcalc-theme",
+		)?.value;
+
+	// A full document renders the saved theme, not the stale cookie, and
+	// rewrites the cookie on the same response.
+	await plantStaleThemeCookie();
+	const document = await page.goto("/mix");
+	expect(await document?.text()).toContain(
+		'<html lang="en" data-theme="system">',
+	);
+	expect(await readThemeCookie()).toBe("system");
+	// Leaving during startup cancels the app's module loads, which WebKit and
+	// Firefox report as page errors.
+	await waitForAppReady(page);
+
+	// A client-side visit to / is redirected before the root layout finishes.
+	// The redirect target's own request then reconciles the cookie.
+	await page.goto("/this-page-does-not-exist");
+	await waitForAppReady(page);
+	// Only the missing page's own 404 may reach the console.
+	const notFoundIndex = unexpectedBrowserErrors.findIndex((message) =>
+		/Failed to load resource: .*\b404\b/.test(message),
+	);
+	if (notFoundIndex >= 0) unexpectedBrowserErrors.splice(notFoundIndex, 1);
+	await plantStaleThemeCookie();
+	await page.getByRole("link", { name: "Go Home" }).click();
+	await expect(page).toHaveURL(/\/(?:mix|ingredients|saved|profile)/);
+	await expect.poll(readThemeCookie).toBe("system");
+});
+
 test("playful messages persist the exact saved account preference", async ({
 	page,
 }) => {
@@ -686,6 +728,23 @@ test("Profile settings use routed sheets and restore launcher focus", async ({
 	await page.goto("/profile");
 	await waitForAppReady(page);
 
+	// Safari leaves a clicked button unfocused and focuses its nearest focusable
+	// container instead. Reproduce that on every engine for the launcher click.
+	await page.evaluate(() => {
+		window.addEventListener(
+			"mousedown",
+			(event) => {
+				const container =
+					event.target instanceof Element
+						? event.target.closest<HTMLElement>("main")
+						: null;
+				if (!container) return;
+				event.preventDefault();
+				container.focus();
+			},
+			{ capture: true, once: true },
+		);
+	});
 	const detailsLauncher = page.getByRole("button", { name: /Profile details/ });
 	await detailsLauncher.click();
 	await expect(page).toHaveURL(/\/profile\/details$/);

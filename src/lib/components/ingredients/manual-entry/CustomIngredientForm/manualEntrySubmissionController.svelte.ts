@@ -72,7 +72,9 @@ export const createManualEntrySubmissionController = ({
 	};
 
 	const handleSubmit = async () => {
-		if (state.saving) return;
+		// A pending community-sharing check can still turn sharing on, so saving
+		// now would store the food under a choice the check is about to replace.
+		if (state.saving || form.data.validatingBarcodeShare) return;
 		state.error = "";
 		state.catalogMessage = "";
 		state.catalogMessageTone = "success";
