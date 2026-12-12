@@ -56,6 +56,8 @@ jobs:
           elif git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- \
             supabase \
             scripts/operations/database/manage_test_database.mjs \
+            scripts/lib/environment/local_supabase.mjs \
+            scripts/lib/environment/local_supabase_workdir.mjs \
             scripts/lib/qa/local_qa_personas.mjs \
             src/lib/types/database.types.ts \
             .github/workflows/database-verification.yml; then
