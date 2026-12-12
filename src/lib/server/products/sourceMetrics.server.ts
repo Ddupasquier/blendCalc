@@ -3,8 +3,8 @@ import { completeServerBackgroundTask } from "$lib/server/runtime/backgroundTask
 import type { Json } from "$lib/types/database.types";
 import type { ProductSourceQualitySummary } from "$lib/utils/food/sources/sourceQuality";
 
-export type ProductSourceLookupKind = "barcode" | "generic-search";
-export type ProductSourceLookupOutcome = "matched" | "not-found" | "error";
+type ProductSourceLookupKind = "barcode" | "generic-search";
+type ProductSourceLookupOutcome = "matched" | "not-found" | "error";
 
 export type ProductSourceFieldMetricIncrement = {
 	sourceKey: "usda" | "open-food-facts";

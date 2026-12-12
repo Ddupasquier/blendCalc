@@ -86,7 +86,7 @@ export const runLocalCommand = (
 	return result.stdout ?? "";
 };
 
-export const localCommandSucceeds = (
+const localCommandSucceeds = (
 	command,
 	args,
 	{ cwd = process.cwd(), environment = {} } = {},
@@ -97,7 +97,7 @@ export const localCommandSucceeds = (
 		stdio: "ignore",
 	}).status === 0;
 
-export const ensureLocalContainerRuntime = ({ cwd = process.cwd() } = {}) => {
+const ensureLocalContainerRuntime = ({ cwd = process.cwd() } = {}) => {
 	if (localCommandSucceeds("docker", ["info"], { cwd })) return;
 	if (localCommandSucceeds("colima", ["version"], { cwd })) {
 		runLocalCommand(

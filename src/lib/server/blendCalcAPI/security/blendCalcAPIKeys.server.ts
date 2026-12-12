@@ -4,9 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 const API_KEY_PATTERN = /^bc_(test|live)_([A-Za-z0-9_-]{43})$/;
 
-export type BlendCalcAPIKeyEnvironment = "test" | "live";
+type BlendCalcAPIKeyEnvironment = "test" | "live";
 
-export type IssuedBlendCalcAPIKey = {
+type IssuedBlendCalcAPIKey = {
 	id: string;
 	clientId: string;
 	name: string;

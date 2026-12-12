@@ -102,7 +102,7 @@ type FoodImageRow = Pick<
 	| "fetched_at"
 >;
 
-export type CatalogImageAssociationScope =
+type CatalogImageAssociationScope =
 	"canonical-product-only" | "canonical-and-barcode-fallback";
 
 type CatalogReadOptions = {
@@ -144,7 +144,7 @@ export type ApprovedCatalogRecord = {
 	images: FoodImageAsset[];
 };
 
-export type ApprovedCatalogPage = {
+type ApprovedCatalogPage = {
 	records: ApprovedCatalogRecord[];
 	total: number;
 };

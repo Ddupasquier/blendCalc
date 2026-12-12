@@ -27,7 +27,7 @@ import {
 	type RetainedExactProductObservation,
 } from "./productSourceObservation.server";
 
-export type CatalogSourceLookupStatus = "exact-match" | "not-found" | "error";
+type CatalogSourceLookupStatus = "exact-match" | "not-found" | "error";
 
 export type CatalogSourceAssessment = {
 	resolutionPolicy: ProductResolutionPolicy;

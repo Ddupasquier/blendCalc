@@ -10,15 +10,15 @@ import type {
 } from "$lib/utils/food/images/types";
 import type { FoodImageAsset } from "$lib/utils/food/types";
 
-export const LEGACY_IMAGE_PLACEMENT_VERSION = 1;
+const LEGACY_IMAGE_PLACEMENT_VERSION = 1;
 export const CURRENT_IMAGE_PLACEMENT_VERSION = 2;
-export const IMAGE_PLACEMENT_MIN_ZOOM = 1;
+const IMAGE_PLACEMENT_MIN_ZOOM = 1;
 export const IMAGE_PLACEMENT_MAX_ZOOM = 8;
 // Four-decimal geometry rounding, propagated through the bounded zoom range.
 const PADDED_PLANE_TOLERANCE = 0.0001 * (IMAGE_PLACEMENT_MAX_ZOOM + 1);
 export const CARD_IMAGE_PLACEMENT_MIN_X = 50;
 export const CARD_IMAGE_PLACEMENT_MAX_X = 100;
-export const IMAGE_ROTATION_INCREMENT = 90;
+const IMAGE_ROTATION_INCREMENT = 90;
 
 const fitModes = new Set<ImageFitMode>(["contain", "cover", "custom"]);
 const rotationDegrees = new Set<ImageRotationDegrees>([0, 90, 180, 270]);
@@ -70,27 +70,25 @@ const round = (value: number, precision = 4) => {
 	return Math.round(value * factor) / factor;
 };
 
-export const FULL_IMAGE_PLACEMENT: Readonly<ImagePlacementValue> =
-	Object.freeze({
-		cropX: 50,
-		cropY: 50,
-		cropZoom: IMAGE_PLACEMENT_MIN_ZOOM,
-		rotationDegrees: 0,
-		fitMode: "contain",
-		placementVersion: CURRENT_IMAGE_PLACEMENT_VERSION,
-		placementMethod: "default",
-	});
+const FULL_IMAGE_PLACEMENT: Readonly<ImagePlacementValue> = Object.freeze({
+	cropX: 50,
+	cropY: 50,
+	cropZoom: IMAGE_PLACEMENT_MIN_ZOOM,
+	rotationDegrees: 0,
+	fitMode: "contain",
+	placementVersion: CURRENT_IMAGE_PLACEMENT_VERSION,
+	placementMethod: "default",
+});
 
-export const LEGACY_IMAGE_PLACEMENT: Readonly<ImagePlacementValue> =
-	Object.freeze({
-		cropX: 50,
-		cropY: 50,
-		cropZoom: IMAGE_PLACEMENT_MIN_ZOOM,
-		rotationDegrees: 0,
-		fitMode: "cover",
-		placementVersion: LEGACY_IMAGE_PLACEMENT_VERSION,
-		placementMethod: "manual",
-	});
+const LEGACY_IMAGE_PLACEMENT: Readonly<ImagePlacementValue> = Object.freeze({
+	cropX: 50,
+	cropY: 50,
+	cropZoom: IMAGE_PLACEMENT_MIN_ZOOM,
+	rotationDegrees: 0,
+	fitMode: "cover",
+	placementVersion: LEGACY_IMAGE_PLACEMENT_VERSION,
+	placementMethod: "manual",
+});
 
 export const createFullImagePlacement = (
 	rotationDegrees: ImageRotationDegrees = 0,

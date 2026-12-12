@@ -25,10 +25,10 @@ export type PrivilegedProductLookupResponse = {
 	note?: string;
 };
 
-export type ProductComparisonStatus =
+type ProductComparisonStatus =
 	"match" | "different" | "missing" | "not-comparable";
 
-export type ProductComparisonRow = {
+type ProductComparisonRow = {
 	key: string;
 	label: string;
 	leftValue: string;

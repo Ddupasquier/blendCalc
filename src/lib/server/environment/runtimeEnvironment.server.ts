@@ -1,6 +1,6 @@
 import * as env from "$app/env/private";
 
-export const BLENDCALC_RUNTIME_ENVIRONMENTS = [
+const BLENDCALC_RUNTIME_ENVIRONMENTS = [
 	"local",
 	"test",
 	"rehearsal",
@@ -21,7 +21,7 @@ const SAFE_LOCAL_RUNTIME_ENVIRONMENTS = new Set<BlendCalcRuntimeEnvironment>([
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "::1", "localhost"]);
 const SAFE_READ_ONLY_ASSET_HOSTNAMES = new Set(["images.openfoodfacts.org"]);
 
-export const isBlendCalcRuntimeEnvironment = (
+const isBlendCalcRuntimeEnvironment = (
 	value: string | undefined,
 ): value is BlendCalcRuntimeEnvironment =>
 	BLENDCALC_RUNTIME_ENVIRONMENTS.some((candidate) => candidate === value);
@@ -55,7 +55,7 @@ export const isDisposableDatabaseRuntimeEnvironment = (
 	runtimeEnvironment: string | undefined,
 ) => runtimeEnvironment === "test" || runtimeEnvironment === "rehearsal";
 
-export const isLoopbackRuntimeUrl = (value: string) => {
+const isLoopbackRuntimeUrl = (value: string) => {
 	try {
 		return LOOPBACK_HOSTNAMES.has(new URL(value).hostname);
 	} catch {

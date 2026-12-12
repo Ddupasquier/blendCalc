@@ -1,6 +1,6 @@
-export type MixQuantitySign = "auto" | "always" | "never";
+type MixQuantitySign = "auto" | "always" | "never";
 
-export type MixQuantityFormatOptions = {
+type MixQuantityFormatOptions = {
 	unit?: string | null;
 	sign?: MixQuantitySign;
 };

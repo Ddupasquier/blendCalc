@@ -1,6 +1,6 @@
-export const MIX_GOAL_TYPES = ["exact", "minimum", "maximum", "range"] as const;
+const MIX_GOAL_TYPES = ["exact", "minimum", "maximum", "range"] as const;
 
-export const MIX_GOAL_BASES = ["per_mix", "per_serving"] as const;
+const MIX_GOAL_BASES = ["per_mix", "per_serving"] as const;
 
 export type MixGoalType = (typeof MIX_GOAL_TYPES)[number];
 export type MixGoalBasis = (typeof MIX_GOAL_BASES)[number];
@@ -20,7 +20,7 @@ export type MixNutrientGoal = {
 
 export type MixGoalMap = Record<number, MixNutrientGoal>;
 
-export type MixGoalTemplateScope = "system" | "user";
+type MixGoalTemplateScope = "system" | "user";
 
 export type MixGoalTemplate = {
   id: string;
@@ -60,7 +60,7 @@ const asFiniteNonnegative = (value: unknown) => {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 };
 
-export const normalizeMixGoal = (
+const normalizeMixGoal = (
   value: unknown,
   fallbackToleranceRatio: number,
   fallbackNutrientId?: number,
@@ -177,9 +177,6 @@ export const getGoalTemplateSelectionId = (
   scope: MixGoalTemplateScope,
   id: string,
 ) => `${scope}:${id}`;
-
-export const getMixGoalTargetAmount = (goal: MixNutrientGoal) =>
-  goal.targetAmount;
 
 export const withMixGoalTargetAmount = (
   goal: MixNutrientGoal,

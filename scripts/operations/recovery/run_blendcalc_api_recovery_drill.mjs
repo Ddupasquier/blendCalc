@@ -471,7 +471,7 @@ const runPublicationExercise = async ({
 	}
 };
 
-export const runRecoveryDrill = async () => {
+const runRecoveryDrill = async () => {
 	Object.assign(
 		process.env,
 		createLocalArtifactEnvironment(

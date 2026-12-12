@@ -11,9 +11,6 @@ import {
 
 export const PRODUCT_EVIDENCE_BUCKET = PRIVATE_PRODUCT_EVIDENCE_BUCKET;
 export const PRODUCT_EVIDENCE_MAX_BYTES = 8 * 1024 * 1024;
-
-export { PRODUCT_EVIDENCE_ROLES };
-export type { ProductEvidenceRole };
 export type ProductEvidencePaths = Partial<Record<ProductEvidenceRole, string>>;
 export type ProductEvidenceFiles = Partial<Record<ProductEvidenceRole, File>>;
 

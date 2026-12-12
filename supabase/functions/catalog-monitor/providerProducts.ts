@@ -140,7 +140,7 @@ const stableValue = (value: unknown): unknown => {
 	);
 };
 
-export const stableStringify = (value: unknown) =>
+const stableStringify = (value: unknown) =>
 	JSON.stringify(stableValue(value));
 
 export const hashJson = async (value: unknown) => {

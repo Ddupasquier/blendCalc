@@ -13,7 +13,7 @@ const normalizeConfiguredOrigin = (value: string | undefined) => {
 	}
 };
 
-export const isLocalOrigin = (origin: string) => {
+const isLocalOrigin = (origin: string) => {
 	try {
 		const { hostname } = new URL(origin);
 		return (
@@ -36,7 +36,7 @@ const getVercelDeploymentOrigins = () => {
 		.filter((origin): origin is string => Boolean(origin));
 };
 
-export const isCurrentVercelDeploymentOrigin = (origin: string) => {
+const isCurrentVercelDeploymentOrigin = (origin: string) => {
 	return getVercelDeploymentOrigins().includes(origin);
 };
 

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "$lib/types/database.types";
 
-export type ExpectedManualEntryNutrientField = {
+type ExpectedManualEntryNutrientField = {
 	label: string;
 	required: boolean;
 };
@@ -11,7 +11,7 @@ export type ExpectedManualEntryNutrientGroup = {
 	fields: ExpectedManualEntryNutrientField[];
 };
 
-export type ExpectedManualEntryNutrientCatalog = Record<
+type ExpectedManualEntryNutrientCatalog = Record<
 	"macros" | "extended",
 	ExpectedManualEntryNutrientGroup[]
 >;

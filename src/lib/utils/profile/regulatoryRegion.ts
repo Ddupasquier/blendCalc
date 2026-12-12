@@ -1,7 +1,4 @@
-export const REGULATORY_REGION_SELECTION_SOURCES = [
-	"account",
-	"device",
-] as const;
+const REGULATORY_REGION_SELECTION_SOURCES = ["account", "device"] as const;
 
 export type RegulatoryRegionSelectionSource =
 	(typeof REGULATORY_REGION_SELECTION_SOURCES)[number];
@@ -31,11 +28,6 @@ export const normalizeRegulatoryRegionSource = (
 		? (normalized as RegulatoryRegionSelectionSource)
 		: null;
 };
-
-export const isSupportedRegulatoryRegion = (
-	regionCode: string,
-	options: RegulatoryRegionOption[],
-) => options.some((option) => option.regionCode === regionCode);
 
 const readLocaleRegion = (locale: string) => {
 	try {

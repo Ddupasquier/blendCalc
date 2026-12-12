@@ -9,7 +9,7 @@ import {
 	type ValidationAttemptState,
 } from "$lib/components/ingredients/manual-entry/utils/validationItems";
 
-export type ManualEntryStepNavigationResult = {
+type ManualEntryStepNavigationResult = {
 	activeStep: ManualEntryStepId;
 	attemptedSteps: ValidationAttemptState;
 	warning: StepValidationItem | null;

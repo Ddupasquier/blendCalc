@@ -3,7 +3,7 @@ import type { MixNutrientGoal } from "$lib/utils/mix/goals/types";
 import { getMixGoalOperator } from "$lib/utils/mix/goals/goalEvaluation";
 import { formatMixQuantity } from "./mixQuantity";
 
-export type MixGoalTarget = Pick<
+type MixGoalTarget = Pick<
 	MixNutrientGoal,
 	"goalType" | "targetAmount" | "upperAmount"
 >;

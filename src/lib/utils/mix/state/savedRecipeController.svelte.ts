@@ -142,7 +142,3 @@ export const createSavedRecipeController = ({
 		overwrite,
 	};
 };
-
-export type SavedRecipeController = ReturnType<
-	typeof createSavedRecipeController
->;

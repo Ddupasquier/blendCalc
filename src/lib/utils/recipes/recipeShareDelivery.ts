@@ -2,10 +2,10 @@
  * Delivery of a shared recipe through the device share sheet or the clipboard. The
  * browser capabilities are injected so every outcome can be proven without a browser.
  */
-export type RecipeTextDeliveryOutcome =
+type RecipeTextDeliveryOutcome =
 	"shared" | "copied" | "cancelled" | "unavailable" | "failed";
 
-export type RecipeImageDeliveryOutcome =
+type RecipeImageDeliveryOutcome =
 	"shared" | "cancelled" | "unsupported" | "failed";
 
 export type RecipeShareNavigator = {
@@ -14,8 +14,8 @@ export type RecipeShareNavigator = {
 	clipboard?: { writeText?: (text: string) => Promise<void> };
 };
 
-export type RecipeTextDelivery = { title: string; text: string };
-export type RecipeImageDelivery = RecipeTextDelivery & { file: File };
+type RecipeTextDelivery = { title: string; text: string };
+type RecipeImageDelivery = RecipeTextDelivery & { file: File };
 
 const getBrowserNavigator = (): RecipeShareNavigator | undefined =>
 	typeof navigator === "undefined"

@@ -3,17 +3,15 @@ import type { Database } from "$lib/types/database.types";
 import type { FoodItem, FoodTrustStatus } from "$lib/utils/food/types";
 import { isPrivateCustomFood } from "$lib/utils/food/records/foodClassification";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-export type IngredientProvenanceDimension = "source" | "trust";
-export type IngredientSourceKey =
+type IngredientSourceKey =
 	| "usda"
 	| "open-food-facts"
 	| "national-dataset"
 	| "shared-catalog"
 	| "custom"
 	| "unknown";
-export type IngredientTrustStatus = FoodTrustStatus;
-export type IngredientBadgeTone = "info" | "success" | "custom" | "neutral";
+type IngredientTrustStatus = FoodTrustStatus;
+type IngredientBadgeTone = "info" | "success" | "custom" | "neutral";
 
 export type IngredientProvenanceOption = Pick<
 	Database["public"]["Tables"]["ingredient_provenance_options"]["Row"],

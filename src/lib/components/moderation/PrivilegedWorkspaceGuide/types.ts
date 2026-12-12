@@ -1,4 +1,4 @@
-export type PrivilegedWorkspaceGuideTone =
+type PrivilegedWorkspaceGuideTone =
 	"attention" | "clear" | "lookup" | "unavailable";
 
 export type PrivilegedWorkspaceGuideProps = {

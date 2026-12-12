@@ -1,4 +1,4 @@
-export type CatalogProductPurgeCounts = {
+type CatalogProductPurgeCounts = {
 	products: number;
 	submissions: number;
 	revisions: number;

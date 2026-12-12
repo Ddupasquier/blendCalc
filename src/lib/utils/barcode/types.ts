@@ -1,6 +1,6 @@
-export type BarcodeScannerPlatform = "web-native" | "web-zxing" | "capacitor";
+type BarcodeScannerPlatform = "web-native" | "web-zxing" | "capacitor";
 
-export type BarcodeCaptureMethod = "linear-scan" | "gs1-digital-link";
+type BarcodeCaptureMethod = "linear-scan" | "gs1-digital-link";
 
 export type BarcodeScanResult = {
 	value: string;

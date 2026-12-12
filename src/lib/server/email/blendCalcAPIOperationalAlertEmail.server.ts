@@ -15,7 +15,7 @@ import {
 } from "$lib/server/environment/runtimeEnvironment.server";
 import type { BlendCalcAPIOperationalAlert } from "$lib/server/blendCalcAPI/operations/blendCalcAPIOperationalAlerts.server";
 
-export type AlertEmailResult =
+type AlertEmailResult =
 	TransactionalEmailResult | { status: "already_sent"; idempotencyKey: string };
 
 // Resend keeps an idempotency key for 24 hours. A repeated check within the

@@ -12,7 +12,7 @@ import {
 	formatMixGoalValueComparison,
 } from "$lib/utils/mix/formatting/mixGoalPresentation";
 
-export type MixWarningSeverity = "danger" | "warning" | "info";
+type MixWarningSeverity = "danger" | "warning" | "info";
 
 export type MixWarning = {
 	id: string;
@@ -24,12 +24,12 @@ export type MixWarning = {
 	details?: MixWarningDetail[];
 };
 
-export type MixWarningDetail = {
+type MixWarningDetail = {
 	label: string;
 	value: string;
 };
 
-export type NutrientGoalWarningInput = {
+type NutrientGoalWarningInput = {
 	id: string | number;
 	label: string;
 	unit?: string;

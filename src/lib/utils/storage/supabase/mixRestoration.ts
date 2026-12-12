@@ -12,7 +12,7 @@ import {
 	type MixGoalMap,
 } from "$lib/utils/mix/goals/types";
 
-export type CloudMixRestoreState = Required<
+type CloudMixRestoreState = Required<
 	Omit<CloudMixPreferences, "userGoalTemplates">
 > & { userId: string; stateToken: string };
 

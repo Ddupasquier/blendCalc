@@ -13,14 +13,14 @@ import { getUserFacingErrorMessage } from "$lib/utils/errors/userFacingErrors";
 
 export type ManualEntryCatalogMessageTone = "success" | "warning";
 
-export type ManualEntrySharedProductPhotos = {
+type ManualEntrySharedProductPhotos = {
 	frontPhoto: File | null;
 	nutritionPhoto: File | null;
 	barcodePhoto: File | null;
 	frontImageCrop: ImagePlacementValue | null;
 };
 
-export type ManualEntrySubmitFlowResult =
+type ManualEntrySubmitFlowResult =
 	| {
 			status: "complete";
 			catalogMessage: string;

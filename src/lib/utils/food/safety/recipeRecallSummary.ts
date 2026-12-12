@@ -1,7 +1,7 @@
 import type { FoodItem, FoodSafetyAlert } from "$lib/utils/food/types";
 import { foodHasActiveRecall } from "$lib/utils/food/safety/foodSafetyFilters";
 
-export type RecipeRecallSummary = {
+type RecipeRecallSummary = {
 	/** Recalled ingredient names in recipe order, each listed once. */
 	foodNames: string[];
 	/** Every official alert attached to a recalled ingredient, listed once per alert. */

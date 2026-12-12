@@ -4,7 +4,7 @@ import type { NutrientDefinitionReferenceRecord } from "$lib/utils/food/nutrient
 import { normalizeNutrientUnitName } from "$lib/utils/food/nutrients/nutrientUnitNames";
 import type { FoodNutrient } from "$lib/utils/food/types";
 
-export type ProductDataSource = {
+type ProductDataSource = {
 	key: string;
 	displayName: string;
 	attributionText: string | null;
@@ -12,7 +12,7 @@ export type ProductDataSource = {
 	canonicalLicenseName?: string | null;
 };
 
-export type CanonicalNutrientDefinition = {
+type CanonicalNutrientDefinition = {
 	nutrientId: number;
 	nutrientName: string;
 	nutrientNumber: string;
@@ -29,7 +29,7 @@ export type NutrientSourceMapping = CanonicalNutrientDefinition & {
 	mappingReviewReference?: string;
 };
 
-export type NutrientUnitConversion = {
+type NutrientUnitConversion = {
 	sourceKey: string;
 	nutrientId: number;
 	fromUnitName: string;
@@ -37,7 +37,7 @@ export type NutrientUnitConversion = {
 	multiplier: number;
 };
 
-export type ProductNutrientEquivalence = CanonicalNutrientDefinition & {
+type ProductNutrientEquivalence = CanonicalNutrientDefinition & {
 	sourceKey: string;
 	sourceNutrientId: number | null;
 	sourceNutrientNumber: string | null;

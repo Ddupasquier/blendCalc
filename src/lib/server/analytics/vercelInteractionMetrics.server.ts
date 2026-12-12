@@ -34,7 +34,7 @@ type VercelAggregateResponse = {
 	data?: unknown;
 };
 
-export type AppInteractionDailyMetricRow = {
+type AppInteractionDailyMetricRow = {
 	metric_date: string;
 	metric_key: AppInteractionMetric;
 	dimension_key: "all" | "route";
@@ -114,7 +114,7 @@ const getConfiguredLookbackDays = () => {
 	return Math.min(Math.max(configured, 1), MAX_LOOKBACK_DAYS);
 };
 
-export const getVercelInteractionMetricsConfiguration =
+const getVercelInteractionMetricsConfiguration =
 	(): VercelInteractionMetricsConfiguration => {
 		const accessToken = env.VERCEL_ANALYTICS_ACCESS_TOKEN?.trim();
 		const projectId = env.VERCEL_PROJECT_ID?.trim();

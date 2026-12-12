@@ -10,7 +10,7 @@ import {
 	type ProductEvidencePaths,
 } from "./productEvidence.server";
 
-export type CatalogIntakeRequest = {
+type CatalogIntakeRequest = {
 	actorUserId: string | null;
 	actorGuestId?: string;
 	food: FoodItem;

@@ -5,7 +5,7 @@ import { throwAppError } from "$lib/server/errors/appError.server";
 import { toJson } from "$lib/utils/storage/supabase/shared";
 
 type IntakeActor = { userId: string | null; guestActorId?: string };
-export type CatalogIntakeRequestHandle = IntakeActor & {
+type CatalogIntakeRequestHandle = IntakeActor & {
 	requestId: string;
 	fingerprint: string;
 };

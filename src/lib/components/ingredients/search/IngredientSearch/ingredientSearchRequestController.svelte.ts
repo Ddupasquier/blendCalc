@@ -233,7 +233,3 @@ export const createIngredientSearchRequestController = ({
 		destroy,
 	};
 };
-
-export type IngredientSearchRequestController = ReturnType<
-	typeof createIngredientSearchRequestController
->;

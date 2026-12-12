@@ -1,6 +1,6 @@
 import { normalizeBarcode } from "$lib/utils/barcode/barcode";
 
-export type Gs1DigitalLinkProduct = {
+type Gs1DigitalLinkProduct = {
 	canonicalValue: string;
 	productReference: string;
 };

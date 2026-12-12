@@ -6,7 +6,7 @@ export const ACCOUNT_DATA_DELETION_CONFIRMATION_WORD = "delete";
 export const ACCOUNT_DATA_DELETED_NOTICE = "account_data_deleted";
 
 /** The Auth sign-in must be at most this old before account data can be deleted. */
-export const ACCOUNT_DATA_DELETION_RECENT_AUTH_MAX_AGE_SECONDS = 24 * 60 * 60;
+const ACCOUNT_DATA_DELETION_RECENT_AUTH_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 export const isAccountDataDeletionConfirmed = (value: unknown) =>
 	typeof value === "string" &&

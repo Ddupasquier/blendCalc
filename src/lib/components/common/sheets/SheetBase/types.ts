@@ -1,7 +1,7 @@
 import type { Snippet } from "svelte";
 import type { DialogReturnFocusTarget } from "$lib/utils/accessibility/dialogFocus";
 
-export type SheetPlacement = "bottom" | "right";
+type SheetPlacement = "bottom" | "right";
 
 export type SheetBaseProps = {
 	id?: string;

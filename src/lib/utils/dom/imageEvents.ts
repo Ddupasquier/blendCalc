@@ -1,4 +1,4 @@
-export type ImageEventCallbacks = {
+type ImageEventCallbacks = {
 	onLoad?: () => void;
 	onError?: () => void;
 };

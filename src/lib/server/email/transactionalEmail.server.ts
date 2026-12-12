@@ -7,7 +7,7 @@ import {
 } from "$lib/server/environment/runtimeEnvironment.server";
 
 const RESEND_EMAIL_ENDPOINT = "https://api.resend.com/emails";
-export const TRANSACTIONAL_EMAIL_DOMAIN = "noreply.blendcalc.food";
+const TRANSACTIONAL_EMAIL_DOMAIN = "noreply.blendcalc.food";
 export const TRANSACTIONAL_EMAIL_ADDRESSES = {
 	accounts: `accounts@${TRANSACTIONAL_EMAIL_DOMAIN}`,
 	moderation: `moderation@${TRANSACTIONAL_EMAIL_DOMAIN}`,

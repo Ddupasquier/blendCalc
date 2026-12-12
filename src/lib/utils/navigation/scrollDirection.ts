@@ -1,6 +1,6 @@
 export type ScrollDirection = "up" | "down";
 
-export type ScrollDirectionTrackerOptions = {
+type ScrollDirectionTrackerOptions = {
 	hideDistance?: number;
 	revealDistance?: number;
 	topBoundary?: number;

@@ -3,7 +3,7 @@ import type { NormalizedNutrientRow } from "$lib/utils/food/nutrients/normalized
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { applyDatabaseQueryAbortSignal } from "./databaseQueryAbortSignal";
 
-export type NormalizedNutrientParentColumn =
+type NormalizedNutrientParentColumn =
 	"user_food_list_item_id" | "custom_food_id" | "shared_product_id";
 
 type FoodNutrientRecord = Pick<

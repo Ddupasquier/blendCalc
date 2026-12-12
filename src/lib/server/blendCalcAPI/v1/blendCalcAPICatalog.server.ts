@@ -1,5 +1,4 @@
 import {
-	BLENDCALC_API_V1,
 	type BlendCalcAPIV1Category,
 	type BlendCalcAPIV1CompatibilityEvaluation,
 	type BlendCalcAPIV1FieldSource,
@@ -53,7 +52,7 @@ const HUNDRED_GRAM_API_BASIS = {
 	basis: "100g",
 };
 
-export type SourceAttributionRow = {
+type SourceAttributionRow = {
 	key: string;
 	display_name: string;
 	homepage_url: string | null;
@@ -65,7 +64,7 @@ export type SourceAttributionRow = {
 	api_redistribution_allowed: boolean;
 };
 
-export type DatasetAttributionRow = {
+type DatasetAttributionRow = {
 	key: string;
 	source_key: string;
 	display_name: string;
@@ -1130,5 +1129,3 @@ export const createPagination = (
 		nextOffset: hasMore ? loadedThrough : null,
 	};
 };
-
-export { BLENDCALC_API_V1 };

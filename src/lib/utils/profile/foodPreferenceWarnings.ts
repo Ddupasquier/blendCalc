@@ -94,8 +94,3 @@ export const getFoodDownrankScore = (
 		(total, warning) => total + (warning.level === "warning" ? 6 : 3),
 		0,
 	);
-
-export const getFoodWarningLabel = (food: FoodItem) => {
-	const warnings = food.preferenceWarnings ?? [];
-	return warnings.length === 0 ? null : "⚠";
-};

@@ -35,7 +35,7 @@ import { getCardImagePlacement } from "$lib/utils/food/images/imagePlacement";
 import type { CardImagePlacementValue } from "$lib/utils/food/images/types";
 import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
 
-export type ManualEntryBarcodeDraftState = {
+type ManualEntryBarcodeDraftState = {
 	name: string;
 	nameProvenance: NonNullable<FoodItem["nameProvenance"]>;
 	brandOwner: string;
@@ -76,7 +76,7 @@ export type ManualEntryBarcodeDraftState = {
 	checkedBarcodeReferenceKey: string;
 };
 
-export type ManualBarcodeReferencePlan =
+type ManualBarcodeReferencePlan =
 	| {
 			action: "clear";
 	  }
@@ -92,7 +92,7 @@ export type ManualBarcodeReferencePlan =
 			referenceKey: string;
 	  };
 
-export type ManualBarcodeReferenceResult =
+type ManualBarcodeReferenceResult =
 	| {
 			status: "found";
 			referenceKey: string;
@@ -107,7 +107,7 @@ export type ManualBarcodeReferenceResult =
 			safetyAlerts: FoodSafetyAlert[];
 	  };
 
-export const getBarcodeReferenceKey = (
+const getBarcodeReferenceKey = (
 	normalizedBarcode: string,
 	_normalizedName: string,
 ) => normalizedBarcode;
@@ -201,14 +201,14 @@ const normalizeName = (value: string) =>
 const isStringValue = (value: string | undefined): value is string =>
 	Boolean(value);
 
-export const namesLookDifferent = (enteredName: string, sourceName: string) => {
+const namesLookDifferent = (enteredName: string, sourceName: string) => {
 	const entered = normalizeName(enteredName);
 	const source = normalizeName(sourceName);
 	if (!entered || !source) return false;
 	return !entered.includes(source) && !source.includes(entered);
 };
 
-export const getBarcodeFoundMessage = (
+const getBarcodeFoundMessage = (
 	enteredName: string,
 	draft: BarcodeProductDraft,
 ) => {
@@ -218,7 +218,7 @@ export const getBarcodeFoundMessage = (
 	return `Barcode matched ${getBarcodeProductSourceDisplayLabel(draft)}.${mismatchCopy} Autofill is available, but optional.`;
 };
 
-export const getBarcodeLookupMessage = (
+const getBarcodeLookupMessage = (
 	status: "not-found" | "error",
 	message?: string,
 ) =>

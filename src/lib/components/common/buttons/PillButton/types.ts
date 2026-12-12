@@ -4,7 +4,7 @@ import type {
 	ButtonType,
 } from "$lib/components/common/buttons/types";
 
-export type PillButtonVariant = "neutral" | "primary" | "danger";
+type PillButtonVariant = "neutral" | "primary" | "danger";
 
 export type PillButtonProps = {
 	type?: ButtonType;

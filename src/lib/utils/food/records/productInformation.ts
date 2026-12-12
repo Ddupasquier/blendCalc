@@ -19,12 +19,12 @@ import { getFoodServings } from "$lib/utils/food/servings/foodServings";
 import { resolveFoodIdentityType } from "$lib/utils/food/identity/foodIdentity";
 import { getProductRegulatoryDisclosureProfile } from "$lib/utils/food/quality/nutritionCompletenessCatalog";
 
-export type ProductInformationRow = {
+type ProductInformationRow = {
 	label: string;
 	value: string;
 };
 
-export type ProductInformation = {
+type ProductInformation = {
 	productRows: ProductInformationRow[];
 	servingRows: ProductInformationRow[];
 	sourceRows: ProductInformationRow[];

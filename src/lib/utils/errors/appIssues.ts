@@ -50,8 +50,8 @@ export const APP_ISSUE_CODES = [
 ] as const;
 
 export type AppIssueCode = (typeof APP_ISSUE_CODES)[number];
-export type AppIssueKind = "error" | "warning";
-export type AppIssueParamValue = string | number | boolean;
+type AppIssueKind = "error" | "warning";
+type AppIssueParamValue = string | number | boolean;
 export type AppIssueParams = Record<string, AppIssueParamValue>;
 
 export type AppIssuePayload = {
@@ -93,7 +93,7 @@ const sentenceLabel = (
 		.join(" ");
 };
 
-export const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
+const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 	AUTH_REQUIRED: {
 		kind: "error",
 		title: "Sign in needed",
@@ -417,9 +417,6 @@ export const getAppIssueMessage = (
 
 export const getAppIssueTitle = (code: AppIssueCode) =>
 	APP_ISSUE_DEFINITIONS[code].title;
-
-export const getAppIssueKind = (code: AppIssueCode) =>
-	APP_ISSUE_DEFINITIONS[code].kind;
 
 export const createAppIssuePayload = (
 	code: AppIssueCode,

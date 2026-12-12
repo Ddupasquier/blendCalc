@@ -3,7 +3,7 @@ import type { NormalizedServingRow } from "$lib/utils/food/servings/normalizedSe
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { applyDatabaseQueryAbortSignal } from "./databaseQueryAbortSignal";
 
-export type FoodServingParentColumn =
+type FoodServingParentColumn =
 	"user_food_list_item_id" | "custom_food_id" | "shared_product_id";
 
 type FoodServingRecord = Pick<

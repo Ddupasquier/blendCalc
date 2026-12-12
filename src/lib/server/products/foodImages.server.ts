@@ -21,7 +21,7 @@ import {
 } from "./productEvidence.server";
 import { suggestAutomaticFoodImagePlacement } from "./automaticFoodImagePlacement.server";
 
-export const PUBLIC_FOOD_IMAGE_BUCKET = "food-image-assets";
+const PUBLIC_FOOD_IMAGE_BUCKET = "food-image-assets";
 const PUBLIC_FOOD_IMAGE_MAX_DIMENSION = 4096;
 const AUTOMATIC_PLACEMENT_MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const AUTOMATIC_PLACEMENT_TIMEOUT_MILLISECONDS = 20_000;

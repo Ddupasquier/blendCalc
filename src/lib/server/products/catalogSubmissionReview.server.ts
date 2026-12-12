@@ -130,7 +130,7 @@ export const buildProductSubmissionReviewFlags = ({
 			: []),
 	]);
 
-export type PreparedCatalogSubmissionReview = {
+type PreparedCatalogSubmissionReview = {
 	canonicalCategory: ResolvedFoodCategory;
 	canonicalSubmissionFood: FoodItem;
 	catalogUpdateSummary: CatalogUpdateSummary | null;

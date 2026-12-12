@@ -21,7 +21,7 @@ import type {
 } from "$lib/utils/food/types";
 import { buildSaveNutrients } from "$lib/components/ingredients/manual-entry/utils/nutrientValues";
 
-export type ManualEntryCustomFoodPayload = {
+type ManualEntryCustomFoodPayload = {
 	name: string;
 	nameProvenance: NonNullable<FoodItem["nameProvenance"]>;
 	brandOwner: string;
@@ -89,7 +89,7 @@ export const buildManualEntrySaveNutrients = ({
 		manualTouchedNutrientIds,
 	});
 
-export const buildManualEntrySaveCategories = ({
+const buildManualEntrySaveCategories = ({
 	activeCategory,
 	categories,
 }: Pick<ManualEntryCustomFoodPayload, "activeCategory" | "categories">) =>

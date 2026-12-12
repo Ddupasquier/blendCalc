@@ -1,7 +1,7 @@
 import { escapeEmailHtml } from "$lib/server/email/transactionalEmail.server";
 import type { MarketingEmailTopicKey } from "$lib/utils/email/marketingEmailPreferences";
 
-export const MARKETING_EMAIL_DOMAIN = "updates.blendcalc.food";
+const MARKETING_EMAIL_DOMAIN = "updates.blendcalc.food";
 export const MARKETING_EMAIL_FROM = `blendCalc <hello@${MARKETING_EMAIL_DOMAIN}>`;
 export const MARKETING_EMAIL_REPLY_TO = "support@blendcalc.food";
 export const RESEND_MARKETING_PREFERENCE_URL = "{{{RESEND_UNSUBSCRIBE_URL}}}";

@@ -10,7 +10,7 @@ import type {
 } from "$lib/utils/food/quality/compatibility";
 import type { FoodItem } from "$lib/utils/food/types";
 
-export type FoodCompatibilityEvaluationInput = {
+type FoodCompatibilityEvaluationInput = {
 	food: FoodItem;
 	policyVersion?: number | null;
 	hasActivePreferences: boolean;

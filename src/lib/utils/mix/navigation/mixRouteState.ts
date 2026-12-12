@@ -21,10 +21,10 @@ export const MIX_ROUTE_OVERLAYS = {
 	deleteGoalPreset: "delete-goal-preset",
 } as const;
 
-export type MixRouteOverlay =
+type MixRouteOverlay =
 	(typeof MIX_ROUTE_OVERLAYS)[keyof typeof MIX_ROUTE_OVERLAYS];
 
-export type MixRouteState = {
+type MixRouteState = {
 	overlay: MixRouteOverlay | null;
 	foodId: number | null;
 	warningId: string | null;

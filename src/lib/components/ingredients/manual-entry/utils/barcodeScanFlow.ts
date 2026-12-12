@@ -7,7 +7,7 @@ import type { FoodSafetyAlert } from "$lib/utils/food/types";
 import { getBarcodeImportMessage } from "$lib/components/ingredients/manual-entry/utils/barcodeFlow";
 import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
 
-export type ManualEntryBarcodeScanOutcome =
+type ManualEntryBarcodeScanOutcome =
 	| {
 			status: "found";
 			draft: BarcodeProductDraft;

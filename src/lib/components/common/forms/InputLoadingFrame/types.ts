@@ -1,6 +1,6 @@
 import type { Snippet } from "svelte";
 
-export type InputLoadingControlKind = "input" | "select";
+type InputLoadingControlKind = "input" | "select";
 
 export type InputLoadingFrameProps = {
 	loading?: boolean;

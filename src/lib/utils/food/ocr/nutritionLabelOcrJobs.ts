@@ -12,7 +12,7 @@ export const NUTRITION_LABEL_OCR_JOB_RETENTION_SECONDS = 24 * 60 * 60;
 export const NUTRITION_LABEL_OCR_JOB_POLL_INITIAL_MILLISECONDS = 750;
 export const NUTRITION_LABEL_OCR_JOB_POLL_MAX_MILLISECONDS = 4000;
 
-export type NutritionLabelOcrJobCandidate = Pick<
+type NutritionLabelOcrJobCandidate = Pick<
 	NutritionLabelOcrCandidate,
 	"nutrientId" | "nutrientName" | "value" | "unitName"
 >;

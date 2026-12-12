@@ -1,8 +1,8 @@
 type JsonRecord = Record<string, unknown>;
 
-export type CatalogHealthRepairMode = "dry_run" | "apply";
+type CatalogHealthRepairMode = "dry_run" | "apply";
 
-export type CatalogHealthRepairItem = {
+type CatalogHealthRepairItem = {
 	itemKey: string;
 	result: string;
 	reasonCode: string;

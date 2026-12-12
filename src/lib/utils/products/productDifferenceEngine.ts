@@ -24,7 +24,7 @@ export type NormalizedProductDifference = {
 	submittedNutrient?: FoodNutrient;
 };
 
-export type ProductDifferenceOptions = {
+type ProductDifferenceOptions = {
 	resolutionPolicy: ProductResolutionPolicy;
 	submittedNutrientIds?: ReadonlySet<number>;
 	previousNutrientIds?: ReadonlySet<number>;
@@ -38,7 +38,7 @@ export const normalizeComparisonText = (value?: string | null) =>
 		.replace(/[^a-z0-9]+/g, " ")
 		.trim();
 
-export const getRelativeDifference = (
+const getRelativeDifference = (
 	left: number,
 	right: number,
 	minimumRatioDenominator: number,

@@ -1,6 +1,6 @@
 import { getBarcodeLookupCandidates } from "$lib/utils/barcode/barcode";
 
-export type BarcodeCandidateMatch<T> = {
+type BarcodeCandidateMatch<T> = {
 	candidate: string;
 	value: T;
 };
