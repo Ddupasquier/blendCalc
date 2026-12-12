@@ -368,7 +368,7 @@ Keychain save command for both launchers and the protected backup.
 | `npm run db:push`      | Apply reviewed migrations after an explicit confirmation.   |
 | `npm run db:push:auto` | Apply the same reviewed migrations without a second prompt. |
 | `npm run db:lint`      | Run linked database linting.                                |
-| `npm run db:types`     | Regenerate linked TypeScript database types.                |
+| `npm run db:types`     | Regenerate and Prettier-format linked database types.       |
 
 The isolated API publication database uses a different Supabase workdir and credential
 set. `npm run blendCalcAPI:db -- start`, `npm run blendCalcAPI:db -- reset`,

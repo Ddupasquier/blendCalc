@@ -7,6 +7,11 @@ export type Json =
 	| Json[];
 
 export type Database = {
+	// Allows to automatically instantiate createClient with right options
+	// instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+	__InternalSupabase: {
+		PostgrestVersion: "17.1";
+	};
 	graphql_public: {
 		Tables: {
 			[_ in never]: never;
@@ -44,6 +49,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					expires_at?: string | null;
@@ -79,6 +85,7 @@ export type Database = {
 					trigger_key: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					context_key: string;
 					created_at?: string;
@@ -123,6 +130,7 @@ export type Database = {
 					synced_at: string;
 					visitor_count: number | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					dimension_key?: string;
@@ -166,6 +174,7 @@ export type Database = {
 					responsible_group: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					automated_repair_allowed?: boolean;
 					automated_repair_key?: string | null;
@@ -204,6 +213,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					granted_by?: string | null;
@@ -225,6 +235,7 @@ export type Database = {
 					permission: Database["public"]["Enums"]["app_permission"];
 					role: Database["public"]["Enums"]["app_role"];
 				};
+				ComputedFields: never;
 				Insert: {
 					permission: Database["public"]["Enums"]["app_permission"];
 					role: Database["public"]["Enums"]["app_role"];
@@ -245,6 +256,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					created_by?: string | null;
@@ -283,6 +295,7 @@ export type Database = {
 					scopes: string[];
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					client_id: string;
 					created_at?: string;
@@ -360,6 +373,7 @@ export type Database = {
 					updated_at: string;
 					urgency: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					concern_fingerprint: string;
 					concern_type: string;
@@ -489,6 +503,7 @@ export type Database = {
 					subject_type: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					concern_id?: string | null;
 					created_at?: string;
@@ -619,6 +634,7 @@ export type Database = {
 					source_reference: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					accepted_nutrient_value_statuses?: string[];
 					api_major: number;
@@ -697,6 +713,7 @@ export type Database = {
 					source_reference: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					description: string;
@@ -739,6 +756,7 @@ export type Database = {
 					source_reference: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					description: string;
@@ -772,6 +790,7 @@ export type Database = {
 					reason: string;
 					source_user_id: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					blocked_by?: string | null;
 					created_at?: string;
@@ -801,6 +820,7 @@ export type Database = {
 					reviewed_by: string | null;
 					shared_product_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					conflict_id: string;
 					evidence_fingerprint: string;
@@ -892,6 +912,7 @@ export type Database = {
 					submission_id: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					affected_field_paths: string[];
 					base_revision_id: string;
@@ -1075,6 +1096,7 @@ export type Database = {
 					result: string;
 					run_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					after_value?: Json | null;
 					before_value?: Json | null;
@@ -1124,6 +1146,7 @@ export type Database = {
 					summary: string | null;
 					unresolved_count: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					candidate_count?: number;
 					changed_count?: number;
@@ -1189,6 +1212,7 @@ export type Database = {
 					reviewed_by: string;
 					shared_product_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					id?: string;
 					issue_count: number;
@@ -1263,6 +1287,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					actor_user_id?: string | null;
 					completed_at?: string | null;
@@ -1316,6 +1341,7 @@ export type Database = {
 					started_at: string;
 					status: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					error_summary?: NonNullable<Json>;
@@ -1363,6 +1389,7 @@ export type Database = {
 					safety_alert_page_size: number;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					enabled?: boolean;
 					id?: boolean;
@@ -1398,6 +1425,7 @@ export type Database = {
 					request_source: string;
 					requested_by: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					completed_at?: string;
 					deletion_summary: NonNullable<Json>;
@@ -1432,6 +1460,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					accepted_revision_id?: string | null;
 					change_summary: NonNullable<Json>;
@@ -1556,6 +1585,7 @@ export type Database = {
 					shared_product_id: string;
 					source_reference: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					content_hash: string;
 					created_at?: string;
@@ -1656,6 +1686,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					attempt_count?: number;
 					claim_token?: string | null;
@@ -1767,6 +1798,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					attempt_count?: number;
 					claim_token?: string | null;
@@ -1825,6 +1857,7 @@ export type Database = {
 					slug: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					category: string;
 					created_at?: string;
@@ -1861,6 +1894,7 @@ export type Database = {
 					sources: string[];
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					category_option_id: string;
 					category_option_label: string;
@@ -1923,6 +1957,7 @@ export type Database = {
 					source_value: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					category_id: string;
 					created_at?: string;
@@ -1975,6 +2010,7 @@ export type Database = {
 					updated_at: string;
 					verification_status: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					enabled?: boolean;
@@ -2030,6 +2066,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					barcode?: string | null;
 					category_option_id?: string | null;
@@ -2076,6 +2113,7 @@ export type Database = {
 					updated_at: string;
 					window_started_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					provider: string;
@@ -2100,6 +2138,7 @@ export type Database = {
 					source_label: string;
 					tag_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					classification: string;
 					created_at?: string;
@@ -2153,6 +2192,7 @@ export type Database = {
 					source_url: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					active?: boolean;
 					authority: string;
@@ -2203,6 +2243,7 @@ export type Database = {
 					specificity_rank: number;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					disposition: string;
@@ -2263,6 +2304,7 @@ export type Database = {
 					updated_at: string;
 					warning_id: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					barcode?: string | null;
 					created_at?: string;
@@ -2438,6 +2480,7 @@ export type Database = {
 					updated_at: string;
 					warning_code: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					fact_tag_id: string;
@@ -2522,6 +2565,7 @@ export type Database = {
 					updated_at: string;
 					warning_behavior: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					exemption_type: string;
@@ -2613,6 +2657,7 @@ export type Database = {
 					source_reference: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					alias: string;
 					alias_type?: string;
@@ -2687,6 +2732,7 @@ export type Database = {
 					source_reference: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					child_term_id: string;
 					conflict_inheritance?: string;
@@ -2769,6 +2815,7 @@ export type Database = {
 					tag_id: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					confidence: string;
 					created_at?: string;
@@ -2838,6 +2885,7 @@ export type Database = {
 					source_reference: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					id?: string;
@@ -2913,6 +2961,7 @@ export type Database = {
 					updated_at: string;
 					version_number: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					alias_snapshot?: NonNullable<Json>;
 					bundle_content_hash?: string | null;
@@ -2993,6 +3042,7 @@ export type Database = {
 					thumbnail_url: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					approved_at?: string | null;
 					approved_by?: string | null;
@@ -3117,6 +3167,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					restricted?: boolean;
 					reviewed_by?: string | null;
@@ -3144,6 +3195,7 @@ export type Database = {
 					previous_placement: NonNullable<Json>;
 					revision: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					actor_id?: string | null;
 					created_at?: string;
@@ -3181,6 +3233,7 @@ export type Database = {
 					updated_at: string;
 					updated_by: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					automation_enabled?: boolean;
 					singleton?: boolean;
@@ -3203,6 +3256,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					image_id: string;
 					image_url: string;
@@ -3240,6 +3294,7 @@ export type Database = {
 					status: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					base_revision: number;
 					created_at?: string;
@@ -3307,6 +3362,7 @@ export type Database = {
 					value_qualifier: string | null;
 					value_status: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					amount: number;
 					basis_kind: string;
@@ -3505,6 +3561,7 @@ export type Database = {
 					updated_at: string;
 					user_food_list_item_id: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					basis_kind: string;
 					basis_quantity: number;
@@ -3707,6 +3764,7 @@ export type Database = {
 					value_qualifier: string | null;
 					value_status: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					amount_per_100g: number;
 					confidence: string;
@@ -3892,6 +3950,7 @@ export type Database = {
 					source_reference: string | null;
 					source_value: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					brand_owner?: string | null;
 					category: string;
@@ -3949,6 +4008,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					first_seen_at?: string;
@@ -4036,6 +4096,7 @@ export type Database = {
 					updated_at: string;
 					usage_count: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					category: string;
 					created_at?: string;
@@ -4108,6 +4169,7 @@ export type Database = {
 					updated_at: string;
 					user_food_list_item_id: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					amount?: number | null;
 					calculation_basis?: string | null;
@@ -4296,6 +4358,7 @@ export type Database = {
 					symbol_key: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					enabled?: boolean;
@@ -4348,6 +4411,7 @@ export type Database = {
 					sort_order: number;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					display_name: string;
@@ -4386,6 +4450,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					case_type: string;
 					created_at?: string;
@@ -4479,6 +4544,7 @@ export type Database = {
 					release_version: string;
 					review_note: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					dataset_key: string;
@@ -4539,6 +4605,7 @@ export type Database = {
 					source_key: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					dataset_key: string;
@@ -4589,6 +4656,7 @@ export type Database = {
 					updated_at: string;
 					version: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					active?: boolean;
 					attribution_text: string;
@@ -4659,6 +4727,7 @@ export type Database = {
 					source_updated_at: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					dataset_key: string;
@@ -4714,6 +4783,7 @@ export type Database = {
 					updated_at: string;
 					value_status: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					amount_per_100g?: number | null;
 					created_at?: string;
@@ -4788,6 +4858,7 @@ export type Database = {
 					source_updated_at: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					alternate_description?: string | null;
 					application_food_id?: never;
@@ -4851,6 +4922,7 @@ export type Database = {
 					updated_at: string;
 					verification_method: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					dataset_key: string;
@@ -4902,6 +4974,7 @@ export type Database = {
 					moderator_rejection_count: number;
 					sharing_suspended_until: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					barcode_trial_claim_expires_at?: string | null;
 					barcode_trial_claim_token?: string | null;
@@ -4936,6 +5009,7 @@ export type Database = {
 					updated_at: string;
 					value: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					badge_enabled?: boolean;
 					badge_label?: string | null;
@@ -4978,6 +5052,7 @@ export type Database = {
 					source_reference: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					canonical_key: string;
 					created_at?: string;
@@ -5024,6 +5099,7 @@ export type Database = {
 					topic_key: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					consent_copy_version: string;
 					created_at?: string;
@@ -5062,6 +5138,7 @@ export type Database = {
 					topic_key: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					description: string;
@@ -5096,6 +5173,7 @@ export type Database = {
 					tolerance_ratio: number;
 					upper_amount: number | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					goal_type: string;
 					importance_weight?: number;
@@ -5163,6 +5241,7 @@ export type Database = {
 					updated_at: string;
 					version: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					description: string;
@@ -5222,6 +5301,7 @@ export type Database = {
 					sort_order: number;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					current_version_id?: string | null;
@@ -5264,6 +5344,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					goal_basis?: string;
@@ -5318,6 +5399,7 @@ export type Database = {
 					value: NonNullable<Json>;
 					version: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					enabled?: boolean;
@@ -5358,6 +5440,7 @@ export type Database = {
 					reason_code: string;
 					target_user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					action: string;
 					actor_user_id?: string | null;
@@ -5394,6 +5477,7 @@ export type Database = {
 					target_user_id: string;
 					template: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					attempted_at?: string | null;
 					created_at?: string;
@@ -5443,6 +5527,7 @@ export type Database = {
 					nutrient_number: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					default_unit_name: string;
@@ -5471,6 +5556,7 @@ export type Database = {
 					profile_key: string;
 					sort_order: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					default_goal?: number | null;
 					display_label?: string | null;
@@ -5518,6 +5604,7 @@ export type Database = {
 					updated_at: string;
 					version: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					display_name: string;
@@ -5563,6 +5650,7 @@ export type Database = {
 					source_reference: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					canonical_nutrient_id: number;
 					created_at?: string;
@@ -5629,6 +5717,7 @@ export type Database = {
 					updated_at: string;
 					verification_status: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					classification_notes?: string | null;
 					classification_reference?: string;
@@ -5717,6 +5806,7 @@ export type Database = {
 					updated_at: string;
 					verification_status: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					enabled?: boolean;
@@ -5776,6 +5866,7 @@ export type Database = {
 					unit_name: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					canonical_nutrient_id: number;
 					classification_method: string;
@@ -5861,6 +5952,7 @@ export type Database = {
 					sources: string[];
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					enabled?: boolean;
@@ -5921,6 +6013,7 @@ export type Database = {
 					source_nutrient_key: string;
 					source_unit_name: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					decision_id?: string | null;
 					evaluated_at?: string;
@@ -5980,6 +6073,7 @@ export type Database = {
 					skipped_count: number;
 					started_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					approved_count?: number;
 					completed_at?: string | null;
@@ -6020,6 +6114,7 @@ export type Database = {
 					source_unit_name: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					effective_at: string;
@@ -6089,6 +6184,7 @@ export type Database = {
 					source_nutrient_key: string;
 					source_unit_name: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					decision_origin?: string;
 					deterministic_rule_id?: string | null;
@@ -6174,6 +6270,7 @@ export type Database = {
 					tolerance: number;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					child_nutrient_id: number;
 					created_at?: string;
@@ -6248,6 +6345,7 @@ export type Database = {
 					source_unit_name: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					first_observed_at?: string;
@@ -6302,6 +6400,7 @@ export type Database = {
 					source_unit_name: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					confidence: number;
 					created_at?: string;
@@ -6375,6 +6474,7 @@ export type Database = {
 					to_unit_name: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					confidence: number;
 					conversion_method: string;
@@ -6428,6 +6528,7 @@ export type Database = {
 					requirement_level: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					display_order: number;
@@ -6489,6 +6590,7 @@ export type Database = {
 					source_reference: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					assessment_policy_key: string;
 					complete_label: string;
@@ -6574,6 +6676,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					attempt_count?: number;
 					claim_token?: string | null;
@@ -6618,6 +6721,7 @@ export type Database = {
 					normalized_value: string;
 					source_text: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					alert_id: string;
 					created_at?: string;
@@ -6658,6 +6762,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					alert_id: string;
 					created_at?: string;
@@ -6743,6 +6848,7 @@ export type Database = {
 					observed_at: string;
 					raw_payload: NonNullable<Json>;
 				};
+				ComputedFields: never;
 				Insert: {
 					alert_id: string;
 					content_hash: string;
@@ -6799,6 +6905,7 @@ export type Database = {
 					terminated_at: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					alert_type: string;
 					classification?: string | null;
@@ -6875,6 +6982,7 @@ export type Database = {
 					subject_key: string;
 					subject_type: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					evidence_fingerprint: string;
@@ -6910,6 +7018,7 @@ export type Database = {
 					response: NonNullable<Json>;
 					status_code: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					cache_key: string;
 					etag?: string | null;
@@ -6941,6 +7050,7 @@ export type Database = {
 					provider: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					cache_key: string;
 					created_at?: string;
@@ -6977,6 +7087,7 @@ export type Database = {
 					tag_id: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					confidence: string;
 					created_at?: string;
@@ -7134,6 +7245,7 @@ export type Database = {
 					terms_url: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					api_base_url?: string | null;
 					api_redistribution_allowed?: boolean;
@@ -7202,6 +7314,7 @@ export type Database = {
 					vegan_status: string | null;
 					vegetarian_status: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					depth: number;
@@ -7289,6 +7402,7 @@ export type Database = {
 					source_value: NonNullable<Json>;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					content_hash: string;
 					created_at?: string;
@@ -7401,6 +7515,7 @@ export type Database = {
 					statement_type: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					content_hash: string;
 					created_at?: string;
@@ -7550,6 +7665,7 @@ export type Database = {
 					user_description: string;
 					user_selectable: boolean;
 				};
+				ComputedFields: never;
 				Insert: {
 					authority_name: string;
 					created_at?: string;
@@ -7619,6 +7735,7 @@ export type Database = {
 					policy_key: string;
 					severity: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					comparison_context: string;
 					created_at?: string;
@@ -7654,6 +7771,7 @@ export type Database = {
 					term: string;
 					term_context: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					policy_key: string;
@@ -7692,6 +7810,7 @@ export type Database = {
 					updated_at: string;
 					version: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					category_suggestion_minimum_score: number;
 					created_at?: string;
@@ -7732,6 +7851,7 @@ export type Database = {
 					ranking_context: string;
 					value_key: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					policy_key: string;
@@ -7764,6 +7884,7 @@ export type Database = {
 					scoring_context: string;
 					weight: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					metric_key: string;
@@ -7803,6 +7924,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					alert_match_id: string;
 					attempt_count?: number;
@@ -7870,6 +7992,7 @@ export type Database = {
 					stale_fallback_count: number;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					api_error_count?: number;
 					api_request_count?: number;
@@ -7951,6 +8074,7 @@ export type Database = {
 					summary: string;
 					usable_count: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					decision: string;
@@ -8003,6 +8127,7 @@ export type Database = {
 					source_reference: string | null;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					barcode: string;
 					checked_at: string;
@@ -8063,6 +8188,7 @@ export type Database = {
 					reported_coverage_ttl_seconds: number;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					not_found_coverage_ttl_seconds: number;
@@ -8113,6 +8239,7 @@ export type Database = {
 					submitted_label_disagreement_count: number;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					confirmed_label_correction_count?: number;
 					created_at?: string;
@@ -8163,6 +8290,7 @@ export type Database = {
 					warning_threshold_percent: number;
 					window_seconds: number;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					enabled?: boolean;
@@ -8209,6 +8337,7 @@ export type Database = {
 					window_ended_at: string;
 					window_started_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					blocked_until: string;
 					created_at?: string;
@@ -8255,6 +8384,7 @@ export type Database = {
 					policy_version: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					accepted_at?: string;
 					avatar_path: string;
@@ -8290,6 +8420,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					avatar_path: string;
 					created_at?: string;
@@ -8342,6 +8473,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					appearance_theme?: string;
 					avatar_alt_text?: string | null;
@@ -8379,6 +8511,7 @@ export type Database = {
 					updated_at: string;
 					window_started_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					expires_at: string;
 					request_count: number;
@@ -8406,6 +8539,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					drink: NonNullable<Json>;
@@ -8436,6 +8570,7 @@ export type Database = {
 					unit_key: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					alias: string;
 					created_at?: string;
@@ -8493,6 +8628,7 @@ export type Database = {
 					standards_code: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					base_unit_key: string;
 					conversion_to_base: number;
@@ -8551,6 +8687,7 @@ export type Database = {
 					shared_product_id: string;
 					status: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					barcode: string;
 					created_at?: string;
@@ -8628,6 +8765,7 @@ export type Database = {
 					source_value: NonNullable<Json>;
 					verification_method: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					confidence: string;
 					created_at?: string;
@@ -8711,6 +8849,7 @@ export type Database = {
 					source_observation_id: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					calculation_basis: string;
 					created_at?: string;
@@ -8798,6 +8937,7 @@ export type Database = {
 					submission_id: string | null;
 					submitted_by: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					barcode: string;
 					content_hash: string;
@@ -8850,6 +8990,7 @@ export type Database = {
 					revision_id: string;
 					severity: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					change_type: string;
 					created_at?: string;
@@ -8919,6 +9060,7 @@ export type Database = {
 					submission_id: string | null;
 					supersedes_revision_id: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					category_option_id?: string | null;
 					change_summary?: NonNullable<Json>;
@@ -9043,6 +9185,7 @@ export type Database = {
 					submission_id: string;
 					unit: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					basis?: Json | null;
 					confidence: string;
@@ -9117,6 +9260,7 @@ export type Database = {
 					validation_report: NonNullable<Json>;
 					verification_status: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					barcode: string;
 					base_revision_id?: string | null;
@@ -9278,6 +9422,7 @@ export type Database = {
 					status: string;
 					updated_at: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					approved_by?: string | null;
 					approved_submission_id?: string | null;
@@ -9343,6 +9488,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					expires_at: string;
@@ -9370,6 +9516,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					latest_rejected_at?: string | null;
@@ -9420,6 +9567,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					active?: boolean;
 					created_at?: string;
@@ -9523,6 +9671,7 @@ export type Database = {
 					custom_food_id: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					custom_food_id: string;
@@ -9558,6 +9707,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					fdc_id: number;
@@ -9645,6 +9795,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					allergens?: string[];
 					created_at?: string;
@@ -9680,6 +9831,7 @@ export type Database = {
 					source_food_key: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					dataset_key: string;
@@ -9712,6 +9864,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					consent_copy_version: string;
 					created_at?: string;
@@ -9751,6 +9904,7 @@ export type Database = {
 					tolerance_ratio: number;
 					upper_amount: number | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					goal_type: string;
 					importance_weight?: number;
@@ -9799,6 +9953,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					description?: string;
@@ -9844,6 +9999,7 @@ export type Database = {
 					upper_amount: number | null;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					goal_type: string;
@@ -9902,6 +10058,7 @@ export type Database = {
 					recipe_id: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					recipe_id: string;
@@ -9928,6 +10085,7 @@ export type Database = {
 					product_id: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string;
 					product_id: string;
@@ -9987,6 +10145,7 @@ export type Database = {
 					updated_at: string;
 					user_id: string;
 				};
+				ComputedFields: never;
 				Insert: {
 					completed_at?: string | null;
 					created_at?: string;
@@ -10030,6 +10189,7 @@ export type Database = {
 					updated_at: string | null;
 					usable_in_blendcalc: boolean | null;
 				};
+				ComputedFields: never;
 				Relationships: [];
 			};
 			blendcalc_api_v1_product_readiness: {
@@ -10043,6 +10203,7 @@ export type Database = {
 					reasons: string[] | null;
 					shared_product_id: string | null;
 				};
+				ComputedFields: never;
 				Relationships: [];
 			};
 			blendcalc_api_v1_published_products: {
@@ -10066,6 +10227,7 @@ export type Database = {
 					shared_product_id: string | null;
 					source_reference: string | null;
 				};
+				ComputedFields: never;
 				Relationships: [
 					{
 						foreignKeyName: "shared_products_approved_submission_id_fkey";
@@ -10090,6 +10252,7 @@ export type Database = {
 					shared_product_id: string | null;
 					status: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					barcode?: string | null;
 					created_at?: string | null;
@@ -10170,6 +10333,7 @@ export type Database = {
 					status: string | null;
 					updated_at: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					accepted_revision_id?: string | null;
 					change_summary?: Json | null;
@@ -10293,6 +10457,7 @@ export type Database = {
 					subject_key: string | null;
 					subject_type: string | null;
 				};
+				ComputedFields: never;
 				Relationships: [];
 			};
 			catalog_health_issue_occurrences: {
@@ -10308,6 +10473,7 @@ export type Database = {
 					subject_key: string | null;
 					subject_type: string | null;
 				};
+				ComputedFields: never;
 				Relationships: [];
 			};
 			catalog_product_readiness: {
@@ -10329,6 +10495,7 @@ export type Database = {
 					updated_at: string | null;
 					usable_in_blendcalc: boolean | null;
 				};
+				ComputedFields: never;
 				Relationships: [];
 			};
 			compatibility_rule_conflicts: {
@@ -10342,6 +10509,7 @@ export type Database = {
 					updated_at: string | null;
 					warning_code: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string | null;
 					fact_tag_id?: string | null;
@@ -10424,6 +10592,7 @@ export type Database = {
 					tag_id: string | null;
 					updated_at: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					confidence?: string | null;
 					created_at?: string | null;
@@ -10490,6 +10659,7 @@ export type Database = {
 					slug: string | null;
 					tag_id: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					category?: string | null;
 					conflict_count?: never;
@@ -10523,6 +10693,7 @@ export type Database = {
 					source_reference: string | null;
 					updated_at: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					created_at?: string | null;
 					id?: string | null;
@@ -10595,6 +10766,7 @@ export type Database = {
 					source_reference: string | null;
 					updated_at: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					alias?: string | null;
 					alias_type?: string | null;
@@ -10669,6 +10841,7 @@ export type Database = {
 					source_reference: string | null;
 					updated_at: string | null;
 				};
+				ComputedFields: never;
 				Insert: {
 					child_term_id?: string | null;
 					conflict_inheritance?: string | null;
