@@ -160,7 +160,9 @@ container is still running. `lib/environment/local_service_ownership.mjs` owns t
 decisions. `operations/quality/run_browser_verification.mjs` records which of the
 application and blendCalcAPI stacks already had running containers before
 `test:e2e:prepare` and stops only the stacks it started, passing its run id to the
-manager so a Colima it started is the only one it stops.
+manager so a Colima it started is the only one it stops. A step that cannot start,
+such as a binary missing from the clean `PATH`, is reported on stderr with its command
+name; the run still cleans up and exits non-zero.
 
 `lib/environment/local_supabase_workdir.mjs` stages reviewed public CLI inputs under
 the primary checkout's ignored `.cache/local-supabase/<project-id>/`. Both primary and

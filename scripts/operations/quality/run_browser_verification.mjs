@@ -53,12 +53,18 @@ const readRunningLocalStacks = ({
 	),
 });
 
-const runCommand = (command, args, environment) =>
-	spawnSync(command, args, {
+/** Runs one step and returns its exit code. A command that cannot start (for example,
+ * a binary missing from the clean PATH) reports why instead of exiting silently. */
+export const runCommand = (command, args, environment) => {
+	const result = spawnSync(command, args, {
 		cwd: repositoryRoot,
 		env: environment,
 		stdio: "inherit",
-	}).status ?? 1;
+	});
+	if (result.error)
+		console.error(`Could not run ${command}: ${result.error.message}`);
+	return result.status ?? 1;
+};
 
 const main = (playwrightArguments = process.argv.slice(2)) => {
 	const servicesToStop = selectServicesToStop({
