@@ -82,7 +82,9 @@ Serving count, Whole Mix/Per serving and additional nutrient choices live in the
 labelled nutrition settings disclosure; recipe serving count is a positive integer.
 Common choices use the existing reviewed display profiles before the searchable full
 catalog. Scientific names and units remain available and wrap instead of disappearing
-behind ellipses. There is one prominent Save action in the recipe header.
+behind ellipses. There is one prominent Save action in the recipe header. While the
+first-Mix lesson leads, Save recipe and Add ingredient use the outline style so the
+lesson's own action is the only filled primary action.
 
 Show available numeric nutrition immediately. If a selected food lacks a nutrient
 value, compatible unit or exact serving conversion, label the displayed sum Known
@@ -311,7 +313,7 @@ remain in status summaries and accessible text.
   which owns catalog search, barcode scanning and manual food creation for accounts.
 - Account scan/manual-entry deep links return to the inline chooser before those controls
   mount. The guest calculator retains its separate public picker, catalog search, barcode
-  trial and label entry; the public guide at `/guides/homemade-recipe-nutrition`
+  trial and label entry; the public guides under `/guides`
   continues to link to that calculator.
 - Adding any food selects a recipe-owned snapshot immediately without saving or moving
   inventory. Search text and results stay open for multiple additions. Editing recipe

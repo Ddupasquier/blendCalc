@@ -3,17 +3,13 @@
 	import PublicPolicyLinks from "$lib/components/common/navigation/PublicPolicyLinks/PublicPolicyLinks.svelte";
 	import type { GuestAccessPageShellProps } from "./types";
 
-	let { width = "standard", children }: GuestAccessPageShellProps = $props();
+	let { children }: GuestAccessPageShellProps = $props();
 	let cardElement = $state<HTMLElement>();
 </script>
 
 <section class="guest-access-page-shell">
 	<FloatingFruitBackground focusElement={cardElement} />
-	<div
-		class="guest-access-page-shell__card"
-		data-width={width}
-		bind:this={cardElement}
-	>
+	<div class="guest-access-page-shell__card" bind:this={cardElement}>
 		{@render children()}
 		<PublicPolicyLinks />
 	</div>

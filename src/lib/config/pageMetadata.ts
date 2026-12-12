@@ -4,7 +4,7 @@ import {
 	APP_NAME,
 	APP_PRODUCTION_ORIGIN,
 } from "$lib/config/brand";
-import { HOMEMADE_RECIPE_NUTRITION_GUIDE } from "$lib/utils/guides/guideRoutes";
+import { getPublicInformationPage } from "$lib/config/publicPages";
 import { getIngredientRouteTitle } from "$lib/utils/ingredients/ingredientRouteState";
 import { getMixRouteTitle } from "$lib/utils/mix/navigation/mixRouteState";
 import { getProfileSettingsRouteTitle } from "$lib/utils/profile/profileRouteState";
@@ -25,9 +25,8 @@ export const getAppDocumentTitle = (
 	if (pathname === "/") {
 		return formatDocumentTitle("Recipe Nutrition & Label Calculator");
 	}
-	if (pathname === HOMEMADE_RECIPE_NUTRITION_GUIDE.path) {
-		return formatDocumentTitle(HOMEMADE_RECIPE_NUTRITION_GUIDE.title);
-	}
+	const publicPage = getPublicInformationPage(pathname);
+	if (publicPage) return formatDocumentTitle(publicPage.title);
 	if (pathname === "/auth") return formatDocumentTitle("Sign In");
 	if (pathname === "/terms") return formatDocumentTitle("Terms of Service");
 	if (pathname === "/privacy")
@@ -62,9 +61,7 @@ export const getAppDocumentTitle = (
 
 /** The shared app description, except on public pages that own a specific one. */
 export const getAppDocumentDescription = (pathname: string) =>
-	pathname === HOMEMADE_RECIPE_NUTRITION_GUIDE.path
-		? HOMEMADE_RECIPE_NUTRITION_GUIDE.description
-		: APP_DESCRIPTION;
+	getPublicInformationPage(pathname)?.description ?? APP_DESCRIPTION;
 
 export const getCanonicalAppUrl = (url: ReadonlyURL) =>
 	`${APP_PRODUCTION_ORIGIN}${url.pathname}`;

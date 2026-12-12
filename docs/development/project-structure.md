@@ -199,23 +199,30 @@ eligibility/configuration; the schema owns the service-managed access projection
 The deterministic preview remains test material under `tests/fixtures/advertising/`.
 `src/routes/privacy` composes `components/privacy/PrivacyNotice`; the notice owns public
 privacy copy, while `AdvertisingPrivacyChoices` owns browser/provider choices. The
-repeated guest/Profile link is `common/navigation/PrivacyPolicyLink`.
+repeated public/Profile links are `common/navigation/PublicPolicyLinks`.
 
-The public landing and the `/guides/homemade-recipe-nutrition` guide share
-`components/public/PublicPageShell`; its landing variant owns the cream canvas and its
-default retains the fruit background. `components/public/BreakfastBowlIllustration`
+Public information pages share `components/public/PublicPageShell`, which owns the
+public header, footer and their navigation; its landing variant owns the cream canvas
+and its default the plain page canvas, with no moving background.
+`components/public/PublicArticle` owns
+the shared reading layout of `/guides`, each guide and `/about`, including the guide
+list, and `components/public/PublicErrorPage` owns missing or failed pages for
+signed-out visitors outside the calculator. `components/public/BreakfastBowlIllustration`
 owns decorative landing artwork. `components/public/RecipeNutritionWorkedExample` owns
-the guide's worked-example ingredient cards and totals. `utils/guides/guideRoutes.ts`
-owns the guide's path, title and description plus the retired `/demo` alias, which
-`routes/demo/+page.server.ts` redirects permanently.
+the homemade guide's worked-example ingredient cards and totals.
+`utils/guides/guideRoutes.ts` owns the guides index and each guide's path, title,
+description and summary, plus the retired `/demo` alias, which
+`routes/demo/+page.server.ts` redirects permanently. `config/publicPages.ts` adds About
+and registers the indexable public information pages with their metadata.
 `utils/guides/homemadeRecipeExample.ts` owns the cited USDA reference values, example
-amounts and arithmetic rendered in the landing sample and the guide; it neither hydrates
+amounts and arithmetic rendered in the landing sample and the homemade guide, and
+`utils/guides/guideExamples.ts` owns the shorter guides' figures; neither hydrates
 actual catalog/account data nor persists drafts. The retired standalone label
 calculator has no remaining component or second calculation state owner. All working
 recipe controls belong to Mix, reached through the shared public calculator links.
-`searchDiscovery` owns the guide's indexability and sitemap entry, while the root
-server layout owns exact public-route admission. `common/buttons/ActionLink` owns
-repeated public CTA geometry and native navigation semantics.
+`searchDiscovery` owns indexability and sitemap entries for the registered pages, while
+the root server layout owns exact public-route admission. `common/buttons/ActionLink`
+owns repeated public CTA geometry and native navigation semantics.
 
 ## Naming
 
@@ -362,9 +369,10 @@ directly through its public CLI.
 ## Consumer policy presentation
 
 `components/privacy/LegalNoticeShell/` owns the shared long-form reading layout for
-`PrivacyNotice` and `TermsNotice`. The existing guest shell owns the outer card and
-background. `components/common/navigation/PublicPolicyLinks/` owns the paired privacy
-and terms links used by guest surfaces and Profile session settings. Exact public
+`PrivacyNotice` and `TermsNotice`. `PublicPageShell` owns the surrounding public header,
+footer and background. `components/common/navigation/PublicPolicyLinks/` owns the
+paired privacy and terms links used by the public footer, the sign-in surface and
+Profile session settings. Exact public
 route admission is owned by the root server layout, not by either content component.
 
 ## Documentation
@@ -414,8 +422,9 @@ publisher account aligned with `src/app.html` and the advertising configuration.
 
 `src/styles/_workspace.scss` owns desktop dimensions and breakpoints; `app.scss` exposes
 those settings as shared CSS tokens. Existing shell/navigation/ViewFrame owners consume
-them for account and guest calculator workspaces. Guest header/navigation exposes only
-Calculator, Help and Sign in; authenticated navigation retains private destinations.
+them for account and guest calculator workspaces. Guest navigation exposes only
+Calculator, Help and Sign in, once, and the guest header keeps only the brand link
+home; authenticated navigation retains private destinations.
 The root client layout selects the current browser storage identity before constructing
 keyed route children. Identity changes destroy the old route instance and cancel its
 pending selections/example work rather than rendering old private state for a new actor.

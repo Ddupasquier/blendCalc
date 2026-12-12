@@ -13,6 +13,7 @@
 		delightMessage = null,
 		isDirty = false,
 		canSave,
+		guided = false,
 		optionsOpen = false,
 		onSave,
 		onOpenOptions,
@@ -54,6 +55,7 @@
 		</CircleIconButton>
 		<RoundedActionButton
 			className="mix-header__save"
+			variant={guided ? "outline" : "primary"}
 			disabled={!canSave}
 			onclick={onSave}>Save recipe</RoundedActionButton
 		>

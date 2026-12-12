@@ -1,20 +1,20 @@
 <script lang="ts">
 	import { page } from "$app/state";
-	import { resolve } from "$app/paths";
 	import AdvertisingPrivacyChoices from "$lib/components/advertising/AdvertisingPrivacyChoices/AdvertisingPrivacyChoices.svelte";
 	import LegalNoticeShell from "$lib/components/privacy/LegalNoticeShell/LegalNoticeShell.svelte";
-	import { APP_NAME, APP_CONTACT_EMAIL } from "$lib/config/brand";
+	import { APP_NAME, MODERNCRAFT_CONTACT_EMAIL } from "$lib/config/brand";
 </script>
 
 <LegalNoticeShell>
 	<header>
-		<a href={resolve("/")}>{APP_NAME}</a>
 		<h1>Privacy &amp; advertising</h1>
-		<p>Last updated December 8, 2026</p>
+		<p>Last updated December 11, 2026</p>
 	</header>
 	<p>
 		{APP_NAME} is operated by ModernCraft LLC, Oregon. Contact
-		<a href={`mailto:${APP_CONTACT_EMAIL}`}>{APP_CONTACT_EMAIL}</a> with privacy questions.
+		<a href={`mailto:${MODERNCRAFT_CONTACT_EMAIL}`}
+			>{MODERNCRAFT_CONTACT_EMAIL}</a
+		> with privacy questions.
 	</p>
 	<p>
 		{APP_NAME} helps you organize food, review nutrition and save recipes. This notice
@@ -140,7 +140,9 @@
 			and review
 			<a href="https://myadcenter.google.com/"
 				>Google's ad personalization controls</a
-			>.
+			>. You can also opt out of some third-party vendors’ use of cookies for
+			personalized advertising at
+			<a href="https://www.aboutads.info/">www.aboutads.info</a>.
 		</p>
 	</section>
 	<section aria-labelledby="your-information">
@@ -151,7 +153,9 @@
 			immediately deletes your profile, lists, custom foods, saved recipes, Mix
 			goals, preferences and private images, and signs out every device. Your
 			sign-in stays so you can return to an empty account. Contact
-			<a href={`mailto:${APP_CONTACT_EMAIL}`}>{APP_CONTACT_EMAIL}</a>
+			<a href={`mailto:${MODERNCRAFT_CONTACT_EMAIL}`}
+				>{MODERNCRAFT_CONTACT_EMAIL}</a
+			>
 			to request access or correction of account information, to remove the sign-in
 			itself, or to ask a privacy question. We may need to verify account ownership
 			before acting. Available rights depend on your location.

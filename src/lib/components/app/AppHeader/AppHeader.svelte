@@ -3,7 +3,6 @@
 	import BrandCup from "$lib/assets/icons/BrandCup/BrandCup.svelte";
 	import Info from "$lib/assets/icons/Info/Info.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
-	import RoundedActionLink from "$lib/components/common/buttons/RoundedActionLink/RoundedActionLink.svelte";
 	import PrivilegedActionBadge from "$lib/components/common/badges/PrivilegedActionBadge/PrivilegedActionBadge.svelte";
 	import CircularMediaFrame from "$lib/components/common/images/CircularMediaFrame/CircularMediaFrame.svelte";
 	import type { AppHeaderProps } from "./types";
@@ -68,19 +67,16 @@
 			<span class="app-header__title">{APP_NAME}</span>
 		</a>
 
-		<div class="app-header__actions">
-			{#if onHelp}
-				<RoundedActionButton
-					variant="quiet"
-					ariaLabel="Recipe help"
-					onclick={onHelp}><Info />Help</RoundedActionButton
-				>
-			{/if}
-			{#if guest}
-				<RoundedActionLink href="/auth?next=%2Fmix" variant="soft"
-					>Sign in</RoundedActionLink
-				>
-			{:else}
+		<!-- Guest navigation already offers Help and Sign in once. -->
+		{#if !guest}
+			<div class="app-header__actions">
+				{#if onHelp}
+					<RoundedActionButton
+						variant="quiet"
+						ariaLabel="Recipe help"
+						onclick={onHelp}><Info />Help</RoundedActionButton
+					>
+				{/if}
 				<a
 					class="app-header__profile"
 					class:app-header__profile--moderator={role}
@@ -106,8 +102,8 @@
 						{/if}
 					</CircularMediaFrame>
 				</a>
-			{/if}
-		</div>
+			</div>
+		{/if}
 	</div>
 </header>
 

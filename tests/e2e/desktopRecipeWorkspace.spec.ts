@@ -140,11 +140,15 @@ test("keyboard Help explains an empty guest Mix without inserting foods and keep
 	await waitForAppReady(page);
 	await expect(page.locator(".first-mix-guide")).toHaveCount(0);
 	await expect(selectedAmounts(page)).toHaveCount(0);
-	const headerHelp = page
-		.getByRole("banner")
-		.getByRole("button", { name: "Recipe help", exact: true });
-	await headerHelp.focus();
-	await expect(headerHelp).toBeFocused();
+	// Guests reach Help once, from the calculator navigation.
+	await expect(
+		page.getByRole("banner").getByRole("button", { name: "Recipe help" }),
+	).toHaveCount(0);
+	const navigationHelp = page
+		.getByRole("navigation", { name: "Main navigation" })
+		.getByRole("button", { name: "Help", exact: true });
+	await navigationHelp.focus();
+	await expect(navigationHelp).toBeFocused();
 	await page.keyboard.press("Enter");
 	const help = page.getByRole("region", {
 		name: "Build your Mix",

@@ -1,15 +1,15 @@
 <script lang="ts">
 	import type { LegalNoticeShellProps } from "./types";
-	import GuestAccessPageShell from "$lib/components/auth/GuestAccessPageShell/GuestAccessPageShell.svelte";
+	import PublicPageShell from "$lib/components/public/PublicPageShell/PublicPageShell.svelte";
 
 	let { children }: LegalNoticeShellProps = $props();
 </script>
 
-<GuestAccessPageShell width="wide">
+<PublicPageShell>
 	<article class="legal-notice">
 		{@render children()}
 	</article>
-</GuestAccessPageShell>
+</PublicPageShell>
 
 <style lang="scss">
 	@use "./LegalNoticeShell.scss";

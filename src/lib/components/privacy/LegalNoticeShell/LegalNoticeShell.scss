@@ -4,6 +4,8 @@
 	display: grid;
 	gap: $app-gap-lg;
 	min-width: 0;
+	max-width: 48rem;
+	padding-block: $app-gap-lg;
 	color: $app-shell-text-primary;
 	font-size: $app-font-size-md;
 	line-height: $app-line-height-body;

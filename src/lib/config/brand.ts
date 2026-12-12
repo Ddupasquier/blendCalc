@@ -2,7 +2,10 @@ import { APP_VERSION } from "$lib/config/version";
 
 export const APP_NAME = "blendCalc";
 export const APP_PRODUCTION_ORIGIN = "https://www.blendcalc.food";
+/** Technical contact named in the User-Agent of outbound food-data requests. */
 export const APP_CONTACT_EMAIL = "support@blendcalc.food";
+/** ModernCraft LLC's contact address, shown to visitors on About, privacy, terms and guides. */
+export const MODERNCRAFT_CONTACT_EMAIL = "contact@moderncraft.build";
 export const APP_DESCRIPTION =
 	"Calculate recipe nutrition from your food labels without an account. Sign in to find foods, organize ingredients, and save recipes.";
 export const APP_SOCIAL_PREVIEW_URL = `${APP_PRODUCTION_ORIGIN}/social-preview.png?v=20260831`;
