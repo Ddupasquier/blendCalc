@@ -30,7 +30,6 @@ const applicationStyleFiles = [
 ];
 const measuredRawColorFiles = new Set([
 	"src/lib/components/ingredients/barcode/BarcodeScannerDialog/BarcodeScannerDialog.scss",
-	"src/lib/components/ingredients/barcode/BarcodeScannerIcon/BarcodeScannerIcon.scss",
 	"src/lib/components/ingredients/card/IngredientCardMediaLane/IngredientCardMediaLane.scss",
 	"src/lib/components/ingredients/nutrition/NutritionFactsLabel/NutritionFactsLabel.scss",
 	"src/lib/components/profile/ThemePreferenceControl/ThemePreferenceControl.scss",
