@@ -429,6 +429,9 @@ describe("scoped glob and minimatch security compatibility", () => {
 });
 
 describe("archive, process and WebSocket consumer compatibility", () => {
+	// The first case loads the Capacitor CLI and its tar dependency from
+	// node_modules. Cold reads from the development Mac's external checkout drive
+	// can pass the 5 s default while Vitest runs other files in parallel.
 	it.each([
 		["android-template.tar.gz", "app/build.gradle", "com.android.application"],
 		[
@@ -460,6 +463,7 @@ describe("archive, process and WebSocket consumer compatibility", () => {
 				expectedContent,
 			);
 		},
+		20_000,
 	);
 
 	it.each([
