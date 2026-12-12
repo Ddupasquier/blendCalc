@@ -2,6 +2,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	realpathSync,
 	rmSync,
 	statSync,
 	symlinkSync,
@@ -16,7 +17,11 @@ const read = (path: string) => readFileSync(path, "utf8");
 describe("OCR runtime assets", () => {
 	let directory: string;
 	beforeEach(() => {
-		directory = mkdtempSync(join(tmpdir(), "blendcalc-ocr-cache-test-"));
+		// The cache owner resolves the checkout's real path, and macOS keeps the
+		// temporary directory behind the /var -> /private/var symlink.
+		directory = realpathSync(
+			mkdtempSync(join(tmpdir(), "blendcalc-ocr-cache-test-")),
+		);
 		vi.spyOn(process, "cwd").mockReturnValue(directory);
 		vi.stubEnv("VERCEL", "");
 	});
