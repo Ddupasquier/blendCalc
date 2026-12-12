@@ -184,6 +184,23 @@ For new work:
 | Display   | `$app-font-family-display`   | Page titles, major sheet titles, prominent headings                    |
 | Data      | `$app-font-family-data`      | Nutrition Facts and dense numeric data where narrow forms aid scanning |
 
+Each family token is a system font stack. BlendCalc ships no web fonts, so text renders
+in fonts the device already has, with no font download, font license or Content
+Security Policy exception. Do not self-host or link DM Sans, Plus Jakarta Sans or any
+other web font in the app. The separate documentation site keeps its own self-hosted
+fonts, described in [Documentation Site](documentation-site.md).
+
+- Interface, and buttons through `$app-button-font-family`:
+  `"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif`
+- Display:
+  `"Avenir Next", "Segoe UI Variable Display", "Trebuchet MS", system-ui, sans-serif`
+- Data: `"Arial Narrow", "Aptos Narrow", Arial, sans-serif`
+
+Apple devices render interface text in San Francisco (`system-ui`) and display text in
+Avenir Next. Windows renders Segoe UI. Android and Linux use their system sans-serif,
+such as Roboto. Layout and visual checks measure these stacks; the Recipe Story image
+draws with the same stacks.
+
 ### Weights
 
 | Token                       | Value | Typical use                                     |

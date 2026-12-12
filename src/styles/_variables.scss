@@ -7,16 +7,16 @@
 
 // Typography
 // -----------------------------------------------------------------------------
+// System font stacks only: the app ships no web fonts (see the style guide).
 $app-font-family-interface:
-	"DM Sans",
 	"Segoe UI Variable Text",
 	"Segoe UI",
 	system-ui,
 	-apple-system,
 	sans-serif;
 $app-font-family-display:
-	"Plus Jakarta Sans", "Avenir Next", "Segoe UI Variable Display",
-	"Trebuchet MS", system-ui, sans-serif;
+	"Avenir Next", "Segoe UI Variable Display", "Trebuchet MS", system-ui,
+	sans-serif;
 $app-font-family-data: "Arial Narrow", "Aptos Narrow", Arial, sans-serif;
 
 $app-font-weight-regular: 400;
@@ -53,7 +53,6 @@ $app-letter-spacing-wide: 0.08em;
 $app-letter-spacing-wider: 0.1em;
 
 $app-button-font-family:
-	"DM Sans",
 	"Segoe UI Variable Text",
 	"Segoe UI",
 	system-ui,
