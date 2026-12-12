@@ -198,6 +198,9 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   existing saved version but must explain that the edited package details are not
   applied; unchanged entries remain `Already saved`, cancellation changes nothing, and
   repeat submissions against the same revision remain deduplicated by the server;
+- while the community-sharing check for a barcode runs, show its status in the share
+  row and keep the final add or submit action disabled until the check answers, so a
+  food is never saved under a sharing choice the check is about to change;
 - confirm cross-list moves inside the Share step rather than opening a nested dialog;
   name both the current and destination lists, focus Cancel first, keep Cancel and Move
   visible at compact heights, and change list membership exactly once only after Move;
