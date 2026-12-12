@@ -172,6 +172,10 @@ stable location; config/template changes refuse while the owned stack runs. Edit
 canonical source instead. Status and stop do not restage changed source inputs.
 Configured public function source is included because the CLI validates entrypoints
 even when Edge Runtime is excluded; function environment files are never copied.
+`runLocalCommand` in `lib/environment/local_supabase.mjs` is the one local CLI runner,
+also used by the test-database manager: it stages the workdir and refuses hosted-link
+flags, then runs the CLI locked in `package.json` with the current Node.js instead of
+the first `supabase` on the caller's `PATH`.
 
 `scripts/operations/environment/run_production_development.mjs` owns `dev:local` and port
 `5173`. It reads only the reviewed production-development allowlist from the ignored,

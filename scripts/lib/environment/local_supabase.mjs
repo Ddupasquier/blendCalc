@@ -4,8 +4,38 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { createCleanProcessEnvironment } from "@rehearsal-db/core/process-environment";
 import { localSupabaseCommandArguments } from "./local_supabase_workdir.mjs";
+
+const requireFromScripts = createRequire(import.meta.url);
+
+/**
+ * Returns the entry point of the Supabase CLI locked in package.json. Local commands
+ * run it with the current Node.js instead of resolving `supabase` through PATH, so a
+ * separately installed CLI never starts a workdir with another version and image set.
+ */
+const resolvePinnedSupabaseCli = () => {
+	let manifestPath;
+	try {
+		manifestPath = requireFromScripts.resolve("supabase/package.json");
+	} catch (error) {
+		if (error?.code !== "MODULE_NOT_FOUND") throw error;
+		throw new Error(
+			"The Supabase CLI locked in package.json is not installed. Run npm install, then rerun the command.",
+			{ cause: error },
+		);
+	}
+	const { bin } = JSON.parse(readFileSync(manifestPath, "utf8"));
+	const entryPoint = typeof bin === "string" ? bin : bin?.supabase;
+	if (!entryPoint)
+		throw new Error(
+			"The installed supabase package does not declare its CLI entry point.",
+		);
+	return join(dirname(manifestPath), entryPoint);
+};
 
 export const assertLocalConfigurationChangeSafe = (
 	projectId,
@@ -47,6 +77,10 @@ export const parseSupabaseStatusEnvironment = (output) => {
 	return values;
 };
 
+/**
+ * Runs one local command in a clean environment and returns its stdout. Supabase
+ * commands pass the hosted-link guard, then run the CLI locked in package.json.
+ */
 export const runLocalCommand = (
 	command,
 	args,
@@ -64,8 +98,12 @@ export const runLocalCommand = (
 			assertConfigurationChangeSafe: (projectId) =>
 				assertLocalConfigurationChangeSafe(projectId, cwd),
 		});
+	const [executable, executableArguments] =
+		command === "supabase"
+			? [process.execPath, [resolvePinnedSupabaseCli(), ...args]]
+			: [command, args];
 	const shouldPipe = capture || input !== undefined;
-	const result = spawnSync(command, args, {
+	const result = spawnSync(executable, executableArguments, {
 		cwd,
 		encoding: "utf8",
 		env: createCleanProcessEnvironment({ overrides: environment }),
