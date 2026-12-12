@@ -7,7 +7,6 @@
  */
 
 import { config } from "dotenv";
-import fetch from "node-fetch";
 import { createClient } from "@supabase/supabase-js";
 import WebSocket from "ws";
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
