@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
 	existsSync,
 	mkdirSync,
@@ -21,6 +21,7 @@ import {
 	assertLocalConfigurationChangeSafe,
 	runLocalCommand,
 } from "../../scripts/lib/environment/local_supabase.mjs";
+import { createCleanProcessEnvironment } from "../../scripts/lib/environment/runtime_environment.mjs";
 
 const roots = [];
 afterEach(() => {
@@ -371,13 +372,26 @@ describe("owned local Supabase workdirs", () => {
 	});
 });
 
+// These tests run the real CLI binary, which can take seconds to load from a cold disk.
 describe("local Supabase CLI resolution", () => {
+	// Keep the real CLI offline: no update check and no usage telemetry.
+	const offline = {
+		SUPABASE_NO_UPDATE_NOTIFIER: "1",
+		SUPABASE_TELEMETRY_DISABLED: "1",
+		DO_NOT_TRACK: "1",
+	};
+	const lockedVersion = () =>
+		JSON.parse(readFileSync("package-lock.json", "utf8")).packages[
+			"node_modules/supabase"
+		].version;
+	const checkout = () => {
+		const prepared = fixture("blendcalc-cli-pin");
+		execFileSync("git", ["init", "--quiet", prepared.root]);
+		return prepared;
+	};
+
 	it("runs the locked CLI whatever supabase the caller's PATH finds first", () => {
-		const { root, source } = fixture("blendcalc-cli-pin");
-		execFileSync("git", ["init", "--quiet", root]);
-		// The CLI parses supabase/.env* under its working directory at startup, and
-		// this fixture's environment canary is not dotenv text.
-		rmSync(join(source, ".env.local"));
+		const { root } = checkout();
 		const pathDirectory = join(root, "path-bin");
 		mkdirSync(pathDirectory);
 		writeFileSync(
@@ -392,20 +406,12 @@ describe("local Supabase CLI resolution", () => {
 				env: { PATH: pathDirectory },
 			}).trim(),
 		).toBe("path-supabase");
-		const lockedVersion = JSON.parse(readFileSync("package-lock.json", "utf8"))
-			.packages["node_modules/supabase"].version;
 		const output = runLocalCommand("supabase", ["--version"], {
 			capture: true,
 			cwd: root,
-			environment: {
-				PATH: pathDirectory,
-				// Keep the real CLI offline: no update check and no usage telemetry.
-				SUPABASE_NO_UPDATE_NOTIFIER: "1",
-				SUPABASE_TELEMETRY_DISABLED: "1",
-				DO_NOT_TRACK: "1",
-			},
+			environment: { PATH: pathDirectory, ...offline },
 		});
-		expect(output.trim()).toBe(lockedVersion);
+		expect(output.trim()).toBe(lockedVersion());
 		// The hosted-link guard still stages the owned workdir and refuses hosted flags.
 		expect(
 			existsSync(join(root, ".cache/local-supabase/blendcalc-cli-pin")),
@@ -413,6 +419,42 @@ describe("local Supabase CLI resolution", () => {
 		expect(() =>
 			runLocalCommand("supabase", ["db", "reset", "--linked"], { cwd: root }),
 		).toThrow("hosted link state");
-		// The real CLI binary can take seconds to load from a cold disk.
+	}, 30_000);
+
+	it("keeps environment files in canonical source away from the CLI", () => {
+		const { root, source } = checkout();
+		// Neither canary is dotenv text, so a CLI that parsed one would fail to start.
+		writeFileSync(join(source, ".env"), "SOURCE_SECRET_CANARY");
+		const manifest = JSON.parse(
+			readFileSync("node_modules/supabase/package.json", "utf8"),
+		);
+		const fromCheckoutRoot = spawnSync(
+			process.execPath,
+			[
+				join(process.cwd(), "node_modules/supabase", manifest.bin.supabase),
+				"--version",
+			],
+			{
+				cwd: root,
+				encoding: "utf8",
+				env: createCleanProcessEnvironment({ overrides: offline }),
+			},
+		);
+		expect(fromCheckoutRoot.status).not.toBe(0);
+		expect(`${fromCheckoutRoot.stdout}${fromCheckoutRoot.stderr}`).toContain(
+			realpathSync(source),
+		);
+		const output = runLocalCommand("supabase", ["--version"], {
+			capture: true,
+			cwd: root,
+			environment: offline,
+		});
+		expect(output.trim()).toBe(lockedVersion());
+		const staged = join(
+			root,
+			".cache/local-supabase/blendcalc-cli-pin/supabase",
+		);
+		expect(existsSync(join(staged, ".env"))).toBe(false);
+		expect(existsSync(join(staged, ".env.local"))).toBe(false);
 	}, 30_000);
 });

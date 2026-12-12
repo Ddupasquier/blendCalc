@@ -79,7 +79,10 @@ export const parseSupabaseStatusEnvironment = (output) => {
 
 /**
  * Runs one local command in a clean environment and returns its stdout. Supabase
- * commands pass the hosted-link guard, then run the CLI locked in package.json.
+ * commands pass the hosted-link guard, then run the CLI locked in package.json from
+ * the staged workdir. The CLI parses supabase/.env files under its working directory
+ * whatever --workdir says, and staging never copies them, so environment files in
+ * canonical source never reach a local stack.
  */
 export const runLocalCommand = (
 	command,
@@ -98,13 +101,17 @@ export const runLocalCommand = (
 			assertConfigurationChangeSafe: (projectId) =>
 				assertLocalConfigurationChangeSafe(projectId, cwd),
 		});
-	const [executable, executableArguments] =
+	const [executable, executableArguments, workingDirectory] =
 		command === "supabase"
-			? [process.execPath, [resolvePinnedSupabaseCli(), ...args]]
-			: [command, args];
+			? [
+					process.execPath,
+					[resolvePinnedSupabaseCli(), ...args],
+					args[args.indexOf("--workdir") + 1],
+				]
+			: [command, args, cwd];
 	const shouldPipe = capture || input !== undefined;
 	const result = spawnSync(executable, executableArguments, {
-		cwd,
+		cwd: workingDirectory,
 		encoding: "utf8",
 		env: createCleanProcessEnvironment({ overrides: environment }),
 		input,
