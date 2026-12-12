@@ -37,6 +37,9 @@ persistent Docker volumes stay unchanged. Template mounts use this stable locati
 not disposable feature checkouts. Stop the owned stack before changing config or
 template source; live preparation refuses those changes. Migration/test inputs can
 refresh without resetting QA records. Do not edit generated copies directly.
+Both the application and blendCalcAPI workdirs run the Supabase CLI locked in
+`package.json` with the current Node.js, never a `supabase` found first on `PATH` such
+as a Homebrew install, so the two stacks share one CLI version and one image set.
 
 Run the app against the local database with:
 

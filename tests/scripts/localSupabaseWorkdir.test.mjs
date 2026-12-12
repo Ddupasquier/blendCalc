@@ -17,7 +17,10 @@ import {
 	localSupabaseCommandArguments,
 	prepareLocalSupabaseWorkdir,
 } from "../../scripts/lib/environment/local_supabase_workdir.mjs";
-import { assertLocalConfigurationChangeSafe } from "../../scripts/lib/environment/local_supabase.mjs";
+import {
+	assertLocalConfigurationChangeSafe,
+	runLocalCommand,
+} from "../../scripts/lib/environment/local_supabase.mjs";
 
 const roots = [];
 afterEach(() => {
@@ -366,4 +369,50 @@ describe("owned local Supabase workdirs", () => {
 		);
 		expect(getCanonicalLocalRepositoryRoot(other)).toBe(realpathSync(root));
 	});
+});
+
+describe("local Supabase CLI resolution", () => {
+	it("runs the locked CLI whatever supabase the caller's PATH finds first", () => {
+		const { root, source } = fixture("blendcalc-cli-pin");
+		execFileSync("git", ["init", "--quiet", root]);
+		// The CLI parses supabase/.env* under its working directory at startup, and
+		// this fixture's environment canary is not dotenv text.
+		rmSync(join(source, ".env.local"));
+		const pathDirectory = join(root, "path-bin");
+		mkdirSync(pathDirectory);
+		writeFileSync(
+			join(pathDirectory, "supabase"),
+			"#!/bin/sh\necho path-supabase\n",
+			{ mode: 0o755 },
+		);
+		// A bare spawn with this PATH reaches the stand-in for a global install.
+		expect(
+			execFileSync("supabase", ["--version"], {
+				encoding: "utf8",
+				env: { PATH: pathDirectory },
+			}).trim(),
+		).toBe("path-supabase");
+		const lockedVersion = JSON.parse(readFileSync("package-lock.json", "utf8"))
+			.packages["node_modules/supabase"].version;
+		const output = runLocalCommand("supabase", ["--version"], {
+			capture: true,
+			cwd: root,
+			environment: {
+				PATH: pathDirectory,
+				// Keep the real CLI offline: no update check and no usage telemetry.
+				SUPABASE_NO_UPDATE_NOTIFIER: "1",
+				SUPABASE_TELEMETRY_DISABLED: "1",
+				DO_NOT_TRACK: "1",
+			},
+		});
+		expect(output.trim()).toBe(lockedVersion);
+		// The hosted-link guard still stages the owned workdir and refuses hosted flags.
+		expect(
+			existsSync(join(root, ".cache/local-supabase/blendcalc-cli-pin")),
+		).toBe(true);
+		expect(() =>
+			runLocalCommand("supabase", ["db", "reset", "--linked"], { cwd: root }),
+		).toThrow("hosted link state");
+		// The real CLI binary can take seconds to load from a cold disk.
+	}, 30_000);
 });
