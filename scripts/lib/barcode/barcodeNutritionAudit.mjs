@@ -8,7 +8,9 @@
 const MICROGRAM_ALIASES = new Set(["MCG", "ΜG", "µG"]);
 
 export const normalizeAuditUnit = (value) => {
-	const normalized = String(value ?? "").trim().toUpperCase();
+	const normalized = String(value ?? "")
+		.trim()
+		.toUpperCase();
 	return MICROGRAM_ALIASES.has(normalized) ? "UG" : normalized;
 };
 
@@ -39,8 +41,10 @@ export const valuesAgree = (
 	if (!Number.isFinite(leftNumber) || !Number.isFinite(rightNumber)) {
 		return false;
 	}
-	return Math.abs(leftNumber - rightNumber) <= absoluteTolerance ||
-		getRelativeDifference(leftNumber, rightNumber) <= relativeTolerance;
+	return (
+		Math.abs(leftNumber - rightNumber) <= absoluteTolerance ||
+		getRelativeDifference(leftNumber, rightNumber) <= relativeTolerance
+	);
 };
 
 const createNutrientKey = (nutrientId, unitName) =>
@@ -50,9 +54,7 @@ const normalizeUsdaNutrient = (entry) => {
 	const definition = entry?.nutrient ?? entry;
 	const nutrientId = Number(definition?.id ?? entry?.nutrientId);
 	const amount = toAuditNumber(entry?.amount ?? entry?.value);
-	const unitName = normalizeAuditUnit(
-		definition?.unitName ?? entry?.unitName,
-	);
+	const unitName = normalizeAuditUnit(definition?.unitName ?? entry?.unitName);
 	if (
 		!Number.isSafeInteger(nutrientId) ||
 		nutrientId <= 0 ||
@@ -66,9 +68,7 @@ const normalizeUsdaNutrient = (entry) => {
 		nutrientName: String(
 			definition?.name ?? entry?.nutrientName ?? nutrientId,
 		).trim(),
-		nutrientNumber: String(
-			definition?.number ?? entry?.nutrientNumber ?? "",
-		),
+		nutrientNumber: String(definition?.number ?? entry?.nutrientNumber ?? ""),
 		unitName,
 		value: amount,
 	};
@@ -83,9 +83,10 @@ const normalizeUsdaNutrients = (food) =>
 const getEquivalenceBySourceId = (referenceData) =>
 	new Map(
 		(referenceData?.equivalences ?? [])
-			.filter((entry) =>
-				entry.source_key === "usda" &&
-				Number.isSafeInteger(Number(entry.source_nutrient_id)),
+			.filter(
+				(entry) =>
+					entry.source_key === "usda" &&
+					Number.isSafeInteger(Number(entry.source_nutrient_id)),
 			)
 			.map((entry) => [Number(entry.source_nutrient_id), entry]),
 	);
@@ -104,7 +105,7 @@ export const canonicalizeUsdaNutrients = (food, referenceData) => {
 	const definitionById = getDefinitionById(referenceData);
 	const canonicalTargetIds = new Set(
 		[...equivalenceBySourceId.values()].map((entry) =>
-			Number(entry.canonical_nutrient_id)
+			Number(entry.canonical_nutrient_id),
 		),
 	);
 	const exactCanonicalIds = new Set(
@@ -145,10 +146,8 @@ export const canonicalizeUsdaNutrients = (food, referenceData) => {
 		canonicalNutrients.push({
 			...nutrient,
 			nutrientId: canonicalId,
-			nutrientName:
-				definition?.nutrient_name ?? nutrient.nutrientName,
-			nutrientNumber:
-				definition?.nutrient_number ?? nutrient.nutrientNumber,
+			nutrientName: definition?.nutrient_name ?? nutrient.nutrientName,
+			nutrientNumber: definition?.nutrient_number ?? nutrient.nutrientNumber,
 			unitName: normalizeAuditUnit(
 				definition?.default_unit_name ?? nutrient.unitName,
 			),
@@ -162,15 +161,11 @@ export const createNutrientMap = (nutrients) => {
 	const nutrientMap = new Map();
 	const duplicates = [];
 	for (const nutrient of nutrients ?? []) {
-		const nutrientId = Number(
-			nutrient.nutrientId ?? nutrient.nutrient_id,
-		);
+		const nutrientId = Number(nutrient.nutrientId ?? nutrient.nutrient_id);
 		const unitName = normalizeAuditUnit(
 			nutrient.unitName ?? nutrient.unit_name,
 		);
-		const value = toAuditNumber(
-			nutrient.value ?? nutrient.amount_per_100g,
-		);
+		const value = toAuditNumber(nutrient.value ?? nutrient.amount_per_100g);
 		if (
 			!Number.isSafeInteger(nutrientId) ||
 			nutrientId <= 0 ||
@@ -193,10 +188,7 @@ export const createNutrientMap = (nutrients) => {
 	return { nutrientMap, duplicates };
 };
 
-export const auditPer100ServingRoundTrip = (
-	nutrients,
-	servingWeightGrams,
-) => {
+export const auditPer100ServingRoundTrip = (nutrients, servingWeightGrams) => {
 	const servingWeight = Number(servingWeightGrams);
 	if (!Number.isFinite(servingWeight) || servingWeight <= 0) {
 		return {
@@ -210,8 +202,8 @@ export const auditPer100ServingRoundTrip = (
 	for (const nutrient of nutrients ?? []) {
 		const per100Value = toAuditNumber(nutrient.value);
 		if (per100Value === null) continue;
-		const perServingValue = per100Value * servingWeight / 100;
-		const roundTripValue = perServingValue * 100 / servingWeight;
+		const perServingValue = (per100Value * servingWeight) / 100;
+		const roundTripValue = (perServingValue * 100) / servingWeight;
 		if (!valuesAgree(per100Value, roundTripValue)) {
 			mismatched.push({
 				nutrientId: nutrient.nutrientId,
@@ -279,31 +271,25 @@ export const getSourceServingWeightGrams = (food) => {
 	return null;
 };
 
-export const auditUsdaLabelConsistency = (
-	food,
-	canonicalNutrientMap,
-) => {
+export const auditUsdaLabelConsistency = (food, canonicalNutrientMap) => {
 	const servingWeightGrams = getSourceServingWeightGrams(food);
 	if (!food?.labelNutrients || servingWeightGrams === null) {
 		return {
 			checked: 0,
 			missingPer100: [],
 			mismatched: [],
-			reason: servingWeightGrams === null
-				? "missing-serving-weight"
-				: "missing-label-nutrients",
+			reason:
+				servingWeightGrams === null
+					? "missing-serving-weight"
+					: "missing-label-nutrients",
 		};
 	}
 
 	const missingPer100 = [];
 	const mismatched = [];
 	let checked = 0;
-	for (const [labelKey, definition] of Object.entries(
-		USDA_LABEL_NUTRIENTS,
-	)) {
-		const labelValue = toAuditNumber(
-			food.labelNutrients[labelKey]?.value,
-		);
+	for (const [labelKey, definition] of Object.entries(USDA_LABEL_NUTRIENTS)) {
+		const labelValue = toAuditNumber(food.labelNutrients[labelKey]?.value);
 		if (labelValue === null) continue;
 		const nutrientKey = createNutrientKey(
 			definition.nutrientId,
@@ -316,11 +302,13 @@ export const auditUsdaLabelConsistency = (
 		}
 		checked += 1;
 		const calculatedServingValue =
-			per100Nutrient.value * servingWeightGrams / 100;
-		if (!valuesAgree(labelValue, calculatedServingValue, {
-			absoluteTolerance: definition.absoluteTolerance,
-			relativeTolerance: 0.02,
-		})) {
+			(per100Nutrient.value * servingWeightGrams) / 100;
+		if (
+			!valuesAgree(labelValue, calculatedServingValue, {
+				absoluteTolerance: definition.absoluteTolerance,
+				relativeTolerance: 0.02,
+			})
+		) {
 			mismatched.push({
 				labelKey,
 				nutrientKey,
@@ -345,32 +333,30 @@ const RELATIONSHIP_CHECKS = [
 ];
 
 const findNutrientById = (nutrientMap, nutrientId) =>
-	[...nutrientMap.values()].find((nutrient) =>
-		nutrient.nutrientId === nutrientId
+	[...nutrientMap.values()].find(
+		(nutrient) => nutrient.nutrientId === nutrientId,
 	);
 
-export const auditNutrientRelationships = (
-	nutrientMap,
-	tolerance = 0.5,
-) => RELATIONSHIP_CHECKS.flatMap((relationship) => {
-	const child = findNutrientById(nutrientMap, relationship.child);
-	const parent = findNutrientById(nutrientMap, relationship.parent);
-	if (!child || !parent || child.unitName !== parent.unitName) return [];
-	return child.value > parent.value + tolerance
-		? [{
-				...relationship,
-				childValue: child.value,
-				parentValue: parent.value,
-				unitName: child.unitName,
-			}]
-		: [];
-});
+export const auditNutrientRelationships = (nutrientMap, tolerance = 0.5) =>
+	RELATIONSHIP_CHECKS.flatMap((relationship) => {
+		const child = findNutrientById(nutrientMap, relationship.child);
+		const parent = findNutrientById(nutrientMap, relationship.parent);
+		if (!child || !parent || child.unitName !== parent.unitName) return [];
+		return child.value > parent.value + tolerance
+			? [
+					{
+						...relationship,
+						childValue: child.value,
+						parentValue: parent.value,
+						unitName: child.unitName,
+					},
+				]
+			: [];
+	});
 
 export const getOpenFoodFactsServingWeightGrams = (product) => {
 	const quantity = Number(product?.serving_quantity);
-	const quantityUnit = normalizeAuditUnit(
-		product?.serving_quantity_unit,
-	);
+	const quantityUnit = normalizeAuditUnit(product?.serving_quantity_unit);
 	if (
 		Number.isFinite(quantity) &&
 		quantity > 0 &&
@@ -392,30 +378,27 @@ const convertOpenFoodFactsValue = ({
 	mapping,
 	conversions,
 }) => {
-	const fromUnit = normalizeAuditUnit(
-		sourceUnit || mapping.source_unit_name,
-	);
+	const fromUnit = normalizeAuditUnit(sourceUnit || mapping.source_unit_name);
 	const toUnit = normalizeAuditUnit(mapping.default_unit_name);
 	if (!fromUnit || fromUnit === toUnit) return value;
-	const conversion = conversions.find((candidate) =>
-		candidate.source_key === "open-food-facts" &&
-		Number(candidate.nutrient_id) === Number(mapping.nutrient_id) &&
-		normalizeAuditUnit(candidate.from_unit_name) === fromUnit &&
-		normalizeAuditUnit(candidate.to_unit_name) === toUnit
+	const conversion = conversions.find(
+		(candidate) =>
+			candidate.source_key === "open-food-facts" &&
+			Number(candidate.nutrient_id) === Number(mapping.nutrient_id) &&
+			normalizeAuditUnit(candidate.from_unit_name) === fromUnit &&
+			normalizeAuditUnit(candidate.to_unit_name) === toUnit,
 	);
 	return conversion ? value * Number(conversion.multiplier) : null;
 };
 
-export const mapOpenFoodFactsPer100Nutrients = (
-	product,
-	referenceData,
-) => {
+export const mapOpenFoodFactsPer100Nutrients = (product, referenceData) => {
 	const nutriments = product?.nutriments ?? {};
 	const mappings = (referenceData?.mappings ?? [])
-		.filter((mapping) =>
-			mapping.source_key === "open-food-facts" &&
-			mapping.enabled &&
-			mapping.review_status === "approved",
+		.filter(
+			(mapping) =>
+				mapping.source_key === "open-food-facts" &&
+				mapping.enabled &&
+				mapping.review_status === "approved",
 		)
 		.sort((left, right) => left.priority - right.priority);
 	const emittedIds = new Set();
@@ -425,9 +408,7 @@ export const mapOpenFoodFactsPer100Nutrients = (
 		const nutrientId = Number(mapping.nutrient_id);
 		if (emittedIds.has(nutrientId)) continue;
 		const sourceKey = mapping.source_nutrient_key;
-		const sourceValue = toAuditNumber(
-			nutriments[`${sourceKey}_100g`],
-		);
+		const sourceValue = toAuditNumber(nutriments[`${sourceKey}_100g`]);
 		if (sourceValue === null) continue;
 		const convertedValue = convertOpenFoodFactsValue({
 			value: sourceValue,
@@ -450,10 +431,7 @@ export const mapOpenFoodFactsPer100Nutrients = (
 	return nutrients;
 };
 
-export const auditOpenFoodFactsServingBasis = (
-	product,
-	referenceData,
-) => {
+export const auditOpenFoodFactsServingBasis = (product, referenceData) => {
 	const servingWeightGrams = getOpenFoodFactsServingWeightGrams(product);
 	if (servingWeightGrams === null) {
 		return {
@@ -464,10 +442,11 @@ export const auditOpenFoodFactsServingBasis = (
 	}
 	const nutriments = product?.nutriments ?? {};
 	const mappings = (referenceData?.mappings ?? [])
-		.filter((mapping) =>
-			mapping.source_key === "open-food-facts" &&
-			mapping.enabled &&
-			mapping.review_status === "approved",
+		.filter(
+			(mapping) =>
+				mapping.source_key === "open-food-facts" &&
+				mapping.enabled &&
+				mapping.review_status === "approved",
 		)
 		.sort((left, right) => left.priority - right.priority);
 	const checkedIds = new Set();
@@ -478,21 +457,18 @@ export const auditOpenFoodFactsServingBasis = (
 		const nutrientId = Number(mapping.nutrient_id);
 		if (checkedIds.has(nutrientId)) continue;
 		const sourceKey = mapping.source_nutrient_key;
-		const per100Value = toAuditNumber(
-			nutriments[`${sourceKey}_100g`],
-		);
-		const servingValue = toAuditNumber(
-			nutriments[`${sourceKey}_serving`],
-		);
+		const per100Value = toAuditNumber(nutriments[`${sourceKey}_100g`]);
+		const servingValue = toAuditNumber(nutriments[`${sourceKey}_serving`]);
 		if (per100Value === null || servingValue === null) continue;
 		checkedIds.add(nutrientId);
 		checked += 1;
-		const calculatedServingValue =
-			per100Value * servingWeightGrams / 100;
-		if (!valuesAgree(servingValue, calculatedServingValue, {
-			absoluteTolerance: 0.05,
-			relativeTolerance: 0.02,
-		})) {
+		const calculatedServingValue = (per100Value * servingWeightGrams) / 100;
+		if (
+			!valuesAgree(servingValue, calculatedServingValue, {
+				absoluteTolerance: 0.05,
+				relativeTolerance: 0.02,
+			})
+		) {
 			mismatched.push({
 				nutrientId,
 				sourceKey,
@@ -507,10 +483,7 @@ export const auditOpenFoodFactsServingBasis = (
 	return { checked, mismatched, reason: null };
 };
 
-export const compareCrossSourceNutrients = (
-	primaryMap,
-	secondaryMap,
-) => {
+export const compareCrossSourceNutrients = (primaryMap, secondaryMap) => {
 	const compared = [];
 	const conflicts = [];
 	for (const [key, primary] of primaryMap) {
@@ -520,21 +493,17 @@ export const compareCrossSourceNutrients = (
 			key,
 			primary: primary.value,
 			secondary: secondary.value,
-			relativeDifference: getRelativeDifference(
-				primary.value,
-				secondary.value,
-			),
+			relativeDifference: getRelativeDifference(primary.value, secondary.value),
 		};
 		compared.push(comparison);
-		const absoluteTolerance = primary.unitName === "KCAL"
-			? 10
-			: primary.unitName === "G"
-				? 1
-				: 5;
-		if (!valuesAgree(primary.value, secondary.value, {
-			absoluteTolerance,
-			relativeTolerance: 0.2,
-		})) {
+		const absoluteTolerance =
+			primary.unitName === "KCAL" ? 10 : primary.unitName === "G" ? 1 : 5;
+		if (
+			!valuesAgree(primary.value, secondary.value, {
+				absoluteTolerance,
+				relativeTolerance: 0.2,
+			})
+		) {
 			conflicts.push(comparison);
 		}
 	}

@@ -18,10 +18,7 @@ type FoodPreferenceProfileSource = Pick<
 export type FoodPreferenceRuleType = "allergen" | "dietary_restriction";
 export type FoodPreferenceResolutionStatus = "resolved" | "unresolved";
 export type FoodPreferenceResolutionMethod =
-	| "direct_tag"
-	| "canonical_ingredient"
-	| "ingredient_alias"
-	| "unresolved";
+	"direct_tag" | "canonical_ingredient" | "ingredient_alias" | "unresolved";
 
 export type FoodPreferenceResolution = {
 	rawValue: string;
@@ -69,9 +66,7 @@ export const getFoodPreferenceProfile = (
 		sensitiveAcknowledgedAt: record.sensitive_acknowledged_at,
 		regulatoryRegionCode: record.regulatory_region_code,
 		regulatoryRegionSource: record.regulatory_region_source as
-			| "account"
-			| "device"
-			| null,
+			"account" | "device" | null,
 		preferenceResolutions: [...preferenceResolutions],
 	};
 };
@@ -79,19 +74,23 @@ export const getFoodPreferenceProfile = (
 export const getResolvedFoodPreferences = (
 	profile: FoodPreferenceProfile | null,
 	ruleType?: FoodPreferenceRuleType,
-) => (profile?.preferenceResolutions ?? []).filter((resolution) =>
-	resolution.status === "resolved" &&
-	resolution.tag !== null &&
-	(!ruleType || resolution.ruleType === ruleType)
-);
+) =>
+	(profile?.preferenceResolutions ?? []).filter(
+		(resolution) =>
+			resolution.status === "resolved" &&
+			resolution.tag !== null &&
+			(!ruleType || resolution.ruleType === ruleType),
+	);
 
 export const getUnresolvedFoodPreferences = (
 	profile: FoodPreferenceProfile | null,
 	ruleType?: FoodPreferenceRuleType,
-) => (profile?.preferenceResolutions ?? []).filter((resolution) =>
-	resolution.status === "unresolved" &&
-	(!ruleType || resolution.ruleType === ruleType)
-);
+) =>
+	(profile?.preferenceResolutions ?? []).filter(
+		(resolution) =>
+			resolution.status === "unresolved" &&
+			(!ruleType || resolution.ruleType === ruleType),
+	);
 
 export const isMissingFoodPreferencesTableError = (
 	error: { code?: string; message?: string } | null | undefined,

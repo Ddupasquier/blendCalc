@@ -8,7 +8,10 @@ type LongPressOptions = {
 const DEFAULT_DURATION_MS = 500;
 const DEFAULT_MOVEMENT_TOLERANCE_PX = 10;
 
-export const longPress = (node: HTMLElement, initialOptions: LongPressOptions) => {
+export const longPress = (
+	node: HTMLElement,
+	initialOptions: LongPressOptions,
+) => {
 	let options = initialOptions;
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let pointerId: number | null = null;
@@ -68,7 +71,9 @@ export const longPress = (node: HTMLElement, initialOptions: LongPressOptions) =
 	const handlePointerMove = (event: PointerEvent) => {
 		if (event.pointerId !== pointerId || timer === null) return;
 		const distance = Math.hypot(event.clientX - startX, event.clientY - startY);
-		if (distance > (options.movementTolerancePx ?? DEFAULT_MOVEMENT_TOLERANCE_PX)) {
+		if (
+			distance > (options.movementTolerancePx ?? DEFAULT_MOVEMENT_TOLERANCE_PX)
+		) {
 			cancelPress();
 		}
 	};

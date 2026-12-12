@@ -29,11 +29,12 @@ const emptyRegulatoryContext: FoodCompatibilityRegulatoryContext = {
 	uncoveredPreferences: [],
 };
 
-const emptyPreferenceResolution: FoodCompatibilityPreferenceResolutionContext = {
-	resolvedCount: 0,
-	resolvedPreferences: [],
-	unresolvedPreferences: [],
-};
+const emptyPreferenceResolution: FoodCompatibilityPreferenceResolutionContext =
+	{
+		resolvedCount: 0,
+		resolvedPreferences: [],
+		unresolvedPreferences: [],
+	};
 
 const hasText = (value: string | null | undefined) => Boolean(value?.trim());
 
@@ -83,9 +84,8 @@ export const getFoodCompatibilityEvidenceCoverage = (
 	}
 
 	return {
-		basis: identityType === "private-custom"
-			? "private-entry"
-			: "packaged-label",
+		basis:
+			identityType === "private-custom" ? "private-entry" : "packaged-label",
 		identity: "not_required",
 		ingredients: getPackagedEvidenceState(food, "ingredients"),
 		allergens: getPackagedEvidenceState(food, "allergens"),
@@ -116,12 +116,13 @@ export const getFoodCompatibilityEvaluation = ({
 			: null;
 	const coverage = {
 		...getFoodCompatibilityEvidenceCoverage(food),
-		policy: normalizedPolicyVersion !== null && policyCoversPreferences
-			? "available" as const
-			: "missing" as const,
+		policy:
+			normalizedPolicyVersion !== null && policyCoversPreferences
+				? ("available" as const)
+				: ("missing" as const),
 	};
-	const profileApplied = hasActivePreferences &&
-		normalizedPolicyVersion !== null;
+	const profileApplied =
+		hasActivePreferences && normalizedPolicyVersion !== null;
 	const normalizedConflictCount =
 		Number.isSafeInteger(conflictCount) && conflictCount > 0
 			? conflictCount

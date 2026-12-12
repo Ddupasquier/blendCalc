@@ -33,7 +33,9 @@ describe("ingredient icon architecture", () => {
 
 		expect(componentSource).not.toMatch(/ChevronDown|ChevronRight|ArrowLeft/);
 		expect(componentSource).not.toMatch(/content:\s*["'](?:⌄|⌃|›|‹)["']/);
-		expect(componentSource).toContain("$lib/assets/icons/Chevron/Chevron.svelte");
+		expect(componentSource).toContain(
+			"$lib/assets/icons/Chevron/Chevron.svelte",
+		);
 	});
 
 	it("uses shared circular frames for non-interactive ingredient icons", () => {
@@ -125,7 +127,9 @@ describe("ingredient icon architecture", () => {
 		expect(centeredIconStyles).not.toContain("optical-offset");
 		expect(centeredIconStyles).toContain("width: 100%");
 		expect(centeredIconStyles).toContain("height: 100%");
-		expect(circularIconFrameComponent).toContain('@use "./CircularIconFrame.scss"');
+		expect(circularIconFrameComponent).toContain(
+			'@use "./CircularIconFrame.scss"',
+		);
 		expect(circularIconFrameStyles).toContain("overflow: hidden");
 		expect(circularIconFrameStyles).toContain("align-items: center");
 		expect(circularIconFrameStyles).toContain("justify-content: center");
@@ -142,12 +146,8 @@ describe("ingredient icon architecture", () => {
 			expect(sharedContainerStyles).toContain("justify-content: center");
 		}
 		expect(statusBadge).not.toContain("centered-icon-optical-offset");
-		expect(statusBadgeStyles).toContain(
-			"--circular-icon-frame-icon-transform",
-		);
-		expect(verifiedStatusBadge).toContain(
-			'@use "./VerifiedStatusBadge.scss"',
-		);
+		expect(statusBadgeStyles).toContain("--circular-icon-frame-icon-transform");
+		expect(verifiedStatusBadge).toContain('@use "./VerifiedStatusBadge.scss"');
 		expect(verifiedStatusBadgeStyles).toContain(
 			"--circular-icon-frame-icon-transform",
 		);

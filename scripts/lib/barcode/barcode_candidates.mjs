@@ -7,8 +7,7 @@
 const GTIN_LENGTHS = [8, 12, 13, 14];
 const GTIN_LENGTH_SET = new Set(GTIN_LENGTHS);
 
-const cleanBarcode = (value) =>
-	String(value ?? "").replace(/[^0-9]/g, "");
+const cleanBarcode = (value) => String(value ?? "").replace(/[^0-9]/g, "");
 
 const hasValidGtinCheckDigit = (value) => {
 	const digits = cleanBarcode(value);
@@ -44,8 +43,8 @@ export const getBarcodeLookupCandidates = (value) => {
 	while (unpadded.startsWith("0") && unpadded.length > 8) {
 		unpadded = unpadded.slice(1);
 		if (
-			GTIN_LENGTH_SET.has(unpadded.length)
-			&& hasValidGtinCheckDigit(unpadded)
+			GTIN_LENGTH_SET.has(unpadded.length) &&
+			hasValidGtinCheckDigit(unpadded)
 		) {
 			candidates.add(unpadded);
 		}

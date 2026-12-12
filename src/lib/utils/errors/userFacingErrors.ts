@@ -6,10 +6,7 @@ const NETWORK_ERROR_PATTERNS = [
 	/connection (?:refused|lost|closed)/iu,
 ];
 
-const TIMEOUT_ERROR_PATTERNS = [
-	/timed? ?out/iu,
-	/timeout/iu,
-];
+const TIMEOUT_ERROR_PATTERNS = [/timed? ?out/iu, /timeout/iu];
 
 type UserFacingErrorMessages = {
 	fallback: string;
@@ -32,15 +29,16 @@ export const createUserFacingIssueError = (
 	params?: AppIssueParams,
 	cause?: unknown,
 ) => {
-	const userError = new UserFacingError(getAppIssueMessage(code, params), cause);
+	const userError = new UserFacingError(
+		getAppIssueMessage(code, params),
+		cause,
+	);
 	userError.code = code;
 	userError.params = normalizeAppIssueParams(params);
 	return userError;
 };
 
-export const readAppIssuePayload = (
-	value: unknown,
-): AppIssuePayload | null => {
+export const readAppIssuePayload = (value: unknown): AppIssuePayload | null => {
 	if (value === null || typeof value !== "object") return null;
 	const body = value as { code?: unknown; params?: unknown };
 	if (!isAppIssueCode(body.code)) return null;
@@ -53,7 +51,8 @@ export const createUserFacingErrorFromResponse = async (
 	fallbackParams?: AppIssueParams,
 ) => {
 	const body = await response.json().catch(() => null);
-	const issue = readAppIssuePayload(body) ??
+	const issue =
+		readAppIssuePayload(body) ??
 		createAppIssuePayload(fallbackCode, fallbackParams);
 	return createUserFacingIssueError(issue.code, issue.params);
 };
