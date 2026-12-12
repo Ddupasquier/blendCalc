@@ -75,7 +75,7 @@
 		"db:new": "supabase migration new",
 		"db:push": "node scripts/operations/database/push_supabase_db.mjs",
 		"db:push:auto": "node scripts/operations/database/push_supabase_db.mjs --yes",
-		"db:types": "mkdir -p src/lib/types && supabase gen types typescript --linked > src/lib/types/database.types.ts",
+		"db:types": "mkdir -p src/lib/types && supabase gen types typescript --linked | prettier --parser typescript > src/lib/types/database.types.ts",
 		"db:push:dry": "node scripts/operations/database/push_supabase_db.mjs --dry-run",
 		"db:lint": "supabase db lint --linked",
 		"blendCalcAPI:db": "node scripts/operations/database/manage_blendcalc_api_local_database.mjs",
