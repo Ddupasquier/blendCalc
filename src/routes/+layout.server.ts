@@ -3,7 +3,6 @@ import {
 	readAdvertisingEligibility,
 } from "$lib/server/advertising/advertising.server";
 import { redirect } from "@sveltejs/kit";
-import { dev } from "$app/env";
 import type { LayoutServerLoad } from "./$types";
 import { getPasswordUpgradeNext } from "$lib/utils/auth/passwordUpgrade";
 import { getSignedAvatarUrl, getUserProfile } from "$lib/utils/profile/profile";
@@ -23,7 +22,6 @@ import { configureNutritionCompletenessCatalog } from "$lib/utils/food/quality/n
 import { getAppReferenceCatalog } from "$lib/server/reference/appReferenceCatalog.server";
 import { configureAppReferenceCatalog } from "$lib/utils/food/reference/appReferenceCatalog";
 import {
-	getThemePreferenceCookieOptions,
 	normalizeThemePreference,
 	THEME_PREFERENCE_COOKIE,
 } from "$lib/utils/theme/themePreference";
@@ -194,13 +192,10 @@ export const load: LayoutServerLoad = async ({
 				),
 			};
 	const themePreference = normalizeThemePreference(profile?.appearance_theme);
-	if (cookies.get(THEME_PREFERENCE_COOKIE) !== themePreference) {
-		cookies.set(
-			THEME_PREFERENCE_COOKIE,
-			themePreference,
-			getThemePreferenceCookieOptions(!dev),
-		);
-	}
+	// The handle hook writes the theme cookie onto the response. A sibling load
+	// can answer a data request (a redirect) before this load finishes, and a
+	// cookie set after that answer fails this load and logs a false error.
+	locals.profileThemePreference = themePreference;
 	return {
 		advertising: {
 			configuration: advertisingConfiguration,

@@ -223,8 +223,11 @@ must not be mirrored into local storage.
 The account appearance theme is profile-owned durable data. A validated
 `blendcalc-theme` cookie mirrors only that preference so SvelteKit can select the
 correct theme before the page paints. The cookie is not a competing source of truth:
-authenticated layout loads reconcile it from `profiles.appearance_theme`, and invalid
-or missing values resolve to the device theme.
+the authenticated root layout load resolves `profiles.appearance_theme`, and the server
+`handle` hook renders the document with it and writes the cookie onto that same
+response. A load that answers a data request first, such as the signed-in `/`
+redirect, leaves the write to the next request. Invalid or missing values resolve to
+the device theme.
 
 Profile-image policy acceptances preserve upload consent, while
 `profile_image_reports` owns private, exact-image report and review history. Ordinary

@@ -76,12 +76,6 @@ vi.mock("$lib/utils/http/securityHeaders", () => ({
 vi.mock("$lib/utils/moderation/moderation", () => ({
 	isActiveAccountBlock: mocks.isActiveAccountBlock,
 }));
-vi.mock("$lib/utils/theme/themePreference", () => ({
-	DARK_THEME_COLOR: "#11141c",
-	LIGHT_THEME_COLOR: "#f8f8fb",
-	THEME_PREFERENCE_COOKIE: "blendcalc-theme",
-	normalizeThemePreference: () => "system",
-}));
 
 import { handle, handleError } from "../../src/hooks.server";
 
@@ -133,6 +127,7 @@ const createEvent = (pathname = API_PATH, method = "GET") => {
 			get: vi.fn(),
 			getAll: vi.fn(() => []),
 			set: vi.fn(),
+			serialize: vi.fn((name: string, value: string) => `${name}=${value}`),
 		},
 		getClientAddress: vi.fn(() => "127.0.0.1"),
 		locals: {} as Partial<App.Locals>,
@@ -507,5 +502,83 @@ describe("blendCalcAPI v1 server request boundary", () => {
 		);
 		expect(recorded).not.toContain("private=value");
 		expect(recorded).not.toContain("127.0.0.1");
+	});
+
+	describe("profile theme cookie", () => {
+		const html =
+			'<html lang="en" data-theme="system"><head><meta name="theme-color" content="#f8f8fb"/></head></html>';
+
+		beforeEach(() => {
+			mocks.readVerifiedAuthUser.mockResolvedValue({ id: "user-1" });
+		});
+
+		it("themes the document and sets the cookie from the profile", async () => {
+			const event = createEvent("/mix");
+			const response = await handle({
+				event,
+				resolve: vi.fn(async (_event, options) => {
+					event.locals.profileThemePreference = "dark";
+					return new Response(
+						await options.transformPageChunk({ html, done: true }),
+					);
+				}),
+			} as never);
+
+			const document = await response.text();
+			expect(document).toContain('data-theme="dark"');
+			expect(document).toContain('content="#11141c"');
+			expect(event.cookies.serialize).toHaveBeenCalledWith(
+				"blendcalc-theme",
+				"dark",
+				expect.objectContaining({
+					path: "/",
+					httpOnly: false,
+					sameSite: "lax",
+					maxAge: 31_536_000,
+				}),
+			);
+			expect(response.headers.get("set-cookie")).toBe("blendcalc-theme=dark");
+		});
+
+		it("leaves a matching cookie unchanged", async () => {
+			const event = createEvent("/mix");
+			event.cookies.get.mockReturnValue("dark");
+			const response = await handle({
+				event,
+				resolve: vi.fn(async () => {
+					event.locals.profileThemePreference = "dark";
+					return new Response("{}");
+				}),
+			} as never);
+
+			expect(response.headers.get("set-cookie")).toBeNull();
+			expect(event.cookies.serialize).not.toHaveBeenCalled();
+		});
+
+		it("answers a redirected data request before the layout finishes without a cookie or error", async () => {
+			const consoleError = vi
+				.spyOn(console, "error")
+				.mockImplementation(() => undefined);
+			try {
+				const event = createEvent("/");
+				// The root page redirected while the root layout was still loading.
+				const response = await handle({
+					event,
+					resolve: vi.fn(async () =>
+						Response.json({ type: "redirect", location: "/mix" }),
+					),
+				} as never);
+				event.locals.profileThemePreference = "dark";
+
+				expect(await response.json()).toEqual({
+					type: "redirect",
+					location: "/mix",
+				});
+				expect(response.headers.get("set-cookie")).toBeNull();
+				expect(consoleError).not.toHaveBeenCalled();
+			} finally {
+				consoleError.mockRestore();
+			}
+		});
 	});
 });
