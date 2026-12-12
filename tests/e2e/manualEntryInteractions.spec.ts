@@ -822,9 +822,14 @@ test("a source product can save privately without optional photos", async ({
 		testInfo.parallelIndex,
 	);
 
+	let releaseShareValidation!: () => void;
+	const shareValidationReleased = new Promise<void>((resolve) => {
+		releaseShareValidation = resolve;
+	});
 	await page.route(
 		`**/api/products/barcode/${optionalPhotoProductBarcode}/share-validation`,
 		async (route) => {
+			await shareValidationReleased;
 			const response = await route.fetch();
 			const result = (await response.json()) as Record<string, unknown>;
 			await route.fulfill({
@@ -884,9 +889,25 @@ test("a source product can save privately without optional photos", async ({
 		await expect(dialog.getByLabel("Nutrition facts label")).toHaveCount(0);
 		await expect(dialog.getByLabel("Barcode", { exact: true })).toHaveCount(0);
 
+		const addIngredient = dialog.getByRole("button", {
+			name: "Add Ingredient",
+		});
 		const privateShareToggle = dialog.getByLabel("Share with community");
-		if (await privateShareToggle.isChecked()) await privateShareToggle.click();
-		await dialog.getByRole("button", { name: "Add Ingredient" }).click();
+		await expect(privateShareToggle).not.toBeChecked();
+		// Choosing to share starts a barcode check that is held here; adding must
+		// wait for its answer instead of saving under a choice it may change.
+		await privateShareToggle.click();
+		await expect(
+			dialog.getByText("Checking this barcode before sharing").first(),
+		).toBeVisible();
+		await expect(addIngredient).toBeDisabled();
+		releaseShareValidation();
+		await expect(privateShareToggle).toBeChecked();
+		await expect(addIngredient).toBeEnabled();
+
+		await privateShareToggle.click();
+		await expect(privateShareToggle).not.toBeChecked();
+		await addIngredient.click();
 		await expect(dialog).toBeHidden();
 
 		const { data: privateFoods, error: privateFoodError } = await supabase

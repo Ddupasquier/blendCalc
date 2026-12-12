@@ -53,16 +53,23 @@ const createController = (
 		geometry = EMPTY_IMAGE_PLACEMENT_GEOMETRY,
 		image,
 		frontPhoto,
+		validatingBarcodeShare = false,
 	}: {
 		placement?: CardImagePlacementValue;
 		geometry?: ImagePlacementGeometry;
 		image?: FoodImageAsset;
 		frontPhoto?: File;
+		validatingBarcodeShare?: boolean;
 	} = {},
 ) =>
 	createManualEntrySubmissionController({
 		form: {
-			data: { imagePlacement: placement, image, frontPhoto },
+			data: {
+				imagePlacement: placement,
+				image,
+				frontPhoto,
+				validatingBarcodeShare,
+			},
 			getResolvedServingLabel: () => "100 g",
 		} as never,
 		referenceData: { state: {} } as never,
@@ -112,6 +119,19 @@ describe("createManualEntrySubmissionController", () => {
 
 		expect(manualEntrySave.saveManualEntryCustomFood).toHaveBeenCalledOnce();
 		expect(controller.state.saving).toBe(false);
+	});
+
+	it("ignores submission while the community sharing check is still running", async () => {
+		const checkManualBarcodeReference = vi.fn(() => Promise.resolve());
+		const controller = createController(checkManualBarcodeReference, {
+			validatingBarcodeShare: true,
+		});
+
+		await controller.handleSubmit();
+
+		expect(controller.state.saving).toBe(false);
+		expect(checkManualBarcodeReference).not.toHaveBeenCalled();
+		expect(manualEntrySave.saveManualEntryCustomFood).not.toHaveBeenCalled();
 	});
 
 	it.each([false, true])(

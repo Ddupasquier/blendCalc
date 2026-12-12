@@ -474,7 +474,8 @@
 					? "Submit Correction"
 					: destinationAction.label}
 			busy={saving}
-			nextDisabled={!catalogSubmissionOnly && destinationAction.disabled}
+			nextDisabled={validatingBarcodeShare ||
+				(!catalogSubmissionOnly && destinationAction.disabled)}
 			showBack={!catalogSubmissionComplete}
 		/>
 	{/if}
