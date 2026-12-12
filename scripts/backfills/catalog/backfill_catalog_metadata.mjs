@@ -21,7 +21,7 @@ import {
 	normalizeBarcode,
 } from "../../lib/barcode/barcode_candidates.mjs";
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
-import { extractExplicitAllergenDeclarations } from "../../../src/lib/server/products/allergenDeclarations.server.js";
+import { extractExplicitAllergenDeclarations } from "../../../src/lib/utils/food/ingredients/ingredientStatementNormalization.js";
 
 config({ path: ".env.moderation.local", quiet: true });
 
