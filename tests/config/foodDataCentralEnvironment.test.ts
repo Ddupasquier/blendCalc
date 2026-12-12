@@ -1,12 +1,23 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const collectTrackedSourceFiles = (): string[] =>
-	execFileSync("git", ["ls-files", "src", "scripts"], { encoding: "utf8" })
-		.trim()
+// git grep searches the tracked runtime and script sources present in the
+// checkout in parallel and returns only the matching paths, instead of reading
+// all of them in this process.
+const trackedSourceFilesContaining = (text: string): string[] => {
+	const search = spawnSync(
+		"git",
+		["grep", "--no-color", "-l", "-F", "-e", text, "--", "src", "scripts"],
+		{ encoding: "utf8" },
+	);
+	// git grep exits 1 when nothing matches.
+	if (search.status !== 0 && search.status !== 1)
+		throw new Error(search.stderr || "git grep could not search the sources.");
+	return search.stdout
 		.split("\n")
-		.filter((path) => existsSync(path) && /\.(?:ts|svelte|mjs)$/.test(path));
+		.filter((path) => /\.(?:ts|svelte|mjs)$/.test(path));
+};
 
 describe("FoodData Central environment configuration", () => {
 	it("documents the server-owned key in each environment that uses USDA lookups", () => {
@@ -27,11 +38,8 @@ describe("FoodData Central environment configuration", () => {
 
 	it("removes the retired browser-prefixed key from runtime and script readers", () => {
 		const retiredKey = ["VITE", "FDC", "API", "KEY"].join("_");
-		const affectedSource = collectTrackedSourceFiles()
-			.map((path) => readFileSync(path, "utf8"))
-			.join("\n");
 
-		expect(affectedSource).not.toContain(retiredKey);
-		expect(affectedSource).toContain("FDC_API_KEY");
+		expect(trackedSourceFilesContaining(retiredKey)).toEqual([]);
+		expect(trackedSourceFilesContaining("FDC_API_KEY")).not.toEqual([]);
 	}, 15_000);
 });
