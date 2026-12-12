@@ -46,6 +46,10 @@
 		returnFocusTarget = event.target;
 	};
 
+	// Runs in the capture phase so the pressed control is remembered before any
+	// handler opens the sheet. WebKit leaves a clicked button unfocused and
+	// focuses its nearest focusable container, and the sheet keeps its return
+	// target from the moment the opening handler's state change is applied.
 	const rememberInteractionTarget = (event: Event) => {
 		if (!(event.target instanceof Element)) return;
 		if (sheetElement?.contains(event.target)) return;
@@ -112,10 +116,10 @@
 
 <svelte:window
 	onblur={backdropDismissal.handleWindowBlur}
-	onclick={rememberInteractionTarget}
+	onclickcapture={rememberInteractionTarget}
 	onfocusin={rememberReturnFocusTarget}
 	onkeydown={handleWindowKeydown}
-	onpointerdown={rememberInteractionTarget}
+	onpointerdowncapture={rememberInteractionTarget}
 />
 
 {#if open}
