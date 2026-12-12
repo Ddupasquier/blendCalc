@@ -5,12 +5,7 @@ import type {
 } from "$lib/components/common/buttons/types";
 
 type ActionButtonVariant =
-	| "primary"
-	| "secondary"
-	| "highlight"
-	| "success"
-	| "danger"
-	| "ghost";
+	"primary" | "secondary" | "highlight" | "success" | "danger" | "ghost";
 
 type ActionButtonSize = "small" | "medium" | "large";
 

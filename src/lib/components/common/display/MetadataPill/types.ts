@@ -1,11 +1,6 @@
 import type { Snippet } from "svelte";
 
-type MetadataPillTone =
-	| "soft"
-	| "neutral"
-	| "success"
-	| "warning"
-	| "danger";
+type MetadataPillTone = "soft" | "neutral" | "success" | "warning" | "danger";
 
 export type MetadataPillProps = {
 	label: string;

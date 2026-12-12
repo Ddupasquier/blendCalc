@@ -14,9 +14,15 @@ describe("BarcodeScanButton", () => {
 			".barcode-scan-button > .centered-icon > .barcode-scanner",
 		);
 		expect(scanner).toHaveAttribute("aria-hidden", "true");
-		expect(scanner?.querySelector("svg.barcode-scanner__bars")).toBeInTheDocument();
-		expect(container.querySelector(".barcode-scan-button__label")).toHaveTextContent("Scan");
-		expect(screen.getByRole("button", { name: "Scan barcode" })).toBeInTheDocument();
+		expect(
+			scanner?.querySelector("svg.barcode-scanner__bars"),
+		).toBeInTheDocument();
+		expect(
+			container.querySelector(".barcode-scan-button__label"),
+		).toHaveTextContent("Scan");
+		expect(
+			screen.getByRole("button", { name: "Scan barcode" }),
+		).toBeInTheDocument();
 	});
 
 	it("uses the shared spinner while a scan lookup is busy", () => {
@@ -30,7 +36,9 @@ describe("BarcodeScanButton", () => {
 		const button = screen.getByRole("button", { name: "Scanning barcode" });
 		expect(button).toBeDisabled();
 		expect(button).toHaveAttribute("aria-busy", "true");
-		expect(container.querySelector(".loading-spinner__ring")).toBeInTheDocument();
+		expect(
+			container.querySelector(".loading-spinner__ring"),
+		).toBeInTheDocument();
 		expect(container.querySelector(".barcode-scanner")).toBeNull();
 	});
 });

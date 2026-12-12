@@ -66,15 +66,17 @@ export const isIngredientTrustFilter = (value: string) =>
 	value === "any" || TRUST_STATUSES.has(value as IngredientTrustStatus);
 
 export const getFoodSourceKey = (food: FoodItem): IngredientSourceKey => {
-	const sourceKey = food.sourceKey === "fdc"
-		? "usda"
-		: food.sourceKey === "health-canada-cnf" ||
-				food.sourceKey === "uk-cofid" ||
-				food.sourceKey === "fsanz-afcd"
-			? "national-dataset"
-		: food.sourceKey === "community-reviewed" || food.sourceKey === "community"
-			? "shared-catalog"
-			: food.sourceKey;
+	const sourceKey =
+		food.sourceKey === "fdc"
+			? "usda"
+			: food.sourceKey === "health-canada-cnf" ||
+				  food.sourceKey === "uk-cofid" ||
+				  food.sourceKey === "fsanz-afcd"
+				? "national-dataset"
+				: food.sourceKey === "community-reviewed" ||
+					  food.sourceKey === "community"
+					? "shared-catalog"
+					: food.sourceKey;
 	if (food.sharedProductId && (!sourceKey || sourceKey === "custom")) {
 		return "shared-catalog";
 	}
@@ -100,7 +102,7 @@ export const getFoodTrustStatus = (food: FoodItem): IngredientTrustStatus => {
 	) {
 		return food.sharedProductConfidence === "imported"
 			? "unverified"
-			: food.sharedProductConfidence as IngredientTrustStatus;
+			: (food.sharedProductConfidence as IngredientTrustStatus);
 	}
 	if (isPrivateCustomFood(food)) return "user-private";
 	return "unverified";

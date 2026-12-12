@@ -84,8 +84,7 @@ export const canonicalizeProductNutrients = (
 	const canonicalTargetIds = new Set(
 		productReferenceCatalog.nutrientEquivalences
 			.filter(
-				(equivalence) =>
-					equivalence.sourceKey === CANONICAL_NUTRIENT_NAMESPACE,
+				(equivalence) => equivalence.sourceKey === CANONICAL_NUTRIENT_NAMESPACE,
 			)
 			.map((equivalence) => equivalence.nutrientId),
 	);
@@ -122,17 +121,19 @@ export const canonicalizeProductNutrients = (
 		}
 
 		emittedIds.add(canonicalId);
-		return [{
-			...nutrient,
-			...(equivalence
-				? {
-						nutrientId: equivalence.nutrientId,
-						nutrientName: equivalence.nutrientName,
-						nutrientNumber: equivalence.nutrientNumber,
-						unitName: equivalence.unitName,
-					}
-				: {}),
-		}];
+		return [
+			{
+				...nutrient,
+				...(equivalence
+					? {
+							nutrientId: equivalence.nutrientId,
+							nutrientName: equivalence.nutrientName,
+							nutrientNumber: equivalence.nutrientNumber,
+							unitName: equivalence.unitName,
+						}
+					: {}),
+			},
+		];
 	});
 };
 
@@ -153,35 +154,34 @@ export const readProductReferenceCatalog = async (
 		conversionsResult,
 		definitionsResult,
 		equivalencesResult,
-	] =
-		await Promise.all([
-			supabase
-				.from("product_data_sources")
-				.select(
-					"key, display_name, attribution_text, canonical_storage_allowed, canonical_license_name",
-				)
-				.eq("enabled", true),
-			supabase
-				.from("nutrient_source_mappings")
-					.select(
-						"source_key, source_nutrient_key, source_nutrient_name, source_unit_name, nutrient_id, priority, mapping_method, review_reference",
-				)
-				.eq("enabled", true)
-				.eq("review_status", "approved")
-				.order("priority", { ascending: true }),
-			supabase
-				.from("nutrient_unit_conversions")
-				.select(
-					"source_key, nutrient_id, from_unit_name, to_unit_name, multiplier",
-				),
-			definitionsPromise,
-			supabase
-				.from("nutrient_equivalences")
-				.select(
-					"canonical_nutrient_id, source_nutrient_id, source_nutrient_number, source_key",
-				)
-				.eq("enabled", true),
-		]);
+	] = await Promise.all([
+		supabase
+			.from("product_data_sources")
+			.select(
+				"key, display_name, attribution_text, canonical_storage_allowed, canonical_license_name",
+			)
+			.eq("enabled", true),
+		supabase
+			.from("nutrient_source_mappings")
+			.select(
+				"source_key, source_nutrient_key, source_nutrient_name, source_unit_name, nutrient_id, priority, mapping_method, review_reference",
+			)
+			.eq("enabled", true)
+			.eq("review_status", "approved")
+			.order("priority", { ascending: true }),
+		supabase
+			.from("nutrient_unit_conversions")
+			.select(
+				"source_key, nutrient_id, from_unit_name, to_unit_name, multiplier",
+			),
+		definitionsPromise,
+		supabase
+			.from("nutrient_equivalences")
+			.select(
+				"canonical_nutrient_id, source_nutrient_id, source_nutrient_number, source_key",
+			)
+			.eq("enabled", true),
+	]);
 
 	if (sourcesResult.error) throw sourcesResult.error;
 	if (mappingsResult.error) throw mappingsResult.error;
@@ -204,12 +204,14 @@ export const readProductReferenceCatalog = async (
 		(equivalence) => {
 			const definition = definitions.get(equivalence.canonical_nutrient_id);
 			if (!definition) return [];
-			return [{
-				sourceKey: equivalence.source_key,
-				sourceNutrientId: equivalence.source_nutrient_id,
-				sourceNutrientNumber: equivalence.source_nutrient_number,
-				...definition,
-			}];
+			return [
+				{
+					sourceKey: equivalence.source_key,
+					sourceNutrientId: equivalence.source_nutrient_id,
+					sourceNutrientNumber: equivalence.source_nutrient_number,
+					...definition,
+				},
+			];
 		},
 	);
 	const resolveDefinition = (
@@ -240,16 +242,18 @@ export const readProductReferenceCatalog = async (
 		nutrientMappings: (mappingsResult.data ?? []).flatMap((mapping) => {
 			const definition = resolveDefinition(mapping.nutrient_id);
 			if (!definition) return [];
-			return [{
-				sourceKey: mapping.source_key,
-				sourceNutrientKey: mapping.source_nutrient_key,
-				sourceNutrientName: mapping.source_nutrient_name,
+			return [
+				{
+					sourceKey: mapping.source_key,
+					sourceNutrientKey: mapping.source_nutrient_key,
+					sourceNutrientName: mapping.source_nutrient_name,
 					sourceUnitName: mapping.source_unit_name,
 					priority: mapping.priority,
 					mappingMethod: mapping.mapping_method,
 					mappingReviewReference: mapping.review_reference ?? undefined,
 					...definition,
-			}];
+				},
+			];
 		}),
 		nutrientConversions: (conversionsResult.data ?? []).map((conversion) => {
 			const definition = resolveDefinition(conversion.nutrient_id);
@@ -270,6 +274,7 @@ export const getProductDataSource = (
 	key: string,
 ) => {
 	const source = productReferenceCatalog.sources[key];
-	if (!source) throw new Error(`Product data source “${key}” is not configured.`);
+	if (!source)
+		throw new Error(`Product data source “${key}” is not configured.`);
 	return source;
 };

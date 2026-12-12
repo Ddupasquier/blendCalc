@@ -74,8 +74,7 @@ export const createScrollDirectionTracker = ({
 		}
 
 		previousScrollTop = nextScrollTop;
-		const threshold =
-			nextDirection === "down" ? hideDistance : revealDistance;
+		const threshold = nextDirection === "down" ? hideDistance : revealDistance;
 
 		if (
 			Math.abs(nextScrollTop - directionAnchor) < threshold ||

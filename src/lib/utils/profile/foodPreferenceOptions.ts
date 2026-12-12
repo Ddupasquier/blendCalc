@@ -13,8 +13,7 @@ type FoodPreferenceOptionRecordLike = Pick<
 	| "usage_count"
 >;
 
-type FoodPreferenceOptionCategory =
-	FoodPreferenceOptionRecord["category"];
+type FoodPreferenceOptionCategory = FoodPreferenceOptionRecord["category"];
 
 export type FoodPreferenceOption = {
 	label: string;
@@ -68,8 +67,7 @@ export const getFoodPreferenceOptionSets = (
 		),
 		ingredients: sortByUsageAndLabel(
 			options.filter((option) => option.category === "ingredient"),
-		)
-			.slice(0, FOOD_PREFERENCE_OPTION_LIMITS.ingredient),
+		).slice(0, FOOD_PREFERENCE_OPTION_LIMITS.ingredient),
 	};
 };
 

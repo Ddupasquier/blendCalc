@@ -1,8 +1,4 @@
-import {
-	readdirSync,
-	readFileSync,
-	statSync,
-} from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -35,18 +31,13 @@ const collectScssFiles = (directory: string): string[] => {
 };
 
 const stripScssComments = (source: string) => {
-	return source
-		.replace(/\/\*[\s\S]*?\*\//g, "")
-		.replace(/\/\/.*$/gm, "");
+	return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 };
 
 const hardcodedColorPattern =
 	/(?:#[0-9a-f]{3,8}\b|rgba?\(|(?:^|[;{]\s*)(?:color|background(?:-color)?|border(?:-[a-z]+)?-color|fill|stroke)\s*:\s*(?:black|white)\b)/i;
 
-const readThemeColor = (
-	themeName: "light" | "dark",
-	property: string,
-) => {
+const readThemeColor = (themeName: "light" | "dark", property: string) => {
 	const themeBlock = themes.match(
 		new RegExp(`@mixin ${themeName}-theme \\{([\\s\\S]*?)\\n\\}`),
 	)?.[1];
@@ -60,9 +51,10 @@ const readThemeColor = (
 };
 
 const relativeLuminance = (hex: string) => {
-	const normalizedHex = hex.length === 4
-		? `#${[...hex.slice(1)].map((channel) => channel.repeat(2)).join("")}`
-		: hex;
+	const normalizedHex =
+		hex.length === 4
+			? `#${[...hex.slice(1)].map((channel) => channel.repeat(2)).join("")}`
+			: hex;
 	const channels = normalizedHex
 		.slice(1)
 		.match(/.{2}/g)
@@ -75,9 +67,7 @@ const relativeLuminance = (hex: string) => {
 	if (!channels || channels.length !== 3) {
 		throw new Error(`Invalid color ${hex}`);
 	}
-	return 0.2126 * channels[0] +
-		0.7152 * channels[1] +
-		0.0722 * channels[2];
+	return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 };
 
 const contrastRatio = (foreground: string, background: string) => {
@@ -105,8 +95,8 @@ describe("theme architecture", () => {
 			"$app-shell-surface-page: var(--app-shell-surface-page)",
 		);
 		expect(variables).toContain("$app-primary: var(--app-primary)");
-		expect(themes).toContain('@mixin light-theme');
-		expect(themes).toContain('@mixin dark-theme');
+		expect(themes).toContain("@mixin light-theme");
+		expect(themes).toContain("@mixin dark-theme");
 		expect(themes).toContain(':root[data-theme="system"]');
 	});
 

@@ -67,7 +67,7 @@ const CHANGE_FIELDS: Array<{
 
 const asObject = (value: unknown): JsonObject =>
 	value && typeof value === "object" && !Array.isArray(value)
-		? value as JsonObject
+		? (value as JsonObject)
 		: {};
 
 const asString = (value: unknown) =>
@@ -84,10 +84,14 @@ const uniqueSortedStrings = (value: unknown): string[] => {
 		: typeof value === "string"
 			? value.split(",")
 			: [];
-	return [...new Set(values.flatMap((item) => {
-		const text = asString(item);
-		return text ? [text] : [];
-	}))].sort((left, right) => left.localeCompare(right));
+	return [
+		...new Set(
+			values.flatMap((item) => {
+				const text = asString(item);
+				return text ? [text] : [];
+			}),
+		),
+	].sort((left, right) => left.localeCompare(right));
 };
 
 const normalizeTimestampSeconds = (value: unknown) => {
@@ -106,7 +110,7 @@ const normalizeDate = (value: unknown) => {
 const normalizeNutrimentEntries = (value: unknown) =>
 	Object.entries(asObject(value))
 		.filter(([, nutrientValue]) =>
-			["number", "string"].includes(typeof nutrientValue)
+			["number", "string"].includes(typeof nutrientValue),
 		)
 		.map(([key, nutrientValue]) => ({ key, value: nutrientValue }))
 		.sort((left, right) => left.key.localeCompare(right.key));
@@ -119,13 +123,15 @@ const normalizeUsdaNutrients = (value: unknown) =>
 			const amount = asFiniteNumber(row.amount);
 			const id = asFiniteNumber(nutrient.id);
 			if (amount === null || id === null) return [];
-			return [{
-				id,
-				name: asString(nutrient.name),
-				number: asString(nutrient.number),
-				unit: asString(nutrient.unitName),
-				amount,
-			}];
+			return [
+				{
+					id,
+					name: asString(nutrient.name),
+					number: asString(nutrient.number),
+					unit: asString(nutrient.unitName),
+					amount,
+				},
+			];
 		})
 		.sort((left, right) => left.id - right.id);
 
@@ -140,8 +146,7 @@ const stableValue = (value: unknown): unknown => {
 	);
 };
 
-const stableStringify = (value: unknown) =>
-	JSON.stringify(stableValue(value));
+const stableStringify = (value: unknown) => JSON.stringify(stableValue(value));
 
 export const hashJson = async (value: unknown) => {
 	const bytes = new TextEncoder().encode(stableStringify(value));
@@ -166,41 +171,50 @@ export const normalizeOpenFoodFactsSnapshot = (
 		asFiniteNumber(nutriments.alcohol_value);
 
 	return {
-		productName: asString(product.product_name) ?? asString(product.generic_name),
+		productName:
+			asString(product.product_name) ?? asString(product.generic_name),
 		brandOwner: asString(product.brands),
-		serving: asString(product.serving_size) || asFiniteNumber(product.serving_quantity)
-			? {
-				label: asString(product.serving_size),
-				quantity: asFiniteNumber(product.serving_quantity),
-				unit: asString(product.serving_quantity_unit),
-			}
-			: null,
+		serving:
+			asString(product.serving_size) || asFiniteNumber(product.serving_quantity)
+				? {
+						label: asString(product.serving_size),
+						quantity: asFiniteNumber(product.serving_quantity),
+						unit: asString(product.serving_quantity_unit),
+					}
+				: null,
 		nutrition: normalizeNutrimentEntries(nutriments),
-		ingredients: ingredientsText || Array.isArray(product.ingredients)
-			? {
-				text: ingredientsText,
-				structured: stableValue(Array.isArray(product.ingredients) ? product.ingredients : []),
-				tags: uniqueSortedStrings(product.ingredients_tags),
-				analysisTags: uniqueSortedStrings(product.ingredients_analysis_tags),
-			}
-			: null,
+		ingredients:
+			ingredientsText || Array.isArray(product.ingredients)
+				? {
+						text: ingredientsText,
+						structured: stableValue(
+							Array.isArray(product.ingredients) ? product.ingredients : [],
+						),
+						tags: uniqueSortedStrings(product.ingredients_tags),
+						analysisTags: uniqueSortedStrings(
+							product.ingredients_analysis_tags,
+						),
+					}
+				: null,
 		allergens: uniqueSortedStrings(product.allergens_tags ?? product.allergens),
 		traces: uniqueSortedStrings(product.traces_tags ?? product.traces),
 		precautionaryStatements: uniqueSortedStrings([
 			...uniqueSortedStrings(product.traces_from_ingredients),
 			...uniqueSortedStrings(product.traces_from_user),
 		]),
-		categories: uniqueSortedStrings(product.categories_tags ?? product.categories),
-		package: asString(product.quantity) || asFiniteNumber(product.product_quantity)
-			? {
-				label: asString(product.quantity),
-				amount: asFiniteNumber(product.product_quantity),
-				unit: asString(product.product_quantity_unit),
-			}
-			: null,
-		alcoholByVolume: alcohol === null
-			? null
-			: { percent: alcohol, basis: "volume-percent" },
+		categories: uniqueSortedStrings(
+			product.categories_tags ?? product.categories,
+		),
+		package:
+			asString(product.quantity) || asFiniteNumber(product.product_quantity)
+				? {
+						label: asString(product.quantity),
+						amount: asFiniteNumber(product.product_quantity),
+						unit: asString(product.product_quantity_unit),
+					}
+				: null,
+		alcoholByVolume:
+			alcohol === null ? null : { percent: alcohol, basis: "volume-percent" },
 		sourceMetadata: {
 			barcode: asString(product.code),
 			revision: asFiniteNumber(product.rev),
@@ -219,13 +233,15 @@ export const normalizeUsdaSnapshot = (
 ): NormalizedProviderSnapshot => ({
 	productName: asString(food.description),
 	brandOwner: asString(food.brandOwner) ?? asString(food.brandName),
-	serving: asFiniteNumber(food.servingSize) !== null || asString(food.householdServingFullText)
-		? {
-			quantity: asFiniteNumber(food.servingSize),
-			unit: asString(food.servingSizeUnit),
-			label: asString(food.householdServingFullText),
-		}
-		: null,
+	serving:
+		asFiniteNumber(food.servingSize) !== null ||
+		asString(food.householdServingFullText)
+			? {
+					quantity: asFiniteNumber(food.servingSize),
+					unit: asString(food.servingSizeUnit),
+					label: asString(food.householdServingFullText),
+				}
+			: null,
 	nutrition: normalizeUsdaNutrients(food.foodNutrients),
 	ingredients: asString(food.ingredients)
 		? { text: asString(food.ingredients) }
@@ -259,13 +275,15 @@ export const compareProviderSnapshots = (
 	return CHANGE_FIELDS.flatMap(({ key, label, severity }) =>
 		stableStringify(previous[key]) === stableStringify(observed[key])
 			? []
-			: [{
-				field: key,
-				label,
-				severity,
-				previousValue: previous[key],
-				observedValue: observed[key],
-			}],
+			: [
+					{
+						field: key,
+						label,
+						severity,
+						previousValue: previous[key],
+						observedValue: observed[key],
+					},
+				],
 	);
 };
 
@@ -288,10 +306,16 @@ const fetchJson = async (url: URL, headers: HeadersInit = {}) => {
 		signal: AbortSignal.timeout(15_000),
 	});
 	if (response.status === 404) {
-		throw new ProviderRequestError("Provider record was not found", "not_found");
+		throw new ProviderRequestError(
+			"Provider record was not found",
+			"not_found",
+		);
 	}
 	if (response.status === 429) {
-		throw new ProviderRequestError("Provider request was rate limited", "rate_limited");
+		throw new ProviderRequestError(
+			"Provider request was rate limited",
+			"rate_limited",
+		);
 	}
 	if (!response.ok) {
 		throw new ProviderRequestError(
@@ -301,7 +325,10 @@ const fetchJson = async (url: URL, headers: HeadersInit = {}) => {
 	}
 	const value = await response.json();
 	if (!value || typeof value !== "object" || Array.isArray(value)) {
-		throw new ProviderRequestError("Provider response was invalid", "invalid_response");
+		throw new ProviderRequestError(
+			"Provider response was invalid",
+			"invalid_response",
+		);
 	}
 	return value as JsonObject;
 };
@@ -311,10 +338,15 @@ export const fetchOpenFoodFactsMetadata = async (barcode: string) => {
 		`${OPEN_FOOD_FACTS_PRODUCT_URL}/${encodeURIComponent(barcode)}.json`,
 	);
 	url.searchParams.set("fields", "code,rev,last_modified_t,last_updated_t");
-	const response = await fetchJson(url, { "user-agent": "blendCalc catalog monitor" });
+	const response = await fetchJson(url, {
+		"user-agent": "blendCalc catalog monitor",
+	});
 	const product = asObject(response.product);
 	if (response.status !== 1 || !asString(product.code)) {
-		throw new ProviderRequestError("Open Food Facts record was not found", "not_found");
+		throw new ProviderRequestError(
+			"Open Food Facts record was not found",
+			"not_found",
+		);
 	}
 	return {
 		providerRevision: asFiniteNumber(product.rev)?.toString() ?? null,
@@ -332,9 +364,14 @@ export const fetchOpenFoodFactsSnapshot = async (
 	);
 	url.searchParams.set("fields", OPEN_FOOD_FACTS_MONITOR_FIELDS);
 	url.searchParams.set("blame", "1");
-	const rawPayload = await fetchJson(url, { "user-agent": "blendCalc catalog monitor" });
+	const rawPayload = await fetchJson(url, {
+		"user-agent": "blendCalc catalog monitor",
+	});
 	if (rawPayload.status !== 1 || !asObject(rawPayload.product).code) {
-		throw new ProviderRequestError("Open Food Facts record was not found", "not_found");
+		throw new ProviderRequestError(
+			"Open Food Facts record was not found",
+			"not_found",
+		);
 	}
 	const normalizedSnapshot = normalizeOpenFoodFactsSnapshot(rawPayload);
 	return {
@@ -356,7 +393,10 @@ export const fetchUsdaSnapshot = async (
 	url.searchParams.set("api_key", apiKey);
 	const rawPayload = await fetchJson(url);
 	if (!asFiniteNumber(rawPayload.fdcId)) {
-		throw new ProviderRequestError("USDA response was invalid", "invalid_response");
+		throw new ProviderRequestError(
+			"USDA response was invalid",
+			"invalid_response",
+		);
 	}
 	const normalizedSnapshot = normalizeUsdaSnapshot(rawPayload);
 	return {

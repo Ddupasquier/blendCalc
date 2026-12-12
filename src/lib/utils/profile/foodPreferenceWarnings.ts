@@ -46,12 +46,13 @@ export const getFoodPreferenceWarningEvidenceMessage = (
 	const evidence = warning.evidence;
 	if (!evidence) return "";
 	const sourceText = quoteEvidence(evidence.sourceText);
-	const path = evidence.ingredientPath.length > 1
-		? ` under ${evidence.ingredientPath
-			.slice(0, -1)
-			.map(quoteEvidence)
-			.join(" → ")}`
-		: "";
+	const path =
+		evidence.ingredientPath.length > 1
+			? ` under ${evidence.ingredientPath
+					.slice(0, -1)
+					.map(quoteEvidence)
+					.join(" → ")}`
+			: "";
 	const percentage = evidence.percentageLabel
 		? ` The source reports it as ${evidence.percentageLabel}.`
 		: "";
@@ -79,17 +80,16 @@ export const getFoodPreferenceWarningEvidenceReviewMessage = (
 ) => {
 	const evidence = warning.evidence;
 	if (!evidence) return "";
-	const confidence = evidence.confidence === "confirmed"
-		? "This match is confirmed."
-		: evidence.confidence === "inferred"
-			? "This is a source-backed possible match."
-			: "This possible match may need review.";
+	const confidence =
+		evidence.confidence === "confirmed"
+			? "This match is confirmed."
+			: evidence.confidence === "inferred"
+				? "This is a source-backed possible match."
+				: "This possible match may need review.";
 	return `${confidence} Current food-check rules: version ${evidence.policyVersion}.`;
 };
 
-export const getFoodDownrankScore = (
-	food: FoodItem,
-): number =>
+export const getFoodDownrankScore = (food: FoodItem): number =>
 	(food.preferenceWarnings ?? []).reduce(
 		(total, warning) => total + (warning.level === "warning" ? 6 : 3),
 		0,

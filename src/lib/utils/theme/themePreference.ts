@@ -7,19 +7,15 @@ export const THEME_PREFERENCE_COOKIE = "blendcalc-theme";
 export const LIGHT_THEME_COLOR = "#f8f8fb";
 export const DARK_THEME_COLOR = "#11141c";
 
-export const normalizeThemePreference = (
-	value: unknown,
-): ThemePreference => {
-	return isThemePreference(value)
-		? (value as ThemePreference)
-		: "system";
+export const normalizeThemePreference = (value: unknown): ThemePreference => {
+	return isThemePreference(value) ? (value as ThemePreference) : "system";
 };
 
-export const isThemePreference = (
-	value: unknown,
-): value is ThemePreference => {
-	return typeof value === "string" &&
-		THEME_PREFERENCES.includes(value as ThemePreference);
+export const isThemePreference = (value: unknown): value is ThemePreference => {
+	return (
+		typeof value === "string" &&
+		THEME_PREFERENCES.includes(value as ThemePreference)
+	);
 };
 
 export const resolveThemePreference = (

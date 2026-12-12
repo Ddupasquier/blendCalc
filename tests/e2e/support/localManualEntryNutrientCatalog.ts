@@ -35,22 +35,23 @@ const formatNutrientLabel = (nutrientName: string, unitName: string) => {
 export const readApprovedManualEntryNutrientCatalog = async (
 	supabase: SupabaseClient<Database>,
 ): Promise<ExpectedManualEntryNutrientCatalog> => {
-	const [groupsResult, fieldsResult, requiredNutrientsResult] = await Promise.all([
-		supabase
-			.from("nutrient_manual_entry_groups")
-			.select("id, entry_step, title, sort_order")
-			.eq("enabled", true)
-			.eq("group_role", "display"),
-		supabase
-			.from("nutrient_manual_entry_fields")
-			.select("nutrient_id, group_id, display_label, sort_order, dedupe_key")
-			.eq("enabled", true)
-			.eq("classification_status", "approved"),
-		supabase
-			.from("nutrient_manual_entry_required_nutrients")
-			.select("nutrient_id, group_id, field_sort_order")
-			.eq("enabled", true),
-	]);
+	const [groupsResult, fieldsResult, requiredNutrientsResult] =
+		await Promise.all([
+			supabase
+				.from("nutrient_manual_entry_groups")
+				.select("id, entry_step, title, sort_order")
+				.eq("enabled", true)
+				.eq("group_role", "display"),
+			supabase
+				.from("nutrient_manual_entry_fields")
+				.select("nutrient_id, group_id, display_label, sort_order, dedupe_key")
+				.eq("enabled", true)
+				.eq("classification_status", "approved"),
+			supabase
+				.from("nutrient_manual_entry_required_nutrients")
+				.select("nutrient_id, group_id, field_sort_order")
+				.eq("enabled", true),
+		]);
 
 	if (groupsResult.error) throw groupsResult.error;
 	if (fieldsResult.error) throw fieldsResult.error;
@@ -93,28 +94,27 @@ export const readApprovedManualEntryNutrientCatalog = async (
 			return [];
 		}
 
-		return [{
-			dedupeKey: field.dedupe_key,
-			nutrientId: field.nutrient_id,
-			nutrientName: nutrient.nutrient_name,
-			step: group.entry_step,
-			groupTitle: group.title,
-			groupSort: group.sort_order,
-			fieldSort: requiredNutrient?.field_sort_order ?? field.sort_order,
-			label:
-				field.display_label ??
-				formatNutrientLabel(
-					nutrient.nutrient_name,
-					nutrient.default_unit_name,
-				),
-			required: Boolean(requiredNutrient),
-		}];
+		return [
+			{
+				dedupeKey: field.dedupe_key,
+				nutrientId: field.nutrient_id,
+				nutrientName: nutrient.nutrient_name,
+				step: group.entry_step,
+				groupTitle: group.title,
+				groupSort: group.sort_order,
+				fieldSort: requiredNutrient?.field_sort_order ?? field.sort_order,
+				label:
+					field.display_label ??
+					formatNutrientLabel(
+						nutrient.nutrient_name,
+						nutrient.default_unit_name,
+					),
+				required: Boolean(requiredNutrient),
+			},
+		];
 	});
 
-	const deduplicatedFields = new Map<
-		string,
-		(typeof hydratedFields)[number]
-	>();
+	const deduplicatedFields = new Map<string, (typeof hydratedFields)[number]>();
 	for (const field of hydratedFields) {
 		const existing = deduplicatedFields.get(field.dedupeKey);
 		if (
