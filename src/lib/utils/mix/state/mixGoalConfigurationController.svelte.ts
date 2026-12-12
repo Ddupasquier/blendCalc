@@ -551,7 +551,3 @@ export const createMixGoalConfigurationController = ({
 		},
 	};
 };
-
-export type MixGoalConfigurationController = ReturnType<
-	typeof createMixGoalConfigurationController
->;

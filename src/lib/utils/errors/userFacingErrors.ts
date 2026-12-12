@@ -11,7 +11,7 @@ const TIMEOUT_ERROR_PATTERNS = [
 	/timeout/iu,
 ];
 
-export type UserFacingErrorMessages = {
+type UserFacingErrorMessages = {
 	fallback: string;
 	network?: string;
 	timeout?: string;

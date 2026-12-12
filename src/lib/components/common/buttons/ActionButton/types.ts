@@ -4,7 +4,7 @@ import type {
 	ButtonType,
 } from "$lib/components/common/buttons/types";
 
-export type ActionButtonVariant =
+type ActionButtonVariant =
 	| "primary"
 	| "secondary"
 	| "highlight"
@@ -12,7 +12,7 @@ export type ActionButtonVariant =
 	| "danger"
 	| "ghost";
 
-export type ActionButtonSize = "small" | "medium" | "large";
+type ActionButtonSize = "small" | "medium" | "large";
 
 export type ActionButtonProps = {
 	type?: ButtonType;

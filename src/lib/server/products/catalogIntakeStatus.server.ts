@@ -4,9 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const UUID_PATTERN =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export type CatalogIntakeWorkflowState = "pending" | "accepted" | "declined";
+type CatalogIntakeWorkflowState = "pending" | "accepted" | "declined";
 
-export type CatalogIntakeStatus = {
+type CatalogIntakeStatus = {
 	id: string;
 	state: CatalogIntakeWorkflowState;
 	submittedAt: string;

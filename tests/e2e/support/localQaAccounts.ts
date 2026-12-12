@@ -15,8 +15,6 @@ const workerEmails =
 			? [process.env.PLAYWRIGHT_QA_EMAIL]
 			: [...defaultWorkerEmails];
 
-export const localQaAccountCount = workerEmails.length;
-
 export const getLocalQaBrowserRateLimitPartition = (
 	projectName: string,
 	parallelWorkerIndex: number,

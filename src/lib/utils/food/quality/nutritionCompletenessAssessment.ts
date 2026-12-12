@@ -11,7 +11,7 @@ import {
 	type NutritionRequirementLevel,
 } from "$lib/utils/food/quality/nutritionCompletenessCatalog";
 
-export type NutrientCompletenessDetail = {
+type NutrientCompletenessDetail = {
 	nutrientId: number;
 	label: string;
 	source: NutrientResolutionMethod;
@@ -20,7 +20,7 @@ export type NutrientCompletenessDetail = {
 	requirementLevel: NutritionRequirementLevel;
 };
 
-export type NutritionCompletenessAssessment = {
+type NutritionCompletenessAssessment = {
 	status: "complete" | "resolved" | "partial" | "limited" | "unavailable";
 	label: string;
 	title: string;

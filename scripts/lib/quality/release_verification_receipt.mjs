@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-export const RELEASE_RECEIPT_VERSION = 1;
+const RELEASE_RECEIPT_VERSION = 1;
 export const DEFAULT_RECEIPT_MAX_AGE_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 const runGit = (repositoryRoot, args) =>
@@ -28,7 +28,7 @@ export const readReleaseCandidateState = (repositoryRoot) => ({
 	]),
 });
 
-export const getReleaseReceiptDirectory = (repositoryRoot) => {
+const getReleaseReceiptDirectory = (repositoryRoot) => {
 	const commonGitDirectory = runGit(repositoryRoot, [
 		"rev-parse",
 		"--path-format=absolute",
@@ -40,7 +40,7 @@ export const getReleaseReceiptDirectory = (repositoryRoot) => {
 	);
 };
 
-export const getReleaseReceiptPath = (repositoryRoot, tree) =>
+const getReleaseReceiptPath = (repositoryRoot, tree) =>
 	join(getReleaseReceiptDirectory(repositoryRoot), `release-${tree}.json`);
 
 export const makeReleaseReceipt = ({ candidate, now = new Date() }) => ({

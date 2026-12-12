@@ -3,7 +3,7 @@ import {
 	PUBLIC_GUIDES,
 } from "$lib/utils/guides/guideRoutes";
 
-export type PublicInformationPage = {
+type PublicInformationPage = {
 	readonly path: string;
 	readonly title: string;
 	readonly description: string;

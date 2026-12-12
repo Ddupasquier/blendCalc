@@ -34,16 +34,16 @@ export const INGREDIENT_ROUTE_MODALS = {
 	recallNotice: "recall-notice",
 } as const;
 
-export type IngredientRouteView =
+type IngredientRouteView =
 	(typeof INGREDIENT_ROUTE_VIEWS)[keyof typeof INGREDIENT_ROUTE_VIEWS];
 
-export type IngredientRouteSheet =
+type IngredientRouteSheet =
 	(typeof INGREDIENT_ROUTE_SHEETS)[keyof typeof INGREDIENT_ROUTE_SHEETS];
 
-export type IngredientRouteModal =
+type IngredientRouteModal =
 	(typeof INGREDIENT_ROUTE_MODALS)[keyof typeof INGREDIENT_ROUTE_MODALS];
 
-export type IngredientRouteState = {
+type IngredientRouteState = {
 	view: IngredientRouteView | null;
 	sheet: IngredientRouteSheet | null;
 	modal: IngredientRouteModal | null;

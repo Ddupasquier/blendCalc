@@ -6,7 +6,7 @@ type SegmentedControlOptionBase = {
 	controlsId?: string;
 };
 
-export type SegmentedControlLinkOption = SegmentedControlOptionBase & {
+type SegmentedControlLinkOption = SegmentedControlOptionBase & {
 	href: string;
 };
 
@@ -17,7 +17,7 @@ export type SegmentedControlButtonOption = SegmentedControlOptionBase & {
 export type SegmentedControlOption =
 	SegmentedControlLinkOption | SegmentedControlButtonOption;
 
-export type SegmentedControlVariant = "pill" | "compact" | "progress";
+type SegmentedControlVariant = "pill" | "compact" | "progress";
 
 type SegmentedControlBaseProps = {
 	label: string;

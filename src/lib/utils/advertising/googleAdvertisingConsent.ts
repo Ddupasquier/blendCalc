@@ -1,5 +1,5 @@
 /** Google's certified CMP remains the consent owner. No consent strings are stored here. */
-export type GoogleConsentValues = {
+type GoogleConsentValues = {
 	adStoragePurposeConsentStatus?: number;
 	adUserDataPurposeConsentStatus?: number;
 	adPersonalizationPurposeConsentStatus?: number;

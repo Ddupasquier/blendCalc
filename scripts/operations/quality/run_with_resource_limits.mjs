@@ -36,7 +36,7 @@ export const withNodeHeapLimit = (nodeOptions = "") => {
 		.join(" ");
 };
 
-export const main = async (args = process.argv.slice(2)) => {
+const main = async (args = process.argv.slice(2)) => {
 	const commandArgs = args[0] === "--" ? args.slice(1) : args;
 	const [command, ...commandArguments] = commandArgs;
 	if (!command) {

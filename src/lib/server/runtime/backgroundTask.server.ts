@@ -1,6 +1,6 @@
 import { getRequestEvent } from "$app/server";
 
-export type ServerWaitUntil = (promise: Promise<unknown>) => void;
+type ServerWaitUntil = (promise: Promise<unknown>) => void;
 
 const getPlatformWaitUntil = (): ServerWaitUntil | null => {
 	try {

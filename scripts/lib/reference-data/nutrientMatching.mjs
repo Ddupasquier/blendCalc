@@ -52,7 +52,7 @@ const IGNORED_NUTRIENT_TOKENS = new Set([
 	"d3",
 ]);
 
-export const getSemanticNutrientTokens = (value) =>
+const getSemanticNutrientTokens = (value) =>
 	[...new Set(
 		String(value ?? "")
 			.toLowerCase()

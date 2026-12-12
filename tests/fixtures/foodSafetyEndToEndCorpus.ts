@@ -9,7 +9,7 @@ import type { OpenFoodFactsProduct } from "$lib/utils/barcode/barcodeProductMapp
 import type { CustomFoodInput } from "$lib/utils/food/custom/customFoods";
 import type { FoodItem } from "$lib/utils/food/types";
 
-export type FoodSafetyCorpusStage =
+type FoodSafetyCorpusStage =
 	| "provider-normalization"
 	| "ingredient-extraction"
 	| "precautionary-preservation"
@@ -39,7 +39,7 @@ type FoodSafetyCorpusBase = {
 	features: string[];
 };
 
-export type FoodSafetyCorpusCase = FoodSafetyCorpusBase &
+type FoodSafetyCorpusCase = FoodSafetyCorpusBase &
 	(
 		| {
 				kind: "open-food-facts";

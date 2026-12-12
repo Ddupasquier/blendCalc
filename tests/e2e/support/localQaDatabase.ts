@@ -546,7 +546,7 @@ export const deleteLocalQaAuthenticatorFactorsForEmail = async (
 const localQaRevisionHistoryProductId = "81000000-0000-4000-8000-000000000061";
 const localQaRevisionHistoryRevisionId = "72900000-0000-4000-8000-000000000010";
 
-export type LocalQaCatalogRevisionHistoryFixture = {
+type LocalQaCatalogRevisionHistoryFixture = {
 	productId: string;
 };
 
@@ -696,7 +696,7 @@ export const deleteLocalQaCatalogValueConflict = async (conflictId: string) => {
 	if (error) throw error;
 };
 
-export type LocalQaCatalogSubmissionEnforcementSnapshot = {
+type LocalQaCatalogSubmissionEnforcementSnapshot = {
 	enforcement:
 		| Database["public"]["Tables"]["user_catalog_submission_enforcement"]["Row"]
 		| null;
@@ -777,7 +777,7 @@ type LocalQaIngredientListItem = Pick<
 	"fdc_id" | "food" | "list_type"
 >;
 
-export type LocalQaSavedRecipeRecord = {
+type LocalQaSavedRecipeRecord = {
 	id: string;
 	name: string;
 	recipe: Record<string, Json | undefined>;
@@ -899,7 +899,7 @@ export const saveLocalQaMixState = async (
 	});
 };
 
-export type LocalQaMixSectionPreferencesSnapshot = {
+type LocalQaMixSectionPreferencesSnapshot = {
 	order: string[];
 	disclosureState: Json;
 };

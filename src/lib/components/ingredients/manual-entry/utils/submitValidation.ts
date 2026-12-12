@@ -9,7 +9,7 @@ import {
 	type ProductEvidenceRole,
 } from "$lib/utils/products/productEvidenceRequirements";
 
-export type ManualEntrySubmitBlock = {
+type ManualEntrySubmitBlock = {
 	message: string;
 	step: ManualEntryStepId;
 };

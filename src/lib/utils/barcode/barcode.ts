@@ -1,4 +1,4 @@
-export const GTIN_LENGTHS = [8, 12, 13, 14] as const;
+const GTIN_LENGTHS = [8, 12, 13, 14] as const;
 const GTIN_LENGTH_SET = new Set<number>(GTIN_LENGTHS);
 const formatGtinLengths = () => GTIN_LENGTHS.join(", ");
 const getGtinLengthHelp = () =>

@@ -84,7 +84,7 @@ type PublicationAttribution = {
 	contentSha256: string;
 };
 
-export type BlendCalcAPIPublicationSnapshot = {
+type BlendCalcAPIPublicationSnapshot = {
 	sourceProjectRef: string;
 	sourceSnapshotAt: string;
 	catalogHash: string;
@@ -94,7 +94,7 @@ export type BlendCalcAPIPublicationSnapshot = {
 	attributions: PublicationAttribution[];
 };
 
-export type BlendCalcAPIPublicationSyncResult = {
+type BlendCalcAPIPublicationSyncResult = {
 	action: "created" | "unchanged" | "rolled-back";
 	generationId: string;
 	catalogHash: string;
@@ -206,7 +206,7 @@ const readAllRevisions = async (
 const attributionKey = (attribution: BlendCalcAPIV1SourceAttribution) =>
 	`${attribution.source}:${attribution.dataset?.key ?? ""}`;
 
-export const buildBlendCalcAPIPublicationSnapshot = async (
+const buildBlendCalcAPIPublicationSnapshot = async (
 	source: SupabaseClient<SourceDatabase>,
 ): Promise<BlendCalcAPIPublicationSnapshot> => {
 	const inventory = await readPublishedInventory(source);
@@ -356,7 +356,7 @@ const assertMatchingRows = (
 	}
 };
 
-export const verifyBlendCalcAPIPublicationGeneration = async (
+const verifyBlendCalcAPIPublicationGeneration = async (
 	target: BlendCalcAPIIsolatedClient,
 	generationId: string,
 	snapshot: BlendCalcAPIPublicationSnapshot,
@@ -498,7 +498,7 @@ const buildSearchParityCorpus = (snapshot: BlendCalcAPIPublicationSnapshot) => {
 	return [...queries].sort();
 };
 
-export const verifyBlendCalcAPIPublicationSearchParity = async (
+const verifyBlendCalcAPIPublicationSearchParity = async (
 	source: SupabaseClient<SourceDatabase>,
 	target: BlendCalcAPIIsolatedClient,
 	generationId: string,

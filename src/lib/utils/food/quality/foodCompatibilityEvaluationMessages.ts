@@ -7,7 +7,7 @@ import { getFoodCompatibilityEvidenceCoverage } from "$lib/utils/food/quality/fo
 import { getRegulatedAlcoholDisclosureProfileForFood } from "$lib/utils/food/quality/nutritionCompletenessCatalog";
 import type { FoodItem } from "$lib/utils/food/types";
 
-export type FoodCompatibilityEvaluationMessage = {
+type FoodCompatibilityEvaluationMessage = {
 	tone: StatusMessageTone;
 	title: string;
 	message: string;

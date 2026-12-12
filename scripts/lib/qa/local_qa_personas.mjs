@@ -8,7 +8,7 @@
  * with `npm run db:test -- reset` to recreate the exact states below.
  */
 
-export const localQaPassword = "BlendCalc-Local-QA-2026!";
+const localQaPassword = "BlendCalc-Local-QA-2026!";
 
 export const localQaUsdaCatalogBarcodes = [
 	"00867824000001",

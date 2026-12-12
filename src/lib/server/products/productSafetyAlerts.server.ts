@@ -52,7 +52,7 @@ type SafetyAlertBarcodeLookupRow = SafetyAlertRow & {
 	last_seen_at: string;
 };
 
-export type FoodSafetyAlertsByBarcodeResult = {
+type FoodSafetyAlertsByBarcodeResult = {
 	status: FoodSafetyAlertCheck["status"];
 	alertsByBarcode: Map<string, FoodSafetyAlert[]>;
 };

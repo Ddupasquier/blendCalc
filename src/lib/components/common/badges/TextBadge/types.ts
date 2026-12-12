@@ -1,5 +1,4 @@
-export type TextBadgeTone =
-	"info" | "success" | "warning" | "custom" | "neutral";
+type TextBadgeTone = "info" | "success" | "warning" | "custom" | "neutral";
 
 export type TextBadgeProps = {
 	label: string;

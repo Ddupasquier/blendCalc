@@ -1,4 +1,4 @@
-export type NutrientRadarAxisColor = {
+type NutrientRadarAxisColor = {
 	fill: string;
 	stroke: string;
 };

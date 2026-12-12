@@ -1,4 +1,4 @@
-export type BarcodeProductSourceDisplay = {
+type BarcodeProductSourceDisplay = {
 	sourceLabel: string;
 	sourceDataType?: string;
 };

@@ -7,7 +7,7 @@ export const FOOD_LIST_SORT_OPTIONS = [
 	{ value: "name-desc", label: "Name Z–A" },
 ] as const;
 
-export const normalizeListQuery = (query: string) => {
+const normalizeListQuery = (query: string) => {
 	return query.trim().toLocaleLowerCase();
 };
 

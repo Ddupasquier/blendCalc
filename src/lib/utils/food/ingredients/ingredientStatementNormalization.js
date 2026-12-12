@@ -78,7 +78,7 @@ const formatDeclarationTerm = (value) => {
 };
 
 /** @param {string} value */
-export const splitNormalizedIngredientStatement = (value) => {
+const splitNormalizedIngredientStatement = (value) => {
 	/** @type {string[]} */
 	const parts = [];
 	let current = "";

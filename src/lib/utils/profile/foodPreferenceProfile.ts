@@ -1,9 +1,9 @@
 import type { Database } from "$lib/types/database.types";
 
-export type FoodPreferenceRecord =
+type FoodPreferenceRecord =
 	Database["public"]["Tables"]["user_food_preferences"]["Row"];
 
-export type FoodPreferenceProfileSource = Pick<
+type FoodPreferenceProfileSource = Pick<
 	FoodPreferenceRecord,
 	| "unit_system"
 	| "allergens"

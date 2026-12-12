@@ -26,7 +26,7 @@ type ProvenanceFieldRow = {
 		| null;
 };
 
-export type CatalogProvenanceReviewRecord = {
+type CatalogProvenanceReviewRecord = {
 	product: {
 		id: string;
 		barcode: string;

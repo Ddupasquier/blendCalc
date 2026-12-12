@@ -1,6 +1,6 @@
 import type { MixGoalMap, MixGoalTemplate } from "$lib/utils/mix/goals/types";
 
-export type NutrientCatalogItem = {
+type NutrientCatalogItem = {
 	id: number;
 	label: string;
 	unit: string;
@@ -21,14 +21,12 @@ export type NutrientDisplayProfile = {
 	fields: NutrientDisplayField[];
 };
 
-export type NutrientEquivalence = {
+type NutrientEquivalence = {
 	canonicalNutrientId: number;
 	sourceNutrientId: number | null;
 	sourceNutrientNumber: string | null;
 	sourceKey: string;
 };
-
-export type { MixGoalTemplate };
 
 export type MixRuntimeConfiguration = {
 	progressThresholds: {
@@ -57,7 +55,7 @@ export type FoodSymbolResolutionRule = {
 	matchScopes: FoodSymbolRuleScope[];
 };
 
-export type FoodSymbolSubject = {
+type FoodSymbolSubject = {
 	symbolKey?: string;
 	description?: string;
 	canonicalDescription?: string;
@@ -120,7 +118,7 @@ export const configureAppReferenceCatalog = (
 
 export const getConfiguredAppReferenceCatalog = () => configuredCatalog;
 
-export const getNutrientDisplayProfile = (
+const getNutrientDisplayProfile = (
 	purpose: NutrientDisplayProfile["purpose"],
 	catalog: AppReferenceCatalog = configuredCatalog,
 ) =>

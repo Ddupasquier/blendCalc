@@ -1,6 +1,6 @@
 import type { Database } from "$lib/types/database.types";
 
-export type FoodPreferenceOptionRecord =
+type FoodPreferenceOptionRecord =
 	Database["public"]["Tables"]["food_preference_option_catalog"]["Row"];
 
 type FoodPreferenceOptionRecordLike = Pick<
@@ -13,7 +13,7 @@ type FoodPreferenceOptionRecordLike = Pick<
 	| "usage_count"
 >;
 
-export type FoodPreferenceOptionCategory =
+type FoodPreferenceOptionCategory =
 	FoodPreferenceOptionRecord["category"];
 
 export type FoodPreferenceOption = {
@@ -43,7 +43,7 @@ const sortByUsageAndLabel = (options: FoodPreferenceOption[]) =>
 		return left.label.localeCompare(right.label);
 	});
 
-export const getFoodPreferenceOption = (
+const getFoodPreferenceOption = (
 	record: FoodPreferenceOptionRecordLike,
 ): FoodPreferenceOption => ({
 	label: record.label,

@@ -1,4 +1,4 @@
-export const MIX_SECTION_DEFINITIONS = [
+const MIX_SECTION_DEFINITIONS = [
 	{ id: "selected-ingredients", label: "Selected ingredients" },
 	{ id: "nutrient-shape", label: "Nutrient shape" },
 	{ id: "goals", label: "Goals" },

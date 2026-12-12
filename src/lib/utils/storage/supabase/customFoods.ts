@@ -14,7 +14,7 @@ import {
 	toJson,
 } from "./shared";
 
-export type CloudCustomFoodWriteResult =
+type CloudCustomFoodWriteResult =
 	| "saved"
 	| "duplicate-name"
 	| "duplicate-barcode"

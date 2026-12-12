@@ -41,7 +41,7 @@ const pageResult = <Row extends { id: string; created_at: string }>(
 	};
 };
 
-export const readFoodWarningReportPage = async (
+const readFoodWarningReportPage = async (
 	{ supabase }: QueueContext,
 	cursor: FoodWarningQueueCursor | null = null,
 ): Promise<FoodWarningQueuePage<FoodWarningQueueRows["reports"]>> => {
@@ -104,7 +104,7 @@ export const readFoodWarningReportPage = async (
 	};
 };
 
-export const readFoodWarningProductCorrectionPage = async (
+const readFoodWarningProductCorrectionPage = async (
 	{ supabase }: QueueContext,
 	cursor: FoodWarningQueueCursor | null = null,
 ): Promise<
@@ -154,7 +154,7 @@ export const readFoodWarningProductCorrectionPage = async (
 	};
 };
 
-export const readFoodWarningPolicyReviewPage = async (
+const readFoodWarningPolicyReviewPage = async (
 	{ supabase }: QueueContext,
 	cursor: FoodWarningQueueCursor | null = null,
 ): Promise<FoodWarningQueuePage<FoodWarningQueueRows["policyReviews"]>> => {

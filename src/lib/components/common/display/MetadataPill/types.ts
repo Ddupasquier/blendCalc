@@ -1,6 +1,6 @@
 import type { Snippet } from "svelte";
 
-export type MetadataPillTone =
+type MetadataPillTone =
 	| "soft"
 	| "neutral"
 	| "success"

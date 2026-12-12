@@ -2,7 +2,7 @@ export type ServingMeasureUnit = string;
 
 export type ServingMeasureDimension = "weight" | "volume" | "count";
 
-export type ServingMeasureOption = {
+type ServingMeasureOption = {
 	value: ServingMeasureUnit;
 	label: string;
 	shortLabel: string;

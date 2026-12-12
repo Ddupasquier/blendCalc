@@ -12,7 +12,7 @@ import {
 	getMaximumSwapUsedBytes,
 } from "../../lib/quality/resource_safety.mjs";
 
-export const main = () => {
+const main = () => {
 	const result = getLocalResourceReport();
 	if (result.skipped) {
 		console.log("Resource report skipped in CI.");

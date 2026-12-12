@@ -20,18 +20,9 @@ export {
 	assertLoopbackUrl,
 	createCleanProcessEnvironment,
 	isLoopbackUrl,
-	pickEnvironmentVariables,
 } from "@rehearsal-db/core/process-environment";
 
-export const BLENDCALC_RUNTIME_ENVIRONMENTS = Object.freeze([
-	"local",
-	"test",
-	"rehearsal",
-	"staging",
-	"production",
-]);
-
-export const SAFE_LOCAL_RUNTIME_ENVIRONMENTS = Object.freeze([
+const SAFE_LOCAL_RUNTIME_ENVIRONMENTS = Object.freeze([
 	"local",
 	"test",
 	"rehearsal",
@@ -56,10 +47,7 @@ const FORBIDDEN_LOCAL_SECRET_KEYS = Object.freeze([
 	"VERCEL_ANALYTICS_ACCESS_TOKEN",
 ]);
 
-export const isBlendCalcRuntimeEnvironment = (value) =>
-	typeof value === "string" && BLENDCALC_RUNTIME_ENVIRONMENTS.includes(value);
-
-export const isSafeLocalRuntimeEnvironment = (value) =>
+const isSafeLocalRuntimeEnvironment = (value) =>
 	SAFE_LOCAL_RUNTIME_ENVIRONMENTS.includes(value);
 
 export const assertSafeLocalApplicationEnvironment = (environment) => {

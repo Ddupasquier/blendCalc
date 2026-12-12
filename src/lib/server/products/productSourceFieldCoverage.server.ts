@@ -11,7 +11,7 @@ import {
 } from "$lib/utils/products/productResolutionPolicy";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type ProductSourceFieldCoverageStatus =
+type ProductSourceFieldCoverageStatus =
 	"reported" | "not-reported" | "not-applicable" | "product-not-found";
 
 export type ActiveProductSourceFieldCoverage = {

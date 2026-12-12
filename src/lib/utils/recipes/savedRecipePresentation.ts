@@ -13,7 +13,7 @@ import {
 import type { MixNutrientGoal } from "$lib/utils/mix/goals/types";
 import { getServingConversions } from "$lib/utils/mix/state/mixState";
 
-export type SavedRecipeGoalTone = "neutral" | "success" | "warning" | "danger";
+type SavedRecipeGoalTone = "neutral" | "success" | "warning" | "danger";
 
 export type SavedRecipeGoalProgress = {
 	nutrientId: number;
@@ -22,7 +22,7 @@ export type SavedRecipeGoalProgress = {
 	tone: SavedRecipeGoalTone;
 };
 
-export type SavedRecipeOverallGoalScore = {
+type SavedRecipeOverallGoalScore = {
 	percent: number;
 	goalCount: number;
 };

@@ -11,7 +11,7 @@ export type IngredientListViewState = {
 	listIndex: CloudIngredientListIndex;
 };
 
-export type IngredientIdentityMoveResult = {
+type IngredientIdentityMoveResult = {
 	nextState: IngredientListViewState;
 	removedSourceFoodIds: number[];
 };

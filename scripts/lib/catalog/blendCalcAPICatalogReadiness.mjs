@@ -34,7 +34,7 @@ const REDISTRIBUTION_POLICY_ISSUE_CODES = new Set([
 ]);
 
 /** @param {string} reason */
-export const isRedistributionPolicyReason = (reason) =>
+const isRedistributionPolicyReason = (reason) =>
 	REDISTRIBUTION_POLICY_REASONS.has(reason.split(":", 1)[0]);
 
 /** @param {string[]} reasons */

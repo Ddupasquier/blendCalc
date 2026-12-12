@@ -6,7 +6,7 @@ import {
 	createUserFacingIssueError,
 } from "$lib/utils/errors/userFacingErrors";
 
-export type PlacementContributionStatus =
+type PlacementContributionStatus =
 	| "personal_saved"
 	| "personal_reset"
 	| "pending"

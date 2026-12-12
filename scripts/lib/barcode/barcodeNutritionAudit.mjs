@@ -12,13 +12,13 @@ export const normalizeAuditUnit = (value) => {
 	return MICROGRAM_ALIASES.has(normalized) ? "UG" : normalized;
 };
 
-export const toAuditNumber = (value) => {
+const toAuditNumber = (value) => {
 	if (value === null || value === undefined || value === "") return null;
 	const number = Number(value);
 	return Number.isFinite(number) && number >= 0 ? number : null;
 };
 
-export const getRelativeDifference = (left, right) => {
+const getRelativeDifference = (left, right) => {
 	const leftNumber = Number(left);
 	const rightNumber = Number(right);
 	const largestMagnitude = Math.max(
@@ -43,7 +43,7 @@ export const valuesAgree = (
 		getRelativeDifference(leftNumber, rightNumber) <= relativeTolerance;
 };
 
-export const createNutrientKey = (nutrientId, unitName) =>
+const createNutrientKey = (nutrientId, unitName) =>
 	`${Number(nutrientId)}:${normalizeAuditUnit(unitName)}`;
 
 const normalizeUsdaNutrient = (entry) => {
@@ -74,7 +74,7 @@ const normalizeUsdaNutrient = (entry) => {
 	};
 };
 
-export const normalizeUsdaNutrients = (food) =>
+const normalizeUsdaNutrients = (food) =>
 	(food?.foodNutrients ?? []).flatMap((entry) => {
 		const nutrient = normalizeUsdaNutrient(entry);
 		return nutrient ? [nutrient] : [];
@@ -191,45 +191,6 @@ export const createNutrientMap = (nutrients) => {
 		}
 	}
 	return { nutrientMap, duplicates };
-};
-
-export const compareNutrientMaps = ({
-	expected,
-	actual,
-	absoluteTolerance = 0.02,
-	relativeTolerance = 0.005,
-}) => {
-	const missing = [];
-	const unexpected = [];
-	const mismatched = [];
-
-	for (const [key, expectedNutrient] of expected) {
-		const actualNutrient = actual.get(key);
-		if (!actualNutrient) {
-			missing.push(key);
-			continue;
-		}
-		if (!valuesAgree(expectedNutrient.value, actualNutrient.value, {
-			absoluteTolerance,
-			relativeTolerance,
-		})) {
-			mismatched.push({
-				key,
-				expected: expectedNutrient.value,
-				actual: actualNutrient.value,
-				relativeDifference: getRelativeDifference(
-					expectedNutrient.value,
-					actualNutrient.value,
-				),
-			});
-		}
-	}
-
-	for (const key of actual.keys()) {
-		if (!expected.has(key)) unexpected.push(key);
-	}
-
-	return { missing, unexpected, mismatched };
 };
 
 export const auditPer100ServingRoundTrip = (

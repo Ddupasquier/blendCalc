@@ -45,11 +45,11 @@ export type MixStateSnapshot = {
 	servingUnits: Record<number, ServingMeasureUnit>;
 };
 
-export type PersistedMixState = MixStateSnapshot & {
+type PersistedMixState = MixStateSnapshot & {
 	version: typeof MIX_STATE_STORAGE_VERSION;
 };
 
-export type ServingStateSnapshot = Pick<
+type ServingStateSnapshot = Pick<
 	MixStateSnapshot,
 	"servingGrams" | "servingQuantities" | "servingUnits"
 >;
@@ -289,7 +289,7 @@ export const readStoredMixState = (
 	}
 };
 
-export const createPersistedMixState = (
+const createPersistedMixState = (
 	mixState: MixStateSnapshot,
 ): PersistedMixState => ({
 	version: MIX_STATE_STORAGE_VERSION,

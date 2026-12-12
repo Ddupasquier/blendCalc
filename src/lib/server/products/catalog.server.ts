@@ -152,7 +152,7 @@ export const searchApprovedSharedProducts = async (
 	return records.map((record) => record.food);
 };
 
-export const getActiveCatalogSubmissionSuspension = async (userId: string) => {
+const getActiveCatalogSubmissionSuspension = async (userId: string) => {
 	const admin = getSupabaseAdminClient();
 	const now = new Date().toISOString();
 	const { data, error } = await admin

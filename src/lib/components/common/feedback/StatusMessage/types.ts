@@ -1,7 +1,7 @@
 import type { Snippet } from "svelte";
 
 export type StatusMessageTone = "info" | "success" | "warning" | "danger";
-export type StatusMessageIconPlacement = "start" | "top-end";
+type StatusMessageIconPlacement = "start" | "top-end";
 
 export type StatusMessageProps = {
 	tone?: StatusMessageTone;

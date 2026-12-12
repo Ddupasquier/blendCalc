@@ -9,7 +9,7 @@ export type CatalogIntakeIdentityRecord = {
 	brandOwner: string | null;
 };
 
-export type CatalogIntakeIdentityCheck = CatalogIntakeIdentityRecord & {
+type CatalogIntakeIdentityCheck = CatalogIntakeIdentityRecord & {
 	nameRelationship: "related" | "unrelated";
 	brandRelationship: "related" | "unrelated" | "not-comparable";
 	outcome: "match" | "review" | "mismatch";

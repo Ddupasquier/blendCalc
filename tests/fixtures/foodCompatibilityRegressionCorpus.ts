@@ -13,7 +13,7 @@ type RegressionPreference = {
 	dietaryRestrictions?: string[];
 };
 
-export type FoodCompatibilityRegressionCase = {
+type FoodCompatibilityRegressionCase = {
 	name: string;
 	food: FoodItem;
 	preferences: RegressionPreference;

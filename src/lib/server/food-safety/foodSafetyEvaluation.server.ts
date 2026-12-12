@@ -709,7 +709,7 @@ const getRegionalProfileTagForPreference = (
 	);
 };
 
-export const getFoodCompatibilityRegulatoryContext = (
+const getFoodCompatibilityRegulatoryContext = (
 	profile: FoodPreferenceProfile | null,
 	policy: FoodSafetyPolicy,
 ): FoodCompatibilityRegulatoryContext => {

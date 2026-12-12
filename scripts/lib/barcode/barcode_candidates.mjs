@@ -4,13 +4,13 @@
  * Do not run directly; it is imported by barcode audit, seed, and backfill workflows.
  */
 
-export const GTIN_LENGTHS = [8, 12, 13, 14];
+const GTIN_LENGTHS = [8, 12, 13, 14];
 const GTIN_LENGTH_SET = new Set(GTIN_LENGTHS);
 
-export const cleanBarcode = (value) =>
+const cleanBarcode = (value) =>
 	String(value ?? "").replace(/[^0-9]/g, "");
 
-export const hasValidGtinCheckDigit = (value) => {
+const hasValidGtinCheckDigit = (value) => {
 	const digits = cleanBarcode(value);
 	if (!GTIN_LENGTH_SET.has(digits.length)) return false;
 

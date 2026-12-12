@@ -2,7 +2,7 @@ import type { CatalogMonitorModerationSummary } from "$lib/utils/moderation/cata
 import type { CatalogDataOperationsHealth } from "$lib/utils/moderation/catalogDataOperationsHealth";
 import type { ProfilePrivilegedToolAccess } from "$lib/utils/moderation/profilePrivilegedTools";
 
-export type ProfilePrivilegedToolsDiagnostics = {
+type ProfilePrivilegedToolsDiagnostics = {
 	dashboard: CatalogDataOperationsHealth;
 	catalogMonitor: CatalogMonitorModerationSummary;
 };

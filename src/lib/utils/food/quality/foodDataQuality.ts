@@ -21,7 +21,7 @@ export type FoodDataQualityNotice = {
 	percentage?: number;
 };
 
-export type FoodDataQualityDisclosure = {
+type FoodDataQualityDisclosure = {
 	notices: FoodDataQualityNotice[];
 	schemaVersion?: number;
 };

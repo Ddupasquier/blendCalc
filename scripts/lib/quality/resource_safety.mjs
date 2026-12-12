@@ -8,7 +8,7 @@ import { basename } from "node:path";
 
 export const gibibyte = 1024 ** 3;
 
-export const resourceSafetyThresholds = Object.freeze({
+const resourceSafetyThresholds = Object.freeze({
 	minimumStartupDiskFreeBytes: 50 * gibibyte,
 	maximumSwapUsedBytes: 16 * gibibyte,
 	maximumProcessResidentBytes: 5 * gibibyte,
@@ -22,7 +22,7 @@ const sizeMultipliers = {
 	T: 1024 ** 4,
 };
 
-export const parseSizedBytes = (value) => {
+const parseSizedBytes = (value) => {
 	const match = String(value)
 		.trim()
 		.match(/^(\d+(?:\.\d+)?)\s*([BKMGT])(?:i?B)?$/i);

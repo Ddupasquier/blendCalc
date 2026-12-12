@@ -1,4 +1,4 @@
-export type LongPressOptions = {
+type LongPressOptions = {
 	onLongPress: () => void;
 	disabled?: boolean;
 	durationMs?: number;

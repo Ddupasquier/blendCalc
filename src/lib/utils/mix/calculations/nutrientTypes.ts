@@ -6,13 +6,13 @@ export type NutrientMeta = {
 	unit?: string;
 };
 
-export type NutrientContributor = {
+type NutrientContributor = {
 	label: string;
 	amount: number;
 	servingAmountLabel: string;
 };
 
-export type NutrientContribution = NutrientContributor & {
+type NutrientContribution = NutrientContributor & {
 	percentOfTotal: number;
 };
 

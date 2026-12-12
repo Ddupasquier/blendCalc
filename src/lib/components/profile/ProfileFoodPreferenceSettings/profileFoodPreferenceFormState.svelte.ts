@@ -332,7 +332,3 @@ export const createProfileFoodPreferenceFormState = (
 		},
 	};
 };
-
-export type ProfileFoodPreferenceFormState = ReturnType<
-	typeof createProfileFoodPreferenceFormState
->;

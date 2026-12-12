@@ -1,7 +1,7 @@
 import { isPrivateCustomFood } from "$lib/utils/food/records/foodClassification";
 import type { FoodItem } from "$lib/utils/food/types";
 
-export type IngredientPillSpan = 5 | 6 | 7 | 12;
+type IngredientPillSpan = 5 | 6 | 7 | 12;
 
 export type PackedIngredientPill = {
 	food: FoodItem;

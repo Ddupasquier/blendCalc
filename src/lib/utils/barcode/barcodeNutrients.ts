@@ -24,7 +24,7 @@ const toOptionalNumber = (value: unknown) => {
 	return toFiniteNonnegativeNumber(value);
 };
 
-export const getOpenFoodFactsValue = (
+const getOpenFoodFactsValue = (
 	nutriments: OpenFoodFactsNutriments,
 	keys: string[],
 	servingWeightGrams: number | null,

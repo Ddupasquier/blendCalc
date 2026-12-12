@@ -31,7 +31,3 @@ export const loadCatalogProductReadinessPassportWorkspace = async (
 		),
 	};
 };
-
-export type CatalogProductReadinessPassportWorkspaceData = Awaited<
-	ReturnType<typeof loadCatalogProductReadinessPassportWorkspace>
->;

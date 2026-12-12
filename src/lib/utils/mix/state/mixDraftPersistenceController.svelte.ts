@@ -48,7 +48,3 @@ export const createMixDraftPersistenceController = <Draft>({
 
 	return { state, save };
 };
-
-export type MixDraftPersistenceController<Draft> = ReturnType<
-	typeof createMixDraftPersistenceController<Draft>
->;

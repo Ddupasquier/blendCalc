@@ -11,7 +11,7 @@ import { runCoordinatedOcrRecognition } from "$lib/utils/food/ocr/ocrWorkerCoord
 
 export { MAX_NUTRITION_LABEL_OCR_DIMENSION };
 export type NutritionLabelCrop = NormalizedImageCrop;
-export const NUTRITION_LABEL_OCR_TIMEOUT_MILLISECONDS = 30_000;
+const NUTRITION_LABEL_OCR_TIMEOUT_MILLISECONDS = 30_000;
 export const NUTRITION_LABEL_OCR_PAGE_SEGMENTATION_MODE = "11";
 export const NUTRITION_LABEL_OCR_PREPROCESSING =
 	"bounded-grayscale-contrast-crop";

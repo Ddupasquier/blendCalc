@@ -34,11 +34,7 @@ import { getNutrientRelationshipRuleCatalog } from "$lib/server/nutrition/nutrie
 import { assessProviderDraftNutrientAccuracy } from "./catalogSourceAccuracy.server";
 import { recordProductSourceFieldMetrics } from "./sourceMetrics.server";
 
-export {
-	lookupUsdaBarcodeProduct,
-	lookupOpenFoodFactsBarcodeProduct,
-	lookupColaCloudBarcodeProduct,
-};
+export { lookupUsdaBarcodeProduct, lookupOpenFoodFactsBarcodeProduct };
 
 export const getRequiredPackagedNutrientIds = async (food?: FoodItem) => {
 	const catalog = await getNutritionCompletenessCatalog();

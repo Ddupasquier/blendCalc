@@ -16,12 +16,12 @@ import {
 } from "$lib/server/auth/mfaAccess.server";
 import { readAppRolePermissions } from "$lib/server/moderation/appRolePermissions.server";
 
-export type ModeratorAccess = {
+type ModeratorAccess = {
 	user: VerifiedAuthUser;
 	role: AppRole;
 };
 
-export type ModeratorPermissionAccess = ModeratorAccess & {
+type ModeratorPermissionAccess = ModeratorAccess & {
 	permissions: AppPermission[];
 };
 

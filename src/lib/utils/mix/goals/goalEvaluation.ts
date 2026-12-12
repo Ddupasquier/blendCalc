@@ -1,7 +1,7 @@
 import type { MixNutrientGoal } from "./types";
 
 export type MixGoalEvaluationStatus = "met" | "under" | "over";
-export type MixGoalEvaluationTone = "success" | "warning" | "danger";
+type MixGoalEvaluationTone = "success" | "warning" | "danger";
 
 export type MixGoalEvaluation = {
   status: MixGoalEvaluationStatus;

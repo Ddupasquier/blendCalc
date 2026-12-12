@@ -28,7 +28,7 @@ export const localViteNodeArguments = (args) => {
 	];
 };
 
-export const main = (args = process.argv.slice(2)) => {
+const main = (args = process.argv.slice(2)) => {
 	const child = spawn(process.execPath, localViteNodeArguments(args), {
 		cwd: process.cwd(),
 		env: createLocalArtifactEnvironment(repositoryRoot),

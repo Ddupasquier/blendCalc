@@ -26,7 +26,7 @@ export type FoodWarningFollowUpCase = {
 	facts: FoodWarningEvidenceFact[];
 };
 
-export type FoodWarningEvidenceFact = {
+type FoodWarningEvidenceFact = {
 	label: string;
 	factType: string;
 	sourceType: string;

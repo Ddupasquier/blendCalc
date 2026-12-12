@@ -1,6 +1,6 @@
 import type { Snippet } from "svelte";
 
-export type TwoStepConfirmationControl = {
+type TwoStepConfirmationControl = {
 	armed: boolean;
 	activate: (event?: Event) => void;
 	label: string;

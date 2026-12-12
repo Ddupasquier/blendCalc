@@ -34,7 +34,7 @@ const readResponseJob = (body: string) => {
 	return readJob(response.job);
 };
 
-export const createNutritionLabelOcrJob = ({
+const createNutritionLabelOcrJob = ({
 	file,
 	onUploadProgress,
 	signal,
@@ -91,7 +91,7 @@ export const createNutritionLabelOcrJob = ({
 	});
 };
 
-export const readNutritionLabelOcrJob = async (
+const readNutritionLabelOcrJob = async (
 	jobId: string,
 	signal?: AbortSignal,
 ) => {

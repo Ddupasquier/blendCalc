@@ -26,7 +26,7 @@ type BlockEmailInput = {
 	reason: ModerationReason;
 };
 
-export type BlockEmailResult = TransactionalEmailResult;
+type BlockEmailResult = TransactionalEmailResult;
 
 const REASON_DETAILS: Record<
 	ModerationReason,

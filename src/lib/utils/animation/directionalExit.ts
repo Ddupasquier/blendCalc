@@ -1,13 +1,13 @@
 import { prefersReducedMotion } from "./motion";
 
-export type DirectionalExitDirection = "left" | "right";
+type DirectionalExitDirection = "left" | "right";
 
-export type DirectionalExitController = {
+type DirectionalExitController = {
 	finished: Promise<void>;
 	cancel: () => void;
 };
 
-export type DirectionalExitOptions = {
+type DirectionalExitOptions = {
 	anticipationPercent?: number;
 	staggerMs?: number;
 	unclipFromContainer?: boolean;

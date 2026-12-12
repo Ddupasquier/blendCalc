@@ -48,7 +48,7 @@ const openFoodFactsAttribution: BlendCalcAPIV1SourceAttribution = {
 	dataset: null,
 };
 
-export const blendCalcAPIV1GenericFoodFixture = createProductFixture({
+const blendCalcAPIV1GenericFoodFixture = createProductFixture({
 	id: "f70645e6-f82b-478b-a36d-58c67a364f6a",
 	barcode: "90000000000003",
 	name: "Spinach, Raw",
@@ -198,7 +198,7 @@ blendCalcAPIV1CompletePackagedProductFixture.compatibilityEvaluation = {
 	},
 };
 
-export const blendCalcAPIV1ServingFixture = createProductFixture({
+const blendCalcAPIV1ServingFixture = createProductFixture({
 	id: "897d9e1a-92ec-4b01-9f2b-1ae830d2ee68",
 	barcode: "90000000000027",
 	name: "Exact Serving Fixture",
@@ -207,7 +207,7 @@ blendCalcAPIV1ServingFixture.servings = structuredClone(
 	blendCalcAPIV1CompletePackagedProductFixture.servings,
 );
 
-export const blendCalcAPIV1AllergenFixture = createProductFixture({
+const blendCalcAPIV1AllergenFixture = createProductFixture({
 	id: "292774e2-6daa-4abc-b53a-e8059c65d14d",
 	barcode: "90000000000034",
 	name: "Allergen Evidence Fixture",
@@ -259,7 +259,7 @@ blendCalcAPIV1AllergenFixture.compatibilityEvaluation = {
 	},
 };
 
-export const blendCalcAPIV1ImageFixture = createProductFixture({
+const blendCalcAPIV1ImageFixture = createProductFixture({
 	id: "7687a199-a707-485d-afc7-f409176106a6",
 	barcode: "90000000000041",
 	name: "Licensed Image Fixture",

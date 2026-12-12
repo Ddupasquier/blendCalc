@@ -188,7 +188,7 @@ export const buildManualEntryValidationItems = ({
 		...nutrientRelationshipValidationItems,
 	].filter(Boolean) as StepValidationItem[];
 
-export const getVisibleValidationItems = ({
+const getVisibleValidationItems = ({
 	items,
 	stepWarningStep,
 	stepWarningMessage,

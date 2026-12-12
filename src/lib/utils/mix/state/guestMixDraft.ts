@@ -9,7 +9,7 @@ import {
 } from "$lib/utils/mix/ui/mixSectionOrder";
 
 export const GUEST_MIX_DRAFT_STORAGE_KEY = "blendcalc-guest-mix-draft";
-export const GUEST_MIX_DRAFT_VERSION = 1;
+const GUEST_MIX_DRAFT_VERSION = 1;
 export const GUEST_MIX_DRAFT_LIFETIME_MS = 24 * 60 * 60 * 1000;
 export const MAX_GUEST_MIX_DRAFT_BYTES = 1024 * 1024;
 
@@ -22,7 +22,7 @@ export type GuestMixDraftInput = {
 	sourceGuestExpiresAt?: number;
 };
 
-export type GuestMixDraft = GuestMixDraftInput & {
+type GuestMixDraft = GuestMixDraftInput & {
 	version: typeof GUEST_MIX_DRAFT_VERSION;
 	expiresAt: number;
 };

@@ -19,12 +19,12 @@ export type FoodNutrientValueStatus =
 	| "invalid"
 	| "unknown";
 
-export type FoodNutrientMappingStatus =
+type FoodNutrientMappingStatus =
 	"canonical" | "unmapped" | "excluded" | "unknown";
 
 export type FoodNutrientValueQualifier = "source-estimate";
 
-export type FoodNutrientQualitativeStatus =
+type FoodNutrientQualitativeStatus =
 	"below-reporting-threshold" | "present-unquantified";
 
 export type FoodNutrientMeasurementBasis =
@@ -171,7 +171,7 @@ export interface FoodImageAsset {
 	fetchedAt?: string;
 }
 
-export type FoodServingOrigin =
+type FoodServingOrigin =
 	| "package-label"
 	| "source-household-measure"
 	| "source-weight"
@@ -219,13 +219,13 @@ export type FoodStructuredIngredient = {
 	ingredients?: FoodStructuredIngredient[];
 };
 
-export type FoodIngredientAllergenDeclarationStatement = {
+type FoodIngredientAllergenDeclarationStatement = {
 	type: "contains" | FoodPrecautionaryStatementType;
 	text: string;
 	allergens: string[];
 };
 
-export type FoodIngredientAllergenDeclarationAnalysis = {
+type FoodIngredientAllergenDeclarationAnalysis = {
 	method: "bounded-ingredient-label-pattern";
 	sourceField: string;
 	languageCode?: string;
@@ -236,7 +236,7 @@ export type FoodIngredientAllergenDeclarationAnalysis = {
 	statements: FoodIngredientAllergenDeclarationStatement[];
 };
 
-export type FoodIngredientTextNormalization = {
+type FoodIngredientTextNormalization = {
 	method: "external-ingredient-statement";
 	version: number;
 	sourceField: string;
@@ -273,7 +273,7 @@ export type FoodIngredientPresentationMetric = {
 	value: string;
 };
 
-export type FoodIngredientPresentationTagGroup = {
+type FoodIngredientPresentationTagGroup = {
 	label: string;
 	values: string[];
 };
@@ -373,7 +373,7 @@ export type FoodTrackedField =
 	| "regulatoryDisclosure"
 	| "sourceMetadata";
 
-export type FoodDescriptiveSourceField =
+type FoodDescriptiveSourceField =
 	"scientificName" | "alternateDescription" | "preparation";
 
 export type FoodProvenanceField = FoodTrackedField | FoodDescriptiveSourceField;
@@ -458,7 +458,7 @@ export type FoodAllergenDisclosure = {
 	labelClaims?: string[];
 };
 
-export type FoodPrecautionaryStatementType =
+type FoodPrecautionaryStatementType =
 	| "may_contain"
 	| "shared_equipment"
 	| "shared_facility"

@@ -6,11 +6,10 @@ import {
 } from "$lib/utils/products/catalogSubmissionComparison";
 import type { ProductResolutionPolicy } from "$lib/utils/products/productResolutionPolicy";
 
-export type CatalogUpdateSource = "usda" | "open-food-facts";
-export type CatalogUpdateSourceCheckStatus =
-	"exact-match" | "not-found" | "error";
+type CatalogUpdateSource = "usda" | "open-food-facts";
+type CatalogUpdateSourceCheckStatus = "exact-match" | "not-found" | "error";
 
-export type CatalogUpdateSourceCheck = {
+type CatalogUpdateSourceCheck = {
 	source: CatalogUpdateSource;
 	status: CatalogUpdateSourceCheckStatus;
 	checkedAt: string;
