@@ -23,6 +23,7 @@
 		);
 		let animationFrame = 0;
 		let setupFrame = 0;
+		let resizeFrame = 0;
 		let previousTimestamp = 0;
 		let initializedCompact: boolean | undefined;
 
@@ -63,10 +64,10 @@
 			if (previousTimestamp > 0) {
 				advanceFloatingFruits(
 					fruits,
-						bounds,
-						(timestamp - previousTimestamp) / 1000,
-						placementFocus,
-					);
+					bounds,
+					(timestamp - previousTimestamp) / 1000,
+					placementFocus,
+				);
 			}
 			previousTimestamp = timestamp;
 			animationFrame = requestAnimationFrame(animate);
@@ -85,7 +86,17 @@
 			startAnimation();
 		};
 
-		const resizeObserver = new ResizeObserver(() => initializeFruits());
+		// Measure on the next frame instead of inside the observer callback.
+		// Reading layout or replacing fruits while WebKit is still delivering
+		// observations can resize an observed element in the same frame, which
+		// WebKit reports as a ResizeObserver loop error.
+		const resizeObserver = new ResizeObserver(() => {
+			if (resizeFrame) return;
+			resizeFrame = requestAnimationFrame(() => {
+				resizeFrame = 0;
+				initializeFruits();
+			});
+		});
 		compactQuery.addEventListener("change", handlePreferenceChange);
 		reducedMotionQuery.addEventListener("change", handlePreferenceChange);
 		setupFrame = requestAnimationFrame(() => {
@@ -97,6 +108,7 @@
 
 		return () => {
 			cancelAnimationFrame(setupFrame);
+			cancelAnimationFrame(resizeFrame);
 			cancelAnimationFrame(animationFrame);
 			resizeObserver.disconnect();
 			compactQuery.removeEventListener("change", handlePreferenceChange);
