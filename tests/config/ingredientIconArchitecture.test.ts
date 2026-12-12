@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ingredientComponentRoot = "src/lib/components/ingredients";
@@ -18,15 +18,12 @@ const ingredientViewFiles = [
 ];
 
 describe("ingredient icon architecture", () => {
-	it("keeps feature SVG markup inside explicitly reusable icon components", () => {
+	it("keeps feature SVG markup inside reusable icon components", () => {
 		const inlineSvgFiles = ingredientViewFiles
 			.filter((file) => readFileSync(file, "utf8").includes("<svg"))
 			.map((file) => relative(".", file));
 
-		expect(inlineSvgFiles).toEqual([
-			"src/lib/components/ingredients/barcode/BarcodeScannerIcon/BarcodeScannerIcon.svelte",
-		]);
-		expect(basename(inlineSvgFiles[0])).toMatch(/Icon\.svelte$/);
+		expect(inlineSvgFiles).toEqual([]);
 	});
 
 	it("uses one directional chevron component throughout Ingredients", () => {

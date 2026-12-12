@@ -7,15 +7,12 @@
 	let {
 		scanning = false,
 		disabled = false,
-		compact = false,
-		label = "Scan",
 		onclick,
 	}: BarcodeScanButtonProps = $props();
 </script>
 
 <button
 	class="barcode-scan-button"
-	class:barcode-scan-button--compact={compact}
 	type="button"
 	disabled={disabled || scanning}
 	aria-busy={scanning}
@@ -30,9 +27,7 @@
 			<BarcodeScannerIcon />
 		{/if}
 	</CenteredIcon>
-	{#if !compact}
-		<span class="barcode-scan-button__label">{label}</span>
-	{/if}
+	<span class="barcode-scan-button__label">Scan</span>
 </button>
 
 <style lang="scss">

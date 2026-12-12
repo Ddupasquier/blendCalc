@@ -36,12 +36,6 @@
 	padding-bottom: $app-gap-md;
 }
 
-:global(.ingredient-search-view .barcode-scan-button--compact) {
-	width: $app-shell-control-height;
-	height: $app-shell-control-height;
-	min-height: $app-shell-control-height;
-}
-
 :global(.ingredient-search-view__filter-icon) {
 	width: $app-shell-control-icon-size;
 	height: $app-shell-control-icon-size;

@@ -17,7 +17,6 @@ const themes = readFileSync("src/styles/_themes.scss", "utf8");
 const fixedColorStyles = new Set([
 	"src/lib/components/app/TutorialOverlay/TutorialOverlay.scss",
 	"src/lib/components/ingredients/barcode/BarcodeScannerDialog/BarcodeScannerDialog.scss",
-	"src/lib/components/ingredients/barcode/BarcodeScannerIcon/BarcodeScannerIcon.scss",
 	"src/lib/components/ingredients/card/IngredientCardMediaLane/IngredientCardMediaLane.scss",
 	"src/lib/components/ingredients/nutrition/NutritionFactsLabel/NutritionFactsLabel.scss",
 	"src/lib/components/profile/ThemePreferenceControl/ThemePreferenceControl.scss",

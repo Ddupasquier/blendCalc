@@ -3,20 +3,19 @@ import { describe, expect, it, vi } from "vitest";
 import BarcodeScanButton from "$lib/components/ingredients/barcode/BarcodeScanButton/BarcodeScanButton.svelte";
 
 describe("BarcodeScanButton", () => {
-	it("centers the scanner through the shared icon wrapper", () => {
+	it("centers the decorative scanner beside the Scan label", () => {
 		const { container } = render(BarcodeScanButton, {
 			props: {
-				compact: true,
 				onclick: vi.fn(),
 			},
 		});
 
-		expect(
-			container.querySelector(
-				".barcode-scan-button > .centered-icon > .barcode-scanner",
-			),
-		).toBeInTheDocument();
-		expect(container.querySelector(".barcode-scan-button__label")).toBeNull();
+		const scanner = container.querySelector(
+			".barcode-scan-button > .centered-icon > .barcode-scanner",
+		);
+		expect(scanner).toHaveAttribute("aria-hidden", "true");
+		expect(scanner?.querySelector("svg.barcode-scanner__bars")).toBeInTheDocument();
+		expect(container.querySelector(".barcode-scan-button__label")).toHaveTextContent("Scan");
 		expect(screen.getByRole("button", { name: "Scan barcode" })).toBeInTheDocument();
 	});
 
@@ -24,7 +23,6 @@ describe("BarcodeScanButton", () => {
 		const { container } = render(BarcodeScanButton, {
 			props: {
 				scanning: true,
-				compact: true,
 				onclick: vi.fn(),
 			},
 		});
@@ -34,7 +32,5 @@ describe("BarcodeScanButton", () => {
 		expect(button).toHaveAttribute("aria-busy", "true");
 		expect(container.querySelector(".loading-spinner__ring")).toBeInTheDocument();
 		expect(container.querySelector(".barcode-scanner")).toBeNull();
-		expect(container.querySelector(".barcode-scanner--active")).toBeNull();
-		expect(container.querySelector(".barcode-scanner__laser")).toBeNull();
 	});
 });
