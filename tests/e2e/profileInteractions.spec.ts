@@ -213,6 +213,9 @@ test("a stale theme cookie follows the saved Device theme", async ({
 		'<html lang="en" data-theme="system">',
 	);
 	expect(await readThemeCookie()).toBe("system");
+	// Leaving during startup cancels the app's module loads, which WebKit and
+	// Firefox report as page errors.
+	await waitForAppReady(page);
 
 	// A client-side visit to / is redirected before the root layout finishes.
 	// The redirect target's own request then reconciles the cookie.
