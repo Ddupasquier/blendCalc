@@ -316,6 +316,11 @@ owning health check and returns to the refreshed queue. Cancel leaves canonical 
 and queue state unchanged. Already-complete, incomplete/no-change, invalid, stale,
 unauthorized, and failed-recheck states remain explicit.
 
+Watched source-document findings appear as Product source cards that name the
+document kind, such as terms of use or a data format. They have no in-app workflow:
+the card states that a reviewed source-policy migration must record the reviewed
+version, or correct or retire an address that can no longer be read.
+
 The legacy `/moderation` and `/moderation/data-health` routes redirect to the Profile
 privileged-tools gateway so operators always enter the same role-aware workflow.
 `/profile/privileged-tools/catalog-data-health` redirects to data operations during
