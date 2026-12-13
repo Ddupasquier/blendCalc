@@ -5,6 +5,7 @@
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import PrivilegedActionBadge from "$lib/components/common/badges/PrivilegedActionBadge/PrivilegedActionBadge.svelte";
 	import CircularMediaFrame from "$lib/components/common/images/CircularMediaFrame/CircularMediaFrame.svelte";
+	import type { AppRole } from "$lib/utils/moderation/moderation";
 	import type { AppHeaderProps } from "./types";
 	import { APP_NAME } from "$lib/config/brand";
 
@@ -16,6 +17,12 @@
 		guest = false,
 		onHelp,
 	}: AppHeaderProps = $props();
+
+	const crownLabels: Record<AppRole, string> = {
+		moderator: "Moderator account",
+		admin: "Admin account",
+		developer: "Developer account",
+	};
 
 	const initials = $derived(
 		displayName
@@ -88,7 +95,7 @@
 						<PrivilegedActionBadge
 							class="app-header__crown"
 							variant="profile"
-							label="Moderator account"
+							label={crownLabels[role]}
 						/>
 					{/if}
 
