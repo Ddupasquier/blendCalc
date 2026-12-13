@@ -15,6 +15,10 @@
 	font-family: $app-font-family-interface;
 	font-size: $app-font-size-sm;
 	line-height: $app-line-height-ui;
+	// A message can sit inside a form label's container, so it must not inherit
+	// the label's capitals or tracking.
+	letter-spacing: normal;
+	text-transform: none;
 }
 
 .status-message[data-tone="success"] {
@@ -82,7 +86,8 @@ strong {
 	font-weight: $app-font-weight-medium;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.status-message {
 		gap: $app-gap-xs;
 		padding: $app-gap-xs $app-gap-sm;
