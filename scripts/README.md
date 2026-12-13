@@ -329,9 +329,6 @@ changes retain source checks; explicit release/nightly profiles stay broad.
 runners, after Playwright's browser install, and installs Roboto as the `system-ui` and
 `sans-serif` font so phone-layout assertions measure text like Android instead of DejaVu
 Sans, which is wider than any device font; it refuses to run outside GitHub Actions.
-`scripts/lib/releases/project_ticket_lifecycle.mjs` classifies verification-only,
-implementation-delivery, and operational/manual Project work before release batching;
-it rejects mixed delivery classes and ticket-specific shared evidence.
 
 | Command                    | Scope                                                                                                     |
 | -------------------------- | --------------------------------------------------------------------------------------------------------- |
