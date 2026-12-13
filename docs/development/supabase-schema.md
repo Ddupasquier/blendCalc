@@ -452,6 +452,7 @@ Notes:
 - Server boundaries return approved codes with bounded, non-sensitive parameters.
 - Guest barcode trial and catalog intake idempotency failures are registered with
   request-blocking severity, system ownership, and no automated repair capability.
+  The account data download's hourly limit and failed build use the same registration.
 - Friendly wording belongs to the versioned application message catalog so it remains
   available during database outages and can be tested, revised, and translated.
 - `automated_repair_allowed` can be true only with a named reviewed handler. It never

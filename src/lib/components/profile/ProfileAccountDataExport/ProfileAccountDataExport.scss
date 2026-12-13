@@ -1,0 +1,17 @@
+@use "../../../../styles/variables" as *;
+
+.profile-account-data-export {
+	display: grid;
+	gap: $app-gap-sm;
+
+	p {
+		margin: 0;
+	}
+}
+
+.profile-account-data-export__format {
+	padding: $app-gap-sm;
+	background: $app-shell-surface-soft;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-card;
+}

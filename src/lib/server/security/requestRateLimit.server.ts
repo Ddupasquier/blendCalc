@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import * as env from "$app/env/private";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 
-type RequestRateLimitPolicy = {
+export type RequestRateLimitPolicy = {
 	scope: string;
 	limit: number;
 	windowSeconds: number;
@@ -238,3 +238,22 @@ export const consumeRequestRateLimit = ({
 	policy: RequestRateLimitPolicy;
 	subject: string;
 }) => consumeRequestRateLimits([{ ...policy, subject }]);
+
+/**
+ * Returns one subject's window to an unused state, for a scope that limits a single
+ * expensive request and should not count an attempt the server failed to complete.
+ */
+export const releaseRequestRateLimit = async ({
+	policy,
+	subject,
+}: {
+	policy: RequestRateLimitPolicy;
+	subject: string;
+}) => {
+	const { error } = await getSupabaseAdminClient()
+		.from("request_rate_limits")
+		.delete()
+		.eq("scope", policy.scope)
+		.eq("subject_hash", hashSubject(subject));
+	if (error) throw error;
+};

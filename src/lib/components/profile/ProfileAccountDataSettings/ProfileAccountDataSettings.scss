@@ -1,4 +1,7 @@
+@use "../../../../styles/variables" as *;
+
 .profile-account-data-settings {
 	display: grid;
+	gap: $app-gap-xs;
 	min-width: 0;
 }
