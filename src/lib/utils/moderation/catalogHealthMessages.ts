@@ -56,6 +56,9 @@ const CATALOG_ISSUE_REASON_LABELS: Record<string, string> = {
 	policy_review_missing: "Source policy review is missing",
 	serving_source_not_redistributable:
 		"A selected serving source cannot be redistributed through blendCalcAPI v1",
+	source_document_changed:
+		"A watched source document changed since its last review",
+	source_document_unavailable: "A watched source document could not be read",
 	structured_change_rows_missing:
 		"A past revision is missing its field-by-field audit details",
 	unsupported_nutrient_value_state:
@@ -108,6 +111,8 @@ const CATALOG_ISSUE_CODE_LABELS: Record<string, string> = {
 	DATASET_IMPORT_EVIDENCE_MISSING: "Dataset import evidence is incomplete",
 	DATASET_LICENSE_REVIEW_REQUIRED: "Dataset license review is required",
 	NUTRIENT_MAPPING_GAP: "A nutrient mapping needs review",
+	SOURCE_DOCUMENT_CHANGED: "A watched source document changed",
+	SOURCE_DOCUMENT_UNAVAILABLE: "A watched source document cannot be read",
 	SOURCE_LICENSE_METADATA_MISSING: "Source license details are incomplete",
 	SOURCE_POLICY_REVIEW_REQUIRED: "Source policy review is required",
 	WARNING_POLICY_COVERAGE_GAP: "Food warning policy coverage is incomplete",
@@ -124,6 +129,8 @@ const CATALOG_RESPONSIBLE_GROUP_LABELS: Record<string, string> = {
 const CATALOG_RESOLUTION_ACTION_LABELS: Record<string, string> = {
 	create_catalog_correction: "Submit an evidence-backed catalog correction",
 	inspect_system_issue: "Inspect the system configuration",
+	restore_source_document_check:
+		"Restore or replace the watched document address",
 	review_catalog_conflict: "Resolve the catalog conflict",
 	review_catalog_record: "Review the catalog record",
 	review_dataset_import: "Review dataset import evidence",
@@ -135,6 +142,7 @@ const CATALOG_RESOLUTION_ACTION_LABELS: Record<string, string> = {
 	review_product_identity: "Review product identity",
 	review_publication_profile: "Review the blendCalcAPI publication profile",
 	review_revision_history: "Restore historical revision audit details",
+	review_source_document: "Review the changed source document",
 	review_source_policy: "Review source policy",
 	review_source_redistribution: "Review source redistribution rights",
 	run_nutrient_provenance_repair:
@@ -151,6 +159,14 @@ export const getCatalogHealthStatusLabel = (value: string) =>
 export const getCatalogFieldLabel = (fieldPath: string) =>
 	CATALOG_FIELD_LABELS[fieldPath] ?? "Product information";
 
+const SOURCE_DOCUMENT_KIND_LABELS: Record<string, string> = {
+	api_documentation: "API documentation",
+	data_format: "Data format",
+	license: "License",
+	standard: "Standard",
+	terms: "Terms of use",
+};
+
 export const getCatalogIssueReasonLabel = (
 	reason: string,
 	parameters?: Record<string, unknown>,
@@ -158,6 +174,13 @@ export const getCatalogIssueReasonLabel = (
 	const [reasonKey, parameter] = reason.split(":", 2);
 	const label = CATALOG_ISSUE_REASON_LABELS[reasonKey];
 	if (!label) return "Catalog evidence needs review";
+	if (reasonKey.startsWith("source_document_")) {
+		const documentKind =
+			typeof parameters?.documentKind === "string"
+				? SOURCE_DOCUMENT_KIND_LABELS[parameters.documentKind]
+				: undefined;
+		return documentKind ? `${label}: ${documentKind}` : label;
+	}
 	if (!parameter) return label;
 	if (
 		reasonKey === "missing_required_nutrient" &&
