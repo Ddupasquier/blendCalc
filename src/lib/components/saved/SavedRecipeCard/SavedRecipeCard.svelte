@@ -33,7 +33,6 @@
 		loading = false,
 		deleting = false,
 		disabled = false,
-		tutorialTarget,
 		recallNoticeOpen = false,
 		onRecallNoticeOpenChange,
 		onLoad,
@@ -82,7 +81,6 @@
 		{titleId}
 		surface="panel"
 		class="saved-recipe-card__collapse"
-		{tutorialTarget}
 	>
 		{#snippet summaryEnd()}
 			{#if calories !== null}

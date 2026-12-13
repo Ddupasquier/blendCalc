@@ -82,7 +82,8 @@ export const parseSupabaseStatusEnvironment = (output) => {
  * commands pass the hosted-link guard, then run the CLI locked in package.json from
  * the staged workdir. The CLI parses supabase/.env files under its working directory
  * whatever --workdir says, and staging never copies them, so environment files in
- * canonical source never reach a local stack.
+ * canonical source never reach a local stack. With `timeoutMs`, a command that is
+ * still running at the limit is killed and reported instead of blocking forever.
  */
 export const runLocalCommand = (
 	command,
@@ -93,6 +94,7 @@ export const runLocalCommand = (
 		input,
 		environment = {},
 		maxBuffer = 16 * 1024 * 1024,
+		timeoutMs,
 	} = {},
 ) => {
 	if (command === "supabase")
@@ -117,7 +119,12 @@ export const runLocalCommand = (
 		input,
 		maxBuffer,
 		stdio: shouldPipe ? ["pipe", "pipe", "pipe"] : "inherit",
+		...(timeoutMs ? { timeout: timeoutMs, killSignal: "SIGKILL" } : {}),
 	});
+	if (result.error?.code === "ETIMEDOUT")
+		throw new Error(
+			`${command} ${args.join(" ")} did not finish within ${Math.round(timeoutMs / 1000)} s and was stopped.`,
+		);
 	if (result.error) throw result.error;
 	if (result.status !== 0) {
 		const detail = [result.stdout, result.stderr]
@@ -134,12 +141,13 @@ export const runLocalCommand = (
 const localCommandSucceeds = (
 	command,
 	args,
-	{ cwd = process.cwd(), environment = {} } = {},
+	{ cwd = process.cwd(), environment = {}, timeoutMs } = {},
 ) =>
 	spawnSync(command, args, {
 		cwd,
 		env: createCleanProcessEnvironment({ overrides: environment }),
 		stdio: "ignore",
+		...(timeoutMs ? { timeout: timeoutMs, killSignal: "SIGKILL" } : {}),
 	}).status === 0;
 
 const ensureLocalContainerRuntime = ({ cwd = process.cwd() } = {}) => {
@@ -278,11 +286,18 @@ export const startLocalSupabase = ({
 	return readLocalSupabaseEnvironment({ cwd, workdir, environment });
 };
 
-export const stopLocalSupabase = ({ cwd, workdir, environment = {} } = {}) => {
-	if (!localCommandSucceeds("docker", ["info"], { cwd })) return;
+/** Stops one local stack. `timeoutMs` bounds both the Docker probe and the stop. */
+export const stopLocalSupabase = ({
+	cwd,
+	workdir,
+	environment = {},
+	timeoutMs,
+} = {}) => {
+	if (!localCommandSucceeds("docker", ["info"], { cwd, timeoutMs })) return;
 	runLocalCommand("supabase", withWorkdir(["stop"], workdir), {
 		cwd,
 		environment,
+		timeoutMs,
 	});
 };
 

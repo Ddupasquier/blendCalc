@@ -162,7 +162,9 @@ application and blendCalcAPI stacks already had running containers before
 `test:e2e:prepare` and stops only the stacks it started, passing its run id to the
 manager so a Colima it started is the only one it stops. A step that cannot start,
 such as a binary missing from the clean `PATH`, is reported on stderr with its command
-name; the run still cleans up and exits non-zero.
+name; the run still cleans up and exits non-zero. The run logs Playwright's exit code
+and each stack it stops, and each stop, including its Docker probe, is killed and
+reported after five minutes, so a hung stop fails the run instead of idling.
 
 `lib/environment/local_supabase_workdir.mjs` stages reviewed public CLI inputs under
 the primary checkout's ignored `.cache/local-supabase/<project-id>/`. Both primary and
@@ -223,10 +225,9 @@ file. Source operations require separately approved credentials and never inheri
 authority from a runtime launch. See [source setup](../docs/development/environment.md#package-owned-source-preparation).
 
 Native baselines, credentials and keys live under ignored
-`.rehearsal-native/{primary,publication}/.rehearsal/`. Existing `.rehearsal/` and
-`.rehearsal-publication/` copies remain protected historical baselines; their version-1
-policy files remain for restoration, not new extraction. Never replace or rotate a key
-merely to complete setup. `baseline refresh` leaves runtime edits and older generations
+`.rehearsal-native/{primary,publication}/.rehearsal/`. Ignored `.rehearsal-publication/`
+keeps the retained publication copy whose migration prefix the publication config
+restores. Never replace or rotate a key merely to complete setup. `baseline refresh` leaves runtime edits and older generations
 alone; deliberate reset or cleanup is a separate reviewed operation.
 
 `node scripts/operations/database/verify_local_migration_history.mjs` remains an ordinary
@@ -246,11 +247,10 @@ project-owned invariants. Run `reset` whenever an exact baseline-data comparison
 required.
 
 `npm run rehearsal -- doctor`, `explain`, `run --dry-run`, `inspect baseline`, and
-`inspect migrations` expose the versioned package developer contract. The
-initializer previews a typed configuration and writes only with an explicit `--write`.
-Human and `--json` output share one redacted result/error model. The public configuration,
-safety, compatibility, command, and support contracts live in the standalone
-`rehearsal-db` repository; this repository documents only BlendCalc-owned integration.
+`inspect migrations` check readiness and inspect plans without changing state. The
+package's public configuration, safety, compatibility, command, and support contracts
+live in the standalone `rehearsal-db` repository; this repository documents only
+BlendCalc-owned integration.
 
 `npm run rehearsal -- open` starts BlendCalc directly using the package-owned
 application session. Ctrl+C and Ctrl+Z close only the application, preserving database
@@ -329,9 +329,6 @@ changes retain source checks; explicit release/nightly profiles stay broad.
 runners, after Playwright's browser install, and installs Roboto as the `system-ui` and
 `sans-serif` font so phone-layout assertions measure text like Android instead of DejaVu
 Sans, which is wider than any device font; it refuses to run outside GitHub Actions.
-`scripts/lib/releases/project_ticket_lifecycle.mjs` classifies verification-only,
-implementation-delivery, and operational/manual Project work before release batching;
-it rejects mixed delivery classes and ticket-specific shared evidence.
 
 | Command                    | Scope                                                                                                     |
 | -------------------------- | --------------------------------------------------------------------------------------------------------- |

@@ -34,7 +34,6 @@
 
 <MixPanelSection
 	class="nutrient-shape-panel"
-	tutorialReveal="mix-nutrient-shape"
 	ariaLabel="Nutrient shape"
 	title="Nutrient shape"
 	{open}
@@ -49,7 +48,6 @@
 	<div
 		class="nutrient-shape-panel__chart"
 		class:nutrient-shape-panel__chart--simple={nutrientAxisCount <= 6}
-		data-tutorial-target="mix-result-chart"
 	>
 		<NutrientRadarChart
 			{nutrientAxisCount}

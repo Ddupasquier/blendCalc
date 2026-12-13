@@ -355,9 +355,8 @@ belong to `scripts/operations/quality/`, and local migration-history verificatio
 to `scripts/operations/database/`. Source-access planning, extraction, privacy recipe
 execution and Storage preparation also belong to the package. BlendCalc keeps only
 reviewed source/privacy declarations; no second engine or compatibility wrapper lives
-in `scripts/`. Earlier version-1 policies remain because existing baseline generations
-are bound to their exact bytes. Do not copy generic package source or documentation
-back into this repository.
+in `scripts/`. Do not copy generic package source or documentation back into this
+repository.
 
 The ordinary `src/routes/auth/callback/` route owns only application authentication.
 Copied-account association belongs to the package identity plan/claim workflow; there
