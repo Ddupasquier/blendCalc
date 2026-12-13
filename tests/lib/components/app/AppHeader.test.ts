@@ -28,6 +28,30 @@ describe("AppHeader", () => {
 		).toBeGreaterThanOrEqual(2);
 	});
 
+	it.each([
+		["moderator", "Moderator account"],
+		["admin", "Admin account"],
+		["developer", "Developer account"],
+	] as const)("names the %s role in the crown's hover text", (role, label) => {
+		render(AppHeader, { props: { displayName: "QA Staff", role } });
+
+		const crown = screen
+			.getByRole("link", { name: "QS, open profile for QA Staff" })
+			.querySelector(".privileged-action-badge");
+		expect(crown).toHaveAttribute("title", label);
+		expect(crown).toHaveAttribute("aria-hidden", "true");
+	});
+
+	it("shows no crown for an ordinary account", () => {
+		render(AppHeader, { props: { displayName: "Ada Lovelace", role: null } });
+
+		expect(
+			screen
+				.getByRole("link", { name: "AL, open profile for Ada Lovelace" })
+				.querySelector(".privileged-action-badge"),
+		).toBeNull();
+	});
+
 	it("leaves guest Help and Sign in to the calculator navigation", () => {
 		render(AppHeader, {
 			props: { displayName: "Guest", guest: true, onHelp: vi.fn() },
