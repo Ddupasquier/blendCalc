@@ -2544,8 +2544,12 @@ Notes:
 - Authentication, password, Profile, and Moderation form actions use persistent quotas
   in addition to the API, external lookup, upload, and catalog-submission scopes.
 - Current and future Data API roles do not receive `TRUNCATE`, `REFERENCES`, `TRIGGER`,
-  or `MAINTAIN` table privileges. Public function execution is revoked by default and
-  each browser-callable RPC must be granted intentionally.
+  or `MAINTAIN` table privileges. PostgreSQL grants `EXECUTE` on every new function to
+  `PUBLIC`, and a per-schema default privilege cannot remove that global default, so
+  each migration revokes it from `public`, `anon` and `authenticated` and grants each
+  browser-callable RPC intentionally. Trigger functions need no grant to fire, and a
+  database test fails when an application function in `public` keeps the `PUBLIC`
+  grant or is executable by `anon`.
 - Reference rebuild and internal synchronization functions, including
   `sync_nutrient_manual_entry_fields` and
   `sync_user_compatibility_rules(uuid, text[], text[])`, are service-only.
