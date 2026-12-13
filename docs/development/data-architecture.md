@@ -562,6 +562,12 @@ Product revalidation follows this sequence:
 5. An accepted correction still uses the ordinary catalog revision workflow. A monitor
    review cannot claim acceptance without linking the approved revision it produced.
 
+Each run then checks up to two due source terms, license, standard, or format documents
+in a phase that cannot fail the product or recall work. A changed document stores its
+normalized text as immutable evidence and becomes data-operations work; it never
+changes a source policy by itself, because only a reviewed migration records a policy
+decision.
+
 Provider changes, product conflicts, and confirmed warning reports keep immutable
 correction-origin rows separate from mutable queue status. The database links an origin
 to a real evidence-backed correction by exact product, base revision, and overlapping

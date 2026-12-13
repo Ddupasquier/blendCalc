@@ -268,7 +268,7 @@ tests/
 ├── fixtures/                Shared deterministic test data
 ├── lib/                     Unit/component tests grouped by source domain
 ├── routes/                  Route contract tests
-└── supabase/                Database policy tests
+└── supabase/                Database policy and Edge Function module tests
 ```
 
 Tests should follow the same domain vocabulary as `src`. A component test may remain in

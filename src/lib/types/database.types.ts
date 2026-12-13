@@ -1338,6 +1338,9 @@ export type Database = {
 					safety_alerts_changed: number;
 					safety_alerts_observed: number;
 					safety_matches_activated: number;
+					source_documents_changed: number;
+					source_documents_checked: number;
+					source_documents_failed: number;
 					started_at: string;
 					status: string;
 				};
@@ -1355,6 +1358,9 @@ export type Database = {
 					safety_alerts_changed?: number;
 					safety_alerts_observed?: number;
 					safety_matches_activated?: number;
+					source_documents_changed?: number;
+					source_documents_checked?: number;
+					source_documents_failed?: number;
 					started_at?: string;
 					status?: string;
 				};
@@ -1371,6 +1377,9 @@ export type Database = {
 					safety_alerts_changed?: number;
 					safety_alerts_observed?: number;
 					safety_matches_activated?: number;
+					source_documents_changed?: number;
+					source_documents_checked?: number;
+					source_documents_failed?: number;
 					started_at?: string;
 					status?: string;
 				};
@@ -9480,6 +9489,154 @@ export type Database = {
 					},
 				];
 			};
+			source_policy_document_observations: {
+				Row: {
+					byte_length: number;
+					content_sha256: string;
+					content_type: string;
+					created_at: string;
+					document_id: string;
+					final_url: string;
+					http_status: number;
+					id: string;
+					normalized_text: string;
+					observed_at: string;
+					result: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					byte_length: number;
+					content_sha256: string;
+					content_type: string;
+					created_at?: string;
+					document_id: string;
+					final_url: string;
+					http_status: number;
+					id?: string;
+					normalized_text: string;
+					observed_at?: string;
+					result: string;
+				};
+				Update: {
+					byte_length?: number;
+					content_sha256?: string;
+					content_type?: string;
+					created_at?: string;
+					document_id?: string;
+					final_url?: string;
+					http_status?: number;
+					id?: string;
+					normalized_text?: string;
+					observed_at?: string;
+					result?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "source_policy_document_observations_document_id_fkey";
+						columns: ["document_id"];
+						isOneToOne: false;
+						referencedRelation: "source_policy_documents";
+						referencedColumns: ["id"];
+					},
+				];
+			};
+			source_policy_documents: {
+				Row: {
+					check_interval: string;
+					claim_token: string | null;
+					claimed_at: string | null;
+					claimed_by_run_id: string | null;
+					consecutive_failures: number;
+					created_at: string;
+					current_content_sha256: string | null;
+					current_content_since: string | null;
+					document_kind: string;
+					enabled: boolean;
+					failing_since: string | null;
+					id: string;
+					last_checked_at: string | null;
+					last_error_code: string | null;
+					last_successful_check_at: string | null;
+					next_check_at: string;
+					review_basis: string | null;
+					review_note: string | null;
+					reviewed_at: string | null;
+					reviewed_content_sha256: string | null;
+					source_key: string;
+					status: string;
+					updated_at: string;
+					url: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					check_interval?: string;
+					claim_token?: string | null;
+					claimed_at?: string | null;
+					claimed_by_run_id?: string | null;
+					consecutive_failures?: number;
+					created_at?: string;
+					current_content_sha256?: string | null;
+					current_content_since?: string | null;
+					document_kind: string;
+					enabled?: boolean;
+					failing_since?: string | null;
+					id?: string;
+					last_checked_at?: string | null;
+					last_error_code?: string | null;
+					last_successful_check_at?: string | null;
+					next_check_at?: string;
+					review_basis?: string | null;
+					review_note?: string | null;
+					reviewed_at?: string | null;
+					reviewed_content_sha256?: string | null;
+					source_key: string;
+					status?: string;
+					updated_at?: string;
+					url: string;
+				};
+				Update: {
+					check_interval?: string;
+					claim_token?: string | null;
+					claimed_at?: string | null;
+					claimed_by_run_id?: string | null;
+					consecutive_failures?: number;
+					created_at?: string;
+					current_content_sha256?: string | null;
+					current_content_since?: string | null;
+					document_kind?: string;
+					enabled?: boolean;
+					failing_since?: string | null;
+					id?: string;
+					last_checked_at?: string | null;
+					last_error_code?: string | null;
+					last_successful_check_at?: string | null;
+					next_check_at?: string;
+					review_basis?: string | null;
+					review_note?: string | null;
+					reviewed_at?: string | null;
+					reviewed_content_sha256?: string | null;
+					source_key?: string;
+					status?: string;
+					updated_at?: string;
+					url?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "source_policy_documents_claimed_by_run_id_fkey";
+						columns: ["claimed_by_run_id"];
+						isOneToOne: false;
+						referencedRelation: "catalog_monitor_runs";
+						referencedColumns: ["id"];
+					},
+					{
+						foreignKeyName: "source_policy_documents_source_key_fkey";
+						columns: ["source_key"];
+						isOneToOne: false;
+						referencedRelation: "product_data_sources";
+						referencedColumns: ["key"];
+					},
+				];
+			};
 			user_ad_free_access: {
 				Row: {
 					created_at: string;
@@ -11141,6 +11298,16 @@ export type Database = {
 					provider_key: string;
 				}[];
 			};
+			claim_source_policy_document_checks: {
+				Args: { p_limit?: number; p_run_id: string };
+				Returns: {
+					claim_token: string;
+					document_id: string;
+					document_kind: string;
+					source_key: string;
+					url: string;
+				}[];
+			};
 			cleanup_expired_product_api_cache: {
 				Args: { p_before?: string; p_limit?: number };
 				Returns: number;
@@ -11206,6 +11373,15 @@ export type Database = {
 					p_success: boolean;
 				};
 				Returns: undefined;
+			};
+			complete_source_policy_document_check: {
+				Args: {
+					p_claim_token: string;
+					p_document_id: string;
+					p_error_code?: string;
+					p_observation?: Json;
+				};
+				Returns: string;
 			};
 			confirm_catalog_provider_metadata_unchanged: {
 				Args: {
