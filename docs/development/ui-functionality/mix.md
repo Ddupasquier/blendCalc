@@ -172,6 +172,11 @@ available` preference; a checked preference must not imply that an empty panel i
   when the active row's center crosses them.
 - Keyboard users reorder with Arrow Up, Arrow Down, Home, and End. Visible move-up and
   move-down controls remain available.
+- After a reorder, focus returns to the control the user was on in that section. When a
+  move control becomes unavailable at the top or bottom, focus moves to that section's
+  handle.
+- A pending order save never disables the reorder or visibility controls. Saves run in
+  sequence and the last one stores the final order; `Done` shows the pending save.
 - Opening the organizer from Mix options transfers focus into its controls. The closing
   options sheet must not reclaim focus from an organizer control the user has chosen.
 - Announce the new position in one polite live region.

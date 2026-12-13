@@ -26,3 +26,11 @@ export type MixSectionDragTarget = {
 	bounds: DOMRect;
 	distance: number;
 };
+
+export type MixSectionRowControl =
+	"handle" | "move-up" | "move-down" | "visibility";
+
+export type MixSectionFocusedControl = {
+	sectionId: MixSectionId;
+	control: MixSectionRowControl;
+};

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from "svelte";
 	import { flip } from "svelte/animate";
 	import Chevron from "$lib/assets/icons/Chevron/Chevron.svelte";
 	import GripVertical from "$lib/assets/icons/GripVertical/GripVertical.svelte";
@@ -24,8 +25,20 @@
 	import type {
 		MixSectionDragPosition,
 		MixSectionDragTarget,
+		MixSectionFocusedControl,
 		MixSectionOrganizerProps,
+		MixSectionRowControl,
 	} from "./types";
+
+	const ROW_CONTROL_SELECTORS: Record<MixSectionRowControl, string> = {
+		handle: ".mix-section-organizer__drag-handle",
+		"move-up": ".mix-section-organizer__move-up",
+		"move-down": ".mix-section-organizer__move-down",
+		visibility: "input[type='checkbox']",
+	};
+	const ROW_CONTROLS = Object.keys(
+		ROW_CONTROL_SELECTORS,
+	) as MixSectionRowControl[];
 
 	let {
 		order,
@@ -56,9 +69,10 @@
 	let draggedSectionId = $state<MixSectionId | null>(null);
 	let activePointerId = $state<number | null>(null);
 	let dragPosition = $state<MixSectionDragPosition | null>(null);
+	let dragFocusedControl: MixSectionFocusedControl | null = null;
 	let announcement = $state("");
 	let organizerElement: HTMLElement;
-	let listElement: HTMLOListElement;
+	let listElement: HTMLOListElement | null = null;
 
 	$effect(() => {
 		if (draggedSectionId === null) {
@@ -90,20 +104,62 @@
 			normalizeMixSectionOrder(["selected-ingredients", ...draftOrder]),
 		);
 
+	const findSectionRow = (sectionId: MixSectionId) =>
+		Array.from(
+			listElement?.querySelectorAll<HTMLElement>("[data-mix-section-id]") ?? [],
+		).find((item) => item.dataset.mixSectionId === sectionId);
+
+	const getFocusedRowControl = (): MixSectionFocusedControl | null => {
+		const activeElement = document.activeElement;
+		if (!(activeElement instanceof HTMLElement)) return null;
+		const row = activeElement.closest<HTMLElement>("[data-mix-section-id]");
+		const sectionId = row?.dataset.mixSectionId;
+		if (!row || !listElement?.contains(row) || !isMixSectionId(sectionId))
+			return null;
+		const control = ROW_CONTROLS.find((candidate) =>
+			activeElement.matches(ROW_CONTROL_SELECTORS[candidate]),
+		);
+		return control ? { sectionId, control } : null;
+	};
+
+	// Reordering moves row elements, and browsers drop focus from a moved element.
+	// Return focus to the control the user was on, or to that row's handle when the
+	// control became unavailable at the top or bottom of the list.
+	const restoreRowFocus = async (focused: MixSectionFocusedControl | null) => {
+		if (!focused) return;
+		await tick();
+		const row = findSectionRow(focused.sectionId);
+		const preferred = row?.querySelector<HTMLButtonElement | HTMLInputElement>(
+			ROW_CONTROL_SELECTORS[focused.control],
+		);
+		const target =
+			preferred && !preferred.disabled
+				? preferred
+				: row?.querySelector<HTMLButtonElement>(ROW_CONTROL_SELECTORS.handle);
+		if (target && document.activeElement !== target) target.focus();
+	};
+
+	const commitMove = (nextOrder: MixSectionId[], sectionId: MixSectionId) => {
+		const focused = getFocusedRowControl();
+		if (!updateDraft(nextOrder, sectionId)) return;
+		commitDraft();
+		void restoreRowFocus(focused);
+	};
+
 	const moveBy = (sectionId: MixSectionId, offset: number) => {
 		const currentIndex = availableOrder.indexOf(sectionId);
 		if (currentIndex < 0) return;
-		const nextOrder = moveMixSection(
-			availableOrder,
+		commitMove(
+			moveMixSection(availableOrder, sectionId, currentIndex + offset),
 			sectionId,
-			currentIndex + offset,
 		);
-		if (updateDraft(nextOrder, sectionId)) commitDraft();
 	};
 
 	const moveTo = (sectionId: MixSectionId, targetIndex: number) => {
-		const nextOrder = moveMixSection(availableOrder, sectionId, targetIndex);
-		if (updateDraft(nextOrder, sectionId)) commitDraft();
+		commitMove(
+			moveMixSection(availableOrder, sectionId, targetIndex),
+			sectionId,
+		);
 	};
 
 	const handleDragKeydown = (event: KeyboardEvent, sectionId: MixSectionId) => {
@@ -126,7 +182,7 @@
 	};
 
 	const handlePointerDown = (event: PointerEvent, sectionId: MixSectionId) => {
-		if (event.button !== 0 || busy) return;
+		if (event.button !== 0) return;
 		const item = (event.currentTarget as HTMLElement).closest(
 			"[data-mix-section-id]",
 		);
@@ -140,13 +196,14 @@
 			height: bounds.height,
 			pointerOffsetY: event.clientY - bounds.top,
 		};
+		dragFocusedControl = getFocusedRowControl();
 		draggedSectionId = sectionId;
 		activePointerId = event.pointerId;
 		organizerElement.setPointerCapture(event.pointerId);
 	};
 
 	const getClosestDragTarget = (dragCenterY: number) => {
-		if (draggedSectionId === null) return null;
+		if (draggedSectionId === null || !listElement) return null;
 
 		const items = Array.from(
 			listElement.querySelectorAll<HTMLElement>("[data-mix-section-id]"),
@@ -200,13 +257,16 @@
 		if (draggedSectionId === null || event.pointerId !== activePointerId)
 			return;
 		const pointerId = activePointerId;
+		const focused = dragFocusedControl;
 		draggedSectionId = null;
 		activePointerId = null;
 		dragPosition = null;
+		dragFocusedControl = null;
 		if (organizerElement.hasPointerCapture(pointerId)) {
 			organizerElement.releasePointerCapture(pointerId);
 		}
 		commitDraft();
+		void restoreRowFocus(focused);
 	};
 </script>
 
@@ -294,7 +354,6 @@
 							type="button"
 							class="mix-section-organizer__drag-handle"
 							aria-label={`Drag ${getMixSectionLabel(sectionId)} to reorder`}
-							disabled={busy}
 							onkeydown={(event) => handleDragKeydown(event, sectionId)}
 							onpointerdown={(event) => handlePointerDown(event, sectionId)}
 						>
@@ -307,7 +366,6 @@
 							{#if onVisibilityChange}
 								<CheckboxField
 									checked={!hiddenSections.includes(sectionId)}
-									disabled={busy}
 									onchange={(event) =>
 										onVisibilityChange?.(
 											sectionId,
@@ -323,19 +381,21 @@
 								>
 							{/if}
 							<CircleIconButton
+								class="mix-section-organizer__move-up"
 								label={`Move ${getMixSectionLabel(sectionId)} up`}
 								variant="ghost"
 								size="small"
-								disabled={index === 0 || busy}
+								disabled={index === 0}
 								onclick={() => moveBy(sectionId, -1)}
 							>
 								<Chevron direction="up" size={15} />
 							</CircleIconButton>
 							<CircleIconButton
+								class="mix-section-organizer__move-down"
 								label={`Move ${getMixSectionLabel(sectionId)} down`}
 								variant="ghost"
 								size="small"
-								disabled={index === availableOrder.length - 1 || busy}
+								disabled={index === availableOrder.length - 1}
 								onclick={() => moveBy(sectionId, 1)}
 							>
 								<Chevron direction="down" size={15} />
@@ -370,7 +430,6 @@
 						{#if onVisibilityChange}
 							<CheckboxField
 								checked={!hiddenSections.includes(sectionId)}
-								disabled={busy}
 								onchange={(event) =>
 									onVisibilityChange?.(sectionId, event.currentTarget.checked)}
 								>Show when available <span class="visually-hidden"
