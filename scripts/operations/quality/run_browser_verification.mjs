@@ -33,6 +33,9 @@ import { createLocalArtifactEnvironment } from "../../../config/runtimeArtifactP
 const repositoryRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const applicationWorkdir = "";
 const blendCalcAPIWorkdir = "infrastructure/blendCalcAPI";
+// Stopping a stack normally takes under a minute. The bound turns a hung Docker or
+// Supabase stop into a visible failure instead of an idle job.
+const stackStopTimeoutMs = 5 * 60_000;
 
 /** Which local stacks already have running containers before this run prepares. */
 const readRunningLocalStacks = ({
@@ -54,14 +57,20 @@ const readRunningLocalStacks = ({
 });
 
 /** Runs one step and returns its exit code. A command that cannot start (for example,
- * a binary missing from the clean PATH) reports why instead of exiting silently. */
-export const runCommand = (command, args, environment) => {
+ * a binary missing from the clean PATH) reports why instead of exiting silently, and a
+ * step given `timeoutMs` is killed and reported once it runs past the limit. */
+export const runCommand = (command, args, environment, { timeoutMs } = {}) => {
 	const result = spawnSync(command, args, {
 		cwd: repositoryRoot,
 		env: environment,
 		stdio: "inherit",
+		...(timeoutMs ? { timeout: timeoutMs, killSignal: "SIGKILL" } : {}),
 	});
-	if (result.error)
+	if (result.error?.code === "ETIMEDOUT")
+		console.error(
+			`${command} ${args.join(" ")} did not finish within ${Math.round(timeoutMs / 1000)} s and was stopped.`,
+		);
+	else if (result.error)
 		console.error(`Could not run ${command}: ${result.error.message}`);
 	return result.status ?? 1;
 };
@@ -124,16 +133,21 @@ const main = (playwrightArguments = process.argv.slice(2)) => {
 				["test", ...playwrightArguments],
 				environment,
 			);
+			// Marks the handoff from Playwright to teardown, so a run that stops making
+			// progress shows whether Playwright or a stack stop is still running.
+			console.log(`Playwright exited with code ${exitCode}.`);
 		}
 	} finally {
 		// Stop only the services this run started. A stack that was already serving
 		// review or another session keeps running, and the database manager stops
 		// Colima only when this run's start owned it.
 		if (servicesToStop.api) {
+			console.log("Stopping the local blendCalcAPI stack this run started.");
 			try {
 				stopLocalSupabase({
 					cwd: repositoryRoot,
 					workdir: blendCalcAPIWorkdir,
+					timeoutMs: stackStopTimeoutMs,
 				});
 			} catch (error) {
 				console.error(error instanceof Error ? error.message : error);
@@ -145,10 +159,14 @@ const main = (playwrightArguments = process.argv.slice(2)) => {
 			);
 		}
 		if (servicesToStop.application) {
+			console.log(
+				"Stopping the local application test stack this run started.",
+			);
 			const cleanupExitCode = runCommand(
 				"node",
 				["scripts/operations/database/manage_test_database.mjs", "stop"],
 				preparationEnvironment,
+				{ timeoutMs: stackStopTimeoutMs },
 			);
 			if (exitCode === 0 && cleanupExitCode !== 0) exitCode = cleanupExitCode;
 		} else {

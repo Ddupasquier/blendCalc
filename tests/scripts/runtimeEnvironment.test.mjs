@@ -14,6 +14,7 @@ import {
 import {
 	parseSupabaseStatusEnvironment,
 	removeLocalSupabaseProjectResources,
+	runLocalCommand,
 } from "../../scripts/lib/environment/local_supabase.mjs";
 import {
 	productionDevelopmentEnvironmentKeys,
@@ -217,5 +218,19 @@ describe("script runtime environments", () => {
 		expect(config).toContain(
 			'redirect_uri = "http://127.0.0.1:58321/auth/v1/callback"',
 		);
+	});
+
+	it("stops and reports a local command that runs past its time limit", () => {
+		const startedAt = Date.now();
+		expect(() =>
+			runLocalCommand(
+				process.execPath,
+				["-e", "setTimeout(() => {}, 30_000)"],
+				{
+					timeoutMs: 1_000,
+				},
+			),
+		).toThrow("did not finish within 1 s and was stopped");
+		expect(Date.now() - startedAt).toBeLessThan(10_000);
 	});
 });
