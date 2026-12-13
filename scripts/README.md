@@ -178,6 +178,9 @@ flags, then runs the CLI locked in `package.json` with the current Node.js inste
 the first `supabase` on the caller's `PATH`. The CLI runs from the staged workdir
 because it parses the `.env` and `.env.local` files in the `supabase/` directory under
 its working directory whatever `--workdir` says; staged workdirs never contain them.
+`startLocalSupabaseStackWithRetry` in the same module owns the start retry for every
+local stack: a registry rate limit or a port Docker still holds stops the partial stack
+and retries after 30 s and then 60 s, while any other start failure surfaces at once.
 
 `scripts/operations/environment/run_production_development.mjs` owns `dev:local` and port
 `5173`. It reads only the reviewed production-development allowlist from the ignored,
