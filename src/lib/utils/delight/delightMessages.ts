@@ -99,6 +99,11 @@ export const resolveFoodAddedDelightMessage = (
 		{ allowPlayfulMessages },
 	);
 
+// An official recall or similar safety alert on any selected food keeps every
+// optional line out of the Mix.
+const hasFoodSafetyAlert = (foods: FoodItem[]) =>
+	foods.some((food) => (food.safetyAlerts?.length ?? 0) > 0);
+
 const isFoodNamedOnly = (foods: FoodItem[], expectedName: string) =>
 	foods.length > 0 &&
 	foods.every((food) => food.description.trim().toLowerCase() === expectedName);
@@ -157,7 +162,9 @@ export const resolveMixDelightMessage = ({
 	hasDangerWarning: boolean;
 	allowPlayfulMessages?: boolean;
 }) => {
-	if (foods.length === 0 || hasDangerWarning) return null;
+	if (foods.length === 0 || hasDangerWarning || hasFoodSafetyAlert(foods)) {
+		return null;
+	}
 	const recipeCompositionMatchKeys = [
 		...(foods.every((food) => resolveFoodSymbolKey(food) === "water")
 			? ["water-only"]
@@ -190,3 +197,21 @@ export const resolveMixDelightMessage = ({
 		{ allowPlayfulMessages },
 	);
 };
+
+// The saved line stays out of any Mix with a warning or a recalled food, the same
+// way the live Mix line does.
+export const resolveRecipeSavedDelightMessage = ({
+	foods,
+	hasWarnings,
+	allowPlayfulMessages = true,
+}: {
+	foods: FoodItem[];
+	hasWarnings: boolean;
+	allowPlayfulMessages?: boolean;
+}) =>
+	hasWarnings || hasFoodSafetyAlert(foods)
+		? null
+		: resolveDelightMessage(
+				[{ contextKey: "saved", triggerKey: "recipe-saved" }],
+				{ allowPlayfulMessages },
+			);
