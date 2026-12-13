@@ -159,6 +159,62 @@ describe("dialog focus management", () => {
 		expect(trigger).toHaveFocus();
 	});
 
+	const createModalDialog = (role: "dialog" | "alertdialog", label: string) => {
+		const dialog = document.createElement("div");
+		const button = document.createElement("button");
+		dialog.setAttribute("role", role);
+		dialog.setAttribute("aria-modal", "true");
+		button.textContent = label;
+		dialog.append(button);
+		return { dialog, button };
+	};
+	const settleFocusRestoration = async () => {
+		await Promise.resolve();
+		await Promise.resolve();
+		await new Promise<void>((resolve) =>
+			requestAnimationFrame(() => resolve()),
+		);
+	};
+
+	it("keeps focus in a confirmation that replaced a closing sheet", async () => {
+		const launcher = document.createElement("button");
+		const sheet = createModalDialog("dialog", "Clear all ingredients");
+		document.body.append(launcher, sheet.dialog);
+		const stopSheetFocus = manageDialogFocus(sheet.dialog, launcher);
+		await Promise.resolve();
+		expect(sheet.button).toHaveFocus();
+
+		// The sheet starts its closing transition as the confirmation opens.
+		stopSheetFocus();
+		const confirmation = createModalDialog("alertdialog", "Cancel");
+		document.body.append(confirmation.dialog);
+		manageDialogFocus(confirmation.dialog, launcher);
+		await Promise.resolve();
+		expect(confirmation.button).toHaveFocus();
+
+		sheet.dialog.remove();
+		await settleFocusRestoration();
+		expect(confirmation.button).toHaveFocus();
+	});
+
+	it("moves focus into the open modal dialog instead of a return target behind it", async () => {
+		const picker = createModalDialog("dialog", "Scan barcode");
+		const entrySheet = createModalDialog("dialog", "Back");
+		const scanner = createModalDialog("dialog", "Close barcode scanner");
+		picker.dialog.append(entrySheet.dialog);
+		document.body.append(picker.dialog);
+		picker.button.focus();
+		document.body.append(scanner.dialog);
+		const stopScannerFocus = manageDialogFocus(scanner.dialog);
+		await Promise.resolve();
+		expect(scanner.button).toHaveFocus();
+
+		stopScannerFocus();
+		scanner.dialog.remove();
+		await settleFocusRestoration();
+		expect(entrySheet.button).toHaveFocus();
+	});
+
 	it("restores a replacement trigger resolved after route-backed content rerenders", async () => {
 		let currentTrigger = document.createElement("button");
 		const dialog = document.createElement("div");

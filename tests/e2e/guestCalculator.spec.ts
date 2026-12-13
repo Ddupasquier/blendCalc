@@ -1,7 +1,12 @@
 import { mixHeaderSaveButton } from "./support/mixHeader";
 import { openSavedRecipeInMix } from "./support/savedRecipeNavigation";
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, waitForAppReady } from "./support/browserTest";
+import {
+	emulateWebKitClickFocus,
+	expect,
+	test,
+	waitForAppReady,
+} from "./support/browserTest";
 import { getLocalQaAccountForWorker } from "./support/localQaAccounts";
 import { createLocalQaRegistration } from "./support/localQaRegistration";
 import {
@@ -711,6 +716,41 @@ test("fresh registration confirms in a new tab and returns to the guest Mix for 
 			await registration.cleanup();
 		}
 	}
+});
+
+test("closing the guest barcode scanner moves focus into manual entry, not behind it", async ({
+	page,
+}) => {
+	await excludeAutomaticGuide(page);
+	await page.goto("/mix/ingredients/add");
+	await waitForAppReady(page);
+	const picker = page.getByRole("dialog", {
+		name: "Add ingredients",
+		exact: true,
+	});
+	await expect(picker).toBeVisible();
+	await emulateWebKitClickFocus(page);
+	await picker
+		.getByRole("button", { name: "Scan barcode", exact: true })
+		.click();
+	const scanner = page.getByRole("dialog", { name: "Scan Barcode" });
+	const closeScanner = scanner.getByRole("button", {
+		name: "Close barcode scanner",
+	});
+	await expect(closeScanner).toBeFocused();
+	await closeScanner.click();
+	await expect(scanner).toBeHidden();
+	await expect(page).toHaveURL(/\/mix\/ingredients\/manual-entry$/);
+	const manualEntry = page.getByRole("dialog", {
+		name: "Enter Manually",
+		exact: true,
+	});
+	await expect(manualEntry).toBeVisible();
+	await expect
+		.poll(() =>
+			manualEntry.evaluate((dialog) => dialog.contains(document.activeElement)),
+		)
+		.toBe(true);
 });
 
 test("the real guest barcode API allows one successful lookup and then requires an account", async ({

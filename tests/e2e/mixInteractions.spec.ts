@@ -1,6 +1,7 @@
 import { mixHeaderSaveButton } from "./support/mixHeader";
 import { openSavedRecipeInMix } from "./support/savedRecipeNavigation";
 import {
+	emulateWebKitClickFocus,
 	expect,
 	expectCompactHeaderHidesAndRevealsWithScroll,
 	signInLocalQaAccount,
@@ -587,7 +588,7 @@ test("goal presets preserve explicit extras only when requested and survive a ne
 	}
 });
 
-test("a goal preset saves from the current goals, survives reload and deletes through its confirmation", async ({
+test("a goal preset saves from the current goals, survives reload and deletes through a confirmation that returns focus", async ({
 	page,
 }, testInfo) => {
 	test.skip(
@@ -648,20 +649,36 @@ test("a goal preset saves from the current goals, survives reload and deletes th
 
 		await selectGoalPreset(page, "Balanced");
 		await selectGoalPreset(page, `${presetName} · Yours`);
-		await goalsSection
-			.getByRole("button", { name: "Delete preset", exact: true })
-			.click();
-		await expect(page).toHaveURL(/\/mix\/goals\/presets\/[^/]+\/delete$/);
+		const deletePreset = goalsSection.getByRole("button", {
+			name: "Delete preset",
+			exact: true,
+		});
+		const presetPicker = goalsSection.getByRole("combobox", {
+			name: "Goal preset",
+		});
 		const confirmation = page.getByRole("alertdialog", {
 			name: "Delete goal preset?",
 		});
+		await emulateWebKitClickFocus(page);
+		await deletePreset.click();
+		await expect(page).toHaveURL(/\/mix\/goals\/presets\/[^/]+\/delete$/);
 		await expect(confirmation).toContainText(presetName);
+		await confirmation
+			.getByRole("button", { name: "Cancel", exact: true })
+			.click();
+		await expect(confirmation).toBeHidden();
+		await expect(page).toHaveURL(/\/mix$/);
+		await expect(deletePreset).toBeFocused();
+
+		await deletePreset.click();
 		await confirmation
 			.getByRole("button", { name: "Delete preset", exact: true })
 			.click();
 		await expect(confirmation).toBeHidden();
 		await expect(page).toHaveURL(/\/mix$/);
-		await goalsSection.getByRole("combobox", { name: "Goal preset" }).click();
+		await expect(deletePreset).toHaveCount(0);
+		await expect(presetPicker).toBeFocused();
+		await presetPicker.click();
 		await expect(
 			page.getByRole("option", { name: "Balanced", exact: true }),
 		).toBeVisible();
@@ -3774,6 +3791,62 @@ test("Mix reset actions cancel safely, preserve their intended state, detach sav
 			testInfo.parallelIndex,
 			recipeName,
 		);
+		await restoreLocalQaMixGoalConfiguration(
+			testInfo.parallelIndex,
+			originalGoalConfiguration,
+		);
+	}
+});
+
+test("Mix reset confirmations keep focus while Mix options closes and return it to the options launcher", async ({
+	page,
+}, testInfo) => {
+	test.skip(
+		testInfo.project.name !== "desktop-chromium",
+		"One isolated browser worker owns this Mix state.",
+	);
+
+	const originalGoalConfiguration = await captureLocalQaMixGoalConfiguration(
+		testInfo.parallelIndex,
+	);
+	try {
+		await saveLocalQaMixState(testInfo.parallelIndex, persistenceMixState);
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		await emulateWebKitClickFocus(page);
+		const launcher = page.getByRole("button", { name: "Open mix options" });
+		for (const [actionLabel, dialogName] of [
+			["Clear all ingredients", "Clear selected ingredients?"],
+			["Reset everything", "Reset the entire mix?"],
+		] as const) {
+			const options = await openMixOptions(page);
+			await options
+				.getByRole("button", { name: actionLabel, exact: true })
+				.click();
+			const confirmation = page.getByRole("alertdialog", {
+				name: dialogName,
+			});
+			const cancel = confirmation.getByRole("button", {
+				name: "Cancel",
+				exact: true,
+			});
+			await expect(cancel).toBeFocused();
+			// Let the options sheet finish closing and run its focus restoration;
+			// it must not pull focus behind the open confirmation.
+			await expect(options).toHaveCount(0);
+			await page.evaluate(
+				() =>
+					new Promise<void>((resolve) =>
+						requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+					),
+			);
+			await expect(cancel).toBeFocused();
+			await cancel.click();
+			await expect(confirmation).toBeHidden();
+			await expect(page).toHaveURL(/\/mix$/);
+			await expect(launcher).toBeFocused();
+		}
+	} finally {
 		await restoreLocalQaMixGoalConfiguration(
 			testInfo.parallelIndex,
 			originalGoalConfiguration,

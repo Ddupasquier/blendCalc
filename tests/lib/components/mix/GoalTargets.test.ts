@@ -219,10 +219,13 @@ describe("GoalTargets", () => {
 		await fireEvent.click(
 			screen.getByRole("option", { name: "Weekday lunch · Yours" }),
 		);
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Delete preset" }),
+		const deletePreset = screen.getByRole("button", { name: "Delete preset" });
+		await fireEvent.click(deletePreset);
+		// The pressed button is the opener that the confirmation returns focus to.
+		expect(onDeleteTemplate).toHaveBeenCalledWith(
+			personalTemplate.id,
+			deletePreset,
 		);
-		expect(onDeleteTemplate).toHaveBeenCalledWith(personalTemplate.id);
 	});
 
 	it("keeps the preset preview available when applying fails", async () => {
