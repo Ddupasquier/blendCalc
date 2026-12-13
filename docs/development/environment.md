@@ -397,7 +397,8 @@ not modify or replace `infrastructure/blendCalcAPI/supabase/migrations/`.
   `.rehearsal-native/primary/.rehearsal/`.
 - Native publication baseline and generated service variables: ignored
   `.rehearsal-native/publication/.rehearsal/`.
-- Earlier `.rehearsal/` and `.rehearsal-publication/` baselines remain protected.
+- Retained publication copy whose migration prefix the publication config restores:
+  ignored `.rehearsal-publication/`.
 - Native privacy and source policy files: `application/privacy-policy.v2.json`,
   `application/source-access-policy.json` and their publication counterparts.
 - Restore prerequisites and disabled scheduler: `application/runtime-policy.json`.
@@ -459,8 +460,7 @@ and copied-owner association remain separate observed checks.
 
 The package executes the reviewed v2 privacy declarations, including all 27 structured
 fields. BlendCalc has no source-copy, sanitizer, Storage inventory or preparation runner.
-The retained version-1 policy files belong to earlier checksummed baselines and must not
-be rewritten for new copies. Generic package verification belongs to Rehearsal Test Lab.
+Generic package verification belongs to Rehearsal Test Lab.
 
 The active source policies are bound to approved loopback copies, exact external reader
 groups/views and their reviewed columns. They do not grant hosted access. The source
@@ -480,8 +480,8 @@ source; dependent source preparation is not implicit.
 
 Each target stores its credential/receipt and Base64 privacy key privately inside its
 configured artifact root. `privacy key --write` is first-time creation only; it refuses
-to replace an existing key. The approved legacy binary key remains untouched and its
-native encoded copies preserve the same cryptographic bytes. Key changes require review
+to replace an existing key. The native Base64 keys keep the approved original key's
+bytes. Key changes require review
 of account, relationship and asset mappings, not a compatibility loader.
 
 `baseline refresh` activates a verified generation without resetting runtime edits or
