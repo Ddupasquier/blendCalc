@@ -192,6 +192,56 @@ export const readLocalSupabaseEnvironment = ({
 	return localEnvironment;
 };
 
+/**
+ * Image pulls on shared CI runners can hit the public registry's rate limit, and Docker
+ * can still hold the ports of a stack that just stopped. Only these `supabase start`
+ * failures are retried; any other failure is real and surfaces at once.
+ */
+const TRANSIENT_LOCAL_SUPABASE_START_FAILURE =
+	/Rate exceeded|toomanyrequests|address already in use|port is already allocated|TLS handshake timeout|i\/o timeout|connection reset by peer/i;
+export const LOCAL_SUPABASE_START_ATTEMPTS = 3;
+/** The wait before the next attempt is this many seconds times the failed attempt. */
+const LOCAL_SUPABASE_START_RETRY_DELAY_SECONDS = 30;
+
+const waitSynchronously = (milliseconds) => {
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+};
+
+/**
+ * Runs `start`, retrying transient registry and port failures up to
+ * LOCAL_SUPABASE_START_ATTEMPTS times in all. `stop` clears the partial stack before
+ * each retry, because the containers a failed start leaves behind keep its ports bound.
+ */
+export const startLocalSupabaseStackWithRetry = ({
+	start,
+	stop,
+	wait = waitSynchronously,
+	warn = console.warn,
+}) => {
+	for (let attempt = 1; ; attempt += 1) {
+		try {
+			return start();
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			if (
+				attempt >= LOCAL_SUPABASE_START_ATTEMPTS ||
+				!TRANSIENT_LOCAL_SUPABASE_START_FAILURE.test(message)
+			)
+				throw error;
+			const delaySeconds = LOCAL_SUPABASE_START_RETRY_DELAY_SECONDS * attempt;
+			warn(
+				`supabase start hit a transient registry or port failure (attempt ${attempt} of ${LOCAL_SUPABASE_START_ATTEMPTS}); retrying in ${delaySeconds}s.`,
+			);
+			try {
+				stop();
+			} catch {
+				// Nothing was left running to stop.
+			}
+			wait(delaySeconds * 1000);
+		}
+	}
+};
+
 export const startLocalSupabase = ({
 	cwd,
 	workdir,
@@ -204,10 +254,19 @@ export const startLocalSupabase = ({
 		["start", ...(exclude.length ? ["--exclude", exclude.join(",")] : [])],
 		workdir,
 	);
-	runLocalCommand("supabase", startArguments, {
-		capture: true,
-		cwd,
-		environment,
+	startLocalSupabaseStackWithRetry({
+		start: () =>
+			runLocalCommand("supabase", startArguments, {
+				capture: true,
+				cwd,
+				environment,
+			}),
+		stop: () =>
+			runLocalCommand("supabase", withWorkdir(["stop"], workdir), {
+				capture: true,
+				cwd,
+				environment,
+			}),
 	});
 	if (applyMigrations) {
 		runLocalCommand(
