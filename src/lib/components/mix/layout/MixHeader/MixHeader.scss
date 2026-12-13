@@ -1,7 +1,10 @@
 @use "../../../../../styles/variables" as *;
 
+// The copy keeps the width of its longest word and status badge. When enlarged text
+// leaves no room for the actions beside it, they wrap below instead of covering it.
 .mix-header {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: $app-gap-md;
@@ -15,8 +18,8 @@
 
 .mix-header__copy {
 	display: grid;
+	flex: 1 1 0;
 	gap: $app-gap-xs;
-	min-width: 0;
 
 	p {
 		color: $app-shell-text-muted;
@@ -44,9 +47,11 @@
 
 .mix-header__actions {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: $app-gap-xs;
-	flex: 0 0 auto;
+	flex: 0 1 auto;
+	max-width: 100%;
 }
 
 :global(.mix-header__save.rounded-action-button) {
