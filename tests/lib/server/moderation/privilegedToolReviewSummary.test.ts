@@ -182,6 +182,48 @@ describe("Profile privileged tool action summary", () => {
 		);
 	});
 
+	it("names a changed source document and the migration that resolves it", async () => {
+		const missingPrerequisite =
+			"A reviewed source-policy migration must record the reviewed document version; no in-app editor exists.";
+		const sourceSubject = {
+			subjectType: "product_data_source",
+			subjectKey: "usda",
+			displayName: "USDA FoodData Central",
+			context: "usda",
+			issueCount: 1,
+			severity: "attention",
+			resolutionAction: "review_source_document",
+			destination: null,
+			missingPrerequisite,
+			issues: [
+				{
+					code: "SOURCE_DOCUMENT_CHANGED",
+					sourceReason: "source_document_changed",
+					resolutionAction: "review_source_document",
+					severity: "attention",
+					parameters: { sourceKey: "usda", documentKind: "terms" },
+				},
+			],
+		};
+		const { supabase } = createSupabase({
+			...completeCounts,
+			catalogDataOperationSubjects: [sourceSubject],
+		});
+
+		await expect(readPrivilegedToolReviewSummary(supabase)).resolves.toEqual(
+			expect.objectContaining({
+				catalogDataOperationSubjects: [
+					expect.objectContaining({
+						summary:
+							"A watched source document changed since its last review: Terms of use",
+						destination: null,
+						missingPrerequisite,
+					}),
+				],
+			}),
+		);
+	});
+
 	it("keeps historical revision audit gaps out of required operator work", async () => {
 		const historicalAuditSubject = {
 			...completeCounts.catalogDataOperationSubjects[0],

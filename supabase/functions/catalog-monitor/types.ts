@@ -120,6 +120,24 @@ export type SafetyAlertPage = {
 	}>;
 };
 
+export type SourcePolicyDocumentClaim = {
+	document_id: string;
+	source_key: string;
+	document_kind:
+		"terms" | "license" | "standard" | "data_format" | "api_documentation";
+	url: string;
+	claim_token: string;
+};
+
+export type SourcePolicyDocumentObservation = {
+	httpStatus: number;
+	finalUrl: string;
+	contentType: string;
+	byteLength: number;
+	contentSha256: string;
+	normalizedText: string;
+};
+
 export type CatalogMonitorRunSummary = {
 	productJobsClaimed: number;
 	productJobsUnchanged: number;
@@ -128,5 +146,8 @@ export type CatalogMonitorRunSummary = {
 	safetyAlertsObserved: number;
 	safetyAlertsChanged: number;
 	safetyMatchesActivated: number;
+	sourceDocumentsChecked: number;
+	sourceDocumentsChanged: number;
+	sourceDocumentsFailed: number;
 	errors: Array<{ scope: string; code: string }>;
 };

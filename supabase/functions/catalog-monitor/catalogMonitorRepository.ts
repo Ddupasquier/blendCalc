@@ -11,13 +11,16 @@ import type {
 	ProbableSafetyAlertMatch,
 	ProviderSnapshotChange,
 	SafetyAlertIngestionClaim,
+	SourcePolicyDocumentClaim,
+	SourcePolicyDocumentObservation,
 } from "./types.ts";
 
 const requireData = <Value>(
 	response: { data: Value | null; error: { message: string } | null },
 	operation: string,
 ) => {
-	if (response.error) throw new Error(`${operation}: ${response.error.message}`);
+	if (response.error)
+		throw new Error(`${operation}: ${response.error.message}`);
 	if (response.data === null) throw new Error(`${operation}: no data returned`);
 	return response.data;
 };
@@ -31,7 +34,10 @@ export class CatalogMonitorRepository {
 			.select("enabled, product_batch_size, safety_alert_page_size")
 			.eq("id", true)
 			.single();
-		return requireData(response, "Read catalog monitor settings") as CatalogMonitorSettings;
+		return requireData(
+			response,
+			"Read catalog monitor settings",
+		) as CatalogMonitorSettings;
 	}
 
 	async startRun(invocationSource: "cron" | "manual" | "test") {
@@ -40,19 +46,23 @@ export class CatalogMonitorRepository {
 			.insert({ invocation_source: invocationSource })
 			.select("id")
 			.single();
-		return (requireData(response, "Start catalog monitor run") as { id: string }).id;
+		return (
+			requireData(response, "Start catalog monitor run") as { id: string }
+		).id;
 	}
 
 	async finishRun(runId: string, summary: CatalogMonitorRunSummary) {
 		const successfulOperations =
 			summary.productJobsUnchanged +
 			summary.productJobsChanged +
-			summary.safetyAlertsObserved;
-		const status = summary.errors.length === 0
-			? "completed"
-			: successfulOperations > 0
-				? "partial"
-				: "failed";
+			summary.safetyAlertsObserved +
+			summary.sourceDocumentsChecked;
+		const status =
+			summary.errors.length === 0
+				? "completed"
+				: successfulOperations > 0
+					? "partial"
+					: "failed";
 		const response = await this.supabase
 			.from("catalog_monitor_runs")
 			.update({
@@ -65,18 +75,28 @@ export class CatalogMonitorRepository {
 				safety_alerts_observed: summary.safetyAlertsObserved,
 				safety_alerts_changed: summary.safetyAlertsChanged,
 				safety_matches_activated: summary.safetyMatchesActivated,
+				source_documents_checked: summary.sourceDocumentsChecked,
+				source_documents_changed: summary.sourceDocumentsChanged,
+				source_documents_failed: summary.sourceDocumentsFailed,
 				error_summary: summary.errors,
 			})
 			.eq("id", runId);
-		if (response.error) throw new Error(`Finish catalog monitor run: ${response.error.message}`);
+		if (response.error)
+			throw new Error(`Finish catalog monitor run: ${response.error.message}`);
 	}
 
 	async claimProductJobs(runId: string, limit: number) {
-		const response = await this.supabase.rpc("claim_catalog_revalidation_jobs", {
-			p_run_id: runId,
-			p_limit: limit,
-		});
-		return requireData(response, "Claim catalog revalidation jobs") as CatalogRevalidationJob[];
+		const response = await this.supabase.rpc(
+			"claim_catalog_revalidation_jobs",
+			{
+				p_run_id: runId,
+				p_limit: limit,
+			},
+		);
+		return requireData(
+			response,
+			"Claim catalog revalidation jobs",
+		) as CatalogRevalidationJob[];
 	}
 
 	async completeProductJob(
@@ -92,13 +112,19 @@ export class CatalogMonitorRepository {
 			| "skipped",
 		errorCode?: string,
 	) {
-		const response = await this.supabase.rpc("complete_catalog_revalidation_job", {
-			p_queue_id: job.id,
-			p_claim_token: job.claim_token,
-			p_result: result,
-			p_error_code: errorCode ?? null,
-		});
-		if (response.error) throw new Error(`Complete catalog revalidation job: ${response.error.message}`);
+		const response = await this.supabase.rpc(
+			"complete_catalog_revalidation_job",
+			{
+				p_queue_id: job.id,
+				p_claim_token: job.claim_token,
+				p_result: result,
+				p_error_code: errorCode ?? null,
+			},
+		);
+		if (response.error)
+			throw new Error(
+				`Complete catalog revalidation job: ${response.error.message}`,
+			);
 	}
 
 	async confirmProviderMetadataUnchanged(
@@ -129,8 +155,14 @@ export class CatalogMonitorRepository {
 			.order("created_at", { ascending: false })
 			.limit(1)
 			.maybeSingle();
-		if (response.error) throw new Error(`Read latest provider snapshot: ${response.error.message}`);
-		return response.data?.normalized_snapshot as NormalizedProviderSnapshot | null ?? null;
+		if (response.error)
+			throw new Error(
+				`Read latest provider snapshot: ${response.error.message}`,
+			);
+		return (
+			(response.data
+				?.normalized_snapshot as NormalizedProviderSnapshot | null) ?? null
+		);
 	}
 
 	async recordProviderSnapshot(
@@ -144,29 +176,36 @@ export class CatalogMonitorRepository {
 		},
 		changes: ProviderSnapshotChange[],
 	) {
-		const response = await this.supabase.rpc("record_catalog_provider_snapshot", {
-			p_queue_id: job.id,
-			p_claim_token: job.claim_token,
-			p_raw_payload: snapshot.rawPayload,
-			p_normalized_snapshot: snapshot.normalizedSnapshot,
-			p_content_hash: snapshot.contentHash,
-			p_provider_revision: snapshot.providerRevision,
-			p_provider_updated_at: snapshot.providerUpdatedAt,
-			p_observed_at: new Date().toISOString(),
-			p_changes: changes,
-		});
+		const response = await this.supabase.rpc(
+			"record_catalog_provider_snapshot",
+			{
+				p_queue_id: job.id,
+				p_claim_token: job.claim_token,
+				p_raw_payload: snapshot.rawPayload,
+				p_normalized_snapshot: snapshot.normalizedSnapshot,
+				p_content_hash: snapshot.contentHash,
+				p_provider_revision: snapshot.providerRevision,
+				p_provider_updated_at: snapshot.providerUpdatedAt,
+				p_observed_at: new Date().toISOString(),
+				p_changes: changes,
+			},
+		);
 		return requireData(response, "Record provider snapshot") as
-			| "baseline"
-			| "unchanged"
-			| "changed";
+			"baseline" | "unchanged" | "changed";
 	}
 
 	async claimSafetyAlertSources(runId: string) {
-		const response = await this.supabase.rpc("claim_safety_alert_ingestion_sources", {
-			p_run_id: runId,
-			p_limit: 2,
-		});
-		return requireData(response, "Claim food safety alert sources") as SafetyAlertIngestionClaim[];
+		const response = await this.supabase.rpc(
+			"claim_safety_alert_ingestion_sources",
+			{
+				p_run_id: runId,
+				p_limit: 2,
+			},
+		);
+		return requireData(
+			response,
+			"Claim food safety alert sources",
+		) as SafetyAlertIngestionClaim[];
 	}
 
 	async completeSafetyAlertSource(
@@ -176,15 +215,50 @@ export class CatalogMonitorRepository {
 		sourceUpdatedAt: string | null,
 		errorCode?: string,
 	) {
-		const response = await this.supabase.rpc("complete_safety_alert_ingestion_source", {
-			p_provider_key: claim.provider_key,
-			p_claim_token: claim.claim_token,
-			p_success: success,
-			p_cursor_value: cursor,
-			p_source_updated_at: sourceUpdatedAt,
-			p_error_code: errorCode ?? null,
-		});
-		if (response.error) throw new Error(`Complete food safety alert source: ${response.error.message}`);
+		const response = await this.supabase.rpc(
+			"complete_safety_alert_ingestion_source",
+			{
+				p_provider_key: claim.provider_key,
+				p_claim_token: claim.claim_token,
+				p_success: success,
+				p_cursor_value: cursor,
+				p_source_updated_at: sourceUpdatedAt,
+				p_error_code: errorCode ?? null,
+			},
+		);
+		if (response.error)
+			throw new Error(
+				`Complete food safety alert source: ${response.error.message}`,
+			);
+	}
+
+	async claimSourcePolicyDocuments(runId: string) {
+		const response = await this.supabase.rpc(
+			"claim_source_policy_document_checks",
+			{ p_run_id: runId, p_limit: 2 },
+		);
+		return requireData(
+			response,
+			"Claim source policy documents",
+		) as SourcePolicyDocumentClaim[];
+	}
+
+	async completeSourcePolicyDocument(
+		claim: SourcePolicyDocumentClaim,
+		observation: SourcePolicyDocumentObservation | null,
+		errorCode?: string,
+	) {
+		const response = await this.supabase.rpc(
+			"complete_source_policy_document_check",
+			{
+				p_document_id: claim.document_id,
+				p_claim_token: claim.claim_token,
+				p_observation: observation,
+				p_error_code: errorCode ?? null,
+			},
+		);
+		return requireData(response, "Complete source policy document check") as
+			"baseline" | "unchanged" | "changed" | "unavailable";
 	}
 
 	async readSafetyMatchCandidates() {
@@ -194,7 +268,10 @@ export class CatalogMonitorRepository {
 			.eq("status", "active")
 			.order("id")
 			.limit(1000);
-		return requireData(response, "Read food safety match candidates") as CatalogSafetyMatchCandidate[];
+		return requireData(
+			response,
+			"Read food safety match candidates",
+		) as CatalogSafetyMatchCandidate[];
 	}
 
 	async recordOfficialSafetyAlert(
@@ -205,25 +282,33 @@ export class CatalogMonitorRepository {
 		identifiers: OfficialSafetyAlertIdentifier[],
 		probableMatches: ProbableSafetyAlertMatch[],
 	) {
-		const response = await this.supabase.rpc("record_official_food_safety_alert", {
-			p_provider_key: providerKey,
-			p_alert: normalizedAlert,
-			p_raw_payload: rawPayload,
-			p_normalized_payload: normalizedAlert,
-			p_content_hash: contentHash,
-			p_identifiers: identifiers,
-			p_probable_matches: probableMatches,
-			p_observed_at: new Date().toISOString(),
-		});
-		const result = requireData(response, "Record official food safety alert") as Array<{
+		const response = await this.supabase.rpc(
+			"record_official_food_safety_alert",
+			{
+				p_provider_key: providerKey,
+				p_alert: normalizedAlert,
+				p_raw_payload: rawPayload,
+				p_normalized_payload: normalizedAlert,
+				p_content_hash: contentHash,
+				p_identifiers: identifiers,
+				p_probable_matches: probableMatches,
+				p_observed_at: new Date().toISOString(),
+			},
+		);
+		const result = requireData(
+			response,
+			"Record official food safety alert",
+		) as Array<{
 			content_changed: boolean;
 			exact_matches_activated: number;
 			probable_matches_queued: number;
 		}>;
-		return result[0] ?? {
-			content_changed: false,
-			exact_matches_activated: 0,
-			probable_matches_queued: 0,
-		};
+		return (
+			result[0] ?? {
+				content_changed: false,
+				exact_matches_activated: 0,
+				probable_matches_queued: 0,
+			}
+		);
 	}
 }
