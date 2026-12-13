@@ -13,7 +13,6 @@ export type MixPanelSectionProps = {
 	attentionTone?: MixPanelAttentionTone;
 	class?: string;
 	ariaLabel?: string;
-	tutorialReveal?: string;
 	onOpenChange?: (open: boolean) => void;
 	summaryEnd?: Snippet;
 	children: Snippet;

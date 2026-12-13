@@ -9,8 +9,7 @@
 	} from "$lib/utils/ingredients/ingredientListUi";
 	import type { MixIngredientOptionProps } from "./types";
 
-	let { food, selected, tutorialTarget, onSelect }: MixIngredientOptionProps =
-		$props();
+	let { food, selected, onSelect }: MixIngredientOptionProps = $props();
 	const warning = $derived(getPrimaryFoodWarning(food));
 	const favorite = createFoodFavoriteState(() => food);
 	const warningFrameTone = $derived(getFoodWarningFrameTone(food));
@@ -22,7 +21,6 @@
 	class:mix-ingredient-option--warning={warningFrameTone !== null}
 	data-warning-tone={warningFrameTone ?? undefined}
 	data-favorite={favorite.favoriteState?.favorite || undefined}
-	data-tutorial-target={tutorialTarget}
 >
 	<IngredientCardMedia {food} />
 	{#if warningFrameTone}

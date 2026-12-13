@@ -539,11 +539,10 @@
 				{:else if recipes.length > 0}
 					{#if visibleRecipes.length > 0}
 						<ul class="saved-page__list" aria-label="Saved recipes">
-							{#each visibleRecipes as recipe, index (recipe.id)}
+							{#each visibleRecipes as recipe (recipe.id)}
 								<li animate:flip={{ duration: getListReflowDuration() }}>
 									<SavedRecipeCard
 										{recipe}
-										tutorialTarget={index === 0 ? "saved-recipe" : undefined}
 										loading={loadingRecipeId === recipe.id}
 										deleting={deletingRecipeId === recipe.id}
 										disabled={loadingRecipeId !== null ||

@@ -1,15 +1,10 @@
 <script lang="ts">
 	import type { ProfileSettingsSectionProps } from "./types";
 
-	let {
-		title,
-		description,
-		tutorialTarget,
-		children,
-	}: ProfileSettingsSectionProps = $props();
+	let { title, description, children }: ProfileSettingsSectionProps = $props();
 </script>
 
-<section class="profile-settings-section" data-tutorial-target={tutorialTarget}>
+<section class="profile-settings-section">
 	<header class="profile-settings-section__header">
 		<h2>{title}</h2>
 		<p>{description}</p>

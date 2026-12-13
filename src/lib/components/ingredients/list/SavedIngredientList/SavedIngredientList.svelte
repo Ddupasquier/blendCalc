@@ -295,7 +295,7 @@
 				bind:this={listElement}
 				onscroll={handleListScroll}
 			>
-				{#each foods as food, index (food.fdcId)}
+				{#each foods as food (food.fdcId)}
 					{@const actionKey = getIngredientActionKey(activeList, food.fdcId)}
 					{@const warning = getPrimaryFoodWarning(food)}
 					{@const isChecked = selectedIdSet.has(food.fdcId)}
@@ -322,10 +322,6 @@
 							moveLabel={getIngredientMoveLabel(activeList)}
 							category={getFoodDisplayCategory(food)}
 							{warning}
-							tutorialCardTarget={index === 0 ? "ingredient-card" : undefined}
-							tutorialActionsTarget={index === 0
-								? "ingredient-actions"
-								: undefined}
 							onToggle={() => onToggle(food.fdcId)}
 							onEnterSelection={() => enterSelectionMode(food.fdcId)}
 							onPreview={() => onPreview(food)}
