@@ -46,6 +46,11 @@ policies, or core data ownership changes.
 - Security-definer functions use a controlled search path, derive user ownership from
   `auth.uid()` when user-scoped, and receive explicit role grants rather than inheriting
   PostgreSQL's default public execution privilege.
+- RLS policies call `auth.uid()` and the other request helpers through a scalar
+  subquery, such as `user_id = (select auth.uid())`, so PostgreSQL evaluates them once
+  per statement instead of once per row.
+  `supabase/tests/database/policy_auth_initplan.test.sql` fails for a bare call in a
+  `public` policy.
 - Extensions live in the `extensions` schema, never `public`. A function with an empty
   search path names extension functions with that schema, such as
   `extensions.similarity`.
