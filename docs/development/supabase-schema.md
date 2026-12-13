@@ -350,13 +350,17 @@ Notes:
 
 ### `custom_foods`
 
-Private custom ingredients are written through `save_custom_food` (or the bulk
-`save_custom_foods` recovery path), not through direct browser inserts or updates. The
-database derives the owner from the signed-in session, validates the food name, serving
-weight, canonical category, GTIN check digit, required nutrients, nutrient catalog
-membership, duplicate nutrients, nonnegative values, and active nutrient relationship
-rules in one transaction. A `category_option_id` foreign key records the canonical
-category separately from the preserved source/category strings in the food JSON. Direct
+Private custom ingredients are written through `save_custom_food`, not through direct
+browser inserts or updates. The database derives the owner from the signed-in session,
+validates the food name, serving weight, canonical category, GTIN check digit, nutrient
+catalog membership, duplicate nutrients, nonnegative values, and active nutrient
+relationship rules in one transaction. No nutrient is required for a private save:
+unreported values stay unknown, even when the label reports none. Only sharing a
+standard label requires the core nutrients, and catalog submissions enforce that. A
+refused save raises `invalid_parameter_value` (`22023`), which the app reports as
+details that need review rather than a connection problem. A `category_option_id`
+foreign key records the canonical category separately from the preserved
+source/category strings in the food JSON. Direct
 authenticated inserts and updates are revoked so browser code cannot bypass this
 validation path. Database triggers mirror that canonical label into the compatibility
 `food.foodCategory` field; `Custom Ingredient` is never used as a category substitute.

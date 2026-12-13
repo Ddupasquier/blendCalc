@@ -13,14 +13,13 @@ const normalizedData = vi.hoisted(() => ({
 vi.mock("$lib/supabase/client", () => ({
 	getSupabaseBrowserClient: () => ({ rpc: supabaseMocks.rpc }),
 }));
-vi.mock(
-	"$lib/utils/storage/supabase/normalizedNutrients",
-	() => ({ readNormalizedNutrientsByParent: normalizedData.readNormalizedNutrientsByParent }),
-);
-vi.mock(
-	"$lib/utils/storage/supabase/servings",
-	() => ({ readFoodServingsByParent: normalizedData.readFoodServingsByParent }),
-);
+vi.mock("$lib/utils/storage/supabase/normalizedNutrients", () => ({
+	readNormalizedNutrientsByParent:
+		normalizedData.readNormalizedNutrientsByParent,
+}));
+vi.mock("$lib/utils/storage/supabase/servings", () => ({
+	readFoodServingsByParent: normalizedData.readFoodServingsByParent,
+}));
 
 import {
 	readCloudCustomFoodByBarcode,
@@ -90,6 +89,22 @@ describe("custom-food Supabase storage", () => {
 	);
 
 	it.each([
+		["22023", "rejected"],
+		["PGRST301", "error"],
+		[undefined, "error"],
+	] as const)(
+		"maps database error code %s to the %s result",
+		async (code, result) => {
+			supabaseMocks.rpc.mockResolvedValue({
+				data: null,
+				error: { code, message: "Database detail stays internal." },
+			});
+
+			await expect(saveCloudCustomFood(food)).resolves.toBe(result);
+		},
+	);
+
+	it.each([
 		["barcode", "00012345678905", readCloudCustomFoodByBarcode],
 		["name_key", "backend validated food", readCloudCustomFoodByNameKey],
 	] as const)(
@@ -97,15 +112,16 @@ describe("custom-food Supabase storage", () => {
 		async (column, value, readFood) => {
 			const query = createReadClient();
 
-			await expect(readFood(value, {
-				supabase: query.client,
-				userId: "user-1",
-			})).resolves.toMatchObject({ description: food.description });
+			await expect(
+				readFood(value, {
+					supabase: query.client,
+					userId: "user-1",
+				}),
+			).resolves.toMatchObject({ description: food.description });
 
 			expect(query.from).toHaveBeenCalledWith("custom_foods");
 			expect(query.matchUser).toHaveBeenCalledWith("user_id", "user-1");
 			expect(query.matchValue).toHaveBeenCalledWith(column, value);
 		},
 	);
-
 });

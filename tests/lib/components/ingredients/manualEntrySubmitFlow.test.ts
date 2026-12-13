@@ -301,4 +301,35 @@ describe("manual entry catalog submission", () => {
 		expect(mocks.submitSharedProduct).toHaveBeenCalledOnce();
 		expect(mocks.notifyIngredientListsChanged).not.toHaveBeenCalled();
 	});
+
+	it.each([
+		[
+			"rejected",
+			"This ingredient wasn’t saved because some of its details weren’t accepted. Review each step, then try again.",
+		],
+		[
+			"error",
+			"This ingredient could not be saved. Check your connection and try again.",
+		],
+	] as const)(
+		"explains a %s private save without using the ingredient",
+		async (saveResult, message) => {
+			const useIngredient = vi.fn().mockResolvedValue(true);
+			mocks.saveCustomFood.mockResolvedValue(saveResult);
+
+			const result = await saveManualEntryCustomFood({
+				food,
+				name: food.description,
+				normalizedBarcode: food.barcode ?? null,
+				shareWithCatalog: true,
+				photos,
+				reviewFlags: [],
+				useIngredient,
+			});
+
+			expect(result).toEqual({ status: "error", error: message });
+			expect(useIngredient).not.toHaveBeenCalled();
+			expect(mocks.submitSharedProduct).not.toHaveBeenCalled();
+		},
+	);
 });
