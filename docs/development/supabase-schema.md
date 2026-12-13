@@ -452,6 +452,7 @@ Notes:
 - Server boundaries return approved codes with bounded, non-sensitive parameters.
 - Guest barcode trial and catalog intake idempotency failures are registered with
   request-blocking severity, system ownership, and no automated repair capability.
+  The account data download's hourly limit and failed build use the same registration.
 - Friendly wording belongs to the versioned application message catalog so it remains
   available during database outages and can be tested, revised, and translated.
 - `automated_repair_allowed` can be true only with a named reviewed handler. It never
@@ -2543,8 +2544,12 @@ Notes:
 - Authentication, password, Profile, and Moderation form actions use persistent quotas
   in addition to the API, external lookup, upload, and catalog-submission scopes.
 - Current and future Data API roles do not receive `TRUNCATE`, `REFERENCES`, `TRIGGER`,
-  or `MAINTAIN` table privileges. Public function execution is revoked by default and
-  each browser-callable RPC must be granted intentionally.
+  or `MAINTAIN` table privileges. PostgreSQL grants `EXECUTE` on every new function to
+  `PUBLIC`, and a per-schema default privilege cannot remove that global default, so
+  each migration revokes it from `public`, `anon` and `authenticated` and grants each
+  browser-callable RPC intentionally. Trigger functions need no grant to fire, and a
+  database test fails when an application function in `public` keeps the `PUBLIC`
+  grant or is executable by `anon`.
 - Reference rebuild and internal synchronization functions, including
   `sync_nutrient_manual_entry_fields` and
   `sync_user_compatibility_rules(uuid, text[], text[])`, are service-only.

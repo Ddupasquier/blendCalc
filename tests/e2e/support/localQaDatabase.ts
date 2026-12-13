@@ -1147,3 +1147,16 @@ export const readLocalQaCatalogFoodByBarcode = async (
 		sharedProductId: data.id,
 	};
 };
+
+/**
+ * Clears the hourly account-data export limit so a scenario can download again. The
+ * scope matches `ACCOUNT_DATA_EXPORT_RATE_LIMIT_POLICY` in the export server module.
+ */
+export const resetLocalQaAccountDataExportLimits = async () => {
+	const admin = await createLocalQaServiceRoleDatabaseClient();
+	const { error } = await admin
+		.from("request_rate_limits")
+		.delete()
+		.eq("scope", "account-data-export");
+	if (error) throw error;
+};

@@ -8,7 +8,7 @@
 <LegalNoticeShell>
 	<header>
 		<h1>Privacy &amp; advertising</h1>
-		<p>Last updated December 11, 2026</p>
+		<p>Last updated December 12, 2026</p>
 	</header>
 	<p>
 		{APP_NAME} is operated by ModernCraft LLC, Oregon. Contact
@@ -149,10 +149,15 @@
 		<h2 id="your-information">Your information and requests</h2>
 		<p>
 			You can edit your profile, preferences, saved foods and recipes in the
-			app. Profile also offers <strong>Delete account data</strong>, which
-			immediately deletes your profile, lists, custom foods, saved recipes, Mix
-			goals, preferences and private images, and signs out every device. Your
-			sign-in stays so you can return to an empty account. Contact
+			app. Profile offers <strong>Download account data</strong>, which gives
+			you a copy of your profile and profile image, preferences, saved recipes,
+			custom foods, lists, Mix goals and product submissions as one file once an
+			hour. We build the file when you ask and do not keep or email it. Profile
+			also offers
+			<strong>Delete account data</strong>, which immediately deletes your
+			profile, lists, custom foods, saved recipes, Mix goals, preferences and
+			private images, and signs out every device. Your sign-in stays so you can
+			return to an empty account. Contact
 			<a href={`mailto:${MODERNCRAFT_CONTACT_EMAIL}`}
 				>{MODERNCRAFT_CONTACT_EMAIL}</a
 			>

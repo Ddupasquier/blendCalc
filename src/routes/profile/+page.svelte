@@ -9,6 +9,7 @@
 	import ViewHeader from "$lib/components/common/view/ViewHeader/ViewHeader.svelte";
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
 	import ProfileAccountDataDeletion from "$lib/components/profile/ProfileAccountDataDeletion/ProfileAccountDataDeletion.svelte";
+	import ProfileAccountDataExport from "$lib/components/profile/ProfileAccountDataExport/ProfileAccountDataExport.svelte";
 	import ProfileAccountDataSettings from "$lib/components/profile/ProfileAccountDataSettings/ProfileAccountDataSettings.svelte";
 	import ProfileAppearanceSettings from "$lib/components/profile/ProfileAppearanceSettings/ProfileAppearanceSettings.svelte";
 	import ProfilePlayfulMessageSettings from "$lib/components/profile/ProfilePlayfulMessageSettings/ProfilePlayfulMessageSettings.svelte";
@@ -219,6 +220,16 @@
 </BottomSheet>
 
 <BottomSheet
+	id="profile-download-account-data-sheet"
+	open={activeSettingsRoute === PROFILE_SETTINGS_ROUTES.downloadAccountData}
+	title="Download account data"
+	titleId="profile-download-account-data-sheet-title"
+	onClose={closeSettingsRoute}
+>
+	<ProfileAccountDataExport />
+</BottomSheet>
+
+<BottomSheet
 	id="profile-delete-account-data-sheet"
 	open={activeSettingsRoute === PROFILE_SETTINGS_ROUTES.deleteAccountData}
 	title="Delete account data"
@@ -302,8 +313,11 @@
 			<ProfileTutorialSettings />
 			<ProfileSessionSettings />
 			<ProfileAccountDataSettings
-				controls="profile-delete-account-data-sheet"
-				onOpen={() =>
+				exportControls="profile-download-account-data-sheet"
+				deletionControls="profile-delete-account-data-sheet"
+				onOpenExport={() =>
+					openSettingsRoute(PROFILE_SETTINGS_ROUTES.downloadAccountData)}
+				onOpenDeletion={() =>
 					openSettingsRoute(PROFILE_SETTINGS_ROUTES.deleteAccountData)}
 			/>
 		</div>

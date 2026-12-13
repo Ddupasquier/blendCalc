@@ -41,6 +41,8 @@ export const APP_ISSUE_CODES = [
 	"PUBLICATION_CONCERN_FAILED",
 	"TUTORIAL_CHOICE_INVALID",
 	"TUTORIAL_SAVE_FAILED",
+	"ACCOUNT_DATA_EXPORT_LIMITED",
+	"ACCOUNT_DATA_EXPORT_FAILED",
 	"NUTRIENT_CHILD_EXCEEDS_PARENT",
 	"FOOD_INTRINSIC_ALLERGEN",
 	"FOOD_ALLERGEN_CONTAINS",
@@ -71,6 +73,13 @@ const issueCodes = new Set<string>(APP_ISSUE_CODES);
 const readString = (params: AppIssueParams, key: string, fallback: string) => {
 	const value = params[key];
 	return typeof value === "string" && value.trim() ? value.trim() : fallback;
+};
+
+const readPositiveWholeNumber = (params: AppIssueParams, key: string) => {
+	const value = params[key];
+	return typeof value === "number" && Number.isInteger(value) && value > 0
+		? value
+		: null;
 };
 
 const lowerLabel = (params: AppIssueParams, key: string, fallback: string) =>
@@ -325,6 +334,24 @@ const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 		kind: "error",
 		title: "Choice wasn’t saved",
 		message: "We couldn’t save that choice. Please try again.",
+	},
+	ACCOUNT_DATA_EXPORT_LIMITED: {
+		kind: "error",
+		title: "Download already made this hour",
+		message: (params) => {
+			const minutes = readPositiveWholeNumber(params, "retryAfterMinutes");
+			const wait =
+				minutes === null
+					? "later"
+					: `in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+			return `You can download your account data once an hour. Try again ${wait}.`;
+		},
+	},
+	ACCOUNT_DATA_EXPORT_FAILED: {
+		kind: "error",
+		title: "Download couldn’t be prepared",
+		message:
+			"We couldn’t prepare your account data, so nothing was downloaded. Try again.",
 	},
 	NUTRIENT_CHILD_EXCEEDS_PARENT: {
 		kind: "warning",

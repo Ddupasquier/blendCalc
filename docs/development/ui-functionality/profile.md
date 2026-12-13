@@ -28,9 +28,9 @@ session and account-data settings. Detailed privacy, retention and storage rules
   visibility state.
 - Open Light/Dark Mode at `/profile/appearance`, Playful messages at
   `/profile/playful-messages`, Email preferences at `/profile/email-preferences`,
-  Profile details at `/profile/details`, Profile image at `/profile/image`, and Delete
-  account data at `/profile/delete-account-data` in the shared route-backed
-  `BottomSheet`.
+  Profile details at `/profile/details`, Profile image at `/profile/image`, Download
+  account data at `/profile/download-account-data`, and Delete account data at
+  `/profile/delete-account-data` in the shared route-backed `BottomSheet`.
 - Let each bottom-sheet title own the visible heading. Keep control-level semantic
   labels available to assistive technology without repeating the same visible wording
   inside the sheet.
@@ -183,9 +183,21 @@ The app-shell contract owns its privacy and advertising-refusal behavior.
 
 ## Account Data
 
-- The last section of Profile is `Account data` with one launcher, `Delete account
-data`, that opens the route-backed sheet. Name the action for what it does: it deletes
-  the account's data and keeps the sign-in, so never label it "Delete account".
+- The last section of Profile is `Account data` with two launchers, `Download account
+data` and then `Delete account data`, each opening its route-backed sheet. Name the
+  deletion for what it does: it deletes the account's data and keeps the sign-in, so
+  never label it "Delete account".
+- The download sheet says what the file contains, then a soft panel: one ZIP file with
+  the data as JSON, saved recipes as CSV files and the profile image; nothing is kept
+  on our side; one download an hour. [User Profiles](../user-profiles.md#account-data-download)
+  owns the exact contents.
+- `Download my data` is the full-width primary `RoundedActionButton`. It shows its busy
+  state while the server prepares the file, then the browser saves
+  `blendcalc-account-data-<date>.zip`, dated by the person's own calendar, and a success
+  `StatusMessage` titled "Download started" names the file. The sheet stays open.
+- A refused or failed request shows a danger `StatusMessage` with the server's message:
+  within the hour it names the minutes until the next download, and a failed build says
+  nothing was downloaded. Signed-out requests get `401` and no data.
 - The sheet opens with a warning `StatusMessage` listing what is deleted right away and
   that every device is signed out, then a plain "What stays" paragraph: the sign-in,
   community contributions without the person's name, and required moderation and consent

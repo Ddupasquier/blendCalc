@@ -15,7 +15,7 @@ This document owns profile behavior and privacy. Auth configuration belongs in
 | Identity and appearance      | [Identity And Email Privacy](#identity-and-email-privacy) and [Appearance](#appearance)                                             |
 | Optional account preferences | [Playful Messages](#playful-messages), [Marketing Email](#marketing-email), and [Food Safety Preferences](#food-safety-preferences) |
 | Profile media and policy     | [Profile Images](#profile-images) and [Content Policy And Moderation Boundary](#content-policy-and-moderation-boundary)             |
-| Leaving                      | [Account Data Deletion](#account-data-deletion)                                                                                     |
+| Your data                    | [Account Data Download](#account-data-download) and [Account Data Deletion](#account-data-deletion)                                 |
 | Verification                 | [Change Verification](#change-verification)                                                                                         |
 
 ## Identity And Email Privacy
@@ -166,6 +166,50 @@ must not be added as an unreachable or speculative form before then.
 
 Account roles, blocks, audit history, and signup blocklists are documented in
 `docs/development/moderation.md`.
+
+## Account Data Download
+
+A person downloads a copy of their account data from Profile at
+`/profile/download-account-data` without contacting the owner.
+
+- `POST /api/account-data-export` builds the export when the signed-in owner asks and
+  returns it directly as one ZIP download. Nothing is stored, cached or emailed (owner
+  decision, December 12, 2026).
+- The verified session alone decides whose data is read. Every query uses the owner's
+  own session and filters on that account, so another account's rows cannot appear.
+- One export per account per hour, enforced on the server by the shared request rate
+  limit (scope `account-data-export`). A build that fails returns the allowance.
+- The flow is `src/lib/server/profile/accountDataExport.server.ts`; the file shapes
+  live in `src/lib/utils/profile/accountDataExport.ts`.
+
+The archive holds:
+
+| File                           | Contents                                                         |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `README.txt`                   | What each file holds                                             |
+| `account-data.json`            | Every section below, with `formatVersion` 1 and the export time  |
+| `saved-recipe-ingredients.csv` | One row per ingredient in each saved recipe                      |
+| `saved-recipe-nutrition.csv`   | One row per nutrition total in each saved recipe                 |
+| `profile-image.<extension>`    | The profile image, when there is one and storage could return it |
+
+`account-data.json` contains exactly:
+
+| Section                      | Contents                                                                                                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profile`                    | Display name, bio, appearance theme, playful messages setting, profile image description and status, and when the profile was created and updated                           |
+| `emailPreferences`           | Each marketing email topic and whether it is on                                                                                                                             |
+| `foodPreferences`            | Allergens, dietary restrictions, prioritized nutrients, unit system, default starting amount, package-label region and its source, and when sensitive data was acknowledged |
+| `savedRecipes`               | Name, save time, favorite state, servings, each ingredient with its amount and grams, and the recipe's nutrition totals marked complete, incomplete or unknown as on Saved  |
+| `customFoods`                | Name, brand, barcode, category, serving, ingredients, allergens, and each nutrient value with the amount of food it describes                                               |
+| `fridge`, `shoppingList`     | Each list item as the same food summary, with the time it was added                                                                                                         |
+| `catalogSubmissions`         | Each product the account submitted: name, brand, barcode, kind, intent, review and verification status, and the submitted food summary                                      |
+| `mixGoals`, `mixGoalPresets` | Active Mix goals and saved goal presets, with nutrient names and units                                                                                                      |
+
+Never included: moderator notes, validation reports, evidence photos and their paths,
+reviewer identities, provenance and image records inside stored food snapshots,
+moderation and enforcement history, consent ledgers, favorites of foods (recipe
+favorites appear on each recipe), tutorial and image-placement settings, API clients,
+and anything belonging to another account.
 
 ## Account Data Deletion
 
