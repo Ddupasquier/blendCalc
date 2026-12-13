@@ -46,6 +46,18 @@ policies, or core data ownership changes.
 - Security-definer functions use a controlled search path, derive user ownership from
   `auth.uid()` when user-scoped, and receive explicit role grants rather than inheriting
   PostgreSQL's default public execution privilege.
+- Extensions live in the `extensions` schema, never `public`. A function with an empty
+  search path names extension functions with that schema, such as
+  `extensions.similarity`.
+- Every foreign key has an index that reaches all of its rows, so deleting a parent never
+  scans the child table. A nullable reference may index only its filled rows with
+  `where <column> is not null`; a partial index for open or pending rows does not count.
+  Foreign keys into curated catalogs and append-only history that no runtime path
+  deletes stay unindexed, because their joins reach the parent's primary key.
+  `supabase/tests/database/database_index_hygiene.test.sql` lists those exceptions and
+  fails for any other unindexed foreign key.
+- No index repeats the leading key columns of another index; the same database test
+  enforces it.
 
 ## Core User Data
 
@@ -2784,7 +2796,8 @@ When schema changes:
 
 1. Add a migration in `supabase/migrations/`.
 2. Add RLS and grants intentionally.
-3. Add indexes for expected filtering, sorting, joins, and lookup paths.
+3. Add indexes for expected filtering, sorting, joins, and lookup paths, and for every
+   new foreign key under the rule in Schema Rules.
 4. Verify the complete migration chain against the resettable local database.
 5. Prove the currently deployed `main` application remains compatible with the expanded
    schema, then promote the exact additive migration source, this schema map, generated

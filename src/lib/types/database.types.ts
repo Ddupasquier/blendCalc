@@ -11987,8 +11987,6 @@ export type Database = {
 				Args: { p_shared_product_id: string };
 				Returns: boolean;
 			};
-			show_limit: { Args: Record<PropertyKey, never>; Returns: number };
-			show_trgm: { Args: { "": string }; Returns: string[] };
 			sync_nutrient_manual_entry_fields: {
 				Args: Record<PropertyKey, never>;
 				Returns: undefined;
