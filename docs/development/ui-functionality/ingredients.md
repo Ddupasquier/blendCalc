@@ -110,9 +110,13 @@ Required behavior:
   source-backed serving data, reported nutrition, optional extended nutrients, and
   available ingredient/allergen metadata;
 - select package-label context on Servings before nutrition validation. Standard labels
-  retain required serving and nutrient fields. Reviewed alcohol, kombucha, exempt, and
-  case-specific profiles allow legal omissions to remain unknown; regulated alcohol
-  still requires the explicit package ABV;
+  retain the required serving fields, and their core nutrient fields are required only
+  to share the label. A private save may leave any nutrient blank, including all of
+  them. Reviewed alcohol, kombucha, exempt, and case-specific profiles allow legal
+  omissions to remain unknown; regulated alcohol still requires the explicit package
+  ABV;
+- report a save the database refuses as details that need review, never as a
+  connection problem;
 - present one package serving as a readable sequence: optional printed gram weight,
   optional volume-or-item amount and unit, then optional package wording. Keep the
   wording field after the structured measure, explain that blank wording uses the

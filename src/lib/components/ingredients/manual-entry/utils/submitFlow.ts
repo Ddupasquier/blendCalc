@@ -182,6 +182,14 @@ export const saveManualEntryCustomFood = async ({
 		};
 	}
 
+	if (result === "rejected") {
+		return {
+			status: "error",
+			error:
+				"This ingredient wasn’t saved because some of its details weren’t accepted. Review each step, then try again.",
+		};
+	}
+
 	if (result === "error") {
 		return {
 			status: "error",

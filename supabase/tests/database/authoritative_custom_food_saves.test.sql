@@ -1,6 +1,6 @@
 begin;
 
-select plan(22);
+select plan(27);
 
 insert into auth.users (id, aud, role, email)
 values (
@@ -207,6 +207,74 @@ select ok(
 			and food.fdc_id = -730004
 	),
 	'the normalized serving projection retains exact user-entered lineage'
+);
+
+select is(
+	public.save_custom_food(
+		-730005,
+		pg_temp.qa_custom_food(-730005, 'Backend QA Calories Only', 0, 0)
+			|| jsonb_build_object(
+				'foodNutrients',
+				jsonb_build_array(jsonb_build_object('nutrientId', 1008, 'value', 210))
+			)
+	),
+	'saved',
+	'a private custom food saves with only the nutrition value its label reports'
+);
+
+select ok(
+	(
+		select jsonb_array_length(food.food -> 'foodNutrients') = 1
+			and (food.food -> 'foodNutrients' -> 0 ->> 'nutrientId')::bigint = 1008
+			and not exists (
+				select 1
+				from public.food_nutrients nutrient
+				where nutrient.custom_food_id = food.id
+					and nutrient.nutrient_id <> 1008
+			)
+		from public.custom_foods food
+		where food.user_id = auth.uid()
+			and food.fdc_id = -730005
+	),
+	'omitted core nutrition values stay absent instead of becoming zero'
+);
+
+select is(
+	public.save_custom_food(
+		-730006,
+		pg_temp.qa_custom_food(-730006, 'Backend QA Unreported Nutrition', 0, 0)
+			|| jsonb_build_object('foodNutrients', '[]'::jsonb)
+	),
+	'saved',
+	'a private custom food whose label reports no nutrition values saves'
+);
+
+select ok(
+	(
+		select jsonb_array_length(food.food -> 'foodNutrients') = 0
+			and not exists (
+				select 1
+				from public.food_nutrients nutrient
+				where nutrient.custom_food_id = food.id
+			)
+		from public.custom_foods food
+		where food.user_id = auth.uid()
+			and food.fdc_id = -730006
+	),
+	'unreported nutrition stays unknown instead of becoming zero'
+);
+
+select throws_ok(
+	$$
+		select public.save_custom_food(
+			-730007,
+			pg_temp.qa_custom_food(-730007, 'Backend QA Malformed Nutrition', 0, 0)
+				|| jsonb_build_object('foodNutrients', jsonb_build_object('nutrientId', 1008))
+		)
+	$$,
+	'22023',
+	'Food nutrients must be an array.',
+	'a malformed nutrition list is still rejected'
 );
 
 select is(
