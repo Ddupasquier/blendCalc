@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import MixSectionOrganizer from "$lib/components/mix/layout/MixSectionOrganizer/MixSectionOrganizer.svelte";
 import type { MixSectionId } from "$lib/utils/mix/ui/mixSectionOrder";
@@ -116,6 +117,75 @@ describe("MixSectionOrganizer", () => {
 			screen.getByText("Nutrient shape moved to position 1 of 5."),
 		).toBeInTheDocument();
 		expect(onOrderCommit).toHaveBeenCalledTimes(2);
+	});
+
+	it("keeps keyboard focus on the moved section while its order saves", async () => {
+		let committedOrder: MixSectionId[] = [...storedOrder];
+		const { rerender } = render(MixSectionOrganizer, {
+			props: {
+				order: [...storedOrder],
+				onOrderChange: vi.fn(),
+				onOrderCommit: (nextOrder: MixSectionId[]) => {
+					committedOrder = nextOrder;
+				},
+				onVisibilityChange: vi.fn(),
+				onDone: vi.fn(),
+			},
+		});
+		const handle = screen.getByRole("button", {
+			name: "Drag Nutrient shape to reorder",
+		});
+		handle.focus();
+		await fireEvent.keyDown(handle, { key: "End" });
+		// Like the page, pass back the committed order and mark its save as pending.
+		await rerender({ order: committedOrder, busy: true });
+		await tick();
+
+		expect(labels().at(-1)).toBe("Nutrient shape");
+		expect(handle).toBeEnabled();
+		expect(handle).toHaveFocus();
+		expect(
+			screen.getByRole("checkbox", { name: "Show Nutrient shape" }),
+		).toBeEnabled();
+
+		await fireEvent.keyDown(handle, { key: "ArrowUp" });
+		await tick();
+
+		expect(labels().at(-2)).toBe("Nutrient shape");
+		expect(handle).toHaveFocus();
+	});
+
+	it("keeps focus on the pressed move control or the handle at either end", async () => {
+		render(MixSectionOrganizer, {
+			props: {
+				order: [...storedOrder],
+				onOrderChange: vi.fn(),
+				onOrderCommit: vi.fn(),
+				onDone: vi.fn(),
+			},
+		});
+		const moveDown = screen.getByRole("button", {
+			name: "Move Goals down",
+		});
+		moveDown.focus();
+		await fireEvent.click(moveDown);
+		await tick();
+
+		expect(labels().slice(1, 3)).toEqual(["Warnings", "Goals"]);
+		expect(moveDown).toHaveFocus();
+
+		const moveUp = screen.getByRole("button", { name: "Move Goals up" });
+		moveUp.focus();
+		await fireEvent.click(moveUp);
+		await tick();
+		await fireEvent.click(moveUp);
+		await tick();
+
+		expect(labels()[0]).toBe("Goals");
+		expect(moveUp).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: "Drag Goals to reorder" }),
+		).toHaveFocus();
 	});
 
 	it("offers visibility changes only for analysis panels", async () => {
@@ -265,10 +335,15 @@ describe("MixSectionOrganizer", () => {
 			});
 		});
 
-		await fireEvent.pointerDown(
-			screen.getByRole("button", { name: "Drag Nutrient shape to reorder" }),
-			{ button: 0, pointerId: 17, clientY: 25 },
-		);
+		const handle = screen.getByRole("button", {
+			name: "Drag Nutrient shape to reorder",
+		});
+		handle.focus();
+		await fireEvent.pointerDown(handle, {
+			button: 0,
+			pointerId: 17,
+			clientY: 25,
+		});
 		const draggedItem = container.querySelector<HTMLElement>(
 			".mix-section-organizer__item--dragging",
 		);
@@ -292,6 +367,8 @@ describe("MixSectionOrganizer", () => {
 
 		expect(releasePointerCapture).toHaveBeenCalledWith(17);
 		expect(onOrderCommit).toHaveBeenCalledOnce();
+		await tick();
+		expect(handle).toHaveFocus();
 	});
 
 	it("lets the active row follow the pointer before its insertion slot changes", async () => {

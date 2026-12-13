@@ -34,7 +34,6 @@ describe("Mix section reorganization architecture", () => {
 		expect(organizerStyles).not.toContain("transform: scale(1.01)");
 		expect(organizer).toContain("getMotionSafeDuration");
 		expect(organizer).toContain('aria-live="polite"');
-		expect(organizer).toContain("disabled={busy}");
 		expect(organizer).toContain("Move ${getMixSectionLabel(sectionId)} up");
 		expect(organizer).toContain("Move ${getMixSectionLabel(sectionId)} down");
 	});
