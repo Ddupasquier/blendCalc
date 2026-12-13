@@ -1003,13 +1003,25 @@
 		if (saved) closeMixOverlay();
 	};
 
-	const openDeleteGoalPresetDialog = (templateId: string) => {
+	let goalPresetDeletionOpener: HTMLElement | null = null;
+	const openDeleteGoalPresetDialog = (
+		templateId: string,
+		opener: HTMLElement | null,
+	) => {
+		goalPresetDeletionOpener = opener;
 		goalConfiguration.clearDialogError();
 		navigateMixRoute({
 			overlay: MIX_ROUTE_OVERLAYS.deleteGoalPreset,
 			goalTemplateId: templateId,
 		});
 	};
+
+	// After a deletion the preset preview and its button are gone, so focus
+	// moves to the preset picker instead.
+	const getGoalPresetDeletionReturnFocusTarget = () =>
+		goalPresetDeletionOpener?.isConnected
+			? goalPresetDeletionOpener
+			: document.getElementById("goal-template");
 
 	const deleteGoalPreset = async () => {
 		const deleted = await goalConfiguration.deleteTemplate(
@@ -1572,6 +1584,7 @@
 		busy={resetActionBusy || ingredientAddBusy}
 		error={resetActionError}
 		danger
+		returnFocusTarget={getMixOptionsReturnFocusTarget}
 		onConfirm={confirmReset}
 		onCancel={closeMixOverlay}
 	/>
@@ -1585,6 +1598,7 @@
 		busy={goalConfiguration.state.dialogBusy}
 		error={goalConfiguration.state.dialogError}
 		danger
+		returnFocusTarget={getGoalPresetDeletionReturnFocusTarget}
 		onConfirm={deleteGoalPreset}
 		onCancel={closeMixOverlay}
 	/>

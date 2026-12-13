@@ -20,7 +20,8 @@ export type GoalTargetsProps = MixSectionDisclosureProps & {
 	onKeepExtraGoalsChange: (keepExtraGoals: boolean) => void;
 	onApplyTemplate: () => Promise<boolean>;
 	onSaveCurrentTemplate: () => void;
-	onDeleteTemplate: (templateId: string) => void;
+	/** `opener` is the pressed button, so focus can return to it. */
+	onDeleteTemplate: (templateId: string, opener: HTMLElement | null) => void;
 	onPreviewGoal: (id: string | number, value: string) => void;
 	onPreviewUpperGoal: (id: string | number, value: string) => void;
 	onUpdateGoal: (id: string | number, value: string) => void;

@@ -62,7 +62,10 @@ Mix draft saves are serialized in edit order so a slower older request cannot re
 newer change. A failed latest save remains visible without discarding the open draft.
 Goal-preset, reset, and recipe actions expose one pending state, reject duplicate
 triggers, preserve recoverable input, and keep their dialog open when the authoritative
-write fails.
+write fails. A reset confirmation opened from Mix options keeps focus while the options
+sheet finishes closing, then returns focus to Open mix options. The goal-preset delete
+confirmation returns focus to Delete preset, or to the preset picker once the preset is
+gone.
 
 ## Desktop Workspace
 
@@ -352,7 +355,8 @@ remain in status summaries and accessible text.
   private inventory requests.
 - Guest manual and barcode sheets receive keyboard focus while open. Closing a sheet keeps
   the picker and draft in place and returns focus to its launcher. Direct manual-entry
-  links use the connected label-entry button as their return target.
+  links use the connected label-entry button as their return target. Closing the
+  barcode scanner leaves label entry open with focus inside it.
 
 ## Selected Ingredients
 

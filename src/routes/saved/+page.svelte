@@ -7,7 +7,7 @@
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 	import { flip } from "svelte/animate";
-	import { onDestroy, onMount, tick } from "svelte";
+	import { onDestroy, onMount } from "svelte";
 	import {
 		captureAccountRequestOwner,
 		createAccountRequestContext,
@@ -265,10 +265,8 @@
 		}
 	};
 
-	const cancelRecipeLoad = async () => {
+	const cancelRecipeLoad = () => {
 		pendingRecipe = null;
-		await tick();
-		if (loadOpener?.isConnected) loadOpener.focus({ preventScroll: true });
 	};
 
 	const removeRecipe = async (recipe: SavedRecipe) => {
@@ -442,7 +440,8 @@
 		if (pendingRecipe)
 			void loadRecipe(pendingRecipe.recipe, pendingRecipe.draftKey);
 	}}
-	onCancel={() => void cancelRecipeLoad()}
+	returnFocusTarget={() => loadOpener}
+	onCancel={cancelRecipeLoad}
 />
 
 <ListSortSheet

@@ -565,7 +565,11 @@ Overlay rules:
   state.
 - Backdrop dismissal requires an intentional press that begins and ends on the backdrop;
   Escape is supported where a keyboard exists.
-- Modal focus moves inside, remains trapped, and returns to the opening control.
+- Modal focus moves inside, remains trapped, and returns to the opening control. When
+  that control is gone, focus returns to the nearest remaining control in the same flow.
+  A closing overlay never sends focus behind a modal that is still open; focus stays in,
+  or moves to, that modal. `ConfirmationDialog` requires an explicit return target
+  because Safari and WebKit focus a clicked button's container rather than the button.
 - Bottom sheets use `BottomSheet`; right-side full-content views use `RightSheet`;
   focused modal questions use the dialog primitives.
 - A bottom sheet has one visible title. Do not repeat that title as a body heading,

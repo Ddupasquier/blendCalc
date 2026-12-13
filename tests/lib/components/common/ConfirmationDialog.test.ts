@@ -6,16 +6,21 @@ const props = () => ({
 	open: true,
 	title: "Start a new Mix?",
 	description: "Replace the current draft.",
+	returnFocusTarget: null,
 	onConfirm: vi.fn(),
 	onCancel: vi.fn(),
 });
 
 describe("ConfirmationDialog", () => {
-	it("focuses Cancel, traps Tab, supports Escape, and restores its trigger", async () => {
+	it("focuses Cancel, traps Tab, supports Escape, and returns focus to its opener", async () => {
+		const container = document.createElement("main");
 		const trigger = document.createElement("button");
-		document.body.appendChild(trigger);
-		trigger.focus();
-		const input = props();
+		container.tabIndex = -1;
+		container.append(trigger);
+		document.body.appendChild(container);
+		// Safari and WebKit focus a clicked button’s container, not the button.
+		container.focus();
+		const input = { ...props(), returnFocusTarget: () => trigger };
 		const view = render(ConfirmationDialog, { props: input });
 		try {
 			const dialog = screen.getByRole("alertdialog", { name: input.title });
@@ -33,7 +38,7 @@ describe("ConfirmationDialog", () => {
 			await waitFor(() => expect(trigger).toHaveFocus());
 		} finally {
 			view.unmount();
-			trigger.remove();
+			container.remove();
 		}
 	});
 

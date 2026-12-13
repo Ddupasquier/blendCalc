@@ -1,5 +1,6 @@
 import { openIngredientSearch } from "./support/ingredientEntry";
 import {
+	emulateWebKitClickFocus,
 	expect,
 	expectCompactHeaderHidesAndRevealsWithScroll,
 	signInLocalQaAccount,
@@ -544,6 +545,7 @@ test(
 		await expect(
 			entry.getByRole("button", { name: "Search foods", exact: true }),
 		).toBeVisible();
+		await emulateWebKitClickFocus(page);
 		await entry
 			.getByRole("button", { name: "Scan barcode", exact: true })
 			.click();
