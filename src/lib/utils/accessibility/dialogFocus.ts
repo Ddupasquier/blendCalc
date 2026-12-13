@@ -10,6 +10,15 @@ export const DIALOG_FOCUSABLE_SELECTOR = [
 export type DialogReturnFocusTarget =
 	HTMLElement | null | (() => HTMLElement | null);
 
+const MODAL_DIALOG_SELECTOR = [
+	"[role='dialog'][aria-modal='true']",
+	"[role='alertdialog'][aria-modal='true']",
+].join(",");
+
+// Dialogs whose focus management has ended but which may still be leaving the
+// document, such as a sheet playing its closing transition.
+const closingDialogs = new WeakSet<HTMLElement>();
+
 const getFocusableElements = (container: HTMLElement) =>
 	Array.from(
 		container.querySelectorAll<HTMLElement>(DIALOG_FOCUSABLE_SELECTOR),
@@ -18,6 +27,17 @@ const getFocusableElements = (container: HTMLElement) =>
 			!element.closest("[hidden], [aria-hidden='true']") &&
 			element.getAttribute("aria-disabled") !== "true",
 	);
+
+const focusDialogStart = (dialog: HTMLElement) => {
+	const [firstFocusableElement] = getFocusableElements(dialog);
+	(firstFocusableElement ?? dialog).focus({ preventScroll: true });
+};
+
+/** Returns the last open modal dialog in document order, the one in front. */
+const getFrontModalDialog = (ownerDocument: Document) =>
+	Array.from(ownerDocument.querySelectorAll<HTMLElement>(MODAL_DIALOG_SELECTOR))
+		.filter((dialog) => !closingDialogs.has(dialog))
+		.at(-1) ?? null;
 
 export const manageDialogFocus = (
 	dialog: HTMLElement,
@@ -37,21 +57,37 @@ export const manageDialogFocus = (
 			? capturedReturnTarget()
 			: capturedReturnTarget;
 	let cancelled = false;
+	closingDialogs.delete(dialog);
 
 	queueMicrotask(() => {
 		if (cancelled || !dialog.isConnected) return;
-		const [firstFocusableElement] = getFocusableElements(dialog);
-		(firstFocusableElement ?? dialog).focus({ preventScroll: true });
+		focusDialogStart(dialog);
 	});
 
 	return () => {
 		cancelled = true;
+		closingDialogs.add(dialog);
 
 		const restoreFocus = () => {
-			const returnTarget = resolveReturnTarget();
-			if (!returnTarget?.isConnected) return;
 			if (dialog.isConnected) return;
+			const returnTarget = resolveReturnTarget();
 			const activeElement = document.activeElement;
+			// Focus never returns behind a modal dialog that is still open, such
+			// as a confirmation that replaced this dialog or a sheet it sat on.
+			const frontModalDialog = getFrontModalDialog(dialog.ownerDocument);
+			if (
+				frontModalDialog &&
+				!(returnTarget && frontModalDialog.contains(returnTarget))
+			) {
+				if (!(
+					activeElement instanceof Node &&
+					frontModalDialog.contains(activeElement)
+				)) {
+					focusDialogStart(frontModalDialog);
+				}
+				return;
+			}
+			if (!returnTarget?.isConnected) return;
 			if (
 				activeElement === returnTarget ||
 				(preserveOutsideFocus &&

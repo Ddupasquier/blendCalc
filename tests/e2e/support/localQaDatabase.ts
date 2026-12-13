@@ -1074,6 +1074,34 @@ export const deleteLocalQaSavedRecipesByNamePrefix = async (
 	}
 };
 
+export const deleteLocalQaGoalPresetsByNamePrefix = async (
+	parallelWorkerIndex: number,
+	namePrefix: string,
+) => {
+	const supabase =
+		await getAuthenticatedLocalQaDatabaseClient(parallelWorkerIndex);
+
+	const { data, error } = await supabase
+		.from("user_mix_goal_templates")
+		.select("id")
+		.ilike("display_name", `${namePrefix}%`);
+	if (error) throw error;
+
+	for (const row of data ?? []) {
+		const deleted = await retryOnDeadlock(async () => {
+			const { data: deletedPreset, error: deleteError } = await supabase.rpc(
+				"delete_user_mix_goal_template",
+				{ p_template_id: row.id },
+			);
+			if (deleteError) throw deleteError;
+			return deletedPreset;
+		});
+		if (deleted !== true) {
+			throw new Error(`Local QA goal preset ${row.id} could not be deleted.`);
+		}
+	}
+};
+
 /** Save one recipe through the account's own write path, as the app does. */
 export const saveLocalQaSavedRecipe = async (
 	parallelWorkerIndex: number,

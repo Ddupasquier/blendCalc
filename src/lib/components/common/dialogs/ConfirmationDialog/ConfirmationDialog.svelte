@@ -19,11 +19,18 @@
 		busy = false,
 		danger = false,
 		error = "",
+		returnFocusTarget,
 		onConfirm,
 		onCancel,
 	}: ConfirmationDialogProps = $props();
+	// The target is read when the dialog closes, not tracked by this effect.
+	const resolveReturnFocusTarget = () =>
+		typeof returnFocusTarget === "function"
+			? returnFocusTarget()
+			: returnFocusTarget;
 	$effect(() => {
-		if (open && dialogElement) return manageDialogFocus(dialogElement);
+		if (open && dialogElement)
+			return manageDialogFocus(dialogElement, resolveReturnFocusTarget);
 	});
 	const handleKeydown = (event: KeyboardEvent) => {
 		if (event.key === "Escape") {

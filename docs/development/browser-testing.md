@@ -213,9 +213,11 @@ both approved production hostnames against the budgets in
   app's own module and stylesheet loads, which WebKit reports as a page error.
 - macOS Safari and WebKit leave a clicked button unfocused and focus its nearest
   focusable container instead, such as the app's `main` (`tabindex="-1"`). A test of
-  focus returning to a clicked opener reproduces that on every engine with a one-shot
-  capture `mousedown` handler that focuses the container, so Chromium runs catch the
-  regression too. The Profile settings routed-sheet focus test shows the pattern.
+  focus returning to a clicked opener reproduces that on every engine with a capture
+  `mousedown` handler that focuses the container, so Chromium runs catch the regression
+  too. `emulateWebKitClickFocus` in `tests/e2e/support/browserTest.ts` installs it until
+  the next navigation; the Profile settings routed-sheet focus test uses a one-shot
+  version for its launcher click.
 - Read geometry that one assertion compares, such as a control's box and the boundary
   that clips it, in a single synchronous `evaluate`. Separate `boundingBox` calls land
   in different frames while a sheet is still sliding in, and the parts then appear to

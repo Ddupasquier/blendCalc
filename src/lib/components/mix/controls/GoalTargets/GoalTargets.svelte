@@ -208,7 +208,13 @@
 					<ActionButton
 						size="small"
 						variant="danger"
-						onclick={() => onDeleteTemplate(selectedTemplate.id)}
+						onclick={(event) =>
+							onDeleteTemplate(
+								selectedTemplate.id,
+								event.currentTarget instanceof HTMLElement
+									? event.currentTarget
+									: null,
+							)}
 						disabled={busy}>Delete preset</ActionButton
 					>
 				{/if}

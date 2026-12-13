@@ -507,4 +507,28 @@ export const scrollIntoViewAndSettle = async (locator: Locator) => {
 	);
 };
 
+/**
+ * Reproduce macOS Safari and WebKit click focus on every engine until the
+ * next navigation: a clicked button stays unfocused and its nearest focusable
+ * container, such as the app's `main` or an open sheet, takes focus instead.
+ */
+export const emulateWebKitClickFocus = (page: Page) =>
+	page.evaluate(() => {
+		window.addEventListener(
+			"mousedown",
+			(event) => {
+				const button =
+					event.target instanceof Element
+						? event.target.closest("button")
+						: null;
+				const container =
+					button?.parentElement?.closest<HTMLElement>("[tabindex]");
+				if (!container) return;
+				event.preventDefault();
+				container.focus();
+			},
+			{ capture: true },
+		);
+	});
+
 export { expect };
