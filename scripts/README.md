@@ -176,8 +176,8 @@ even when Edge Runtime is excluded; function environment files are never copied.
 also used by the test-database manager: it stages the workdir and refuses hosted-link
 flags, then runs the CLI locked in `package.json` with the current Node.js instead of
 the first `supabase` on the caller's `PATH`. The CLI runs from the staged workdir
-because it parses `supabase/.env` and `supabase/.env.local` under its working directory
-whatever `--workdir` says; staged workdirs never contain them.
+because it parses the `.env` and `.env.local` files in the `supabase/` directory under
+its working directory whatever `--workdir` says; staged workdirs never contain them.
 
 `scripts/operations/environment/run_production_development.mjs` owns `dev:local` and port
 `5173`. It reads only the reviewed production-development allowlist from the ignored,
