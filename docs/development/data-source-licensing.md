@@ -17,13 +17,13 @@ each individual source and asset licence.
 
 ## Ledger Navigation
 
-| Area                      | Sections                                                                                                                                                                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Decision model            | [Compliance model](#compliance-model) and [status summary](#status-summary)                                                                                                                                                          |
-| Food data                 | [USDA](#usda-fooddata-central), [Open Food Facts](#open-food-facts), [COLA Cloud](#cola-cloud), [CNF](#canadian-nutrient-file-2026), [CoFID](#uk-cofid-2021), and [Australian data](#australian-food-composition-database-release-3) |
-| Standards and tools       | [UCUM](#ucum-unit-standard), [GS1 Digital Link](#gs1-digital-link), and [label OCR](#nutrition-label-ocr-and-tesseractjs)                                                                                                            |
-| Images and community data | [Product images](#product-images), [community submissions](#community-and-user-label-data), and [inactive sources](#retired-or-inactive-sources)                                                                                     |
-| Release work              | [Known blockers](#known-gaps-and-release-blockers), [source changes](#adding-or-changing-a-source), [public API gate](#public-api-release-gate), and [repository locations](#authoritative-repository-locations)                     |
+| Area                      | Sections                                                                                                                                                                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Decision model            | [Compliance model](#compliance-model) and [status summary](#status-summary)                                                                                                                                                                                         |
+| Food data                 | [USDA](#usda-fooddata-central), [Open Food Facts](#open-food-facts), [COLA Cloud](#cola-cloud), [CNF](#canadian-nutrient-file-2026), [CoFID](#uk-cofid-2021), and [Australian data](#australian-food-composition-database-release-3)                                |
+| Standards and tools       | [UCUM](#ucum-unit-standard), [GS1 Digital Link](#gs1-digital-link), and [label OCR](#nutrition-label-ocr-and-tesseractjs)                                                                                                                                           |
+| Images and community data | [Product images](#product-images), [community submissions](#community-and-user-label-data), and [inactive sources](#retired-or-inactive-sources)                                                                                                                    |
+| Release work              | [Source document checks](#source-document-checks), [known blockers](#known-gaps-and-release-blockers), [source changes](#adding-or-changing-a-source), [public API gate](#public-api-release-gate), and [repository locations](#authoritative-repository-locations) |
 
 ## Compliance Model
 
@@ -525,6 +525,45 @@ review.
 Wikimedia Commons is schema-supported but not a generally approved ingestion feed.
 Only deliberately selected, per-file-reviewed assets may be stored and rendered.
 
+## Source Document Checks
+
+The catalog monitor checks the documents below weekly and opens a data-operations
+review in Required work when one changes or cannot be read for three checks in a row.
+A check detects change; it does not interpret it. Review a changed document against
+this ledger and the `product_data_sources` policy, then record the outcome in a
+reviewed migration:
+
+- If the policy still holds, copy the observed hash into
+  `source_policy_documents.reviewed_content_sha256` with
+  `review_basis = 'policy_review'` and a note naming what changed.
+- If it no longer holds, update the source policy, this ledger, and any affected
+  publication in that migration.
+
+Each document's first successful check became its baseline. That baseline is the
+version current when checks began, not proof that an earlier review covered it.
+
+| Source                                     | Watched document                                                                                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| USDA FoodData Central                      | [Data documentation](https://fdc.nal.usda.gov/data-documentation/) and [API guide](https://fdc.nal.usda.gov/api-guide/)                 |
+| Open Food Facts                            | [Terms of use](https://world.openfoodfacts.org/terms-of-use) and [data licenses and exports](https://world.openfoodfacts.org/data)      |
+| COLA Cloud                                 | [Terms of service](https://colacloud.us/terms)                                                                                          |
+| FDA Food Safety Notices                    | [openFDA terms](https://open.fda.gov/terms/) and [food enforcement field definitions](https://open.fda.gov/fields/foodenforcement.yaml) |
+| USDA FSIS Recalls and Public Health Alerts | [USDA website policies](https://www.usda.gov/about-usda/policies-and-links)                                                             |
+| Canadian Nutrient File 2026                | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada)                                            |
+| UK CoFID 2021                              | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)                              |
+| UCUM                                       | [UCUM license](https://ucum.org/license)                                                                                                |
+| GS1 Digital Link                           | [URI syntax standard](https://ref.gs1.org/standards/digital-link/uri-syntax/)                                                           |
+| Tesseract.js label OCR                     | [Apache License 2.0 text](https://raw.githubusercontent.com/naptha/tesseract.js/master/LICENSE.md)                                      |
+
+Not watched:
+
+- FDA.gov website policies and the FSIS Recall API page. Those hosts deny Supabase
+  Edge Function requests, which is why recall ingestion uses the protected app relay.
+  Review them manually; an FDA or FSIS response-format change still appears as a
+  recall-monitor `invalid_response` error.
+- CNF and CoFID dataset release pages, the blocked AFCD candidate, internal sources,
+  and disabled sources.
+
 ## Known Gaps And Release Blockers
 
 1. **Open Food Facts canonical intake:** exact matches can still enter the internal
@@ -544,8 +583,10 @@ Only deliberately selected, per-file-reviewed assets may be stored and rendered.
    attribution enforcement.
 6. **Third-party software notices:** verify that production distributions preserve
    required notices for Tesseract.js and all other redistributed dependencies.
-7. **Periodic review:** terms can change. Review enabled external sources before major
-   integration changes and before every public API launch milestone.
+7. **Periodic review:** terms can change. [Source document checks](#source-document-checks)
+   flag a changed or unreadable document weekly but do not judge the change. Review
+   enabled external sources before major integration changes and before every public
+   API launch milestone.
 
 ## Adding Or Changing A Source
 
@@ -570,7 +611,10 @@ Complete every item before enabling production traffic or canonical storage:
    private-data exclusion, and source retirement.
 9. Update this document, the source inventory, schema docs, API contract, and user-facing
    attribution path in the same change.
-10. Re-review the source if its terms, API version, owner, dataset release, or blendCalc
+10. Add the source's terms, license, and machine-readable format documents to
+    `source_policy_documents` in the same migration, or record here why a host cannot
+    be watched.
+11. Re-review the source if its terms, API version, owner, dataset release, or blendCalc
     usage changes.
 
 ## Public API Release Gate
@@ -608,18 +652,19 @@ Use `node scripts/operations/blendCalcAPI/manage_blendCalcAPI_publication.mjs li
 
 ## Authoritative Repository Locations
 
-| Responsibility                             | Location                                                       |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| Human-readable licensing ledger            | `docs/development/data-source-licensing.md`                    |
-| Source capabilities and intake boundaries  | `docs/development/api-structures/source-data-inventory.md`     |
-| Source identity and canonical policy       | `product_data_sources`                                         |
-| Imported dataset release policy            | `generic_food_datasets`                                        |
-| Per-image licence and attribution          | `food_image_assets`                                            |
-| Provider cache                             | `product_api_cache`                                            |
-| blendCalcAPI v1 source attribution mapping | `src/lib/server/blendCalcAPI/v1/blendCalcAPICatalog.server.ts` |
-| blendCalcAPI v1 row publication gate       | `blendcalc_api_v1_product_readiness`                           |
-| blendCalcAPI v1 field lineage              | `docs/development/blendCalcAPI/catalog-field-lineage.md`       |
-| Runtime provider requests                  | `src/lib/server/products/sources/`                             |
-| Request caching/rate controls              | `src/lib/server/products/productApiRequests.server.ts`         |
-| Shared catalog policy                      | `docs/development/shared-product-catalog.md`                   |
-| Database table map                         | `docs/development/supabase-schema.md`                          |
+| Responsibility                             | Location                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Human-readable licensing ledger            | `docs/development/data-source-licensing.md`                                                 |
+| Source capabilities and intake boundaries  | `docs/development/api-structures/source-data-inventory.md`                                  |
+| Source identity and canonical policy       | `product_data_sources`                                                                      |
+| Source document change checks              | `source_policy_documents` and `supabase/functions/catalog-monitor/sourcePolicyDocuments.ts` |
+| Imported dataset release policy            | `generic_food_datasets`                                                                     |
+| Per-image licence and attribution          | `food_image_assets`                                                                         |
+| Provider cache                             | `product_api_cache`                                                                         |
+| blendCalcAPI v1 source attribution mapping | `src/lib/server/blendCalcAPI/v1/blendCalcAPICatalog.server.ts`                              |
+| blendCalcAPI v1 row publication gate       | `blendcalc_api_v1_product_readiness`                                                        |
+| blendCalcAPI v1 field lineage              | `docs/development/blendCalcAPI/catalog-field-lineage.md`                                    |
+| Runtime provider requests                  | `src/lib/server/products/sources/`                                                          |
+| Request caching/rate controls              | `src/lib/server/products/productApiRequests.server.ts`                                      |
+| Shared catalog policy                      | `docs/development/shared-product-catalog.md`                                                |
+| Database table map                         | `docs/development/supabase-schema.md`                                                       |

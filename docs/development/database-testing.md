@@ -317,6 +317,15 @@ The scheduled monitoring layer has a separate pgTAP and TypeScript corpus:
   hashing, reported-zero versus missing values, exact official identifiers, strong
   probable identity, package mismatch rejection, title-only rejection, and both FDA
   and FSIS payload adapters.
+- `supabase/tests/database/source_policy_document_checks.test.sql` proves the
+  service-role-only watch list, due-only bounded claims, baseline, unchanged and
+  changed results, failure backoff, claim expiry, immutable observations, and the
+  changed and unavailable review issues with their administrator summary.
+- `tests/supabase/sourcePolicyDocuments.test.ts` proves stable document normalization
+  and hashing, same-host HTTPS-only redirects, failure codes for status, timeout,
+  content type and size, and that a failed document check is recorded without failing
+  the run. `tests/supabase/denoNpmSpecifiers.d.ts` lets the application type check
+  read the Deno `npm:` imports in the Edge Function modules these tests load.
 
 Provider availability is not a database assertion. Before enabling the hosted monitor,
 perform one secret-authenticated deployed-function smoke run with each configured

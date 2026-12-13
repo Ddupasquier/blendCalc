@@ -90,6 +90,11 @@ route relays only the current FDA announcement index, allowed FDA recall details
 the fixed FSIS recall endpoint when the Edge runtime cannot reach an official source
 directly; it is not a general web proxy.
 
+The same worker checks each in-use source's terms, license, standard, and
+machine-readable format documents weekly and flags a changed or unreadable document for
+data-operations review. The watched list and review procedure live in the
+[source document checks](../data-source-licensing.md#source-document-checks) section.
+
 Recall matching accepts exact normalized GTIN evidence automatically, routes strong
 brand/product/package identity to moderation, and rejects title-only similarity. Exact
 lot, package, and use-by identifiers remain evidence for package checking; they do not

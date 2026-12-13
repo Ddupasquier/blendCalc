@@ -12,10 +12,15 @@ import {
 	fetchOpenFdaAlertPage,
 	SafetyAlertRequestError,
 } from "./officialSafetyAlerts.ts";
+import {
+	fetchSourcePolicyDocument,
+	SourcePolicyDocumentError,
+} from "./sourcePolicyDocuments.ts";
 import type {
 	CatalogMonitorRunSummary,
 	CatalogRevalidationJob,
 	SafetyAlertIngestionClaim,
+	SourcePolicyDocumentClaim,
 } from "./types.ts";
 
 const emptySummary = (): CatalogMonitorRunSummary => ({
@@ -26,12 +31,16 @@ const emptySummary = (): CatalogMonitorRunSummary => ({
 	safetyAlertsObserved: 0,
 	safetyAlertsChanged: 0,
 	safetyMatchesActivated: 0,
+	sourceDocumentsChecked: 0,
+	sourceDocumentsChanged: 0,
+	sourceDocumentsFailed: 0,
 	errors: [],
 });
 
 const errorCode = (error: unknown) => {
 	if (error instanceof ProviderRequestError) return error.result;
 	if (error instanceof SafetyAlertRequestError) return error.code;
+	if (error instanceof SourcePolicyDocumentError) return error.code;
 	return "unexpected_error";
 };
 
@@ -174,6 +183,51 @@ const processSafetyAlertSource = async (
 	}
 };
 
+const processSourcePolicyDocument = async (
+	repository: CatalogMonitorRepository,
+	claim: SourcePolicyDocumentClaim,
+	summary: CatalogMonitorRunSummary,
+) => {
+	try {
+		const observation = await fetchSourcePolicyDocument(claim.url);
+		const result = await repository.completeSourcePolicyDocument(
+			claim,
+			observation,
+		);
+		summary.sourceDocumentsChecked += 1;
+		if (result === "changed") summary.sourceDocumentsChanged += 1;
+	} catch (error) {
+		const code = errorCode(error);
+		try {
+			await repository.completeSourcePolicyDocument(claim, null, code);
+		} catch {
+			// The document or repository failure remains the actionable error.
+		}
+		summary.sourceDocumentsFailed += 1;
+		summary.errors.push({
+			scope: `source-document:${claim.source_key}:${claim.document_kind}`,
+			code,
+		});
+	}
+};
+
+// Runs after the product and recall phases and never throws, so a document check cannot
+// delay or fail food-safety monitoring.
+const checkSourcePolicyDocuments = async (
+	repository: CatalogMonitorRepository,
+	runId: string,
+	summary: CatalogMonitorRunSummary,
+) => {
+	try {
+		const claims = await repository.claimSourcePolicyDocuments(runId);
+		for (const claim of claims) {
+			await processSourcePolicyDocument(repository, claim, summary);
+		}
+	} catch (error) {
+		summary.errors.push({ scope: "source-documents", code: errorCode(error) });
+	}
+};
+
 export const runCatalogMonitor = async (
 	repository: CatalogMonitorRepository,
 	invocationSource: "cron" | "manual" | "test",
@@ -193,30 +247,38 @@ export const runCatalogMonitor = async (
 	const runId = await repository.startRun(invocationSource);
 	const summary = emptySummary();
 	try {
-		const safetyClaims = await repository.claimSafetyAlertSources(runId);
-		for (const claim of safetyClaims) {
-			await processSafetyAlertSource(
-				repository,
-				claim,
-				settings.safety_alert_page_size,
-				environment.openFdaApiKey,
-				environment.fdaRecallProxyUrl,
-				environment.fdaRecallProxySecret,
-				environment.fdaRecallProxyProtectionBypassSecret,
-				summary,
-			);
-		}
+		try {
+			const safetyClaims = await repository.claimSafetyAlertSources(runId);
+			for (const claim of safetyClaims) {
+				await processSafetyAlertSource(
+					repository,
+					claim,
+					settings.safety_alert_page_size,
+					environment.openFdaApiKey,
+					environment.fdaRecallProxyUrl,
+					environment.fdaRecallProxySecret,
+					environment.fdaRecallProxyProtectionBypassSecret,
+					summary,
+				);
+			}
 
-		const productJobs = await repository.claimProductJobs(
-			runId,
-			settings.product_batch_size,
-		);
-		summary.productJobsClaimed = productJobs.length;
-		for (const job of productJobs) {
-			await processProductJob(repository, job, environment.usdaApiKey, summary);
+			const productJobs = await repository.claimProductJobs(
+				runId,
+				settings.product_batch_size,
+			);
+			summary.productJobsClaimed = productJobs.length;
+			for (const job of productJobs) {
+				await processProductJob(
+					repository,
+					job,
+					environment.usdaApiKey,
+					summary,
+				);
+			}
+		} catch (error) {
+			summary.errors.push({ scope: "run", code: errorCode(error) });
 		}
-	} catch (error) {
-		summary.errors.push({ scope: "run", code: errorCode(error) });
+		await checkSourcePolicyDocuments(repository, runId, summary);
 	} finally {
 		await repository.finishRun(runId, summary);
 	}

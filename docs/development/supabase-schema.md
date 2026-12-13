@@ -7,26 +7,26 @@ policies, or core data ownership changes.
 
 ## Schema Navigation
 
-| Domain                                                                                        | Tables and registries                                                                                                                       |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Core User Data](#core-user-data)                                                             | `profiles`, `user_tutorial_preferences`, `user_food_preferences`, `user_compatibility_rules`, `mix_preferences`                             |
-| [Mix Goals](#mix-goal-presets-and-active-goals)                                               | Stable system presets, immutable versions, private user presets, and normalized active nutrient goals                                       |
-| [Ingredient Lists and Saved Mixes](#ingredient-lists-and-saved-mixes)                         | `user_food_list_items`, `custom_foods`, `saved_drinks`, `ingredient_provenance_options`, `app_issue_codes`                                  |
-| [Nutrients and Validation](#nutrient-definitions-values-and-validation)                       | `nutrient_definitions`, `food_nutrients`, `nutrient_manual_entry_*`, `nutrient_relationship_rules`                                          |
-| [Product Sources and Servings](#product-reference-data-and-serving-measures)                  | `product_data_sources`, source metrics/mappings/conversions, serving measures, `food_servings`                                              |
-| [Shared Product Catalog](#shared-product-catalog-and-barcode-flow)                            | submissions, products, revisions, observations, provenance, resolution policy, source-field coverage, images, caches, and submission blocks |
-| [Compatibility and Allergens](#compatibility-allergens-and-dietary-restrictions)              | tags, conflict rules, product facts, preference options, and API observations                                                               |
-| [Food Categories](#custom-food-category-reference)                                            | category options, source observations, canonical mappings, and reusable food-symbol fallbacks                                               |
-| [Catalog Monitoring and Food Safety](#catalog-monitoring-and-food-safety)                     | Product revalidation, immutable provider snapshots, official recall evidence, conservative product matches, and delivery history            |
-| [Moderation](#moderation-and-access-control)                                                  | roles, account moderation, action logs, email delivery, blocked signups, and image-policy acceptance                                        |
-| [Operational Analytics](#operational-analytics)                                               | Private daily Vercel page-view, visitor, login, logout, and reload aggregates                                                               |
-| [Request Security](#request-security-and-least-privilege)                                     | Private request quotas, deny-by-default grants, and protected maintenance functions                                                         |
-| [Nutrition Completeness and National Datasets](#nutrition-completeness-and-national-datasets) | completeness profiles, generic foods, exact source identifiers, CNF, CoFID, and future national food datasets                               |
-| [Product Source Policies](#product-source-policies)                                           | source evaluations and source-specific lifecycle policy                                                                                     |
-| [Database Functions](#rpc--database-functions)                                                | Shared trigger helpers, validation, search, publication, and API read functions                                                             |
-| [Rehearsal Export](#rehearsal-export-boundary)                                                | Explicit versioned read views, isolated owner/reader roles, and migration receipts                                                          |
-| [Storage](#storage-buckets)                                                                   | Private avatar and product-submission evidence buckets                                                                                      |
-| [Schema Update Checklist](#update-checklist)                                                  | Required migration, documentation, type, backfill, and test work                                                                            |
+| Domain                                                                                        | Tables and registries                                                                                                                                    |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Core User Data](#core-user-data)                                                             | `profiles`, `user_tutorial_preferences`, `user_food_preferences`, `user_compatibility_rules`, `mix_preferences`                                          |
+| [Mix Goals](#mix-goal-presets-and-active-goals)                                               | Stable system presets, immutable versions, private user presets, and normalized active nutrient goals                                                    |
+| [Ingredient Lists and Saved Mixes](#ingredient-lists-and-saved-mixes)                         | `user_food_list_items`, `custom_foods`, `saved_drinks`, `ingredient_provenance_options`, `app_issue_codes`                                               |
+| [Nutrients and Validation](#nutrient-definitions-values-and-validation)                       | `nutrient_definitions`, `food_nutrients`, `nutrient_manual_entry_*`, `nutrient_relationship_rules`                                                       |
+| [Product Sources and Servings](#product-reference-data-and-serving-measures)                  | `product_data_sources`, source metrics/mappings/conversions, serving measures, `food_servings`                                                           |
+| [Shared Product Catalog](#shared-product-catalog-and-barcode-flow)                            | submissions, products, revisions, observations, provenance, resolution policy, source-field coverage, images, caches, and submission blocks              |
+| [Compatibility and Allergens](#compatibility-allergens-and-dietary-restrictions)              | tags, conflict rules, product facts, preference options, and API observations                                                                            |
+| [Food Categories](#custom-food-category-reference)                                            | category options, source observations, canonical mappings, and reusable food-symbol fallbacks                                                            |
+| [Catalog Monitoring and Food Safety](#catalog-monitoring-and-food-safety)                     | Product revalidation, immutable provider snapshots, official recall evidence, conservative product matches, delivery history, and source document checks |
+| [Moderation](#moderation-and-access-control)                                                  | roles, account moderation, action logs, email delivery, blocked signups, and image-policy acceptance                                                     |
+| [Operational Analytics](#operational-analytics)                                               | Private daily Vercel page-view, visitor, login, logout, and reload aggregates                                                                            |
+| [Request Security](#request-security-and-least-privilege)                                     | Private request quotas, deny-by-default grants, and protected maintenance functions                                                                      |
+| [Nutrition Completeness and National Datasets](#nutrition-completeness-and-national-datasets) | completeness profiles, generic foods, exact source identifiers, CNF, CoFID, and future national food datasets                                            |
+| [Product Source Policies](#product-source-policies)                                           | source evaluations and source-specific lifecycle policy                                                                                                  |
+| [Database Functions](#rpc--database-functions)                                                | Shared trigger helpers, validation, search, publication, and API read functions                                                                          |
+| [Rehearsal Export](#rehearsal-export-boundary)                                                | Explicit versioned read views, isolated owner/reader roles, and migration receipts                                                                       |
+| [Storage](#storage-buckets)                                                                   | Private avatar and product-submission evidence buckets                                                                                                   |
+| [Schema Update Checklist](#update-checklist)                                                  | Required migration, documentation, type, backfill, and test work                                                                                         |
 
 ## Schema Rules
 
@@ -1411,8 +1411,9 @@ Notes:
   redistribution are separate decisions.
 - `catalog_health_issue_occurrences` normalizes current API-publication reasons,
   material catalog conflicts, missing catalog revisions, accepted revisions without
-  queryable change rows, nutrient-mapping gaps, enabled source-policy gaps,
-  active/import-enabled dataset gaps, and warning-policy coverage gaps. Every row uses
+  queryable change rows, nutrient-mapping gaps, enabled source-policy gaps, changed or
+  unreadable watched source documents, active/import-enabled dataset gaps, and
+  warning-policy coverage gaps. Every row uses
   an `app_issue_codes` contract for urgency, work ownership, supported action, and
   reviewed repair capability. Disabled unused datasets do not create failures.
 - `catalog_health_review_dispositions` stores append-only `accepted_withheld`
@@ -2290,20 +2291,22 @@ records immutable evidence, and schedules the next attempt. The monitor is disab
 default so applying the migration cannot make outbound requests before its function and
 secrets are configured and verified.
 
-| Table                                    | Primary key            | Purpose                                                                                                 |
-| ---------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `catalog_monitor_settings`               | Singleton boolean `id` | Enables the worker and bounds product batches, recall pages, retry claims, and recall intervals         |
-| `catalog_monitor_runs`                   | `id`                   | Records each cron, manual, or test run with bounded result counts and safe error codes                  |
-| `catalog_revalidation_queue`             | `id`                   | Schedules one product/provider check with priority, reason, interval, claim token, attempts, and result |
-| `catalog_provider_product_snapshots`     | `id`                   | Immutable normalized provider snapshots linked to the exact stored source observation                   |
-| `catalog_provider_change_reviews`        | `id`                   | Holds material provider changes without changing the canonical product                                  |
-| `privileged_queue_admission_decisions`   | `id`                   | Preserves immutable deterministic queue-resolution and routing receipts                                 |
-| `catalog_safety_alert_ingestion_cursors` | `provider_key`         | Schedules and retries each official recall source independently                                         |
-| `official_food_safety_alerts`            | `id`                   | Stores the current normalized official recall or public-health-alert record                             |
-| `official_food_safety_alert_revisions`   | `id`                   | Preserves immutable raw and normalized evidence for every changed alert payload                         |
-| `official_food_safety_alert_identifiers` | Composite              | Preserves exact GTIN, UPC, lot, use-by, and package identifiers stated by the source                    |
-| `official_food_safety_alert_matches`     | `id`                   | Links an alert to a canonical product through exact, probable, or reviewed evidence                     |
-| `product_safety_alert_notifications`     | `id`                   | Records per-user in-app, email, or push delivery state without exposing another user's alerts           |
+| Table                                    | Primary key            | Purpose                                                                                                   |
+| ---------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `catalog_monitor_settings`               | Singleton boolean `id` | Enables the worker and bounds product batches, recall pages, retry claims, and recall intervals           |
+| `catalog_monitor_runs`                   | `id`                   | Records each cron, manual, or test run with bounded result counts and safe error codes                    |
+| `catalog_revalidation_queue`             | `id`                   | Schedules one product/provider check with priority, reason, interval, claim token, attempts, and result   |
+| `catalog_provider_product_snapshots`     | `id`                   | Immutable normalized provider snapshots linked to the exact stored source observation                     |
+| `catalog_provider_change_reviews`        | `id`                   | Holds material provider changes without changing the canonical product                                    |
+| `privileged_queue_admission_decisions`   | `id`                   | Preserves immutable deterministic queue-resolution and routing receipts                                   |
+| `catalog_safety_alert_ingestion_cursors` | `provider_key`         | Schedules and retries each official recall source independently                                           |
+| `official_food_safety_alerts`            | `id`                   | Stores the current normalized official recall or public-health-alert record                               |
+| `official_food_safety_alert_revisions`   | `id`                   | Preserves immutable raw and normalized evidence for every changed alert payload                           |
+| `official_food_safety_alert_identifiers` | Composite              | Preserves exact GTIN, UPC, lot, use-by, and package identifiers stated by the source                      |
+| `official_food_safety_alert_matches`     | `id`                   | Links an alert to a canonical product through exact, probable, or reviewed evidence                       |
+| `product_safety_alert_notifications`     | `id`                   | Records per-user in-app, email, or push delivery state without exposing another user's alerts             |
+| `source_policy_documents`                | `id`                   | Schedules weekly checks of each watched source terms, license, standard, or format document               |
+| `source_policy_document_observations`    | `id`                   | Preserves the immutable normalized text and SHA-256 of each watched document's first and changed versions |
 
 Important behavior:
 
@@ -2337,6 +2340,22 @@ Important behavior:
   tables are denied. Users may read only their own notification rows and may mark one
   as read through the owner-scoped function. Worker writes remain service-role-only;
   moderator review functions require AAL2 and a current database permission.
+- After the recall and product phases, each run claims at most two due watched source
+  documents through `claim_source_policy_document_checks` and records each result
+  through `complete_source_policy_document_check`; only the service role can execute
+  either function, and it may read but not write either document table directly. The
+  worker follows at most three HTTPS redirects on the watched host, accepts text
+  formats up to 2 MiB, removes page chrome, and hashes the normalized text. A failure in
+  this phase never affects recall or product monitoring.
+- A watched document's first successful check records its reviewed baseline
+  (`review_basis = 'first_observation'`). A later different hash stores the new text
+  as immutable evidence and opens `SOURCE_DOCUMENT_CHANGED` for data operations. The
+  issue stays open until a reviewed source-policy migration copies that exact hash into
+  `reviewed_content_sha256` with `review_basis = 'policy_review'` and a review note.
+  Three consecutive failures open `SOURCE_DOCUMENT_UNAVAILABLE`; failures retry after
+  1, 4, 16, and 64 hours, then weekly, and one success clears them. Retire a document
+  by disabling it, never by deleting it, so its evidence remains. Run rows count
+  checked, changed, and failed documents.
 
 The hourly cron call requires Vault secrets named `blendcalc_project_url` and
 `blendcalc_catalog_monitor_cron_secret`. The Edge Function separately requires
@@ -2390,6 +2409,8 @@ Notes:
   returns up to 50 severity-ordered subject objects with safe identity, complete issue
   facts, resolution action, and either a focused destination or an explicit missing
   prerequisite; a truncation flag distinguishes a bounded list from a complete one.
+  Watched source-document findings have no in-app workflow, so their prerequisite names
+  the reviewed source-policy migration that records or corrects the document.
   Disabled issue codes, accepted publication-only diagnostics, and nonblocking missing
   historical revision-audit details are excluded from required-work counts. The latter
   remain queryable through catalog-health diagnostics and product passports. It
