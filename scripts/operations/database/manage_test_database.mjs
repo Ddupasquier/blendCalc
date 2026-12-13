@@ -20,8 +20,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import WebSocket from "ws";
 import { createCleanProcessEnvironment } from "../../lib/environment/runtime_environment.mjs";
-import { localSupabaseCommandArguments } from "../../lib/environment/local_supabase_workdir.mjs";
-import { assertLocalConfigurationChangeSafe } from "../../lib/environment/local_supabase.mjs";
+import { runLocalCommand } from "../../lib/environment/local_supabase.mjs";
 import {
 	RUNTIME_RUN_ID_VARIABLE,
 	decideRuntimeShutdown,
@@ -66,34 +65,8 @@ const keepRuntimeRunning = process.argv.includes("--keep-running");
 
 const testAccounts = localQaPersonas;
 
-const runCommand = (command, args, { capture = false, input } = {}) => {
-	if (command === "supabase")
-		args = localSupabaseCommandArguments(args, {
-			cwd: repositoryRoot,
-			assertConfigurationChangeSafe: (projectId) =>
-				assertLocalConfigurationChangeSafe(projectId, repositoryRoot),
-		});
-	const shouldPipe = capture || input !== undefined;
-	const result = spawnSync(command, args, {
-		cwd: repositoryRoot,
-		encoding: "utf8",
-		env: createCleanProcessEnvironment(),
-		input,
-		stdio: shouldPipe ? ["pipe", "pipe", "pipe"] : "inherit",
-	});
-
-	if (result.status !== 0) {
-		const detail = [result.stdout, result.stderr]
-			.filter(Boolean)
-			.join("\n")
-			.trim();
-		throw new Error(
-			`${command} ${args.join(" ")} failed${detail ? `:\n${detail}` : "."}`,
-		);
-	}
-
-	return result.stdout ?? "";
-};
+const runCommand = (command, args, { capture = false, input } = {}) =>
+	runLocalCommand(command, args, { capture, cwd: repositoryRoot, input });
 
 const commandSucceeds = (command, args) =>
 	spawnSync(command, args, {

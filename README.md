@@ -95,9 +95,10 @@ Source-specific rights and attribution are defined in [Data Source Licensing](do
 
 ### Requirements
 
-Use **Node.js 24** and **npm** with the committed lockfile. Docker and the Supabase CLI
-are needed for the disposable local database and authenticated browser tests, not for
-the documentation site. Native builds additionally need the toolchains in
+Use **Node.js 24** and **npm** with the committed lockfile. Docker is needed for the
+disposable local database and authenticated browser tests, not for the documentation
+site; those commands run the Supabase CLI that `npm install` locks, not a separately
+installed one. Native builds additionally need the toolchains in
 [Native Application](docs/development/environment.md#native-application).
 
 ### 1. Install Dependencies

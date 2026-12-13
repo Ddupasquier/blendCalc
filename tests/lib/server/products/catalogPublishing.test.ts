@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as CatalogPublishing from "$lib/server/products/catalogPublishing.server";
 import type { FoodItem } from "$lib/utils/food/types";
 
 const rpc = vi.fn();
@@ -28,6 +29,16 @@ const createFood = (): FoodItem => ({
 });
 
 describe("catalog publication", () => {
+	let publishCatalogSubmission: typeof CatalogPublishing.publishCatalogSubmission;
+
+	// The first import transforms the server module graph, which can take longer
+	// than a test's 5 s default on the development Mac while other files run.
+	// Load it once here so each test times only its own work.
+	beforeAll(async () => {
+		({ publishCatalogSubmission } =
+			await import("$lib/server/products/catalogPublishing.server"));
+	}, 30_000);
+
 	beforeEach(() => {
 		vi.clearAllMocks();
 		assertSharedProductFoodCanBePublished.mockResolvedValue({
@@ -39,8 +50,6 @@ describe("catalog publication", () => {
 	});
 
 	it("validates the final canonical snapshot before calling the publication RPC", async () => {
-		const { publishCatalogSubmission } =
-			await import("$lib/server/products/catalogPublishing.server");
 		const food = createFood();
 
 		await publishCatalogSubmission({
@@ -65,8 +74,6 @@ describe("catalog publication", () => {
 		assertSharedProductFoodCanBePublished.mockRejectedValue(
 			invalidNutritionError,
 		);
-		const { publishCatalogSubmission } =
-			await import("$lib/server/products/catalogPublishing.server");
 
 		await expect(
 			publishCatalogSubmission({

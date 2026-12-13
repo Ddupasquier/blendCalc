@@ -172,6 +172,12 @@ stable location; config/template changes refuse while the owned stack runs. Edit
 canonical source instead. Status and stop do not restage changed source inputs.
 Configured public function source is included because the CLI validates entrypoints
 even when Edge Runtime is excluded; function environment files are never copied.
+`runLocalCommand` in `lib/environment/local_supabase.mjs` is the one local CLI runner,
+also used by the test-database manager: it stages the workdir and refuses hosted-link
+flags, then runs the CLI locked in `package.json` with the current Node.js instead of
+the first `supabase` on the caller's `PATH`. The CLI runs from the staged workdir
+because it parses the `.env` and `.env.local` files in the `supabase/` directory under
+its working directory whatever `--workdir` says; staged workdirs never contain them.
 
 `scripts/operations/environment/run_production_development.mjs` owns `dev:local` and port
 `5173`. It reads only the reviewed production-development allowlist from the ignored,
@@ -368,7 +374,7 @@ Keychain save command for both launchers and the protected backup.
 | `npm run db:push`      | Apply reviewed migrations after an explicit confirmation.   |
 | `npm run db:push:auto` | Apply the same reviewed migrations without a second prompt. |
 | `npm run db:lint`      | Run linked database linting.                                |
-| `npm run db:types`     | Regenerate linked TypeScript database types.                |
+| `npm run db:types`     | Regenerate and Prettier-format linked database types.       |
 
 The isolated API publication database uses a different Supabase workdir and credential
 set. `npm run blendCalcAPI:db -- start`, `npm run blendCalcAPI:db -- reset`,

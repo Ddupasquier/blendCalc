@@ -56,7 +56,9 @@ the structural scan as complete accessibility certification.
 Every public Playwright command first runs the shared E2E preparation command, which
 frees the dedicated test-app port `5174`, starts the isolated local Supabase stack, and
 repairs deterministic QA personas and fixtures. Playwright then builds the application
-in test mode and serves that fixed build at `http://localhost:5174`. Release browser
+in test mode and serves that fixed build at `http://localhost:5174`. A local run waits
+up to 10 minutes for that build and preview to start, because on the development Mac
+they share the machine with both local stacks; CI keeps a 3-minute limit. Release browser
 checks never use the hot-reloading development server, so a long cross-browser run
 cannot invalidate modules underneath active tests. The normal development app remains
 available on `http://localhost:5173`; Playwright never reuses or stops that server.

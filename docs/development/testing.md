@@ -400,7 +400,8 @@ The checked-in workflows use Node.js 24 and a clean dependency install:
   runner's `system-ui` and `sans-serif` font so phone-layout assertions measure text
   the way Android does instead of with DejaVu Sans, which is wider than any device font.
 - `.github/workflows/database-verification.yml` rebuilds the local Supabase stack and
-  runs pgTAP whenever migrations or database-test ownership files change. Its stable
+  runs pgTAP whenever migrations, database-test ownership files or the shared local
+  Supabase runner in `scripts/lib/environment/` change. Its stable
   `Database Verification` conclusion still reports success when those files are
   unchanged, so GitHub can safely require the check without leaving a pull request
   pending. For a named candidate, `gh workflow run database-verification.yml --ref BRANCH`

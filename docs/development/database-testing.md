@@ -32,11 +32,16 @@ database-owned `app_role` claims that hosted sessions receive.
 Local lifecycle commands stage public config, migrations, seeds, tests, function source and email
 templates beneath the primary checkout's ignored `.cache/local-supabase/<project-id>/`.
 Canonical source remains `supabase/` or the API project's Supabase directory. Hosted
-links, version caches and environment files are never copied. Project IDs, ports and
-persistent Docker volumes stay unchanged. Template mounts use this stable location,
-not disposable feature checkouts. Stop the owned stack before changing config or
-template source; live preparation refuses those changes. Migration/test inputs can
-refresh without resetting QA records. Do not edit generated copies directly.
+links, version caches and environment files are never copied, and the CLI runs from the
+staged directory, so it never reads an environment file kept in canonical source.
+Project IDs, ports and persistent Docker volumes stay unchanged. Template mounts use
+this stable location, not disposable feature checkouts. Stop the owned stack before
+changing config or template source; live preparation refuses those changes.
+Migration/test inputs can refresh without resetting QA records. Do not edit generated
+copies directly.
+Both the application and blendCalcAPI workdirs run the Supabase CLI locked in
+`package.json` with the current Node.js, never a `supabase` found first on `PATH` such
+as a Homebrew install, so the two stacks share one CLI version and one image set.
 
 Run the app against the local database with:
 

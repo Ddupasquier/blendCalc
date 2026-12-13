@@ -184,6 +184,61 @@ test("@mobile @compatibility the public landing links the working calculator, su
 	expect(nestedResponse.status()).toBe(404);
 });
 
+test("@mobile the landing renders the system font stacks without loading a web font", async ({
+	page,
+}) => {
+	// The style guide's typography stacks; BlendCalc ships no web fonts.
+	const textStack = [
+		"Segoe UI Variable Text",
+		"Segoe UI",
+		"system-ui",
+		"-apple-system",
+		"sans-serif",
+	];
+	const displayStack = [
+		"Avenir Next",
+		"Segoe UI Variable Display",
+		"Trebuchet MS",
+		"system-ui",
+		"sans-serif",
+	];
+	const fontRequests: string[] = [];
+	page.on("request", (request) => {
+		if (request.resourceType() === "font") fontRequests.push(request.url());
+	});
+	await page.goto("/");
+	await waitForAppReady(page);
+	const hero = page.getByRole("region", {
+		name: "What’s in the food you make?",
+	});
+	// Chromium quotes multi-word family names in computed styles; Firefox and WebKit
+	// do not, so compare the parsed family list.
+	const fontFamilies = (element: Element) =>
+		getComputedStyle(element)
+			.fontFamily.split(",")
+			.map((family) => family.trim().replace(/^"|"$/g, ""));
+	expect(
+		await hero.getByRole("heading", { level: 1 }).evaluate(fontFamilies),
+	).toEqual(displayStack);
+	expect(
+		await hero
+			.getByText("A food label tells you about one ingredient.")
+			.evaluate(fontFamilies),
+	).toEqual(textStack);
+	expect(
+		await hero
+			.getByRole("link", { name: "Recipe calculator", exact: true })
+			.evaluate(fontFamilies),
+	).toEqual(textStack);
+	expect(
+		await page.evaluate(async () => {
+			await document.fonts.ready;
+			return document.fonts.size;
+		}),
+	).toBe(0);
+	expect(fontRequests).toEqual([]);
+});
+
 const SHORT_GUIDES = [
 	{
 		path: "/guides/nutrition-facts-label",
