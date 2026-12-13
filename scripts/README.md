@@ -162,7 +162,9 @@ application and blendCalcAPI stacks already had running containers before
 `test:e2e:prepare` and stops only the stacks it started, passing its run id to the
 manager so a Colima it started is the only one it stops. A step that cannot start,
 such as a binary missing from the clean `PATH`, is reported on stderr with its command
-name; the run still cleans up and exits non-zero.
+name; the run still cleans up and exits non-zero. The run logs Playwright's exit code
+and each stack it stops, and each stop, including its Docker probe, is killed and
+reported after five minutes, so a hung stop fails the run instead of idling.
 
 `lib/environment/local_supabase_workdir.mjs` stages reviewed public CLI inputs under
 the primary checkout's ignored `.cache/local-supabase/<project-id>/`. Both primary and
