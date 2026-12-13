@@ -19,6 +19,13 @@ const MODAL_DIALOG_SELECTOR = [
 // document, such as a sheet playing its closing transition.
 const closingDialogs = new WeakSet<HTMLElement>();
 
+// Where each managed dialog returns focus, so a dialog opened from a control inside
+// another dialog can fall back to it once that control is gone.
+const dialogReturnTargets = new WeakMap<
+	HTMLElement,
+	() => HTMLElement | null
+>();
+
 const getFocusableElements = (container: HTMLElement) =>
 	Array.from(
 		container.querySelectorAll<HTMLElement>(DIALOG_FOCUSABLE_SELECTOR),
@@ -52,10 +59,31 @@ export const manageDialogFocus = (
 			? document.activeElement
 			: null
 		: returnTargetOverride;
-	const resolveReturnTarget = () =>
+	const resolveOwnReturnTarget = () =>
 		typeof capturedReturnTarget === "function"
 			? capturedReturnTarget()
 			: capturedReturnTarget;
+	// A dialog opened from a control inside another dialog, such as a rename dialog
+	// opened from an action sheet, outlives that control. Once the control is gone,
+	// focus returns wherever the outer dialog would have returned it.
+	const openerDialog =
+		capturedReturnTarget instanceof HTMLElement
+			? capturedReturnTarget.closest<HTMLElement>(
+					"[role='dialog'], [role='alertdialog']",
+				)
+			: null;
+	const resolveOpenerDialogReturnTarget =
+		openerDialog && openerDialog !== dialog
+			? dialogReturnTargets.get(openerDialog)
+			: undefined;
+	const resolveReturnTarget = () => {
+		const returnTarget = resolveOwnReturnTarget();
+		if (returnTarget?.isConnected || !resolveOpenerDialogReturnTarget) {
+			return returnTarget;
+		}
+		return resolveOpenerDialogReturnTarget();
+	};
+	dialogReturnTargets.set(dialog, resolveReturnTarget);
 	let cancelled = false;
 	closingDialogs.delete(dialog);
 

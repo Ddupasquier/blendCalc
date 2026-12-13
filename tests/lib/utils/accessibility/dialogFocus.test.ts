@@ -197,6 +197,38 @@ describe("dialog focus management", () => {
 		expect(confirmation.button).toHaveFocus();
 	});
 
+	it("returns focus through the sheet a closed opener control belonged to", async () => {
+		const launcher = document.createElement("button");
+		const actionSheet = createModalDialog("dialog", "Close sheet");
+		const renameAction = document.createElement("button");
+		renameAction.textContent = "Rename";
+		actionSheet.dialog.append(renameAction);
+		document.body.append(launcher, actionSheet.dialog);
+		const stopActionSheetFocus = manageDialogFocus(
+			actionSheet.dialog,
+			launcher,
+		);
+		await Promise.resolve();
+
+		// Rename closes the action sheet and opens the rename dialog from its button.
+		stopActionSheetFocus();
+		const renameDialog = createModalDialog("dialog", "Cancel");
+		document.body.append(renameDialog.dialog);
+		const stopRenameFocus = manageDialogFocus(
+			renameDialog.dialog,
+			renameAction,
+		);
+		await Promise.resolve();
+		actionSheet.dialog.remove();
+		await settleFocusRestoration();
+		expect(renameDialog.button).toHaveFocus();
+
+		stopRenameFocus();
+		renameDialog.dialog.remove();
+		await settleFocusRestoration();
+		expect(launcher).toHaveFocus();
+	});
+
 	it("moves focus into the open modal dialog instead of a return target behind it", async () => {
 		const picker = createModalDialog("dialog", "Scan barcode");
 		const entrySheet = createModalDialog("dialog", "Back");
