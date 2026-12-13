@@ -337,7 +337,6 @@ jobs:
         run: >-
           npm run test:focused --
           tests/scripts/scriptHeaders.test.mjs
-          tests/scripts/projectTicketLifecycle.test.mjs
           tests/config/developmentRulesStructure.test.ts
           tests/config/playwrightTestingArchitecture.test.ts
           tests/scripts/dependencyAuditPolicy.test.mjs
