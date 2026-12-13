@@ -30,6 +30,10 @@ const guestProductIssueCodesMigration = readFileSync(
 	"supabase/migrations/20261128182000_guest_product_issue_codes.sql",
 	"utf8",
 );
+const accountDataExportIssueCodesMigration = readFileSync(
+	"supabase/migrations/20261213051552_register_account_data_export_issue_codes.sql",
+	"utf8",
+);
 const retiredIssueCodes = ["FOOD_IDENTITY_CONFIRMED", "FOOD_IDENTITY_POSSIBLE"];
 
 describe("application issue code migration", () => {
@@ -60,10 +64,15 @@ describe("application issue code migration", () => {
 			expect(publicationConcernMigration).toContain(`'${code}'`);
 			migrationCodes.add(code);
 		}
-		for (const match of guestProductIssueCodesMigration.matchAll(
-			/\('([A-Z][A-Z0-9_]*)', '(?:error|warning)'/g,
-		)) {
-			migrationCodes.add(match[1]);
+		for (const registrationMigration of [
+			guestProductIssueCodesMigration,
+			accountDataExportIssueCodesMigration,
+		]) {
+			for (const match of registrationMigration.matchAll(
+				/\('([A-Z][A-Z0-9_]*)', '(?:error|warning)'/g,
+			)) {
+				migrationCodes.add(match[1]);
+			}
 		}
 
 		expect([...migrationCodes].sort()).toEqual([...APP_ISSUE_CODES].sort());

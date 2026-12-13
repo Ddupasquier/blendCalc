@@ -1,4 +1,8 @@
 export type ProfileAccountDataSettingsProps = {
-	controls: string;
-	onOpen: () => void;
+	/** Id of the sheet the download launcher opens. */
+	exportControls: string;
+	/** Id of the sheet the deletion launcher opens. */
+	deletionControls: string;
+	onOpenExport: () => void;
+	onOpenDeletion: () => void;
 };

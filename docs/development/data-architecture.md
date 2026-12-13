@@ -165,6 +165,15 @@ optimistic feedback, excludes duplicate pending requests and restores its previo
 on failed persistence. Unsupported/inaccessible targets are omitted, without exposing
 another account's records.
 
+### Account data export
+
+`/api/account-data-export` verifies the session, spends the account's hourly allowance
+through the shared request rate limit, and builds the archive in
+`src/lib/server/profile/accountDataExport.server.ts` with the owner's own session and
+account filter. The archive is assembled in memory and returned as the response; it is
+never stored, cached or emailed. A failed build returns the allowance.
+[User Profiles](user-profiles.md#account-data-download) owns the exported contents.
+
 ## Browser State
 
 Browser storage is limited to data that can be discarded safely:
