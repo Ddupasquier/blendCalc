@@ -1473,6 +1473,8 @@ Notes:
   their existing observation owners.
 - Run-item reason codes are machine contracts. Friendly operator wording remains in the
   application message catalog.
+- `catalog_health_field_value` is `stable`, not `immutable`, because `to_jsonb` builds
+  its result; no index, constraint or column default depends on it.
 - `privileged_queue_admission_decisions` is immutable, forced-RLS, and service-only. It
   records conservative automatic queue resolutions and single-owner routing without
   replacing the underlying submission, provider snapshot, conflict, or repair audit.
@@ -1498,7 +1500,11 @@ parsing every historical food document. Older revisions keep their original snap
 When two exact stored snapshots differ but the later revision lacks a valid structured
 summary, the database derives leaf-level before/after rows from those snapshots and
 labels the changed fields in human-readable terms. This reconstructs recorded history;
-it does not infer a value or claim unsupported source evidence.
+it does not infer a value or claim unsupported source evidence. The snapshot comparison
+and field-label helpers are `stable`, not `immutable`, because `jsonb_build_object`,
+`jsonb_agg` and `concat` build their results. A database test fails when any immutable
+SQL function calls one of these stable JSON, text formatting, clock or settings
+functions.
 
 `catalog_change_summary_is_valid` requires each new product-update submission to carry
 at least one uniquely named, typed change with both previous and submitted values.
