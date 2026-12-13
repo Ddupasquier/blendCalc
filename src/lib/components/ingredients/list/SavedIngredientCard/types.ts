@@ -11,8 +11,6 @@ export type SavedIngredientCardProps = {
 	moveLabel: string;
 	category: string;
 	warning?: string | null;
-	tutorialCardTarget?: string;
-	tutorialActionsTarget?: string;
 	onToggle: () => void;
 	onEnterSelection: () => void;
 	onPreview: () => void;

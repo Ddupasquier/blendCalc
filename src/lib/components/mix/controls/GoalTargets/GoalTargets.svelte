@@ -137,7 +137,6 @@
 
 <MixPanelSection
 	class="goals-panel"
-	tutorialReveal="mix-goals"
 	title="Goals"
 	badge={`${selectedNutrients.length} tracked`}
 	{open}
@@ -224,7 +223,7 @@
 			<StatusMessage tone="danger" message={error} />
 		{/if}
 		<div class="goal-grid" aria-label="Nutrient goals">
-			{#each selectedNutrients as nutrient, index}
+			{#each selectedNutrients as nutrient}
 				{@const total = getTotal(Number(nutrient.id))}
 				{@const unknown = isTotalUnknown(Number(nutrient.id))}
 				{@const incomplete = unknown || isTotalIncomplete(Number(nutrient.id))}
@@ -246,7 +245,6 @@
 						class="goal-input"
 						data-status={status}
 						data-nutrient-label={nutrient.label}
-						data-tutorial-target={index === 0 ? "mix-goal-input" : undefined}
 					>
 						<div class="goal-input__header">
 							<div class="goal-input__heading">

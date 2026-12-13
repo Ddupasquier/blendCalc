@@ -13,8 +13,6 @@
 		surface = "accent",
 		tone = "neutral",
 		class: className = "",
-		tutorialTarget,
-		tutorialReveal,
 		onOpenChange,
 		summaryEnd,
 		children,
@@ -25,11 +23,10 @@
 	class={`collapsible-section ${className}`.trim()}
 	data-surface={surface}
 	data-tone={tone}
-	data-tutorial-reveal={tutorialReveal}
 	use:animatedDetails={{ open, onOpenChange }}
 	{open}
 >
-	<summary data-tutorial-target={tutorialTarget}>
+	<summary>
 		<span class="collapsible-section__heading">
 			<DisclosureChevron class="collapsible-section__chevron" />
 			<svelte:element

@@ -153,9 +153,6 @@
 					titleId={`profile-${groupKey}-title`}
 					badge={preferenceFormState.getGroupSummary(groupKey)}
 					surface="accent"
-					tutorialReveal={groupKey === "allergens"
-						? "profile-allergens"
-						: undefined}
 					open={preferenceFormState.openSections[groupKey]}
 					onOpenChange={(open) =>
 						preferenceFormState.setSectionOpen(groupKey, open)}
@@ -183,9 +180,6 @@
 						unresolvedValues={groupKey === "allergens"
 							? preferenceFormState.unresolvedAllergens
 							: preferenceFormState.unresolvedDietaryRestrictions}
-						tutorialTarget={groupKey === "allergens"
-							? "food-preference-search"
-							: undefined}
 						onAdd={(value) =>
 							preferenceFormState.addPreference(groupKey, value)}
 						onClear={() => preferenceFormState.clearPreferenceGroup(groupKey)}

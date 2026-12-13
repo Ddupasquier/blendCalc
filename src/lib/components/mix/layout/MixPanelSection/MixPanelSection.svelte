@@ -11,7 +11,6 @@
 		attentionTone = "neutral",
 		class: className = "",
 		ariaLabel,
-		tutorialReveal,
 		onOpenChange,
 		summaryEnd,
 		children,
@@ -29,7 +28,6 @@
 		{headingLevel}
 		{badge}
 		{open}
-		{tutorialReveal}
 		{onOpenChange}
 		{summaryEnd}
 		surface="panel"
