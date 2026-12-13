@@ -5,7 +5,7 @@ $viewport-height-dynamic: 100dvh;
 
 .sheet-base__backdrop,
 .sheet-base {
-	--sheet-top-offset: #{$app-shell-header-height};
+	--sheet-top-offset: var(--app-header-height, #{$app-shell-header-height});
 	--sheet-bottom-offset: calc(
 		#{$app-shell-nav-height} + env(safe-area-inset-bottom)
 	);
@@ -144,7 +144,10 @@ $viewport-height-dynamic: 100dvh;
 	(max-height: $app-breakpoint-height-compact) {
 	.sheet-base__backdrop,
 	.sheet-base {
-		--sheet-top-offset: #{$app-shell-header-height-compact};
+		--sheet-top-offset: var(
+			--app-header-height,
+			#{$app-shell-header-height-compact}
+		);
 		--sheet-bottom-offset: calc(
 			#{$app-shell-nav-height-compact} + env(safe-area-inset-bottom)
 		);

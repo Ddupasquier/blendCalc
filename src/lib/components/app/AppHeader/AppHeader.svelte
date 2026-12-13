@@ -40,6 +40,29 @@
 			: `${initials}, open profile for ${displayName}`,
 	);
 
+	let innerElement = $state<HTMLDivElement | null>(null);
+
+	// Sheets start below the header. Enlarged text can wrap the header onto a second
+	// row, so publish its real height; without it, sheets fall back to the token height.
+	$effect(() => {
+		const element = innerElement;
+		if (!element || typeof ResizeObserver === "undefined") return;
+		const root = document.documentElement;
+		const publishHeight = () => {
+			const height = element.getBoundingClientRect().height;
+			if (height > 0)
+				root.style.setProperty("--app-header-height", `${height}px`);
+			else root.style.removeProperty("--app-header-height");
+		};
+		publishHeight();
+		const observer = new ResizeObserver(publishHeight);
+		observer.observe(element);
+		return () => {
+			observer.disconnect();
+			root.style.removeProperty("--app-header-height");
+		};
+	});
+
 	const navigateToIngredients = (event: MouseEvent) => {
 		if (guest) return;
 		if (
@@ -59,7 +82,7 @@
 </script>
 
 <header class="app-header">
-	<div class="app-header__inner">
+	<div class="app-header__inner" bind:this={innerElement}>
 		<a
 			class="app-header__brand"
 			href={guest ? "/" : "/ingredients/fridge"}

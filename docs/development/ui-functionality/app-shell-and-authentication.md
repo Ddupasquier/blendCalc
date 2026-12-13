@@ -222,6 +222,9 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   `Developer account`), and it stays hidden from assistive technology. Ordinary
   accounts show no crown.
 - Keep the active navigation state obvious and the header readable at compact widths.
+  When enlarged text leaves no room beside the full wordmark, Help and the profile link
+  wrap to a second header row instead of covering it, and sheets start below the
+  header's measured height.
 - Keep app release and API version metadata out of normal navigation and product views.
 
 ## Advertising Design Foundation

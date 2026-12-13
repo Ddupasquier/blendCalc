@@ -1,9 +1,47 @@
 import { render, screen } from "@testing-library/svelte";
-import { describe, expect, it, vi } from "vitest";
+import { tick } from "svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AppHeader from "$lib/components/app/AppHeader/AppHeader.svelte";
 
 describe("AppHeader", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	it("publishes its real height for sheets and removes it when it unmounts", async () => {
+		let notifyResize = () => {};
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(callback: () => void) {
+					notifyResize = callback;
+				}
+				observe() {}
+				disconnect() {}
+			},
+		);
+		let height = 56;
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+			() => ({ height }) as DOMRect,
+		);
+		const rootStyle = document.documentElement.style;
+
+		const { unmount } = render(AppHeader, {
+			props: { displayName: "Ada Lovelace" },
+		});
+		await tick();
+		expect(rootStyle.getPropertyValue("--app-header-height")).toBe("56px");
+
+		height = 112;
+		notifyResize();
+		expect(rootStyle.getPropertyValue("--app-header-height")).toBe("112px");
+
+		unmount();
+		expect(rootStyle.getPropertyValue("--app-header-height")).toBe("");
+	});
+
 	it("uses a circular profile frame and standalone moderator crown", () => {
 		render(AppHeader, {
 			props: {

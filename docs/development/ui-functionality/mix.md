@@ -107,6 +107,10 @@ from restrained, shared display precision.
 - Show the recipe name or `New Mix`, concise supporting copy, unsaved/loaded state, one circular options
   action, and a Save action whose accessible name is its visible text, `Save recipe`. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. Keep Start new Mix and Open saved recipe visible
   in the workspace; the empty builder leads with Add ingredient.
+- When enlarged text leaves no room beside the title, status and supporting copy, the
+  options and Save actions wrap below the copy, and Save moves below the options action
+  if the row is still too narrow. Header actions never cover the copy or leave the
+  screen; normal text sizes keep the actions beside the copy.
 - On short windows, omit the repeated header paragraph while retaining the recipe,
   temporary draft/24-hour label and Save action. Contextual Help retains the detailed
   recovery lifetime and account benefit.

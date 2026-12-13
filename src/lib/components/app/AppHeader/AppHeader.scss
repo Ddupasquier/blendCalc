@@ -11,8 +11,11 @@
 	border-bottom: 1px solid $app-shell-border-subtle;
 }
 
+// The brand keeps its full width. When enlarged text leaves no room for the actions
+// beside it, they wrap to a second row instead of covering the wordmark.
 .app-header__inner {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: $app-gap-md;
@@ -20,7 +23,7 @@
 	min-height: $app-shell-header-height;
 	min-width: 0;
 	margin: 0 auto;
-	padding-block: 0;
+	padding-block: $app-gap-xs;
 	padding-inline: max($app-shell-padding-x, env(safe-area-inset-right))
 		max($app-shell-padding-x, env(safe-area-inset-left));
 	box-sizing: border-box;
@@ -30,7 +33,6 @@
 	display: inline-flex;
 	align-items: center;
 	gap: $app-gap-sm;
-	min-width: 0;
 	color: $app-shell-text-primary;
 	text-decoration: none;
 }
@@ -45,7 +47,6 @@
 }
 
 .app-header__title {
-	min-width: 0;
 	font-family: $app-font-family-display;
 	font-size: $app-font-size-xl;
 	font-weight: $app-font-weight-bold;
@@ -69,6 +70,7 @@
 	align-items: center;
 	gap: $app-gap-sm;
 	flex: 0 0 auto;
+	margin-inline-start: auto;
 }
 
 :global(.app-header__avatar) {
