@@ -4,6 +4,7 @@ import {
 	resolveDelightMessage,
 	resolveFoodAddedDelightMessage,
 	resolveMixDelightMessage,
+	resolveRecipeSavedDelightMessage,
 } from "$lib/utils/delight/delightMessages";
 import { createCustomFood } from "$lib/utils/food/custom/customFoods";
 import { configureAppReferenceCatalog } from "$lib/utils/food/reference/appReferenceCatalog";
@@ -36,6 +37,26 @@ const createFood = (description: string, fdcId: number) => ({
 		nutrients: [],
 	}),
 	fdcId,
+});
+
+const createRecalledFood = (description: string, fdcId: number) => ({
+	...createFood(description, fdcId),
+	safetyAlerts: [
+		{
+			id: `recall-${fdcId}`,
+			providerKey: "fda",
+			sourceName: "FDA",
+			sourceAttribution: "U.S. Food and Drug Administration",
+			alertType: "recall" as const,
+			status: "ongoing",
+			productDescription: description,
+			sourceUrl:
+				"https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+			matchType: "exact_gtin" as const,
+			requiresPackageCheck: false,
+			detectedAt: "2026-12-13T00:00:00.000Z",
+		},
+	],
 });
 
 describe("delight messages", () => {
@@ -218,6 +239,61 @@ describe("delight messages", () => {
 				hasDangerWarning: false,
 			}),
 		).toBe("Achievement unlocked: numerically delicious.");
+	});
+
+	it("keeps every optional Mix line away from a recalled food", () => {
+		const food = createRecalledFood("Balanced meal", 6);
+
+		expect(
+			resolveMixDelightMessage({
+				foods: [food],
+				servingGrams: { [food.fdcId]: 100 },
+				goalDifferences: [createGoalDifference(NUTRIENT_IDS.PROTEIN, "met")],
+				hasDangerWarning: false,
+			}),
+		).toBeNull();
+	});
+
+	it("shows the saved line only for a Mix without warnings or recalled foods", () => {
+		configureAppReferenceCatalog({
+			...appReferenceCatalogFixture,
+			delightMessages: [
+				...appReferenceCatalogFixture.delightMessages,
+				{
+					key: "saved-recipe-chemistry",
+					contextKey: "saved",
+					triggerKey: "recipe-saved",
+					matchKey: null,
+					message: "Saved. You two clearly have chemistry.",
+					minimumValue: null,
+					maximumValue: null,
+					priority: 10,
+					tone: "cheeky",
+				},
+			],
+		});
+		const food = createFood("Balanced meal", 7);
+		const recalledFood = createRecalledFood("Iceberg salad", 8);
+
+		expect(
+			resolveRecipeSavedDelightMessage({ foods: [food], hasWarnings: false }),
+		).toBe("Saved. You two clearly have chemistry.");
+		expect(
+			resolveRecipeSavedDelightMessage({
+				foods: [food],
+				hasWarnings: false,
+				allowPlayfulMessages: false,
+			}),
+		).toBeNull();
+		expect(
+			resolveRecipeSavedDelightMessage({ foods: [food], hasWarnings: true }),
+		).toBeNull();
+		expect(
+			resolveRecipeSavedDelightMessage({
+				foods: [food, recalledFood],
+				hasWarnings: false,
+			}),
+		).toBeNull();
 	});
 
 	it("suppresses optional humor whenever a danger warning exists", () => {

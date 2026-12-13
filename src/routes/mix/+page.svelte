@@ -8,8 +8,8 @@
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import ProductSafetyAlertInformationSheet from "$lib/components/ingredients/nutrition/ProductSafetyAlertInformationSheet/ProductSafetyAlertInformationSheet.svelte";
 	import {
-		resolveDelightMessage,
 		resolveMixDelightMessage,
+		resolveRecipeSavedDelightMessage,
 	} from "$lib/utils/delight/delightMessages";
 	import ViewBody from "$lib/components/common/view/ViewBody/ViewBody.svelte";
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
@@ -582,18 +582,13 @@
 			void goto("/saved");
 			return;
 		}
-		recipeSavedDelightMessage =
-			mixAnalysis.warnings.length === 0 && !hasIncompleteGoals
-				? resolveDelightMessage(
-						[
-							{
-								contextKey: "saved",
-								triggerKey: "recipe-saved",
-							},
-						],
-						{ allowPlayfulMessages },
-					)
-				: null;
+		recipeSavedDelightMessage = hasIncompleteGoals
+			? null
+			: resolveRecipeSavedDelightMessage({
+					foods: selectedFoods,
+					hasWarnings: mixAnalysis.warnings.length > 0,
+					allowPlayfulMessages,
+				});
 		closeMixOverlay();
 	};
 	const savedRecipeController = createSavedRecipeController({
@@ -719,11 +714,9 @@
 					foods: selectedFoods,
 					servingGrams,
 					goalDifferences: mixAnalysis.diffs,
-					hasDangerWarning:
-						mixAnalysis.warnings.some(
-							(warning) => warning.severity === "danger",
-						) ||
-						selectedFoods.some((food) => (food.safetyAlerts?.length ?? 0) > 0),
+					hasDangerWarning: mixAnalysis.warnings.some(
+						(warning) => warning.severity === "danger",
+					),
 					allowPlayfulMessages,
 				}),
 	);

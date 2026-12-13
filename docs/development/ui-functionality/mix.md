@@ -308,8 +308,9 @@ or any selected food with an official recall or similar safety alert suppresses 
 line completely; jokes never alter math or appear inside Warnings.
 When the account allows Playful messages, an eligible reviewed goal-match row may
 replace the standard line. Saving a recipe may likewise show one quiet reviewed line in
-the Mix header until the next edit. Both remain absent when the preference is off, and
-no texture or viscosity state is guessed from serving amounts.
+the Mix header until the next edit, but only when the Mix has no warning and no selected
+food has a recall or similar safety alert. Both remain absent when the preference is
+off, and no texture or viscosity state is guessed from serving amounts.
 
 Assign axes deterministically by label space so long names use the wider top and bottom
 positions. Keep each nutrient's value, goal, status, and accessible summary attached
