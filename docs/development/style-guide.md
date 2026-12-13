@@ -567,6 +567,8 @@ Overlay rules:
   Escape is supported where a keyboard exists.
 - Modal focus moves inside, remains trapped, and returns to the opening control. When
   that control is gone, focus returns to the nearest remaining control in the same flow.
+  A dialog opened from inside another sheet, such as Rename from an ingredient's
+  actions, returns focus to that sheet's opener once the sheet has closed.
   A closing overlay never sends focus behind a modal that is still open; focus stays in,
   or moves to, that modal. `ConfirmationDialog` requires an explicit return target
   because Safari and WebKit focus a clicked button's container rather than the button.
