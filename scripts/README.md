@@ -225,10 +225,9 @@ file. Source operations require separately approved credentials and never inheri
 authority from a runtime launch. See [source setup](../docs/development/environment.md#package-owned-source-preparation).
 
 Native baselines, credentials and keys live under ignored
-`.rehearsal-native/{primary,publication}/.rehearsal/`. Existing `.rehearsal/` and
-`.rehearsal-publication/` copies remain protected historical baselines; their version-1
-policy files remain for restoration, not new extraction. Never replace or rotate a key
-merely to complete setup. `baseline refresh` leaves runtime edits and older generations
+`.rehearsal-native/{primary,publication}/.rehearsal/`. Ignored `.rehearsal-publication/`
+keeps the retained publication copy whose migration prefix the publication config
+restores. Never replace or rotate a key merely to complete setup. `baseline refresh` leaves runtime edits and older generations
 alone; deliberate reset or cleanup is a separate reviewed operation.
 
 `node scripts/operations/database/verify_local_migration_history.mjs` remains an ordinary
@@ -248,11 +247,10 @@ project-owned invariants. Run `reset` whenever an exact baseline-data comparison
 required.
 
 `npm run rehearsal -- doctor`, `explain`, `run --dry-run`, `inspect baseline`, and
-`inspect migrations` expose the versioned package developer contract. The
-initializer previews a typed configuration and writes only with an explicit `--write`.
-Human and `--json` output share one redacted result/error model. The public configuration,
-safety, compatibility, command, and support contracts live in the standalone
-`rehearsal-db` repository; this repository documents only BlendCalc-owned integration.
+`inspect migrations` check readiness and inspect plans without changing state. The
+package's public configuration, safety, compatibility, command, and support contracts
+live in the standalone `rehearsal-db` repository; this repository documents only
+BlendCalc-owned integration.
 
 `npm run rehearsal -- open` starts BlendCalc directly using the package-owned
 application session. Ctrl+C and Ctrl+Z close only the application, preserving database
