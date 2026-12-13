@@ -171,8 +171,15 @@ test("a person downloads their own account data once an hour", async ({
 	}
 });
 
-test("signed-out visitors cannot download account data", async ({ page }) => {
-	const response = await page.request.post("/api/account-data-export");
+test("signed-out visitors cannot download account data", async ({
+	page,
+	baseURL,
+}) => {
+	// Production builds refuse a POST without the Origin header a browser always sends.
+	expect(baseURL).toBeTruthy();
+	const response = await page.request.post("/api/account-data-export", {
+		headers: { origin: new URL(baseURL ?? "").origin },
+	});
 	expect(response.status()).toBe(401);
 	expect(await response.json()).toMatchObject({ code: "AUTH_REQUIRED" });
 });
