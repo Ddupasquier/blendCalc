@@ -12,6 +12,7 @@ import {
 	captureLocalQaIngredientLists,
 	captureLocalQaMixGoalConfiguration,
 	captureLocalQaMixSectionPreferences,
+	deleteLocalQaGoalPresetsByNamePrefix,
 	deleteLocalQaSavedRecipesByNamePrefix,
 	readLocalQaCatalogFoodByBarcode,
 	readLocalQaSavedRecipesByNamePrefix,
@@ -579,6 +580,103 @@ test("goal presets preserve explicit extras only when requested and survive a ne
 			),
 		).toBe(false);
 	} finally {
+		await restoreLocalQaMixGoalConfiguration(
+			testInfo.parallelIndex,
+			originalGoalConfiguration,
+		);
+	}
+});
+
+test("a goal preset saves from the current goals, survives reload and deletes through its confirmation", async ({
+	page,
+}, testInfo) => {
+	test.skip(
+		testInfo.project.name !== "desktop-chromium",
+		"One isolated browser worker owns this durable goal preset lifecycle.",
+	);
+
+	const presetPrefix = "QA Goal Preset Lifecycle";
+	const presetName = `${presetPrefix} ${randomUUID().slice(0, 8)}`;
+	const originalGoalConfiguration = await captureLocalQaMixGoalConfiguration(
+		testInfo.parallelIndex,
+	);
+	try {
+		await deleteLocalQaGoalPresetsByNamePrefix(
+			testInfo.parallelIndex,
+			presetPrefix,
+		);
+		await saveLocalQaMixGoalConfiguration(
+			testInfo.parallelIndex,
+			persistenceGoals,
+		);
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		let { goalsSection } = await openMixGoals(page);
+		const savedGoals = await readRenderedMixGoals(goalsSection);
+		expect(savedGoals.filter((goal) => goal.rule !== "")).toHaveLength(
+			persistenceGoals.length,
+		);
+
+		await goalsSection
+			.getByRole("button", {
+				name: "Save current goals as a preset",
+				exact: true,
+			})
+			.click();
+		await expect(page).toHaveURL(/\/mix\/goals\/presets\/save$/);
+		const saveDialog = page.getByRole("dialog", { name: "Save goal preset" });
+		await saveDialog
+			.getByRole("textbox", { name: "Preset name" })
+			.fill(presetName);
+		await saveDialog
+			.getByRole("button", { name: "Save preset", exact: true })
+			.click();
+		await expect(saveDialog).toBeHidden();
+		await expect(page).toHaveURL(/\/mix$/);
+		await expect(
+			goalsSection.getByRole("combobox", { name: "Goal preset" }),
+		).toContainText(presetName);
+		expect(await readRenderedMixGoals(goalsSection)).toEqual(savedGoals);
+
+		await page.reload();
+		await waitForAppReady(page);
+		({ goalsSection } = await openMixGoals(page));
+		await expect(
+			goalsSection.getByRole("combobox", { name: "Goal preset" }),
+		).toContainText(presetName);
+		expect(await readRenderedMixGoals(goalsSection)).toEqual(savedGoals);
+
+		await selectGoalPreset(page, "Balanced");
+		await selectGoalPreset(page, `${presetName} · Yours`);
+		await goalsSection
+			.getByRole("button", { name: "Delete preset", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/mix\/goals\/presets\/[^/]+\/delete$/);
+		const confirmation = page.getByRole("alertdialog", {
+			name: "Delete goal preset?",
+		});
+		await expect(confirmation).toContainText(presetName);
+		await confirmation
+			.getByRole("button", { name: "Delete preset", exact: true })
+			.click();
+		await expect(confirmation).toBeHidden();
+		await expect(page).toHaveURL(/\/mix$/);
+		await goalsSection.getByRole("combobox", { name: "Goal preset" }).click();
+		await expect(
+			page.getByRole("option", { name: "Balanced", exact: true }),
+		).toBeVisible();
+		await expect(
+			page.getByRole("option", {
+				name: new RegExp(escapeRegularExpression(presetName)),
+			}),
+		).toHaveCount(0);
+		await page.keyboard.press("Escape");
+		expect(await readRenderedMixGoals(goalsSection)).toEqual(savedGoals);
+	} finally {
+		await deleteLocalQaGoalPresetsByNamePrefix(
+			testInfo.parallelIndex,
+			presetPrefix,
+		);
 		await restoreLocalQaMixGoalConfiguration(
 			testInfo.parallelIndex,
 			originalGoalConfiguration,

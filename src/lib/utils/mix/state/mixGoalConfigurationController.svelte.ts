@@ -463,7 +463,8 @@ export const createMixGoalConfigurationController = ({
 			label: normalizedName,
 			description: "Your saved nutrition goals.",
 			goalBasis: state.goalBasis,
-			goals: structuredClone(state.goals),
+			// `state.goals` is a reactive proxy, which structuredClone rejects.
+			goals: $state.snapshot(state.goals),
 			sourceKey: null,
 			sourceReference: null,
 			reviewedAt: null,
