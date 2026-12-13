@@ -107,6 +107,10 @@ from restrained, shared display precision.
 - Show the recipe name or `New Mix`, concise supporting copy, unsaved/loaded state, one circular options
   action, and a Save action whose accessible name is its visible text, `Save recipe`. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. Keep Start new Mix and Open saved recipe visible
   in the workspace; the empty builder leads with Add ingredient.
+- When enlarged text leaves no room beside the title, status and supporting copy, the
+  options and Save actions wrap below the copy, and Save moves below the options action
+  if the row is still too narrow. Header actions never cover the copy or leave the
+  screen; normal text sizes keep the actions beside the copy.
 - On short windows, omit the repeated header paragraph while retaining the recipe,
   temporary draft/24-hour label and Save action. Contextual Help retains the detailed
   recovery lifetime and account benefit.
@@ -172,6 +176,11 @@ available` preference; a checked preference must not imply that an empty panel i
   when the active row's center crosses them.
 - Keyboard users reorder with Arrow Up, Arrow Down, Home, and End. Visible move-up and
   move-down controls remain available.
+- After a reorder, focus returns to the control the user was on in that section. When a
+  move control becomes unavailable at the top or bottom, focus moves to that section's
+  handle.
+- A pending order save never disables the reorder or visibility controls. Saves run in
+  sequence and the last one stores the final order; `Done` shows the pending save.
 - Opening the organizer from Mix options transfers focus into its controls. The closing
   options sheet must not reclaim focus from an organizer control the user has chosen.
 - Announce the new position in one polite live region.

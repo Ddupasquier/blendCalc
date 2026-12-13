@@ -86,7 +86,7 @@ export type CustomFoodInput = {
 };
 
 export type CustomFoodSaveResult =
-	"saved" | "duplicate-name" | "duplicate-barcode" | "error";
+	"saved" | "duplicate-name" | "duplicate-barcode" | "rejected" | "error";
 
 const dispatchCustomFoodsChanged = () => {
 	window.dispatchEvent(new CustomEvent(CUSTOM_FOODS_CHANGED_EVENT));

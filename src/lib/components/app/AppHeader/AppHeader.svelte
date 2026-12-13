@@ -5,6 +5,7 @@
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import PrivilegedActionBadge from "$lib/components/common/badges/PrivilegedActionBadge/PrivilegedActionBadge.svelte";
 	import CircularMediaFrame from "$lib/components/common/images/CircularMediaFrame/CircularMediaFrame.svelte";
+	import type { AppRole } from "$lib/utils/moderation/moderation";
 	import type { AppHeaderProps } from "./types";
 	import { APP_NAME } from "$lib/config/brand";
 
@@ -16,6 +17,12 @@
 		guest = false,
 		onHelp,
 	}: AppHeaderProps = $props();
+
+	const crownLabels: Record<AppRole, string> = {
+		moderator: "Moderator account",
+		admin: "Admin account",
+		developer: "Developer account",
+	};
 
 	const initials = $derived(
 		displayName
@@ -32,6 +39,29 @@
 			? `Open profile for ${displayName}`
 			: `${initials}, open profile for ${displayName}`,
 	);
+
+	let innerElement = $state<HTMLDivElement | null>(null);
+
+	// Sheets start below the header. Enlarged text can wrap the header onto a second
+	// row, so publish its real height; without it, sheets fall back to the token height.
+	$effect(() => {
+		const element = innerElement;
+		if (!element || typeof ResizeObserver === "undefined") return;
+		const root = document.documentElement;
+		const publishHeight = () => {
+			const height = element.getBoundingClientRect().height;
+			if (height > 0)
+				root.style.setProperty("--app-header-height", `${height}px`);
+			else root.style.removeProperty("--app-header-height");
+		};
+		publishHeight();
+		const observer = new ResizeObserver(publishHeight);
+		observer.observe(element);
+		return () => {
+			observer.disconnect();
+			root.style.removeProperty("--app-header-height");
+		};
+	});
 
 	const navigateToIngredients = (event: MouseEvent) => {
 		if (guest) return;
@@ -52,7 +82,7 @@
 </script>
 
 <header class="app-header">
-	<div class="app-header__inner">
+	<div class="app-header__inner" bind:this={innerElement}>
 		<a
 			class="app-header__brand"
 			href={guest ? "/" : "/ingredients/fridge"}
@@ -88,7 +118,7 @@
 						<PrivilegedActionBadge
 							class="app-header__crown"
 							variant="profile"
-							label="Moderator account"
+							label={crownLabels[role]}
 						/>
 					{/if}
 

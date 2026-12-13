@@ -911,7 +911,9 @@ the actual editable salad example in Mix.
 
 ## Feedback And User-Facing Messages
 
-Use `StatusMessage` for visible status, validation, warning, and error content.
+Use `StatusMessage` for visible status, validation, warning, and error content. Its text
+keeps sentence case and normal letter spacing, even inside an uppercase form-label
+container.
 
 - **Info:** neutral guidance or non-blocking context.
 - **Success:** completed action or confirmed state.

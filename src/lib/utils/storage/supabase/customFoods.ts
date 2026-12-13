@@ -15,7 +15,11 @@ import {
 } from "./shared";
 
 type CloudCustomFoodWriteResult =
-	"saved" | "duplicate-name" | "duplicate-barcode" | "error";
+	"saved" | "duplicate-name" | "duplicate-barcode" | "rejected" | "error";
+
+// The save validation raises invalid_parameter_value when it refuses a food's
+// details. That is a different problem from an unreachable server.
+const REJECTED_FOOD_ERROR_CODE = "22023";
 
 type CloudCustomFoodRow = Pick<
 	Database["public"]["Tables"]["custom_foods"]["Row"],
@@ -124,7 +128,8 @@ export const saveCloudCustomFood = async (
 		p_food: toJson(normalizeFoodForStorage(food)),
 	});
 
-	if (error) return "error";
+	if (error)
+		return error.code === REJECTED_FOOD_ERROR_CODE ? "rejected" : "error";
 	return data === "saved" ||
 		data === "duplicate-name" ||
 		data === "duplicate-barcode"

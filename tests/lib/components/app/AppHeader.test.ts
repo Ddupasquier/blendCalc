@@ -1,9 +1,47 @@
 import { render, screen } from "@testing-library/svelte";
-import { describe, expect, it, vi } from "vitest";
+import { tick } from "svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AppHeader from "$lib/components/app/AppHeader/AppHeader.svelte";
 
 describe("AppHeader", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	it("publishes its real height for sheets and removes it when it unmounts", async () => {
+		let notifyResize = () => {};
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(callback: () => void) {
+					notifyResize = callback;
+				}
+				observe() {}
+				disconnect() {}
+			},
+		);
+		let height = 56;
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+			() => ({ height }) as DOMRect,
+		);
+		const rootStyle = document.documentElement.style;
+
+		const { unmount } = render(AppHeader, {
+			props: { displayName: "Ada Lovelace" },
+		});
+		await tick();
+		expect(rootStyle.getPropertyValue("--app-header-height")).toBe("56px");
+
+		height = 112;
+		notifyResize();
+		expect(rootStyle.getPropertyValue("--app-header-height")).toBe("112px");
+
+		unmount();
+		expect(rootStyle.getPropertyValue("--app-header-height")).toBe("");
+	});
+
 	it("uses a circular profile frame and standalone moderator crown", () => {
 		render(AppHeader, {
 			props: {
@@ -26,6 +64,30 @@ describe("AppHeader", () => {
 		expect(
 			profileLink.querySelectorAll(".centered-icon").length,
 		).toBeGreaterThanOrEqual(2);
+	});
+
+	it.each([
+		["moderator", "Moderator account"],
+		["admin", "Admin account"],
+		["developer", "Developer account"],
+	] as const)("names the %s role in the crown's hover text", (role, label) => {
+		render(AppHeader, { props: { displayName: "QA Staff", role } });
+
+		const crown = screen
+			.getByRole("link", { name: "QS, open profile for QA Staff" })
+			.querySelector(".privileged-action-badge");
+		expect(crown).toHaveAttribute("title", label);
+		expect(crown).toHaveAttribute("aria-hidden", "true");
+	});
+
+	it("shows no crown for an ordinary account", () => {
+		render(AppHeader, { props: { displayName: "Ada Lovelace", role: null } });
+
+		expect(
+			screen
+				.getByRole("link", { name: "AL, open profile for Ada Lovelace" })
+				.querySelector(".privileged-action-badge"),
+		).toBeNull();
 	});
 
 	it("leaves guest Help and Sign in to the calculator navigation", () => {

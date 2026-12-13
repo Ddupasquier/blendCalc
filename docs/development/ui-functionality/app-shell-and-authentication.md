@@ -217,7 +217,14 @@ welcome, and guided tutorial. Auth configuration and security details remain in
 - The profile link's accessible name starts with the visible initials so people who say
   what they see can activate it, as in `QB, open profile for …`; when an avatar image
   replaces the initials the name is `Open profile for …`.
+- A moderator, admin or developer account shows one decorative crown on the profile
+  link. Its hover text names that role (`Moderator account`, `Admin account` or
+  `Developer account`), and it stays hidden from assistive technology. Ordinary
+  accounts show no crown.
 - Keep the active navigation state obvious and the header readable at compact widths.
+  When enlarged text leaves no room beside the full wordmark, Help and the profile link
+  wrap to a second header row instead of covering it, and sheets start below the
+  header's measured height.
 - Keep app release and API version metadata out of normal navigation and product views.
 
 ## Advertising Design Foundation
