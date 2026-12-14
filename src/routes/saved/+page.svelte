@@ -355,7 +355,6 @@
 		safetyFilter = isFoodSafetyFilter(requestedSafetyFilter)
 			? requestedSafetyFilter
 			: FOOD_SAFETY_FILTER_VALUES.all;
-		closeSortSheet();
 	};
 
 	const revealMoreRecipes = () => {
@@ -463,6 +462,9 @@
 	title="Filter and sort"
 	titleId="saved-sort-sheet-title"
 	label="Filter and sort saved recipes"
+	loading={loadingRecipes}
+	resultCount={favoritesOnly ? favoriteTotalCount : filteredRecipes.length}
+	resultNoun={{ one: "recipe", other: "recipes" }}
 	onApply={applySort}
 	onClose={closeSortSheet}
 />

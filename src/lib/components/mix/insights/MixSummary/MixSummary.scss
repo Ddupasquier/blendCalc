@@ -50,6 +50,17 @@
 		font-size: $app-font-size-md;
 	}
 }
+// A label that wraps, such as Total Carbohydrates, must not push its value below
+// its neighbour's, so each nutrient shares its row's label, value and note tracks.
+.mix-summary:not(.mix-summary--compact) .mix-summary__nutrients {
+	row-gap: 0;
+	> div {
+		display: grid;
+		grid-row: span 3;
+		grid-template-rows: subgrid;
+		padding-block: $app-gap-xs calc(#{$app-gap-xs} + #{$app-gap-md});
+	}
+}
 .mix-summary__settings {
 	display: grid;
 	gap: $app-gap-md;
@@ -153,15 +164,9 @@
 		}
 	}
 	.mix-summary--compact .mix-summary__nutrients {
+		// Every tracked value stays visible; a fifth nutrient starts a second row.
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: $app-gap-xs;
-		max-block-size: calc(2 * #{$app-shell-control-height-narrow});
-		overflow-y: auto;
-		// The compact list scrolls, so keyboard users get a focus stop to reach it.
-		&:focus-visible {
-			outline: $app-focus-outline;
-			outline-offset: $app-focus-outline-offset;
-		}
 		> div {
 			display: flex;
 			flex-direction: column;

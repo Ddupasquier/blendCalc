@@ -4,4 +4,6 @@ export type IngredientEmptyStateProps = {
 	activeList: IngredientListKey;
 	hasItems: boolean;
 	allowPlayfulMessages?: boolean;
+	/** Shown only for a truly empty list. */
+	onAddIngredient?: () => void;
 };

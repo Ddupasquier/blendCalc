@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ActionButton from "$lib/components/common/buttons/ActionButton/ActionButton.svelte";
 	import PillButton from "$lib/components/common/buttons/PillButton/PillButton.svelte";
 	import BottomSheet from "$lib/components/common/sheets/BottomSheet/BottomSheet.svelte";
 	import type { ListSortSheetProps } from "./types";
@@ -17,60 +16,70 @@
 		loading = false,
 		favoritesOnly = false,
 		showFavorites = false,
+		resultCount = null,
+		resultNoun = { one: "item", other: "items" },
 		onApply,
 		onClose,
 	}: ListSortSheetProps = $props();
 
-	let draftValue = $state("");
-	let draftFilterValue = $state("");
-	let draftFavoritesOnly = $state(false);
+	const FAVORITES_CHOICE = "favorites";
+
+	// Choices apply at once; the local copy keeps the pressed pill current while the
+	// owner loads the matching items.
+	let selectedSort = $state("");
+	let selectedShow = $state("");
 	const hasFilterOptions = $derived(filterOptions.length > 0);
+	const allChoice = $derived(filterOptions[0]?.value ?? "");
+	const showChoices = $derived(
+		showFavorites && filterOptions.length > 0
+			? [
+					filterOptions[0],
+					{ value: FAVORITES_CHOICE, label: "Favorites" },
+					...filterOptions.slice(1),
+				]
+			: filterOptions,
+	);
+	const resultStatus = $derived(
+		loading
+			? "Updating results…"
+			: resultCount === null
+				? ""
+				: `${resultCount} ${resultCount === 1 ? resultNoun.one : resultNoun.other}`,
+	);
 
 	$effect(() => {
 		if (!open) return;
-		draftValue = value;
-		draftFilterValue = filterValue ?? "";
-		draftFavoritesOnly = favoritesOnly;
+		selectedSort = value;
+		selectedShow =
+			showFavorites && favoritesOnly ? FAVORITES_CHOICE : (filterValue ?? "");
 	});
 
-	const applyControls = () => {
-		if (hasFilterOptions) {
-			if (showFavorites)
-				onApply(draftValue, draftFilterValue, draftFavoritesOnly);
-			else onApply(draftValue, draftFilterValue);
+	const applyChoices = () => {
+		if (!hasFilterOptions) {
+			onApply(selectedSort);
 			return;
 		}
-		onApply(draftValue);
+		const favorites = selectedShow === FAVORITES_CHOICE;
+		const nextFilter = favorites ? allChoice : selectedShow;
+		if (showFavorites) onApply(selectedSort, nextFilter, favorites);
+		else onApply(selectedSort, nextFilter);
+	};
+
+	const chooseShow = (choice: string) => {
+		if (selectedShow === choice) return;
+		selectedShow = choice;
+		applyChoices();
+	};
+
+	const chooseSort = (choice: string) => {
+		if (selectedSort === choice) return;
+		selectedSort = choice;
+		applyChoices();
 	};
 </script>
 
 <BottomSheet {open} {title} {titleId} {label} {onClose}>
 	<div class="list-sort-sheet">
-		{#if showFavorites}
-			<section
-				class="list-sort-sheet__section"
-				aria-labelledby={`${titleId}-favorites`}
-			>
-				<h3 id={`${titleId}-favorites`}>Favorites</h3>
-				<div
-					class="list-sort-sheet__options"
-					role="group"
-					aria-labelledby={`${titleId}-favorites`}
-				>
-					<PillButton
-						pressed={!draftFavoritesOnly}
-						variant={!draftFavoritesOnly ? "primary" : "neutral"}
-						onclick={() => (draftFavoritesOnly = false)}>All items</PillButton
-					>
-					<PillButton
-						pressed={draftFavoritesOnly}
-						variant={draftFavoritesOnly ? "primary" : "neutral"}
-						onclick={() => (draftFavoritesOnly = true)}
-						>Favorites only</PillButton
-					>
-				</div>
-			</section>
-		{/if}
 		{#if hasFilterOptions}
 			<section
 				class="list-sort-sheet__section"
@@ -82,13 +91,11 @@
 					role="group"
 					aria-labelledby={`${titleId}-filters`}
 				>
-					{#each filterOptions as option (option.value)}
+					{#each showChoices as option (option.value)}
 						<PillButton
-							variant={draftFilterValue === option.value
-								? "primary"
-								: "neutral"}
-							pressed={draftFilterValue === option.value}
-							onclick={() => (draftFilterValue = option.value)}
+							variant={selectedShow === option.value ? "primary" : "neutral"}
+							pressed={selectedShow === option.value}
+							onclick={() => chooseShow(option.value)}
 						>
 							{option.label}
 						</PillButton>
@@ -111,9 +118,9 @@
 			>
 				{#each options as option (option.value)}
 					<PillButton
-						variant={draftValue === option.value ? "primary" : "neutral"}
-						pressed={draftValue === option.value}
-						onclick={() => (draftValue = option.value)}
+						variant={selectedSort === option.value ? "primary" : "neutral"}
+						pressed={selectedSort === option.value}
+						onclick={() => chooseSort(option.value)}
 					>
 						{option.label}
 					</PillButton>
@@ -121,14 +128,9 @@
 			</div>
 		</section>
 
-		<ActionButton
-			fullWidth
-			variant="success"
-			busy={loading}
-			onclick={applyControls}
-		>
-			Apply
-		</ActionButton>
+		<p class="list-sort-sheet__result" role="status" aria-live="polite">
+			{resultStatus}
+		</p>
 	</div>
 </BottomSheet>
 

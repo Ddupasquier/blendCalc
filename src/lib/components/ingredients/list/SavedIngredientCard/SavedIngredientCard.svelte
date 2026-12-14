@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { createFoodFavoriteState } from "$lib/utils/favorites/foodFavoriteState.svelte";
 	import DotsHorizontal from "$lib/assets/icons/DotsHorizontal/DotsHorizontal.svelte";
-	import X from "$lib/assets/icons/X/X.svelte";
-	import TwoStepConfirmation from "$lib/components/common/actions/TwoStepConfirmation/TwoStepConfirmation.svelte";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import CardWarningFrame from "$lib/components/common/display/CardWarningFrame/CardWarningFrame.svelte";
 	import CardSelectionIndicator from "$lib/components/common/display/CardSelectionIndicator/CardSelectionIndicator.svelte";
@@ -29,7 +27,6 @@
 		onPreview,
 		onMove,
 		onActions,
-		onRemove,
 	}: SavedIngredientCardProps = $props();
 
 	const handlePrimaryAction = () => {
@@ -53,6 +50,7 @@
 	class:saved-ingredient-card--custom={isPrivateCustomFood(food)}
 	class:saved-ingredient-card--selection-mode={selectionMode}
 	class:saved-ingredient-card--warning={hasWarningFrame}
+	aria-busy={removing || undefined}
 	data-warning-tone={hasWarningFrame ? warningFrameTone : undefined}
 	data-favorite={favorite.favoriteState?.favorite || undefined}
 >
@@ -85,53 +83,31 @@
 		</span>
 	{/if}
 	{#if !selectionMode}
-		<TwoStepConfirmation
-			actionLabel={`Remove ${food.description}`}
-			confirmationLabel={`Confirm deletion of ${food.description}`}
-			message="Tap or click delete again to confirm."
-			messageId={`saved-ingredient-delete-${food.fdcId}`}
-			disabled={removing}
-			onConfirm={onRemove}
-		>
-			{#snippet children({ armed, activate, label, messageId })}
-				<span class="saved-ingredient-card__actions">
-					<CircleIconButton
-						class="ingredient-card-action-button saved-ingredient-card__move-button"
-						label={`${moveLabel}: ${food.description}`}
-						variant="soft"
-						size="small"
-						busy={moving}
-						disabled={moving}
-						onclick={onMove}
-					>
-						<IngredientMoveIcon
-							direction={moveDirection === "right" ? "left" : "right"}
-						/>
-					</CircleIconButton>
-					<CircleIconButton
-						class="ingredient-card-action-button"
-						label={`Open actions for ${food.description}`}
-						variant="soft"
-						size="small"
-						onclick={onActions}
-					>
-						<DotsHorizontal size={16} />
-					</CircleIconButton>
-					<CircleIconButton
-						class="ingredient-card-action-button"
-						{label}
-						variant={armed ? "danger" : "soft"}
-						size="small"
-						busy={removing}
-						disabled={removing}
-						aria-describedby={armed ? messageId : undefined}
-						onclick={activate}
-					>
-						<X size={16} strokeWidth={2.7} />
-					</CircleIconButton>
-				</span>
-			{/snippet}
-		</TwoStepConfirmation>
+		<span class="saved-ingredient-card__actions">
+			<CircleIconButton
+				class="ingredient-card-action-button saved-ingredient-card__move-button"
+				label={`${moveLabel}: ${food.description}`}
+				variant="soft"
+				size="small"
+				busy={moving}
+				disabled={moving || removing}
+				onclick={onMove}
+			>
+				<IngredientMoveIcon
+					direction={moveDirection === "right" ? "left" : "right"}
+				/>
+			</CircleIconButton>
+			<CircleIconButton
+				class="ingredient-card-action-button"
+				label={`Open actions for ${food.description}`}
+				variant="soft"
+				size="small"
+				disabled={removing}
+				onclick={onActions}
+			>
+				<DotsHorizontal size={16} />
+			</CircleIconButton>
+		</span>
 	{/if}
 </article>
 

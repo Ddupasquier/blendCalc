@@ -2,7 +2,6 @@
 	import FavoriteButton from "$lib/components/common/actions/FavoriteButton/FavoriteButton.svelte";
 	import Trash from "$lib/assets/icons/Trash/Trash.svelte";
 	import TwoStepConfirmation from "$lib/components/common/actions/TwoStepConfirmation/TwoStepConfirmation.svelte";
-	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import CollapsibleSection from "$lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte";
 	import MetadataPill from "$lib/components/common/display/MetadataPill/MetadataPill.svelte";
@@ -91,11 +90,41 @@
 				/>
 			{/if}
 		{/snippet}
+		{#snippet summaryDetail()}
+			<!-- The summary leads an open card too: details, then actions follow it. -->
+			<span class="saved-recipe-card__meta">
+				<span>{ingredientCountLabel}</span>
+				<span>{servingCountLabel}</span>
+			</span>
+			{#if recallSummary.foodNames.length}
+				<MetadataPill
+					class="saved-recipe-card__recall-pill"
+					label={RECIPE_RECALL_SUMMARY_LABEL}
+					value={recallSummary.foodNames.join(", ")}
+					ariaLabel={recallSummaryText}
+					tone="danger"
+				/>
+			{/if}
+			{#if foodPreferenceSummary.length}
+				<MetadataPill
+					class="saved-recipe-card__food-settings"
+					label={foodPreferenceSummary.map((entry) => entry.label).join(", ")}
+					ariaLabel={`${RECIPE_FOOD_PREFERENCE_SUMMARY_TITLE}: ${foodPreferenceSummaryText}`}
+					tone="warning"
+				/>
+			{/if}
+			{#if overallGoalScore}
+				<MetadataPill
+					class="saved-recipe-card__goal-score"
+					label={`Goal match ${overallGoalScore.percent}%`}
+					ariaLabel={`Overall goal match ${overallGoalScore.percent}% across ${overallGoalScore.goalCount} ${overallGoalScore.goalCount === 1 ? "goal" : "goals"}`}
+					tone="neutral"
+				/>
+			{/if}
+		{/snippet}
 
 		<div class="saved-recipe-card__body">
-			<div class="saved-recipe-card__meta" aria-label="Saved recipe summary">
-				<span>{savedDate}</span>
-			</div>
+			<p class="saved-recipe-card__date">Saved {savedDate}</p>
 
 			{#if recallSummary.foodNames.length}
 				<div class="saved-recipe-card__recall">
@@ -137,9 +166,10 @@
 					targetId={recipe.id}
 					name={recipe.name}
 					initialState={{ favorite: recipe.isFavorite ?? false }}
+					presentation="labelled"
 					{disabled}
 				/>
-				<SavedRecipeExportAction {recipe} compact {disabled} />
+				<SavedRecipeExportAction {recipe} {disabled} />
 				<TwoStepConfirmation
 					actionLabel={`Delete ${recipe.name}`}
 					confirmationLabel={`Confirm deletion of ${recipe.name}`}
@@ -149,55 +179,26 @@
 					onConfirm={() => onDelete(recipe)}
 				>
 					{#snippet children({ armed, activate, label, messageId })}
-						<CircleIconButton
-							{label}
-							variant={armed ? "danger" : "soft"}
-							size="control"
+						<RoundedActionButton
+							variant={armed ? "danger" : "neutral"}
+							ariaLabel={label}
 							busy={deleting}
 							{disabled}
 							aria-describedby={armed ? messageId : undefined}
 							onclick={activate}
 						>
-							<Trash size={18} />
-						</CircleIconButton>
+							<Trash size={16} />
+							{armed ? "Confirm" : "Delete"}
+						</RoundedActionButton>
 					{/snippet}
 				</TwoStepConfirmation>
 			</footer>
 		</div>
 	</CollapsibleSection>
-	<div class="saved-recipe-card__overview">
-		<p class="saved-recipe-card__meta">
-			<span>{ingredientCountLabel}</span>
-			<span>{servingCountLabel}</span>
-		</p>
-		{#if recallSummary.foodNames.length}
-			<MetadataPill
-				class="saved-recipe-card__recall-pill"
-				label={RECIPE_RECALL_SUMMARY_LABEL}
-				value={recallSummary.foodNames.join(", ")}
-				ariaLabel={recallSummaryText}
-				tone="danger"
-			/>
-		{/if}
-		{#if foodPreferenceSummary.length}
-			<MetadataPill
-				class="saved-recipe-card__food-settings"
-				label={foodPreferenceSummary.map((entry) => entry.label).join(", ")}
-				ariaLabel={`${RECIPE_FOOD_PREFERENCE_SUMMARY_TITLE}: ${foodPreferenceSummaryText}`}
-				tone="warning"
-			/>
-		{/if}
-		{#if overallGoalScore}
-			<MetadataPill
-				class="saved-recipe-card__goal-score"
-				label={`Goal match ${overallGoalScore.percent}%`}
-				ariaLabel={`Overall goal match ${overallGoalScore.percent}% across ${overallGoalScore.goalCount} ${overallGoalScore.goalCount === 1 ? "goal" : "goals"}`}
-				tone="neutral"
-			/>
-		{/if}
+	<div class="saved-recipe-card__open">
 		<RoundedActionButton
 			id={`open-saved-recipe-${recipe.id}`}
-			fullWidth
+			variant="soft"
 			busy={loading}
 			{disabled}
 			ariaLabel={`Open ${recipe.name} in Mix`}

@@ -12,6 +12,7 @@
 		scanSignal = 0,
 		onClose,
 		onScannerClose,
+		onEnterBarcodeManually,
 		moveConfirmationRouteOpen = false,
 		onMoveConfirmationOpen,
 		onMoveConfirmationClose,
@@ -64,8 +65,8 @@
 <BottomSheet
 	open={open && !closingAfterSuccessfulCreate}
 	title={submissionIntent === "catalog_correction"
-		? "Correct Product Information"
-		: "Enter Manually"}
+		? "Correct product information"
+		: "Enter from a label"}
 	titleId="manual-entry-sheet-title"
 	label={submissionIntent === "catalog_correction"
 		? "Submit corrected product information for review"
@@ -87,6 +88,7 @@
 		{scanSignal}
 		onClose={handleClose}
 		{onScannerClose}
+		{onEnterBarcodeManually}
 		{moveConfirmationRouteOpen}
 		{onMoveConfirmationOpen}
 		{onMoveConfirmationClose}

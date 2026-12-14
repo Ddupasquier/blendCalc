@@ -135,7 +135,6 @@
 		filter = nextFilter ?? filter;
 		favoritesOnly = nextFavoritesOnly;
 		resetVisibleItems();
-		onCloseFilters();
 	};
 </script>
 
@@ -150,6 +149,8 @@
 	{filterOptions}
 	{favoritesOnly}
 	showFavorites
+	resultCount={filteredItems.length}
+	resultNoun={{ one: "ingredient", other: "ingredients" }}
 	onApply={applyListControls}
 	onClose={onCloseFilters}
 />

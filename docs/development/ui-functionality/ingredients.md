@@ -18,11 +18,13 @@ the baseline for other views.
 
 ## Page Controls
 
-- Explain that saved ingredients make the next Mix easier: Fridge is what you HAVE and
-  Shopping is what you NEED. Recipe experimentation does not require saving ingredients.
+- Keep the subtitle to one short line, `Foods you have and foods you need.`, so the
+  first saved food stays above the fold on a phone. Recipe experimentation does not
+  require saving ingredients.
 - Keep Search your ingredients and the saved-list filter together, separate from the prominent Add ingredient action. Saved-list search uses the existing server-owned query, with bounded debounce and stale-response suppression.
-  The opened view offers Search foods, Scan barcode and Enter from a label together;
-  the search control appears after choosing Search foods.
+  A truly empty list hides that search and filter, because there is nothing to search yet.
+  The opened Add ingredient view starts on the food search with its field focused;
+  Scan barcode and Enter from a label sit in one row just above it as the other ways to add.
   Preserve the route's Fridge/Shopping destination for all methods.
 - Keep Fridge/Shopping List tabs available, including their counts and at least a
   `44px` combined target. Do not add a competing floating creation button.
@@ -41,8 +43,7 @@ the baseline for other views.
   destination shows that membership and offers no duplicate placement action.
 - Adding or moving a result keeps search open and updates list membership immediately.
   Opening the card remains the separate path to Nutrition Details; it closes the search
-  sheet, and browser Back to the search route reopens it on Search foods rather than
-  the method chooser. Leaving the search and nutrition routes resets that choice.
+  sheet, and browser Back to the search route reopens the search.
 - A new add, whether from a search result, Nutrition Details, manual entry or a scan,
   may show the food's reviewed food-added line once, beneath the factual outcome, and
   announce it through a polite status. It appears only with Playful messages on, never
@@ -65,6 +66,9 @@ the baseline for other views.
   never appears frozen or prematurely shareable.
 - On success, fill the review form and move focus to the next required decision.
 - On failure or incomplete data, preserve the user's work and offer manual completion.
+- When the camera cannot start or stops with an error, the scanner offers Enter barcode
+  beside the error. It stops the camera, closes the scanner and focuses the barcode
+  field of Enter from a label, which keeps the route's destination.
 - Never leave the user in an error-only state.
 
 Preserve every source-supported field that the application can legally retain:
@@ -487,8 +491,9 @@ Both lists share the same card and list behavior:
   accessible loading status if that network boundary is observable.
 - Explicit Load more paints its busy state before list retrieval or reflow begins and
   records a bounded interaction diagnostic without changing pagination semantics.
-- The full card performs its primary open/select action. Identity has its own readable row; a labelled Move to Fridge/Shopping List action and secondary controls stay separate and take priority. Selection preserves those action tracks without exposing unavailable actions.
-- Long-press enters selection mode and selects the held card. Selection remains visible
+- The full card performs its primary open/select action. Identity has its own readable row, clamped to two lines; a labelled Move to Fridge/Shopping List action and one `…` actions menu stay separate and take priority. The menu holds every other card action, including Favorite, Select item, Rename and Remove, so no separate remove button competes with the card. Selection preserves those action tracks without exposing unavailable actions.
+- Long-press, or Select item in a card's menu, enters selection mode and selects that
+  card; there is no separate selection entry above the list. Selection remains visible
   without permanent checkboxes in ordinary mode.
 - Bulk moves are atomic. Selected cards leave together with the established staggered
   direction animation, then remaining cards close the gaps smoothly.
@@ -514,18 +519,20 @@ Both lists share the same card and list behavior:
   food remains a personal list alias; Nutrition details continue to show that food's
   canonical source name. The rename dialog explains which behavior applies before the
   user saves the change.
-- Remove uses the shared two-step confirmation. Its inline card message keeps the
-  established right edge and makes the red surface only as wide as its text plus normal
-  internal padding, bounded to the available copy region at narrow or enlarged-text
-  widths. Rename and item actions use the shared routed overlays.
-- A truly empty Fridge or Shopping List uses a quiet icon, title and HAVE/NEED guidance pointing to Add ingredient. Search, scanning and label entry remain behind that single entry; there is no competing empty-state scanner action or emphasis. A filtered-empty result explains the current query/filter instead.
+- Remove uses the shared two-step confirmation inside the card's `…` menu. Rename and
+  item actions use the shared routed overlays.
+- A truly empty Fridge or Shopping List uses a quiet icon, a title, one line naming the
+  ways to add (searching, scanning a barcode or entering a label) and an Add your first
+  ingredient button that opens the same Add ingredient view. Search, scanning and label
+  entry remain behind that single entry; there is no competing empty-state scanner
+  action or emphasis. A filtered-empty result explains the current query/filter instead.
 - A truly empty Fridge may show one optional DB-backed meal-prep line beneath the normal
   empty-state guidance. Shopping, filtered-empty, error, and safety states retain only
   their factual copy.
 
 ## Favorites
 
-Saved food cards and Favorite foods expose a named Favorite/Remove favorite action in
+Saved food cards and Favorite foods expose a named Favorite/Remove favorite row in
 their `…` menu; Food check details retain the compact outlined/filled star. Both use
 the same pressed state and mutation owner. A confirmed Favorite adds a 3px gold ring with a thin surface-colored separator
 to the card's circular media. Selection-only search/chooser cards do not gain a menu;
@@ -537,8 +544,10 @@ It appears only for supported stable shared-catalog, generic-dataset or private-
 identities. Guests and unsupported items do not receive empty menus. Pending updates
 prevent repeats; failures restore state with retry guidance.
 
-The existing filter sheet offers All items/Favorites only separately from safety filters.
-Favorites only opens the account's bounded Favorite foods collection, including foods
+The filter sheet's one Show group offers Favorites right after All items, beside the
+safety filters; one Show choice is active at a time. Choices apply as they are made, and
+the sheet stays open, announcing the matching count or `Updating results…`, until it is
+closed. Favorites opens the account's bounded Favorite foods collection, including foods
 removed from both lists. Query/sort/safety matching and counts remain server-owned;
 Load more preserves ordering. Preview opens the established food details and list actions.
 Empty, loading and failed reads are explicit; failed reads offer Retry favorites.
@@ -550,7 +559,7 @@ Closing a menu returns focus to its opener; if unfavoriting removed that row, fo
 returns to the stable Favorite foods heading.
 Deleting an underlying private food cleans up its favorite, while list removal retains it.
 
-The Add ingredient search honors the same Favorites only choice, safety filter and
+The Add ingredient search honors the same Favorites choice, safety filter and
 favorite ordering. It can browse favorites without a search term, including foods no
 longer in either inventory list. Favorite search reads the authenticated favorites
 collection directly; it never filters an already paginated catalog page. Favorite mode

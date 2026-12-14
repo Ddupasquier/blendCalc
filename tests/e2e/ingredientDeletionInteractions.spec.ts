@@ -25,7 +25,7 @@ const keyboardCases: IngredientDeletionKeyboardCase[] = [
 ];
 
 test(
-	"the inline delete confirmation preserves the right edge while revealing the product image",
+	"the delete confirmation in a card's menu stays inside the sheet",
 	{ tag: "@mobile" },
 	async ({ page }, testInfo) => {
 		test.skip(
@@ -42,90 +42,56 @@ test(
 					viewport: { width: 1280, height: 800 },
 					theme: "dark" as const,
 				};
-		for (const { viewport, theme } of [scenario]) {
-			await page.setViewportSize(viewport);
-			await page.goto("/ingredients/fridge");
-			await waitForAppReady(page);
-			await page.evaluate((selectedTheme) => {
-				document.documentElement.dataset.theme = selectedTheme;
-			}, theme);
+		await page.setViewportSize(scenario.viewport);
+		await page.goto("/ingredients/fridge");
+		await waitForAppReady(page);
+		await page.evaluate((selectedTheme) => {
+			document.documentElement.dataset.theme = selectedTheme;
+		}, scenario.theme);
 
-			const listItems = page.locator("li[data-food-id]");
-			expect(await listItems.count()).toBeGreaterThan(0);
-			const card = listItems.first().locator(".saved-ingredient-card");
-			const foodName = await card.locator("strong").innerText();
-			await card
-				.getByRole("button", {
-					name: `Remove ${foodName}`,
-					exact: true,
-				})
-				.click();
+		const firstListItem = page.locator("li[data-food-id]").first();
+		const foodId = await firstListItem.getAttribute("data-food-id");
+		const foodName = await firstListItem.locator("strong").innerText();
+		await page
+			.getByRole("button", {
+				name: `Open actions for ${foodName}`,
+				exact: true,
+			})
+			.click();
+		const sheet = page.getByRole("dialog").filter({
+			has: page.getByRole("button", { name: "Remove from Fridge" }),
+		});
+		await sheet.getByRole("button", { name: "Remove from Fridge" }).click();
 
-			const message = card.getByRole("status");
-			await expect(message).toBeVisible();
-			const [cardBounds, mediaBounds, messageBounds] = await Promise.all([
-				card.boundingBox(),
-				card.locator(".ingredient-card-media-lane").boundingBox(),
-				message.boundingBox(),
-			]);
-			expect(cardBounds).not.toBeNull();
-			expect(mediaBounds).not.toBeNull();
-			expect(messageBounds).not.toBeNull();
+		// One tap only arms the removal and explains the second tap.
+		const message = sheet.getByRole("status").filter({
+			hasText: "Tap or click delete again to confirm.",
+		});
+		await expect(message).toBeVisible();
+		await expect(
+			sheet.getByRole("button", { name: "Tap again: Remove from Fridge" }),
+		).toBeVisible();
+		const [sheetBounds, messageBounds] = await Promise.all([
+			sheet.boundingBox(),
+			message.boundingBox(),
+		]);
+		expect(sheetBounds).not.toBeNull();
+		expect(messageBounds).not.toBeNull();
+		expect(messageBounds!.x).toBeGreaterThanOrEqual(sheetBounds!.x);
+		expect(messageBounds!.x + messageBounds!.width).toBeLessThanOrEqual(
+			sheetBounds!.x + sheetBounds!.width,
+		);
+		expect(messageBounds!.y + messageBounds!.height).toBeLessThanOrEqual(
+			scenario.viewport.height,
+		);
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth),
+		).toBeLessThanOrEqual(scenario.viewport.width);
 
-			const messageRight = messageBounds!.x + messageBounds!.width;
-			const cardRight = cardBounds!.x + cardBounds!.width;
-			const intrinsicMessageSizing = await message.evaluate((element) => {
-				const styles = window.getComputedStyle(element);
-				const textRange = document.createRange();
-				textRange.selectNodeContents(element);
-				const lineTops = new Set(
-					Array.from(textRange.getClientRects(), (rect) =>
-						Math.round(rect.top),
-					),
-				);
-				// The width the message would take if nothing forced it to wrap.
-				const probe = element.cloneNode(true) as HTMLElement;
-				probe.removeAttribute("role");
-				probe.style.cssText =
-					"position:absolute;visibility:hidden;pointer-events:none;width:max-content;max-width:none;white-space:nowrap;";
-				element.parentElement?.append(probe);
-				const maxContentWidth = probe.getBoundingClientRect().width;
-				probe.remove();
-				return {
-					actualWidth: element.getBoundingClientRect().width,
-					contentWidth: textRange.getBoundingClientRect().width,
-					paddingWidth:
-						Number.parseFloat(styles.paddingInlineStart) +
-						Number.parseFloat(styles.paddingInlineEnd),
-					lineCount: lineTops.size,
-					maxContentWidth,
-				};
-			});
-			expect(cardRight - messageRight).toBeGreaterThanOrEqual(8);
-			expect(cardRight - messageRight).toBeLessThanOrEqual(24);
-			// A one-line message hugs its text. A message that had to wrap stays within
-			// the width its text needs on one line instead of stretching across the card.
-			expect(intrinsicMessageSizing.lineCount).toBeGreaterThanOrEqual(1);
-			if (intrinsicMessageSizing.lineCount === 1)
-				expect(
-					Math.abs(
-						intrinsicMessageSizing.actualWidth -
-							(intrinsicMessageSizing.contentWidth +
-								intrinsicMessageSizing.paddingWidth),
-					),
-				).toBeLessThanOrEqual(2);
-			else
-				expect(intrinsicMessageSizing.actualWidth).toBeLessThanOrEqual(
-					intrinsicMessageSizing.maxContentWidth + 2,
-				);
-			expect(messageBounds!.x).toBeGreaterThan(
-				mediaBounds!.x + mediaBounds!.width * 0.45,
-			);
-			expect(messageBounds!.width).toBeLessThan(cardBounds!.width * 0.8);
-			expect(
-				await page.evaluate(() => document.documentElement.scrollWidth),
-			).toBeLessThanOrEqual(viewport.width);
-		}
+		// Closing the sheet before the second tap keeps the food.
+		await sheet.getByRole("button", { name: "Close sheet" }).click();
+		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
+		await expect(page.locator(`li[data-food-id="${foodId}"]`)).toHaveCount(1);
 	},
 );
 

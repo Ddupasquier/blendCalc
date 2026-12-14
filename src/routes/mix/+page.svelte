@@ -19,7 +19,6 @@
 	import LazyIngredientPicker from "$lib/components/mix/ingredients/LazyIngredientPicker/LazyIngredientPicker.svelte";
 	import type { IngredientPickerMode } from "$lib/components/mix/ingredients/IngredientPicker/types";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
-	import RoundedActionLink from "$lib/components/common/buttons/RoundedActionLink/RoundedActionLink.svelte";
 	import SelectedIngredientsPanel from "$lib/components/mix/ingredients/SelectedIngredientsPanel/SelectedIngredientsPanel.svelte";
 	import IngredientContributionBreakdown from "$lib/components/mix/insights/IngredientContributionBreakdown/IngredientContributionBreakdown.svelte";
 	import NutrientAdjustmentSuggestions from "$lib/components/mix/insights/NutrientAdjustmentSuggestions/NutrientAdjustmentSuggestions.svelte";
@@ -1618,6 +1617,11 @@
 		canResetAll={hasResettableMixState}
 		returnFocusTarget={getMixOptionsReturnFocusTarget}
 		onClose={closeMixOverlay}
+		onStartNewMix={startNewMix}
+		startNewMixDisabled={ingredientAddBusy}
+		onOpenSavedRecipe={isGuest
+			? undefined
+			: () => void goto("/saved?next=add-ingredients", { replaceState: true })}
 		onReorganize={() =>
 			navigateMixRoute({ overlay: MIX_ROUTE_OVERLAYS.reorganize })}
 		onResetGoals={() =>
@@ -1792,21 +1796,13 @@
 					/>
 				{:else}
 					<section class="mix-panel" aria-label="Mix builder">
+						<!-- Start new Mix and Open saved recipe live in Mix options (…). -->
 						<div class="mix-entry-actions" aria-label="Recipe actions">
 							<RoundedActionButton
 								variant={guidedStart ? "outline" : "primary"}
 								onclick={openIngredientPicker}
 								>Add ingredient</RoundedActionButton
 							>
-							<RoundedActionButton
-								variant="outline"
-								disabled={ingredientAddBusy}
-								onclick={startNewMix}>Start new Mix</RoundedActionButton
-							>
-							{#if !isGuest}<RoundedActionLink
-									href="/saved?next=add-ingredients"
-									variant="soft">Open saved recipe</RoundedActionLink
-								>{/if}
 						</div>
 						{#if isGuest && selectedFoods.length === 0 && !firstMixProgress?.state.active}
 							<div class="mix-empty-guidance">

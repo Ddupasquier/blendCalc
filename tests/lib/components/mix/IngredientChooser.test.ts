@@ -65,7 +65,6 @@ describe("IngredientChooser custom filtering", () => {
 		await fireEvent.click(screen.getByRole("tab", { name: /fridge/i }));
 
 		await fireEvent.click(screen.getByRole("button", { name: "Custom only" }));
-		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 
 		const fridge = screen.getByLabelText("Mix fridge ingredients");
 		expect(within(fridge).getByText("Purple Homebrew")).toBeInTheDocument();
@@ -138,7 +137,6 @@ describe("IngredientChooser custom filtering", () => {
 		);
 
 		await fireEvent.click(screen.getByRole("button", { name: "Warnings" }));
-		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 		expect(screen.getByText("Milk yogurt")).toBeInTheDocument();
 		expect(screen.queryByText("Recalled salad")).not.toBeInTheDocument();
 		expect(screen.queryByText("Rice")).not.toBeInTheDocument();
@@ -146,14 +144,13 @@ describe("IngredientChooser custom filtering", () => {
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Active recalls" }),
 		);
-		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 		expect(screen.getByText("Recalled salad")).toBeInTheDocument();
 		expect(screen.queryByText("Milk yogurt")).not.toBeInTheDocument();
 	});
 });
 
 describe("IngredientChooser favorite filtering", () => {
-	it("filters complete initial inventory before its visible page and combines safety", async () => {
+	it("filters complete initial inventory before its visible page, one Show choice at a time", async () => {
 		const ingredients = Array.from({ length: 22 }, (_, index) =>
 			food({
 				fdcId: 200 + index,
@@ -176,17 +173,13 @@ describe("IngredientChooser favorite filtering", () => {
 			}),
 		);
 		renderChooser(ingredients, true);
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Favorites only" }),
-		);
-		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Favorites" }));
 		const list = screen.getByLabelText("Mix fridge ingredients");
 		expect(within(list).getByText("Stored food 0")).toBeVisible();
 		expect(within(list).getByText("Stored food 21")).toBeVisible();
 		expect(within(list).queryByText("Stored food 20")).not.toBeInTheDocument();
 		expect(screen.getByText("2 available · 0 selected")).toBeVisible();
 		await fireEvent.click(screen.getByRole("button", { name: "Warnings" }));
-		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 		expect(within(list).getByText("Stored food 0")).toBeVisible();
 		expect(within(list).queryByText("Stored food 21")).not.toBeInTheDocument();
 	});
@@ -198,10 +191,7 @@ describe("IngredientChooser favorite filtering", () => {
 			favoriteState: { favorite: true },
 		});
 		const { rerender } = renderChooser([first], true);
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Favorites only" }),
-		);
-		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Favorites" }));
 		expect(screen.getByText("Favorite beans")).toBeVisible();
 		await rerender({
 			fridgeItems: [{ ...first, favoriteState: { favorite: false } }],

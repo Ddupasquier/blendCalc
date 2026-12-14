@@ -14,6 +14,8 @@ export type CustomIngredientFormProps = {
 	onClose?: () => void;
 	scanSignal?: number;
 	onScannerClose?: () => void;
+	/** Leave the scanner for this form's barcode field; defaults to onScannerClose. */
+	onEnterBarcodeManually?: () => void;
 	moveConfirmationRouteOpen?: boolean;
 	onMoveConfirmationOpen?: () => void;
 	onMoveConfirmationClose?: () => void;

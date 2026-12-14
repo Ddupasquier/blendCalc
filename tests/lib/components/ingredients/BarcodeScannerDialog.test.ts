@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,7 +29,7 @@ describe("BarcodeScannerDialog viewport and lifetime", () => {
 		const view = render(BarcodeScannerDialog, { props: props() });
 		await waitFor(() => expect(scanner.webScan).toHaveBeenCalledOnce());
 		const backdrop = screen
-			.getByRole("dialog", { name: "Scan Barcode" })
+			.getByRole("dialog", { name: "Scan barcode" })
 			.closest(".barcode-scanner-backdrop");
 		expect(backdrop?.parentElement).toBe(document.body);
 		view.unmount();
@@ -51,6 +51,55 @@ describe("BarcodeScannerDialog viewport and lifetime", () => {
 		view.unmount();
 		finish(stop);
 		await waitFor(() => expect(stop).toHaveBeenCalledOnce());
+	});
+
+	it("hands a camera that cannot start over to the barcode field", async () => {
+		scanner.webScan.mockRejectedValue(new Error("synthetic camera failure"));
+		const onEnterManually = vi.fn();
+		render(BarcodeScannerDialog, { props: { ...props(), onEnterManually } });
+		const enter = await screen.findByRole("button", { name: "Enter barcode" });
+		expect(
+			screen.getByText(
+				"Barcode scanning could not start. Enter the barcode manually instead.",
+			),
+		).toBeInTheDocument();
+		await fireEvent.click(enter);
+		expect(onEnterManually).toHaveBeenCalledOnce();
+	});
+
+	it("stops a failing live camera before handing over to the barcode field", async () => {
+		const stop = vi.fn();
+		scanner.webScan.mockImplementation(
+			async (
+				_video: HTMLVideoElement,
+				callbacks: { onError: (message: string) => void },
+			) => {
+				callbacks.onError("synthetic camera error");
+				return stop;
+			},
+		);
+		const onEnterManually = vi.fn();
+		const view = render(BarcodeScannerDialog, {
+			props: { ...props(), onEnterManually },
+		});
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Enter barcode" }),
+		);
+		expect(stop).toHaveBeenCalledOnce();
+		expect(onEnterManually).toHaveBeenCalledOnce();
+		view.unmount();
+		expect(stop).toHaveBeenCalledOnce();
+	});
+
+	it("keeps the camera error without a hand-over when none is offered", async () => {
+		scanner.webScan.mockRejectedValue(new Error("synthetic camera failure"));
+		render(BarcodeScannerDialog, { props: props() });
+		await screen.findByText(
+			"Barcode scanning could not start. Enter the barcode manually instead.",
+		);
+		expect(
+			screen.queryByRole("button", { name: "Enter barcode" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("does not launch native capture after an early close", async () => {

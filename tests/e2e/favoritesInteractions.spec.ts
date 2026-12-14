@@ -150,10 +150,17 @@ test(
 					exact: true,
 				})
 				.click();
-			await page
-				.getByRole("button", { name: "Favorites only", exact: true })
+			const ingredientSheet = page.getByRole("dialog", {
+				name: "Filter and sort",
+				exact: true,
+			});
+			// Favorites applies at once; the sheet stays open until it is closed.
+			await ingredientSheet
+				.getByRole("button", { name: "Favorites", exact: true })
 				.click();
-			await page.getByRole("button", { name: "Apply", exact: true }).click();
+			await ingredientSheet
+				.getByRole("button", { name: "Close sheet", exact: true })
+				.click();
 			const collection = page.getByRole("region", {
 				name: "Favorite foods",
 				exact: true,
@@ -308,10 +315,16 @@ test(
 					exact: true,
 				})
 				.click();
-			await page
-				.getByRole("button", { name: "Favorites only", exact: true })
+			const recipeSheet = page.getByRole("dialog", {
+				name: "Filter and sort",
+				exact: true,
+			});
+			await recipeSheet
+				.getByRole("button", { name: "Favorites", exact: true })
 				.click();
-			await page.getByRole("button", { name: "Apply", exact: true }).click();
+			await recipeSheet
+				.getByRole("button", { name: "Close sheet", exact: true })
+				.click();
 			await expect(page.locator(".saved-recipe-card")).toHaveCount(1);
 			if (!(await card.locator("details").first().getAttribute("open")))
 				await card.locator("summary").first().click();
@@ -442,10 +455,10 @@ test(
 			);
 			await expect(mixFilters).toBeVisible();
 			await mixFilters
-				.getByRole("button", { name: "Favorites only", exact: true })
+				.getByRole("button", { name: "Favorites", exact: true })
 				.click();
 			await mixFilters
-				.getByRole("button", { name: "Apply", exact: true })
+				.getByRole("button", { name: "Close sheet", exact: true })
 				.click();
 			await expect(mixFilters).toBeHidden();
 			// The favorite lies beyond the initial slice: filtering must precede pagination.
@@ -476,9 +489,6 @@ test(
 			await page.goto("/ingredients/fridge/search");
 			await waitForAppReady(page);
 			await page
-				.getByRole("button", { name: "Search foods", exact: true })
-				.click();
-			await page
 				.getByRole("button", {
 					name: "Filter and sort ingredients",
 					exact: true,
@@ -488,9 +498,6 @@ test(
 				'[role="dialog"][aria-labelledby="ingredient-filter-sheet-title"]',
 			);
 			await expect(ingredientFilters).toBeVisible();
-			await ingredientFilters
-				.getByRole("button", { name: "Favorites only", exact: true })
-				.click();
 			const favoriteResponse = page.waitForResponse((response) => {
 				const url = new URL(response.url());
 				return (
@@ -501,11 +508,15 @@ test(
 					(url.searchParams.get("q") ?? "") === ""
 				);
 			});
+			// Favorites applies at once, so the read starts with the choice.
 			await ingredientFilters
-				.getByRole("button", { name: "Apply", exact: true })
+				.getByRole("button", { name: "Favorites", exact: true })
+				.click();
+			expect((await favoriteResponse).ok()).toBeTruthy();
+			await ingredientFilters
+				.getByRole("button", { name: "Close sheet", exact: true })
 				.click();
 			await expect(ingredientFilters).toBeHidden();
-			expect((await favoriteResponse).ok()).toBeTruthy();
 			await expect(
 				page.getByRole("combobox", {
 					name: "Search favorite ingredients",

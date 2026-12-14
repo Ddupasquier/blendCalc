@@ -3,6 +3,10 @@
 @use "../../../ingredients/card/IngredientCardMediaLane/IngredientCardLayout" as
 	ingredient-card-layout;
 
+// From this list width the name keeps about 250px beside the amount controls and
+// actions, so a 1280px desktop already gets the one-row card.
+$amount-beside-name-min-width: 40rem;
+
 .mix-ingredient-amount-card {
 	@include ingredient-card-layout.frame;
 
@@ -171,6 +175,29 @@
 	(max-height: $app-breakpoint-height-compact) {
 	:global(.mix-ingredient-amount-card__quantity-input) {
 		width: 3.5rem;
+	}
+}
+
+// A wide ingredient list puts the amount controls on the name row, so each card
+// takes one row instead of two.
+@container mix-ingredient-cards (min-width: #{$amount-beside-name-min-width}) {
+	.mix-ingredient-amount-card {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-areas:
+			"copy amount actions"
+			"details details details";
+	}
+
+	.mix-ingredient-amount-card--notice {
+		grid-template-areas:
+			"copy amount actions"
+			"notice notice notice"
+			"details details details";
+	}
+
+	.mix-ingredient-amount-card__amount {
+		flex-wrap: nowrap;
+		margin-inline-start: 0;
 	}
 }
 

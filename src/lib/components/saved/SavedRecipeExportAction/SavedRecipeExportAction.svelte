@@ -1,41 +1,28 @@
 <script lang="ts">
-	import Link from "$lib/assets/icons/Link/Link.svelte";
-	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
+	import Share from "$lib/assets/icons/Share/Share.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import SavedRecipeShareSheet from "$lib/components/saved/SavedRecipeShareSheet/SavedRecipeShareSheet.svelte";
 	import type { SavedRecipeExportActionProps } from "./types";
 
 	let {
 		recipe,
-		compact = false,
-		fullWidth = false,
+		className = "",
 		disabled = false,
-		variant = "outline",
 	}: SavedRecipeExportActionProps = $props();
 	let sheetOpen = $state(false);
 </script>
 
-<div class="saved-recipe-export" class:saved-recipe-export--compact={compact}>
-	{#if compact}
-		<CircleIconButton
-			label="Share recipe"
-			variant="soft"
-			size="control"
-			{disabled}
-			onclick={() => (sheetOpen = true)}
-		>
-			<Link size={18} />
-		</CircleIconButton>
-	{:else}
-		<RoundedActionButton
-			{variant}
-			{fullWidth}
-			{disabled}
-			onclick={() => (sheetOpen = true)}
-		>
-			Share recipe
-		</RoundedActionButton>
-	{/if}
+<div class="saved-recipe-export">
+	<RoundedActionButton
+		{className}
+		variant="neutral"
+		ariaLabel="Share recipe"
+		{disabled}
+		onclick={() => (sheetOpen = true)}
+	>
+		<Share size={16} />
+		Share
+	</RoundedActionButton>
 	<SavedRecipeShareSheet
 		{recipe}
 		open={sheetOpen}

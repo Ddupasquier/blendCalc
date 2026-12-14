@@ -19,5 +19,10 @@ export type CollapsibleSectionProps = {
 	class?: string;
 	onOpenChange?: (open: boolean) => void;
 	summaryEnd?: Snippet;
+	/**
+	 * A non-interactive line under the title that stays visible open or closed.
+	 * It renders inside the summary, so it must not contain controls.
+	 */
+	summaryDetail?: Snippet;
 	children: Snippet;
 };

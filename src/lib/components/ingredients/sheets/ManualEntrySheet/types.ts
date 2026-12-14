@@ -12,6 +12,7 @@ export type ManualEntrySheetProps = {
 	scanSignal?: number;
 	onClose: () => void;
 	onScannerClose?: () => void;
+	onEnterBarcodeManually?: () => void;
 	moveConfirmationRouteOpen?: boolean;
 	onMoveConfirmationOpen?: () => void;
 	onMoveConfirmationClose?: () => void;

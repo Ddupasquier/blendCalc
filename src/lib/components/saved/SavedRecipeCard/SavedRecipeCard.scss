@@ -11,7 +11,7 @@
 
 :global(.collapsible-section.saved-recipe-card__collapse > summary) {
 	min-height: $app-shell-control-height;
-	padding: 0 $app-shell-card-padding-compact;
+	padding-inline: $app-shell-card-padding-compact;
 	border-radius: $app-shell-radius-card;
 }
 
@@ -54,7 +54,8 @@
 	border-top: 1px solid $app-shell-border-subtle;
 }
 
-.saved-recipe-card__meta {
+.saved-recipe-card__meta,
+.saved-recipe-card__date {
 	display: flex;
 	flex-wrap: wrap;
 	gap: $app-gap-sm;
@@ -64,12 +65,19 @@
 	margin: 0;
 }
 
-.saved-recipe-card__overview {
-	display: grid;
-	justify-items: start;
-	gap: $app-gap-sm;
-	padding: $app-gap-sm $app-shell-card-padding $app-shell-card-padding;
+// Open in Mix is a compact action under the summary, not a full-width bar.
+.saved-recipe-card__open {
+	display: flex;
+	justify-content: flex-end;
+	padding: 0 $app-shell-card-padding $app-shell-card-padding;
 	min-width: 0;
+}
+
+.saved-recipe-card__open :global(.rounded-action-button),
+.saved-recipe-card__actions :global(.rounded-action-button) {
+	min-height: $app-shell-control-height-narrow;
+	padding-inline: $app-gap-md;
+	font-size: $app-font-size-sm;
 }
 
 .saved-recipe-card__meta span + span::before {
@@ -111,12 +119,17 @@
 }
 
 .saved-recipe-card__actions {
-	display: grid;
-	grid-template-columns: repeat(3, auto);
-	justify-content: end;
-	align-items: start;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
 	gap: $app-gap-sm;
 	min-width: 0;
+}
+
+// The delete confirmation note takes its own line under the actions.
+.saved-recipe-card__actions :global(.two-step-confirmation__message) {
+	flex: 1 0 100%;
 }
 
 @media (max-width: $app-breakpoint-xs),
@@ -146,7 +159,7 @@
 		padding-top: $app-gap-sm;
 	}
 
-	.saved-recipe-card__overview {
-		padding: $app-gap-sm;
+	.saved-recipe-card__open {
+		padding: 0 $app-gap-sm $app-gap-sm;
 	}
 }

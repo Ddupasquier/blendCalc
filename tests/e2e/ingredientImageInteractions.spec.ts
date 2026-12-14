@@ -284,9 +284,7 @@ for (const placement of ["unplaced", "manual", "automatic"] as const) {
 				.getByRole("button", { name: "Filter and sort saved ingredients" })
 				.click();
 			const filters = page.getByRole("dialog", { name: "Filter and sort" });
-			await filters
-				.getByRole("button", { name: "Oldest first", exact: true })
-				.click();
+			// The sort applies as soon as it is chosen.
 			const sortedResponse = page.waitForResponse((response) => {
 				const url = new URL(response.url());
 				return (
@@ -295,8 +293,13 @@ for (const placement of ["unplaced", "manual", "automatic"] as const) {
 					response.status() === 200
 				);
 			});
-			await filters.getByRole("button", { name: "Apply", exact: true }).click();
+			await filters
+				.getByRole("button", { name: "Oldest first", exact: true })
+				.click();
 			await sortedResponse;
+			await filters
+				.getByRole("button", { name: "Close sheet", exact: true })
+				.click();
 			await expect(filters).toBeHidden();
 			await expect(
 				page.getByRole("list", { name: "Fridge ingredients" }),

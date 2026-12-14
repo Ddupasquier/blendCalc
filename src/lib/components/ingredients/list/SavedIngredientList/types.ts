@@ -22,14 +22,15 @@ export type SavedIngredientListProps = {
 	resetKey?: number;
 	allowPlayfulMessages?: boolean;
 	onSelectAll: () => void;
-	onEnterSelection: (foodId?: number) => void;
+	onEnterSelection: (foodId: number) => void;
+	/** Opens Add ingredient from a truly empty list. */
+	onAddIngredient?: () => void;
 	onCancelSelection: () => void;
 	onMoveSelection: () => boolean | Promise<boolean>;
 	onMoveItem: (food: FoodItem) => boolean | Promise<boolean>;
 	onToggle: (foodId: number) => void;
 	onPreview: (food: FoodItem) => void;
 	onActions: (food: FoodItem) => void;
-	onRemove: (foodId: number) => void;
 	onRevealMore: () => void | Promise<void>;
 	onScrollDirectionChange?: (direction: ScrollDirection) => void;
 };

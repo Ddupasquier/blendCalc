@@ -1,13 +1,7 @@
 export type ButtonType = "button" | "submit" | "reset";
 
 export type CircleIconButtonVariant =
-	| "primary"
-	| "soft"
-	| "ghost"
-	| "inverse"
-	| "outline"
-	| "danger-soft"
-	| "danger";
+	"primary" | "soft" | "ghost" | "inverse" | "outline" | "danger";
 
 export type CircleIconButtonSize = "tiny" | "small" | "control";
 
