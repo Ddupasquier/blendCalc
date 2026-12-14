@@ -174,6 +174,26 @@ account filter. The archive is assembled in memory and returned as the response;
 never stored, cached or emailed. A failed build returns the allowance.
 [User Profiles](user-profiles.md#account-data-download) owns the exported contents.
 
+### Shared recipe links
+
+`shared_recipe_links` maps a random link code to one saved recipe. The owner's browser
+reads its own codes through RLS and creates or turns off links only through
+`create_shared_recipe_link` and `delete_shared_recipe_link`, which derive ownership from
+`auth.uid()` and accept only a recipe ID. The browser never supplies recipe content,
+the code or the owner, and nothing is copied when a link is made.
+
+Public reads cross one server boundary. `/r/{code}` validates the code's shape, then
+`src/lib/server/user-data/sharedRecipe.server.ts` calls the service-role-only
+`read_shared_recipe`, which returns the live saved-recipe document only while the link
+exists and the owner is not banned or suspended. The loader rebuilds the display from
+that document with the Saved serving, nutrition and reference catalogs, refreshes
+official recall evidence, and returns only names, amounts, totals and recall notices;
+account, preference and product-identity fields never reach the page. Responses are
+`private, no-store`, so turning a link off takes effect on the next request, and the
+shared request rate limit bounds anonymous views. A database failure is reported as
+unavailable rather than as a missing link.
+[Saved Recipes](ui-functionality/saved-recipes.md#recipe-links) owns the visible behavior.
+
 ## Browser State
 
 Browser storage is limited to data that can be discarded safely:

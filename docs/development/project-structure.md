@@ -185,9 +185,18 @@ shared text and the structured share snapshot carrying the canonical brand link.
 fitting, `utils/recipes/recipeStoryImage.client.ts` owns canvas drawing, PNG encoding
 and the download flow, and `utils/recipes/recipeShareDelivery.ts` owns share-sheet and
 clipboard outcomes. `components/saved/SavedRecipeExportAction` owns the card's Share
-control, `SavedRecipeShareSheet` composes the shared bottom sheet with the text and
-Story image actions, and `SavedRecipeStoryImagePanel` owns image creation, preview,
-share and download.
+control, `SavedRecipeShareSheet` composes the shared bottom sheet with the recipe link,
+text and Story image actions, and `SavedRecipeStoryImagePanel` owns image creation,
+preview, share and download.
+
+Recipe links keep code shape and link addresses in `utils/recipes/sharedRecipeLinks.ts`,
+prefilled destination addresses in `utils/recipes/recipeShareDestinations.ts`, the owner's
+link reads and RPC calls in `utils/storage/supabase/sharedRecipeLinks.ts`, and the sheet's
+link state in `components/saved/SavedRecipeShareLinkPanel`. The public `src/routes/r/[code]`
+route owns its page, metadata and missing-link page; `server/user-data/sharedRecipe.server.ts`
+owns the service-role read and the display projection typed in
+`types/pageData/sharedRecipePageData.ts`, and `utils/recipes/sharedRecipeView.ts` owns
+its summary and nutrient wording.
 
 The advertising domain keeps policy, disposable account-scoped session state, browser
 refusal and Google consent/delivery adapters under `src/lib/utils/advertising/`.

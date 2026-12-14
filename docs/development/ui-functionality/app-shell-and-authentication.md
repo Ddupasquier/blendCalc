@@ -121,6 +121,12 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   canonical, robots and social metadata follow the shared indexable-page rules.
 - Signed-in visitors see the same public explanation without private profile or food
   hydration; the public header omits Sign in for them.
+- A shared recipe page, `/r/{code}`, is a public reading page in the same shell for every
+  visitor and stays readable during a required password upgrade. Only that
+  single-segment address is admitted; `/r` and deeper paths stay protected. It is never
+  indexed or listed in the sitemap, and its missing-link page appears in the public
+  shell for every visitor. [Saved Recipes](saved-recipes.md#recipe-links) owns its
+  content and availability.
 - Signed-out visitors outside the calculator see a missing or failed page inside the
   public shell, with the plain-language issue text and links home, to the calculator and
   to the guides. The HTTP status is preserved. Account users and the guest calculator

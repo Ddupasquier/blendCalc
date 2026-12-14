@@ -77,6 +77,11 @@ another if you want to keep its changes.
 Loading a recipe leaves its saved copy unchanged. When saving edits, choose **Save as
 New** to keep the original, or **Overwrite existing** to replace it intentionally.
 
+**Share** sends a recipe as text, as a Story image or as a recipe link. Anyone with a
+recipe link can see that recipe's name, ingredients and nutrition, including later
+edits, without an account; they never see your name or your other recipes. **Turn off
+link** in the same sheet stops the link at once, and deleting the recipe removes it.
+
 ## Profile
 
 Use **Profile** to update your details, appearance, measurement preferences, tutorial

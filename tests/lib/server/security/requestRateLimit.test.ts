@@ -98,6 +98,23 @@ describe("request rate-limit policies", () => {
 		expect(getRequestRateLimitPolicy("POST", "/auth/logout")).toBeNull();
 	});
 
+	it("bounds public shared recipe views, including their data requests", () => {
+		const policy = {
+			scope: "shared-recipe:read",
+			limit: 60,
+			windowSeconds: 60,
+		};
+		expect(getRequestRateLimitPolicy("GET", "/r/AbCdEf1234")).toEqual(policy);
+		expect(
+			getRequestRateLimitPolicy("GET", "/r/AbCdEf1234/__data.json"),
+		).toEqual(policy);
+		expect(getRequestRateLimitPolicy("GET", "/r")).toBeNull();
+		expect(
+			getRequestRateLimitPolicy("GET", "/r/AbCdEf1234/private"),
+		).toBeNull();
+		expect(getRequestRateLimitPolicy("POST", "/r/AbCdEf1234")).toBeNull();
+	});
+
 	it("leaves secret-authenticated internal routes independent of database rate limiting", () => {
 		expect(
 			getRequestRateLimitPolicy(

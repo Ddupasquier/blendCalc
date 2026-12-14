@@ -56,6 +56,21 @@ export const deliverRecipeText = async (
 	return "unavailable";
 };
 
+/** Copies a recipe link; false when the clipboard is missing or refuses. */
+export const copyRecipeLink = async (
+	url: string,
+	browserNavigator = getBrowserNavigator(),
+): Promise<boolean> => {
+	const writeText = browserNavigator?.clipboard?.writeText;
+	if (typeof writeText !== "function") return false;
+	try {
+		await writeText.call(browserNavigator?.clipboard, url);
+		return true;
+	} catch {
+		return false;
+	}
+};
+
 export const canShareRecipeImage = (
 	file: File,
 	browserNavigator = getBrowserNavigator(),

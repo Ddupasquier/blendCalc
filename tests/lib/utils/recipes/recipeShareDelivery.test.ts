@@ -3,6 +3,7 @@ import {
 	canCopyRecipeText,
 	canShareRecipeImage,
 	canShareRecipeText,
+	copyRecipeLink,
 	deliverRecipeImage,
 	deliverRecipeText,
 	isShareCancellation,
@@ -144,5 +145,24 @@ describe("recipe share delivery", () => {
 				},
 			),
 		).resolves.toBe("failed");
+	});
+
+	it("copies a recipe link and reports a missing or refusing clipboard", async () => {
+		const writeText = vi.fn(async () => undefined);
+		const link = "https://www.blendcalc.food/r/AbCdEf1234";
+		await expect(
+			copyRecipeLink(link, { clipboard: { writeText } }),
+		).resolves.toBe(true);
+		expect(writeText).toHaveBeenCalledWith(link);
+		await expect(copyRecipeLink(link, {})).resolves.toBe(false);
+		await expect(
+			copyRecipeLink(link, {
+				clipboard: {
+					writeText: async () => {
+						throw new Error("Permission denied");
+					},
+				},
+			}),
+		).resolves.toBe(false);
 	});
 });

@@ -1,6 +1,7 @@
 # Saved Recipes
 
-Routes: `/saved`, `/saved/sort` and `/saved/recipes/{recipeId}/recall-notice`
+Routes: `/saved`, `/saved/sort` and `/saved/recipes/{recipeId}/recall-notice`; public
+recipe links open `/r/{code}`.
 
 Saved Recipes lets users find, inspect, load, share, and remove reusable food
 combinations.
@@ -11,7 +12,7 @@ combinations.
 | ------------------- | --------------------------------------------------------------------------------- |
 | Find recipes        | [Collection Controls](#collection-controls)                                       |
 | Inspect and open    | [Recipe Cards](#recipe-cards)                                                     |
-| Share a recipe      | [Sharing And Copying](#sharing-and-copying)                                       |
+| Share a recipe      | [Sharing And Copying](#sharing-and-copying) and [Recipe Links](#recipe-links)     |
 | Empty and favorites | [Empty And Loading States](#empty-and-loading-states) and [Favorites](#favorites) |
 
 ## Collection Controls
@@ -101,13 +102,23 @@ two-step confirmation.
 ## Sharing And Copying
 
 The card's Share control opens the `Share recipe` bottom sheet, which names the
-recipe and offers two user-initiated deliveries:
+recipe and offers a recipe link and two user-initiated deliveries:
 
+- **Recipe link**. Until the owner creates one, the sheet offers
+  `Create a recipe link` and says that anyone with the link can see the recipe's name,
+  ingredients and nutrition. Once a link exists the sheet shows its full address in a
+  read-only field, `Copy link`, a `Share the link` list (Text message, Email, WhatsApp,
+  Facebook, Messenger on touch phones only, X, Threads, Bluesky, Reddit, Pinterest,
+  LinkedIn and Telegram, each prefilled with the recipe name and link, the web
+  destinations opening in a new tab) and a two-step `Turn off link`. Checking, creating,
+  copying and turning off each report focused progress, success and retryable errors.
+  See [Recipe Links](#recipe-links).
 - **Share recipe text**, labelled **Copy recipe text** when the device has no share
   sheet. The text holds the recipe name, `Makes N servings` when the recipe makes more
   than one serving, saved ingredient amounts, selected nutrition totals, the
   incompleteness note when it applies, `Created with blendCalc` and, as its last line,
-  the canonical HTTPS blendCalc link from the brand configuration.
+  the recipe's own link when one is on, otherwise the canonical HTTPS blendCalc link
+  from the brand configuration.
 - **Create Story image**, an optional 1080×1920 PNG drawn in the browser from the same
   share snapshot. It shows the blendCalc cup and wordmark, the recipe name on up to
   three lines, the ingredient and serving counts, the ingredient list, a `Nutrition`
@@ -135,10 +146,35 @@ ingredients or nutrients that do not fit become `+ N more ingredients` and
 `+ N more nutrients` rows. The preview caption and alternative text repeat those counts
 and point to the recipe text, which always lists everything.
 
-Sharing, copying, downloading, closing the device share sheet, an unsupported image
-share and a failed creation or share never modify the recipe, publish it anywhere or
-create a public page. Closing the sheet discards the preview and returns focus to the
-Share control.
+Sharing text or an image, copying, downloading, closing the device share sheet, an
+unsupported image share and a failed creation or share never modify the recipe or
+publish it. Only `Create a recipe link` makes a page, readable by whoever has its
+address. Closing the sheet discards the preview and returns focus to the Share control.
+
+### Recipe Links
+
+A recipe has at most one link, `/r/<code>`, where the code is 10 random letters and
+digits. Creating a link again returns the same code. `Turn off link` deletes it at once,
+and a later link gets a new code, so an old address never reopens the recipe. Deleting
+the recipe deletes its link. Only the signed-in owner can create, see or turn off a
+recipe's link; the server derives the owner from the session.
+
+The public page reads the recipe as it is saved now, so renaming or editing it changes
+what the link shows. Anyone, signed in or not, sees the recipe name, the ingredient and
+serving counts, saved ingredient amounts, the selected whole-recipe nutrition estimates
+with the same complete, known-subtotal and unknown rules as the recipe text, the
+incompleteness note, and an `Active recall` notice with the official alert details
+when an ingredient matches a current recall. It never shows the owner's name, account,
+notes, food preferences, warnings or product identifiers. A signed-out visitor is
+invited to `Sign in or create an account` or `Try the calculator`; a signed-in visitor
+is offered `Open Mix`.
+
+An unknown, malformed or turned-off code, or one whose owner is banned or suspended,
+shows `This recipe link isn’t available` with a route back to blendCalc. A database
+failure shows the service-unavailable page instead, never the missing-link page.
+Recipe pages are not indexed or cached. Each visitor may open 60 recipe pages a minute,
+counting their data requests, before the shared rate-limit response. Link previews use
+the recipe name and the standard blendCalc preview image.
 
 ## Empty And Loading States
 

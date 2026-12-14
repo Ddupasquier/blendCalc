@@ -52,6 +52,18 @@ export const getRequestRateLimitPolicy = (
 			windowSeconds: 60,
 		};
 	}
+	// Anyone can open a shared recipe, and each view reads the database, so views are
+	// bounded per visitor; the page and its data request share one allowance.
+	if (
+		requestMethod === "GET" &&
+		/^\/r\/[^/]+(?:\/__data\.json)?$/.test(pathname)
+	) {
+		return {
+			scope: "shared-recipe:read",
+			limit: 60,
+			windowSeconds: 60,
+		};
+	}
 
 	if (!pathname.startsWith("/api/")) return null;
 	if (pathname.startsWith("/api/internal/")) return null;

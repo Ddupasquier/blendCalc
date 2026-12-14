@@ -4,6 +4,7 @@
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import BottomSheet from "$lib/components/common/sheets/BottomSheet/BottomSheet.svelte";
 	import BottomSheetAction from "$lib/components/common/sheets/BottomSheetAction/BottomSheetAction.svelte";
+	import SavedRecipeShareLinkPanel from "$lib/components/saved/SavedRecipeShareLinkPanel/SavedRecipeShareLinkPanel.svelte";
 	import SavedRecipeStoryImagePanel from "$lib/components/saved/SavedRecipeStoryImagePanel/SavedRecipeStoryImagePanel.svelte";
 	import { buildSavedRecipeExportText } from "$lib/utils/recipes/recipeExport";
 	import {
@@ -19,6 +20,8 @@
 	let textMessage = $state("");
 	let textError = $state("");
 	let storyImageRequested = $state(false);
+	// The recipe's own link, when it has one, replaces the home-page link in the text.
+	let recipeLinkUrl = $state<string | null>(null);
 
 	// The sheet body only renders while open, so these read real browser capabilities.
 	const shareSheetAvailable = $derived(open && canShareRecipeText());
@@ -29,6 +32,7 @@
 		textMessage = "";
 		textError = "";
 		storyImageRequested = false;
+		recipeLinkUrl = null;
 	});
 
 	const shareText = async () => {
@@ -39,7 +43,7 @@
 		try {
 			const outcome = await deliverRecipeText({
 				title: recipe.name,
-				text: buildSavedRecipeExportText(recipe),
+				text: buildSavedRecipeExportText(recipe, recipeLinkUrl),
 			});
 			if (outcome === "shared") textMessage = "Recipe shared.";
 			else if (outcome === "copied")
@@ -61,6 +65,10 @@
 >
 	<div class="saved-recipe-share-sheet">
 		<p class="saved-recipe-share-sheet__recipe">{recipe.name}</p>
+		<SavedRecipeShareLinkPanel
+			{recipe}
+			onLinkChange={(url) => (recipeLinkUrl = url)}
+		/>
 		<div class="saved-recipe-share-sheet__actions">
 			<BottomSheetAction
 				label={shareSheetAvailable ? "Share recipe text" : "Copy recipe text"}

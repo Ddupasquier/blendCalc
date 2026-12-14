@@ -207,7 +207,11 @@ const formatSavedRecipeShareNutrientValue = (
 	return nutrient.amountText;
 };
 
-export const buildSavedRecipeExportText = (recipe: SavedRecipe) => {
+/** `link` replaces the home-page link with the recipe's own link when it has one. */
+export const buildSavedRecipeExportText = (
+	recipe: SavedRecipe,
+	link: string | null = null,
+) => {
 	const snapshot = getSavedRecipeShareSnapshot(recipe);
 	const nutrientLines = snapshot.nutrients.map(
 		(nutrient) =>
@@ -235,6 +239,6 @@ export const buildSavedRecipeExportText = (recipe: SavedRecipe) => {
 			? [SAVED_RECIPE_INCOMPLETE_NUTRITION_NOTE, ""]
 			: []),
 		SAVED_RECIPE_SHARE_ATTRIBUTION,
-		snapshot.link,
+		link ?? snapshot.link,
 	].join("\n");
 };

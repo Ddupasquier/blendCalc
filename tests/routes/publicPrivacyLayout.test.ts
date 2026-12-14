@@ -61,6 +61,8 @@ describe("public policy page admission", () => {
 		"/about",
 		// The retired guide address stays admitted so its page can redirect.
 		"/demo",
+		// A shared recipe link, whose own load decides whether the code exists.
+		"/r/AbCdEf1234",
 	])(
 		"admits signed-out readers at %s without account data",
 		async (pathname) => {
@@ -87,6 +89,8 @@ describe("public policy page admission", () => {
 		"/about-extra",
 		"/demo/private",
 		"/demo-extra",
+		"/r",
+		"/r/AbCdEf1234/private",
 	])("keeps %s protected", async (pathname) => {
 		await expect(load(event(pathname) as never)).rejects.toMatchObject({
 			status: 303,
@@ -142,6 +146,7 @@ describe("public policy page admission", () => {
 		"/guides/homemade-recipe-nutrition",
 		"/about",
 		"/demo",
+		"/r/AbCdEf1234",
 	])("permits %s during a required password upgrade", async (pathname) => {
 		vi.mocked(getPasswordUpgradeNext).mockReturnValue("/ingredients/fridge");
 		const user = { id: "user-1" };

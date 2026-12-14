@@ -249,6 +249,17 @@ describe("saved recipe export", () => {
 		);
 	});
 
+	it("ends with the recipe's own link when it has one", () => {
+		const link = "https://www.blendcalc.food/r/AbCdEf1234";
+		const text = buildSavedRecipeExportText(recipe, link);
+
+		expect(text.endsWith(`\nCreated with blendCalc\n${link}`)).toBe(true);
+		expect(text).not.toContain(`${APP_PRODUCTION_ORIGIN}\n`);
+		expect(buildSavedRecipeExportText(recipe, null)).toBe(
+			buildSavedRecipeExportText(recipe),
+		);
+	});
+
 	it("states the serving count only when the recipe makes more than one serving", () => {
 		expect(
 			buildSavedRecipeExportText({ ...recipe, servingCount: 3 }),

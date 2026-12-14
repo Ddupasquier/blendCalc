@@ -1,0 +1,166 @@
+@use "../../../styles/variables" as *;
+
+.shared-recipe {
+	display: grid;
+	gap: $app-gap-lg;
+	min-width: 0;
+}
+
+.shared-recipe__header {
+	display: grid;
+	gap: $app-gap-sm;
+	min-width: 0;
+
+	h1 {
+		color: $app-shell-text-primary;
+		font-family: $app-font-family-display;
+		font-size: $app-font-size-hero-title;
+		font-weight: $app-font-weight-semibold;
+		letter-spacing: $app-letter-spacing-tight;
+		line-height: $app-line-height-heading;
+		overflow-wrap: anywhere;
+	}
+}
+
+.shared-recipe__eyebrow {
+	color: $app-shell-accent-info;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-heavy;
+	letter-spacing: $app-letter-spacing-wide;
+	text-transform: uppercase;
+}
+
+.shared-recipe__summary,
+.shared-recipe__basis,
+.shared-recipe__fine-print {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	line-height: $app-line-height-body;
+}
+
+.shared-recipe__recall {
+	display: grid;
+	gap: $app-gap-sm;
+
+	p {
+		color: $app-shell-text-primary;
+		line-height: $app-line-height-body;
+		overflow-wrap: anywhere;
+	}
+}
+
+.shared-recipe__content {
+	display: grid;
+	gap: $app-gap-lg;
+	align-items: start;
+}
+
+.shared-recipe__panel,
+.shared-recipe__prompt {
+	display: grid;
+	gap: $app-gap-md;
+	min-width: 0;
+	border: $app-border;
+	border-radius: $app-shell-radius-card;
+	padding: $app-gap-lg;
+	background: $app-shell-surface-panel;
+
+	h2 {
+		color: $app-shell-text-primary;
+		font-family: $app-font-family-display;
+		font-size: $app-font-size-xl;
+		font-weight: $app-font-weight-bold;
+		line-height: $app-line-height-heading;
+	}
+
+	p {
+		color: $app-shell-text-muted;
+		line-height: $app-line-height-body;
+	}
+}
+
+.shared-recipe__prompt {
+	background: $app-guest-surface;
+}
+
+.shared-recipe__ingredients {
+	display: grid;
+	gap: $app-gap-sm;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: $app-gap-inline-compact $app-gap-sm;
+		align-items: baseline;
+		min-width: 0;
+		line-height: $app-line-height-body;
+	}
+}
+
+.shared-recipe__amount {
+	color: $app-shell-text-primary;
+	font-variant-numeric: tabular-nums;
+	font-weight: $app-font-weight-semibold;
+	white-space: nowrap;
+}
+
+.shared-recipe__food {
+	min-width: 0;
+	color: $app-shell-text-muted;
+	overflow-wrap: anywhere;
+}
+
+.shared-recipe__nutrients {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+	gap: $app-gap-md;
+	margin: 0;
+
+	> div {
+		display: grid;
+		align-content: start;
+		gap: $app-gap-inline-compact;
+		min-width: 0;
+	}
+
+	dt {
+		color: $app-shell-text-muted;
+		font-size: $app-font-size-sm;
+		overflow-wrap: anywhere;
+	}
+
+	dd {
+		margin: 0;
+		color: $app-shell-text-primary;
+		font-size: $app-font-size-lg;
+		font-variant-numeric: tabular-nums;
+		font-weight: $app-font-weight-bold;
+	}
+
+	dd.shared-recipe__note {
+		font-size: $app-font-size-xs;
+		font-weight: $app-font-weight-regular;
+	}
+}
+
+.shared-recipe__note {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	line-height: $app-line-height-body;
+}
+
+.shared-recipe__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: $app-gap-sm;
+	align-items: center;
+}
+
+@media (min-width: $app-breakpoint-desktop) {
+	.shared-recipe__content {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+}

@@ -30,6 +30,7 @@ import { PUBLIC_INFORMATION_PAGES } from "$lib/config/publicPages";
 import { RETIRED_DEMO_GUIDE_PATH } from "$lib/utils/guides/guideRoutes";
 import { isGuestCalculatorPath } from "$lib/utils/mix/navigation/guestCalculatorRoutes";
 import { readGuestBarcodeTrialAvailable } from "$lib/server/products/guestProductActor.server";
+import { isSharedRecipePath } from "$lib/utils/recipes/sharedRecipeLinks";
 
 // Exact public information pages, plus the retired guide address that only redirects.
 const PUBLIC_INFORMATION_PATHS = new Set([
@@ -40,11 +41,16 @@ const PUBLIC_INFORMATION_PATHS = new Set([
 ]);
 const PUBLIC_PATHS = new Set(["/", "/auth", ...PUBLIC_INFORMATION_PATHS]);
 
+// Reading pages render the public shell for everyone, signed in or not.
+const isPublicReadingPath = (pathname: string) =>
+	PUBLIC_INFORMATION_PATHS.has(pathname) || isSharedRecipePath(pathname);
+
 const isPublicPath = (pathname: string) => {
 	return (
 		PUBLIC_PATHS.has(pathname) ||
 		pathname.startsWith("/auth/callback") ||
-		isGuestCalculatorPath(pathname)
+		isGuestCalculatorPath(pathname) ||
+		isSharedRecipePath(pathname)
 	);
 };
 
@@ -71,7 +77,7 @@ export const load: LayoutServerLoad = async ({
 	if (
 		passwordUpgradeNext &&
 		url.pathname !== "/auth/update-password" &&
-		!PUBLIC_INFORMATION_PATHS.has(url.pathname)
+		!isPublicReadingPath(url.pathname)
 	) {
 		throw redirect(
 			303,
@@ -79,7 +85,7 @@ export const load: LayoutServerLoad = async ({
 		);
 	}
 
-	if (!user || PUBLIC_INFORMATION_PATHS.has(url.pathname)) {
+	if (!user || isPublicReadingPath(url.pathname)) {
 		const calculator = !user && isGuestCalculatorPath(url.pathname);
 		const references = calculator
 			? await measureServerTiming(locals, "root_reference", async () => {
