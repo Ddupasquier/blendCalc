@@ -68,7 +68,7 @@ describe("saved recipe sharing architecture", () => {
 		);
 
 		expect(action).toContain("<SavedRecipeShareSheet");
-		expect(action).toContain("<CircleIconButton");
+		expect(action).toContain("<RoundedActionButton");
 		expect(action).not.toContain("navigator.");
 		expect(sheet).toContain("<BottomSheet");
 		expect(sheet).toContain("<BottomSheetAction");

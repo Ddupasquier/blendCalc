@@ -13,6 +13,8 @@ export type IngredientFilterSheetProps = {
 	safetyFilter: FoodSafetyFilter;
 	loading?: boolean;
 	favoritesOnly?: boolean;
+	/** Saved ingredients matching the current choices; null while unknown. */
+	resultCount?: number | null;
 	onApply: (filters: IngredientFilterApplyPayload) => void;
 	onClose: () => void;
 };

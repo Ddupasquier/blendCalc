@@ -17,7 +17,11 @@
 .favorite-button--menu {
 	display: grid;
 	width: 100%;
+}
 
+// Text actions are wide enough for an error line of their own width.
+.favorite-button--menu,
+.favorite-button--labelled {
 	.favorite-button__error {
 		width: auto;
 		max-width: none;

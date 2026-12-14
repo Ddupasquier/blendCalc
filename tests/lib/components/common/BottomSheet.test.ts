@@ -22,20 +22,40 @@ const manualEntryOutcomeControllerPath = resolve(
 describe("BottomSheet shared chrome", () => {
 	it("keeps the drag handle horizontally centered", () => {
 		const source = readFileSync(componentStylesPath, "utf8");
-		const handleRule = source.match(/\.bottom-sheet__handle\s*{(?<body>[^}]*)}/s);
+		const handleRule = source.match(
+			/\.bottom-sheet__handle\s*{(?<body>[^}]*)}/s,
+		);
 
 		expect(handleRule?.groups?.body).toContain("justify-self: center;");
 		expect(handleRule?.groups?.body).toContain("place-items: center;");
 	});
 
-	it("keeps the drag handle focus outline visible", () => {
-		const source = readFileSync(componentStylesPath, "utf8");
-		const sheetRule = source.match(/\.bottom-sheet\s*{(?<body>[\s\S]*?)\n\t}/);
-		const focusRule = source.match(/&:focus-visible\s*{(?<body>[^}]*)}/s);
+	it("starts focus on a visible title and keeps the handle out of the focus order", () => {
+		const source = readFileSync(componentPath, "utf8");
+		const styles = readFileSync(componentStylesPath, "utf8");
+		const sheetRule = styles.match(/\.bottom-sheet\s*{(?<body>[\s\S]*?)\n\t}/);
+		const titleFocusRule = styles.match(
+			/\.bottom-sheet__header h2\s*{[\s\S]*?&:focus-visible\s*{(?<body>[^}]*)}/,
+		);
 
+		expect(source).toMatch(
+			/class="bottom-sheet__handle"[\s\S]*?tabindex="-1"[\s\S]*?aria-hidden="true"/,
+		);
+		expect(source).toMatch(
+			/<h2[^>]*tabindex="-1"[^>]*data-dialog-initial-focus/,
+		);
 		expect(sheetRule?.groups?.body).toContain("overflow: visible;");
-		expect(focusRule?.groups?.body).toContain(
+		expect(titleFocusRule?.groups?.body).toContain(
 			"outline-offset: $app-focus-outline-offset;",
+		);
+	});
+
+	it("gives the handle a 44px pointer target without growing the chrome", () => {
+		const styles = readFileSync(componentStylesPath, "utf8");
+
+		expect(styles).toContain("$bottom-sheet-handle-target-size: 2.75rem;");
+		expect(styles).toContain(
+			"margin-block: calc((1.5rem - #{$bottom-sheet-handle-target-size}) / 2);",
 		);
 	});
 
@@ -45,9 +65,7 @@ describe("BottomSheet shared chrome", () => {
 			/\.bottom-sheet__content\s*{(?<body>[\s\S]*?)\n}/,
 		);
 
-		expect(source).toContain(
-			"$bottom-sheet-focus-clearance: $app-gap-2xs;",
-		);
+		expect(source).toContain("$bottom-sheet-focus-clearance: $app-gap-2xs;");
 		expect(contentRule?.groups?.body).toContain(
 			"margin-inline: calc(0rem - #{$bottom-sheet-focus-clearance});",
 		);
@@ -63,7 +81,7 @@ describe("BottomSheet shared chrome", () => {
 		const source = readFileSync(componentPath, "utf8");
 		const manualEntrySource = readFileSync(manualEntrySheetPath, "utf8");
 
-		expect(source).toContain('aria-label="Close sheet"');
+		expect(source).toContain('label="Close sheet"');
 		expect(source).not.toContain("BackButton");
 		expect(source).not.toContain("showBack");
 		expect(source).not.toContain("backLabel");
@@ -83,9 +101,7 @@ describe("BottomSheet shared chrome", () => {
 			/const useIngredient[\s\S]*?\n\t};/,
 		)?.[0];
 
-		expect(completionHandler).toContain(
-			"closingAfterSuccessfulCreate = true;",
-		);
+		expect(completionHandler).toContain("closingAfterSuccessfulCreate = true;");
 		expect(completionHandler).toContain("clearManualEntryDraft();");
 		expect(completionHandler).toContain("await onCreate(food, context);");
 		expect(

@@ -1,4 +1,7 @@
-import { openIngredientSearch } from "./support/ingredientEntry";
+import {
+	openIngredientSearch,
+	startIngredientSelection,
+} from "./support/ingredientEntry";
 import { writeFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import { expectPaintedMediaContainment } from "./support/ingredientCardContainment";
@@ -519,8 +522,7 @@ test("Fridge and Shopping warning frames stay rounded, semantic, and interactive
 		),
 	).toBe("solid");
 
-	await page.getByRole("button", { name: "Select items" }).click();
-	await cardAction.click();
+	await startIngredientSelection(page, preferenceWarningCard);
 	await expect(preferenceWarningCard).toHaveClass(
 		/saved-ingredient-card--checked/,
 	);

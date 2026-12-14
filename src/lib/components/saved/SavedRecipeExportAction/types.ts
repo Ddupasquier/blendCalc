@@ -1,10 +1,8 @@
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
-import type { RoundedActionButtonVariant } from "$lib/components/common/buttons/RoundedActionButton/types";
 
 export type SavedRecipeExportActionProps = {
 	recipe: SavedRecipe;
-	compact?: boolean;
-	fullWidth?: boolean;
+	/** Sizing class from the owning card's action row. */
+	className?: string;
 	disabled?: boolean;
-	variant?: RoundedActionButtonVariant;
 };

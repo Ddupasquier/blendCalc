@@ -261,7 +261,7 @@ test("guest product review uses real qualification, private evidence and an acto
 		expect(rejectedSubmissions.data).toEqual([]);
 
 		const dialog = page.getByRole("dialog", {
-			name: "Enter Manually",
+			name: "Enter from a label",
 			exact: true,
 		});
 		await dialog

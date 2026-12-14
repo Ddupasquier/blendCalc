@@ -43,13 +43,13 @@
 		allowPlayfulMessages = true,
 		onSelectAll,
 		onEnterSelection,
+		onAddIngredient,
 		onCancelSelection,
 		onMoveSelection,
 		onMoveItem,
 		onToggle,
 		onPreview,
 		onActions,
-		onRemove,
 		onRevealMore,
 		onScrollDirectionChange = () => {},
 		footer,
@@ -178,12 +178,8 @@
 		}
 	};
 
-	const enterSelectionMode = (foodId?: number) => {
+	const enterSelectionMode = (foodId: number) => {
 		bulkMoveStatus = "";
-		if (foodId === undefined) {
-			onEnterSelection();
-			return;
-		}
 		onEnterSelection(foodId);
 	};
 
@@ -266,17 +262,15 @@
 
 <section
 	class="saved-ingredient-list"
-	class:saved-ingredient-list--with-actions={foods.length > 0}
+	class:saved-ingredient-list--with-actions={selectionMode && foods.length > 0}
 	aria-label={`${getIngredientListLabel(activeList)} saved ingredients`}
 >
-	{#if foods.length > 0}
+	{#if selectionMode && foods.length > 0}
 		<IngredientBulkActions
-			{selectionMode}
 			{selectedCount}
 			selectableCount={foods.length}
 			{moveTargetLabel}
 			moving={bulkMoveBusy}
-			onEnterSelection={() => enterSelectionMode()}
 			{onSelectAll}
 			onCancel={onCancelSelection}
 			onMove={moveSelectedItems}
@@ -327,7 +321,6 @@
 							onPreview={() => onPreview(food)}
 							onMove={() => moveSingleItem(food)}
 							onActions={() => onActions(food)}
-							onRemove={() => onRemove(food.fdcId)}
 						/>
 					</li>
 				{/each}
@@ -354,6 +347,7 @@
 				{activeList}
 				hasItems={activeRawCount > 0 || filtered}
 				{allowPlayfulMessages}
+				{onAddIngredient}
 			/>
 		{/if}
 	</div>

@@ -61,15 +61,17 @@
 	min-width: 0;
 }
 
-.bottom-sheet-action__label strong,
-.bottom-sheet-action__label span {
+.bottom-sheet-action__label strong {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
+// A description explains the action, so it wraps instead of being cut off.
 .bottom-sheet-action__label span {
+	min-width: 0;
+	overflow-wrap: anywhere;
 	color: $app-shell-text-muted;
 	font-family: $app-font-family-interface;
 	font-size: $app-font-size-sm;
@@ -83,7 +85,8 @@
 	right: $app-gap-xs;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.bottom-sheet-action {
 		min-height: $app-shell-control-height-narrow;
 		padding: $app-gap-xs;

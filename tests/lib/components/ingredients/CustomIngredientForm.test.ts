@@ -668,14 +668,14 @@ describe("CustomIngredientForm", () => {
 		});
 
 		expect(
-			await screen.findByRole("dialog", { name: "Scan Barcode" }),
+			await screen.findByRole("dialog", { name: "Scan barcode" }),
 		).toBeInTheDocument();
 
 		await view.rerender({ onCreate: vi.fn(), scanSignal: 0 });
 
 		await waitFor(() =>
 			expect(
-				screen.queryByRole("dialog", { name: "Scan Barcode" }),
+				screen.queryByRole("dialog", { name: "Scan barcode" }),
 			).not.toBeInTheDocument(),
 		);
 	});

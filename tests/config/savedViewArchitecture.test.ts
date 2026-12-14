@@ -36,7 +36,7 @@ describe("Saved view architecture", () => {
 		expect(emptyStateStyles).not.toContain("$app-shell-border-subtle");
 	});
 
-	it("shares metadata and compact action primitives instead of duplicating pills", () => {
+	it("shares metadata and labelled action primitives instead of duplicating pills", () => {
 		const card = readFileSync(
 			"src/lib/components/saved/SavedRecipeCard/SavedRecipeCard.svelte",
 			"utf8",
@@ -52,7 +52,7 @@ describe("Saved view architecture", () => {
 
 		expect(card).toContain("<MetadataPill");
 		expect(card).toContain("<SavedRecipeExportAction");
-		expect(card).toContain("compact");
+		expect(card).toContain('presentation="labelled"');
 		expect(goals).toContain("<MetadataPill");
 		expect(ingredients).toContain("<MetadataPill");
 	});

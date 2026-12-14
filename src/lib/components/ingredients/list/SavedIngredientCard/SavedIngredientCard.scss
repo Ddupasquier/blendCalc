@@ -97,12 +97,6 @@ $selection-border-color: color-mix(
 	grid-column: auto;
 }
 
-.saved-ingredient-card :global(.two-step-confirmation__message) {
-	justify-self: end;
-	inline-size: fit-content;
-	max-inline-size: calc(100% - var(--ingredient-card-copy-start-offset));
-}
-
 @media (max-width: ingredient-card-layout.$card-action-reflow-breakpoint) {
 	.saved-ingredient-card:not(.saved-ingredient-card--selection-mode) {
 		grid-template-columns: minmax(0, 1fr);

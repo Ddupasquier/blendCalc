@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { startIngredientSelection } from "./support/ingredientEntry";
 import {
 	expect,
 	expectCompactHeaderHidesAndRevealsWithScroll,
@@ -31,7 +32,22 @@ const expectVerticalOrder = (
 	);
 };
 
+// Outside selection the first card follows the list tabs directly.
 const readListSpacing = async (page: Page, list: Locator) => {
+	const [tabBounds, firstCardBounds] = await Promise.all([
+		requireBounds(
+			page.getByRole("tablist", { name: "Saved ingredient lists" }),
+		),
+		requireBounds(getSavedIngredientCards(list).first()),
+	]);
+
+	return {
+		tabToCardPixels: firstCardBounds.y - (tabBounds.y + tabBounds.height),
+	};
+};
+
+// Selection adds the bulk-action bar between the tabs and the first card.
+const readSelectionSpacing = async (page: Page, list: Locator) => {
 	const [tabBounds, actionBounds, firstCardBounds] = await Promise.all([
 		requireBounds(
 			page.getByRole("tablist", { name: "Saved ingredient lists" }),
@@ -47,13 +63,8 @@ const readListSpacing = async (page: Page, list: Locator) => {
 	};
 };
 
-const expectSharedDesktopSpacing = (
-	spacing: Awaited<ReturnType<typeof readListSpacing>>,
-) => {
-	for (const measuredGap of [
-		spacing.tabToActionPixels,
-		spacing.actionToCardPixels,
-	]) {
+const expectSharedDesktopSpacing = (spacing: Record<string, number>) => {
+	for (const measuredGap of Object.values(spacing)) {
 		expect(measuredGap).toBeGreaterThanOrEqual(11);
 		expect(measuredGap).toBeLessThanOrEqual(13);
 	}
@@ -83,24 +94,19 @@ test("saved ingredient lists scroll completely without overlapping fixed applica
 	expect(savedFridgeCount).toBeGreaterThanOrEqual(15);
 	expect(await cards.count()).toBeGreaterThan(3);
 
-	const [
-		viewTopBounds,
-		tabsBounds,
-		actionsBounds,
-		listBounds,
-		navigationBounds,
-	] = await Promise.all([
-		requireBounds(page.locator(".view-top")),
-		requireBounds(
-			page.getByRole("tablist", { name: "Saved ingredient lists" }),
-		),
-		requireBounds(page.locator(".ingredient-bulk-actions")),
-		requireBounds(list),
-		requireBounds(page.getByRole("navigation", { name: "Main navigation" })),
-	]);
+	// Selection starts from a card, so no bulk-action bar sits above the list.
+	await expect(page.locator(".ingredient-bulk-actions")).toHaveCount(0);
+	const [viewTopBounds, tabsBounds, listBounds, navigationBounds] =
+		await Promise.all([
+			requireBounds(page.locator(".view-top")),
+			requireBounds(
+				page.getByRole("tablist", { name: "Saved ingredient lists" }),
+			),
+			requireBounds(list),
+			requireBounds(page.getByRole("navigation", { name: "Main navigation" })),
+		]);
 	expectVerticalOrder(viewTopBounds, tabsBounds);
-	expectVerticalOrder(tabsBounds, actionsBounds);
-	expectVerticalOrder(actionsBounds, await requireBounds(cards.first()));
+	expectVerticalOrder(tabsBounds, await requireBounds(cards.first()));
 	expect(
 		await page
 			.getByRole("navigation", { name: "Main navigation" })
@@ -177,19 +183,17 @@ test("list switching resets scroll and preserves shared spacing and selection co
 	expectSharedDesktopSpacing(shoppingSpacing);
 	expect(shoppingSpacing).toEqual(fridgeSpacing);
 
-	await page.getByRole("button", { name: "Select items" }).click();
 	const shoppingCards = getSavedIngredientCards(activeList);
-	await shoppingCards.first().locator(".saved-ingredient-card__select").click();
-	await shoppingCards.nth(1).locator(".saved-ingredient-card__select").click();
+	await startIngredientSelection(page, shoppingCards.first());
 	await expect(page.getByRole("button", { name: "Select all" })).toBeVisible();
+	expectSharedDesktopSpacing(await readSelectionSpacing(page, activeList));
+	await shoppingCards.nth(1).locator(".saved-ingredient-card__select").click();
 	await page.getByRole("button", { name: "Select all" }).click();
 	await expect(
 		activeList.locator('.saved-ingredient-card__select[aria-pressed="true"]'),
 	).toHaveCount(await shoppingCards.count());
 	await page.getByRole("button", { name: "Cancel" }).click();
-	await expect(
-		page.getByRole("button", { name: "Select items" }),
-	).toBeVisible();
+	await expect(page.getByRole("button", { name: "Select all" })).toHaveCount(0);
 
 	await page.getByRole("tab", { name: /Fridge/ }).click();
 	await expect(page).toHaveURL(/\/ingredients\/fridge$/);

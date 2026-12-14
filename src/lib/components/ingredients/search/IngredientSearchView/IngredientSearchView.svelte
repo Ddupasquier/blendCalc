@@ -16,8 +16,6 @@
 	let {
 		scanning = false,
 		filtersActive = false,
-		searchOpen = false,
-		onSearchOpen = () => {},
 		onSelect,
 		onAdd,
 		addingFoodId = null,
@@ -62,9 +60,6 @@
 			class="ingredient-search-view__methods"
 			aria-label="Ways to add an ingredient"
 		>
-			<RoundedActionButton onclick={onSearchOpen} aria-expanded={searchOpen}>
-				Search foods
-			</RoundedActionButton>
 			<BarcodeScanButton {scanning} onclick={onScan} />
 			{#if onManualEntry}
 				<RoundedActionButton variant="outline" onclick={onManualEntry}
@@ -75,43 +70,36 @@
 	</ViewTop>
 
 	<ViewBody>
-		{#if searchOpen || favoritesOnly}
-			<IngredientSearch
-				autofocus
-				{onSelect}
-				{onAdd}
-				{addingFoodId}
-				{addedDelight}
-				{destinationListKey}
-				{destinationListFoodIdentityKeys}
-				{otherListFoodIdentityKeys}
-				{provenanceOptions}
-				{sourceFilter}
-				{trustFilter}
-				{safetyFilter}
-				{favoritesOnly}
-				{favoriteSort}
-				onSearchFocus={() => {}}
-			>
-				{#snippet actions()}
-					<IconControlButton
-						class="ingredient-search-view__filter"
-						label="Filter and sort ingredients"
-						active={filtersActive}
-						aria-expanded={filtersActive}
-						aria-controls="ingredient-filter-sheet-title"
-						onclick={onFilter}
-					>
-						<Sliders class="ingredient-search-view__filter-icon" />
-					</IconControlButton>
-				{/snippet}
-			</IngredientSearch>
-		{:else}
-			<p>
-				Search for a food, scan its barcode, or enter the values from its label.
-				Fridge is for foods you have; Shopping is for foods you need.
-			</p>
-		{/if}
+		<IngredientSearch
+			autofocus
+			{onSelect}
+			{onAdd}
+			{addingFoodId}
+			{addedDelight}
+			{destinationListKey}
+			{destinationListFoodIdentityKeys}
+			{otherListFoodIdentityKeys}
+			{provenanceOptions}
+			{sourceFilter}
+			{trustFilter}
+			{safetyFilter}
+			{favoritesOnly}
+			{favoriteSort}
+			onSearchFocus={() => {}}
+		>
+			{#snippet actions()}
+				<IconControlButton
+					class="ingredient-search-view__filter"
+					label="Filter and sort ingredients"
+					active={filtersActive}
+					aria-expanded={filtersActive}
+					aria-controls="ingredient-filter-sheet-title"
+					onclick={onFilter}
+				>
+					<Sliders class="ingredient-search-view__filter-icon" />
+				</IconControlButton>
+			{/snippet}
+		</IngredientSearch>
 	</ViewBody>
 </ViewFrame>
 

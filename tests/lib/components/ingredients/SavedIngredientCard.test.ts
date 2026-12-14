@@ -18,7 +18,6 @@ const baseProps = {
 	onPreview: vi.fn(),
 	onMove: vi.fn(),
 	onActions: vi.fn(),
-	onRemove: vi.fn(),
 };
 
 describe("SavedIngredientCard warning treatment", () => {

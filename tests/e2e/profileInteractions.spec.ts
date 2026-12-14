@@ -2091,7 +2091,7 @@ test.describe("administrator data operations", () => {
 			);
 			await correctionLink.click();
 			const correctionSheet = page.getByRole("dialog", {
-				name: "Correct Product Information",
+				name: "Correct product information",
 			});
 			await expect(correctionSheet).toBeVisible();
 			await expect(

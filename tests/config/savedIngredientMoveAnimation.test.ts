@@ -52,8 +52,10 @@ describe("saved ingredient move animation", () => {
 		expect(fridgePage).toContain(
 			"onMoveItem={(food) => moveFoodBetweenLists(activeList, food)}",
 		);
+		// Removal lives in the shared actions menu for either destination.
 		expect(fridgePage).toContain(
-			"onRemove={(foodId) => removeFromList(activeList, foodId)}",
+			"await removeFromList(currentItem.key, currentItem.food.fdcId);",
 		);
+		expect(fridgePage).not.toContain("onRemove=");
 	});
 });

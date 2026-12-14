@@ -62,8 +62,8 @@ Mix draft saves are serialized in edit order so a slower older request cannot re
 newer change. A failed latest save remains visible without discarding the open draft.
 Goal-preset, reset, and recipe actions expose one pending state, reject duplicate
 triggers, preserve recoverable input, and keep their dialog open when the authoritative
-write fails. A reset confirmation opened from Mix options keeps focus while the options
-sheet finishes closing, then returns focus to Open mix options. The goal-preset delete
+write fails. A Start new Mix or reset confirmation opened from Mix options keeps focus
+while the options sheet finishes closing, then returns focus to Open mix options. The goal-preset delete
 confirmation returns focus to Delete preset, or to the preset picker once the preset is
 gone.
 
@@ -74,7 +74,9 @@ summary from the available workspace rather than introducing a second later desk
 breakpoint. Ingredient amounts stay the primary working surface. The account inventory chooser stays inline after the amount editor. The guest
 public picker uses the contextual column; the editor retains a compact live overview while
 picking. Smaller windows use that same compact overview above the editor. Summary grids
-wrap to their own available width, with bounded scrolling for additional information.
+wrap to their own available width and grow to show every tracked value. On wider
+layouts each nutrient's label, value and note share rows with its neighbours, so values
+line up across the grid.
 
 The overview starts with energy, protein, carbohydrate and fat. Overview, nutrition
 choices and Goals share one tracked nutrient list; targets remain optional.
@@ -97,16 +99,16 @@ specific nutrient gaps and reasons in their details. A gap for one nutrient does
 exclude the food's other calculable nutrients. Contributions state their whole-recipe
 basis and mark partial known subtotals. On compact phones, align nutrient values first
 and collect missing-contribution explanations in one Review nutrition gaps disclosure
-outside the bounded numeric grid, so tall explanations cannot hide another value. The
-bounded grid scrolls, so it is a keyboard focus stop with the shared focus outline and
-its hidden rows stay reachable without a pointer. Keep calculation precision separate
-from restrained, shared display precision.
+outside the numeric grid, so tall explanations cannot hide another value. The compact
+grid never scrolls or cuts off a value: a fifth tracked nutrient starts a second row.
+Keep calculation precision separate from restrained, shared display precision.
 
 ## Header
 
 - Show the recipe name or `New Mix`, concise supporting copy, unsaved/loaded state, one circular options
-  action, and a Save action whose accessible name is its visible text, `Save recipe`. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. Keep Start new Mix and Open saved recipe visible
-  in the workspace; the empty builder leads with Add ingredient.
+  action, and a Save action whose accessible name is its visible text, `Save recipe`. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. The workspace keeps Add ingredient as its one
+  action button, and the empty builder leads with it. Start new Mix and Open saved
+  recipe are the first actions in Mix options, beside the other whole-Mix actions.
 - When enlarged text leaves no room beside the title, status and supporting copy, the
   options and Save actions wrap below the copy, and Save moves below the options action
   if the row is still too narrow. Header actions never cover the copy or leave the
@@ -338,8 +340,10 @@ remain in status summaries and accessible text.
   sharing; the server independently qualifies every submission.
 - Start new Mix confirms before clearing an existing draft's foods/amounts, keeps goals
   and saved recipes, and reveals the inline chooser after successful persistence. The
-  guest calculator opens its public picker. Open saved recipe
-  opens Saved with `next=add-ingredients`; loading a recipe then reveals the same inline Mix chooser.
+  guest calculator opens its public picker. Open saved recipe, offered to accounts only,
+  replaces the Mix options history entry with Saved and `next=add-ingredients`, so
+  browser Back returns to Mix rather than the sheet; loading a recipe then reveals the
+  same inline Mix chooser.
 - Keep the inline account chooser's stable disclosure ID and persisted section identifier and current controls.
   Its open state follows the saved preference; Add ingredient can reveal it. The guest
   calculator keeps its workspace Add ingredient action and public picker. The following collection controls apply to
@@ -374,6 +378,8 @@ remain in status summaries and accessible text.
   order and disclosure preference. Its organizer row has no move or visibility controls.
 - Show one amount card per selected food with identity, normalized gram amount, amount
   input, unit selector, details action, remove action, and warning frame when needed.
+  Remove uses the neutral soft circular × shared with Ingredients; red stays reserved for
+  confirmation steps.
 - Reuse the shared circular image/category media and inset card body. Keep amount
   controls independent of details, options, and removal. The `…` menu offers Favorite
   only for a supported known account identity; recipe-only foods also offer the explicit
@@ -391,8 +397,10 @@ remain in status summaries and accessible text.
 - Nutrition math uses each value's exact compatible mass, volume or reported serving
   basis. Do not invent mass conversions. Missing contributions remain visible as
   ingredient-specific nutrition gaps while other available contributions still count.
-- Use one identity row followed by one amount-control row on compact and wider layouts.
-  Names, actions, units, and inputs must not compete for the same space.
+- Use one identity row followed by one amount-control row on compact cards. When the
+  selected-ingredients list is at least `40rem` wide, as on a 1280px desktop, the amount
+  controls sit on the name row between the copy and the actions instead. Names, actions,
+  units, and inputs must not compete for the same space.
 - Step controls use the shared accelerating circular buttons and the numeric input uses
   the shared focus treatment.
 - Keep complete preference wording in expanded details rather than crowding resting

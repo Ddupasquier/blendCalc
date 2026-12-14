@@ -56,7 +56,6 @@ describe("SavedIngredientList overlay behavior", () => {
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore: vi.fn(),
 			},
 		});
@@ -78,7 +77,6 @@ describe("SavedIngredientList overlay behavior", () => {
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore,
 			},
 		});
@@ -124,7 +122,6 @@ describe("SavedIngredientList overlay behavior", () => {
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore: vi.fn(),
 				onScrollDirectionChange,
 			},
@@ -145,30 +142,33 @@ describe("SavedIngredientList overlay behavior", () => {
 		expect(onScrollDirectionChange).toHaveBeenCalledWith("down");
 	});
 
-	it("keeps selection state out of normal cards and provides a visible entry action", async () => {
-		const onEnterSelection = vi.fn();
+	it("keeps selection out of normal cards without a separate entry pill", () => {
 		render(SavedIngredientList, {
 			props: {
 				activeList: MIX_STORAGE_KEYS.fridge,
 				foods: [food],
 				onSelectAll: vi.fn(),
-				onEnterSelection,
+				onEnterSelection: vi.fn(),
 				onCancelSelection: vi.fn(),
 				onMoveSelection: vi.fn(),
 				onMoveItem: vi.fn(),
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore: vi.fn(),
 			},
 		});
 
+		// Selection starts from a card's long press or its actions menu.
 		expect(
 			screen.queryByRole("button", { name: "Select Spinach, raw" }),
 		).not.toBeInTheDocument();
-		await fireEvent.click(screen.getByRole("button", { name: "Select items" }));
-		expect(onEnterSelection).toHaveBeenCalledWith();
+		expect(
+			screen.queryByRole("button", { name: "Select items" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Remove Spinach, raw" }),
+		).not.toBeInTheDocument();
 	});
 
 	it.each([
@@ -189,7 +189,6 @@ describe("SavedIngredientList overlay behavior", () => {
 					onToggle: vi.fn(),
 					onPreview: vi.fn(),
 					onActions: vi.fn(),
-					onRemove: vi.fn(),
 					onRevealMore: vi.fn(),
 				},
 			});
@@ -223,7 +222,6 @@ describe("SavedIngredientList overlay behavior", () => {
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore: vi.fn(),
 			},
 		});
@@ -254,7 +252,6 @@ describe("SavedIngredientList overlay behavior", () => {
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore: vi.fn(),
 			},
 		});
@@ -304,7 +301,6 @@ describe("SavedIngredientList overlay behavior", () => {
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore: vi.fn(),
 			},
 		});
@@ -337,7 +333,6 @@ describe("SavedIngredientList overlay behavior", () => {
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore: vi.fn(),
 			},
 		});
@@ -351,48 +346,6 @@ describe("SavedIngredientList overlay behavior", () => {
 		expect(
 			screen.getByRole("button", { name: "Select Tomato, roma" }),
 		).toHaveAttribute("aria-pressed", "false");
-	});
-
-	it("requires two deliberate activations before removing an ingredient", async () => {
-		const onRemove = vi.fn();
-
-		render(SavedIngredientList, {
-			props: {
-				activeList: MIX_STORAGE_KEYS.fridge,
-				foods: [food],
-				onSelectAll: vi.fn(),
-				onEnterSelection: vi.fn(),
-				onCancelSelection: vi.fn(),
-				onMoveSelection: vi.fn(),
-				onMoveItem: vi.fn(),
-				onToggle: vi.fn(),
-				onPreview: vi.fn(),
-				onActions: vi.fn(),
-				onRemove,
-				onRevealMore: vi.fn(),
-			},
-		});
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Remove Spinach, raw" }),
-		);
-
-		expect(onRemove).not.toHaveBeenCalled();
-		expect(
-			screen.getByText("Tap or click delete again to confirm."),
-		).toBeVisible();
-
-		await fireEvent.click(
-			screen.getByRole("button", {
-				name: "Confirm deletion of Spinach, raw",
-			}),
-		);
-
-		expect(onRemove).toHaveBeenCalledOnce();
-		expect(onRemove).toHaveBeenCalledWith(1);
-		expect(
-			screen.queryByText("Tap or click delete again to confirm."),
-		).not.toBeInTheDocument();
 	});
 
 	it("shows a return-to-top control only for an overflowing completed list", async () => {
@@ -448,7 +401,6 @@ describe("SavedIngredientList overlay behavior", () => {
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore,
 			},
 		});
@@ -511,7 +463,6 @@ describe("SavedIngredientList overlay behavior", () => {
 					onToggle: vi.fn(),
 					onPreview: vi.fn(),
 					onActions: vi.fn(),
-					onRemove: vi.fn(),
 					onRevealMore: vi.fn(),
 				},
 			});
@@ -559,7 +510,6 @@ describe("SavedIngredientList overlay behavior", () => {
 				onToggle: vi.fn(),
 				onPreview: vi.fn(),
 				onActions: vi.fn(),
-				onRemove: vi.fn(),
 				onRevealMore: vi.fn(),
 			},
 		});

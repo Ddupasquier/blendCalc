@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Bookmark from "$lib/assets/icons/Bookmark/Bookmark.svelte";
+	import Plus from "$lib/assets/icons/Plus/Plus.svelte";
 	import Reset from "$lib/assets/icons/Reset/Reset.svelte";
 	import GripVertical from "$lib/assets/icons/GripVertical/GripVertical.svelte";
 	import Trash from "$lib/assets/icons/Trash/Trash.svelte";
@@ -14,6 +16,9 @@
 		canResetAll,
 		returnFocusTarget,
 		onClose,
+		onStartNewMix,
+		startNewMixDisabled = false,
+		onOpenSavedRecipe,
 		onReorganize,
 		onResetGoals,
 		onClearIngredients,
@@ -23,6 +28,18 @@
 
 <BottomSheet {open} title="Mix options" {returnFocusTarget} {onClose}>
 	<div class="mix-options-sheet__actions">
+		<BottomSheetAction
+			label="Start new Mix"
+			disabled={startNewMixDisabled}
+			onSelect={onStartNewMix}
+		>
+			{#snippet icon()}<Plus size={19} />{/snippet}
+		</BottomSheetAction>
+		{#if onOpenSavedRecipe}
+			<BottomSheetAction label="Open saved recipe" onSelect={onOpenSavedRecipe}>
+				{#snippet icon()}<Bookmark size={19} />{/snippet}
+			</BottomSheetAction>
+		{/if}
 		<BottomSheetAction label="Reorganize" onSelect={onReorganize}>
 			{#snippet icon()}<GripVertical size={19} />{/snippet}
 		</BottomSheetAction>

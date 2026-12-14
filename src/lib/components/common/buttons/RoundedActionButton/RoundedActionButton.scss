@@ -102,6 +102,12 @@
 	border-color: $app-shell-border-subtle;
 }
 
+.rounded-action-button[data-variant="danger"] {
+	color: $app-shell-text-on-danger;
+	background: $app-shell-accent-danger;
+	border-color: $app-shell-accent-danger;
+}
+
 .rounded-action-button[data-variant="dashed"] {
 	color: $app-shell-text-accent;
 	background: transparent;

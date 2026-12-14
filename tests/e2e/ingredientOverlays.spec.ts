@@ -346,7 +346,7 @@ test("URL-backed ingredient overlays close through Escape and browser history", 
 	await openManualIngredientEntry(page);
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 	await expect(
-		page.getByRole("dialog", { name: "Enter Manually" }),
+		page.getByRole("dialog", { name: "Enter from a label" }),
 	).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(page).toHaveURL(/\/ingredients\/fridge$/);
@@ -390,7 +390,7 @@ test("manual entry closes through every supported sheet control without activati
 		name: "Filter and sort saved ingredients",
 	});
 	const manualEntryDialog = page.getByRole("dialog", {
-		name: "Enter Manually",
+		name: "Enter from a label",
 	});
 	const sortDialog = page.getByRole("dialog", { name: "Filter and sort" });
 	const openManualEntry = async () => {
@@ -443,7 +443,7 @@ test("long manual entry content scrolls beneath persistent shared sheet chrome",
 }) => {
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	await reachManualEntryExtendedStep(dialog);
 
 	const content = dialog.locator(".bottom-sheet__content");
@@ -533,7 +533,7 @@ test("short and filled bottom sheets honor shared responsive height bounds", asy
 
 		await openManualIngredientEntry(page);
 		const manualEntryDialog = page.getByRole("dialog", {
-			name: "Enter Manually",
+			name: "Enter from a label",
 		});
 		await expect(manualEntryDialog).toBeVisible();
 		await waitForBottomSheetToSettle(manualEntryDialog);
@@ -663,7 +663,7 @@ test("search scanner and saved-list sort return to the active search context", a
 		await expect(page).toHaveURL(
 			new RegExp(`${listRoute}/search/barcode-scanner$`),
 		);
-		const scannerDialog = page.getByRole("dialog", { name: "Scan Barcode" });
+		const scannerDialog = page.getByRole("dialog", { name: "Scan barcode" });
 		await expect(scannerDialog).toBeVisible();
 		await scannerDialog
 			.getByRole("button", { name: "Close barcode scanner" })
@@ -688,7 +688,8 @@ test("search scanner and saved-list sort return to the active search context", a
 
 		await sortButton.click();
 		await sortDialog.getByRole("button", { name: "A → Z" }).click();
-		await sortDialog.getByRole("button", { name: "Apply" }).click();
+		// The sort applies at once; closing the sheet returns to the search.
+		await sortDialog.getByRole("button", { name: "Close sheet" }).click();
 		await expect(page).toHaveURL(new RegExp(`${listRoute}/search$`));
 		await expect(searchInput).toHaveValue(partialQuery);
 
@@ -1160,7 +1161,7 @@ test("shared ingredient bottom sheets enter from below and preserve app chrome b
 
 	await expectBottomSheetPlacement(
 		page,
-		page.getByRole("dialog", { name: "Enter Manually" }),
+		page.getByRole("dialog", { name: "Enter from a label" }),
 		async () => {
 			await openManualIngredientEntry(page);
 		},
@@ -1218,7 +1219,7 @@ test("shared ingredient bottom sheets render identical chrome", async ({
 
 	await openManualIngredientEntry(page);
 	const manualEntryChrome = await readBottomSheetChrome(
-		page.getByRole("dialog", { name: "Enter Manually" }),
+		page.getByRole("dialog", { name: "Enter from a label" }),
 	);
 	await page.getByRole("button", { name: "Close sheet" }).click();
 
@@ -1274,7 +1275,7 @@ test("inside interactions and browser focus changes keep routed overlays open", 
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 	await expect(foodNameInput).toHaveValue("Overlay persistence test");
 	await expect(
-		page.getByRole("dialog", { name: "Enter Manually" }),
+		page.getByRole("dialog", { name: "Enter from a label" }),
 	).toBeVisible();
 	await backgroundPage.close();
 });
@@ -1289,7 +1290,7 @@ test("modal sheet focus wraps without reaching the underlying page", async ({
 		},
 		{
 			route: "/ingredients/fridge/manual-entry",
-			dialogName: "Enter Manually",
+			dialogName: "Enter from a label",
 		},
 	]) {
 		await page.goto(route);

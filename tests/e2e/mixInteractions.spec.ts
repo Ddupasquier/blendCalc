@@ -1858,7 +1858,8 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 	).toBeVisible();
 	await filterSheet.getByRole("button", { name: "Selected only" }).click();
 	await filterSheet.getByRole("button", { name: "A → Z" }).click();
-	await filterSheet.getByRole("button", { name: "Apply" }).click();
+	// Choices apply at once; the sheet stays open until it is closed.
+	await filterSheet.getByRole("button", { name: "Close sheet" }).click();
 	await expect(page).toHaveURL(/\/mix$/);
 	const visibleSelectedCardCount = await chooser
 		.locator(".mix-ingredient-option")
@@ -1881,8 +1882,10 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 		name: "Filter and sort ingredients",
 	});
 	await filterSheet.getByRole("button", { name: "All ingredients" }).click();
-	await filterSheet.getByRole("button", { name: "A → Z" }).click();
-	await filterSheet.getByRole("button", { name: "Apply" }).click();
+	await expect(
+		filterSheet.getByRole("button", { name: "A → Z" }),
+	).toHaveAttribute("aria-pressed", "true");
+	await filterSheet.getByRole("button", { name: "Close sheet" }).click();
 	await expect(page).toHaveURL(/\/mix$/);
 
 	const chooserCards = chooser.locator(".mix-ingredient-option");
@@ -2995,7 +2998,10 @@ test("Mix shows available nutrition and ingredient-specific gaps across servings
 			path: info.outputPath("known-subtotals-and-gaps.png"),
 			animations: "disabled",
 		});
-		await page
+		// Start new Mix lives in Mix options beside the other whole-Mix actions.
+		await (
+			await openMixOptions(page)
+		)
 			.getByRole("button", { name: "Start new Mix", exact: true })
 			.click();
 		const confirmation = page.getByRole("alertdialog", {

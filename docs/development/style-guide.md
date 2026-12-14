@@ -479,7 +479,7 @@ Check the existing primitive before writing markup or SCSS.
 
 | Need                                  | Use                                | Notes                                                                                                                                                                                                            |
 | ------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Main rectangular CTA                  | `RoundedActionButton`              | Current Ingredients action shape; supports primary, outline, quiet, soft, neutral, and dashed roles                                                                                                              |
+| Main rectangular CTA                  | `RoundedActionButton`              | Current Ingredients action shape; supports primary, outline, quiet, soft, neutral, and dashed roles, plus danger only for the confirming step of a destructive action                                            |
 | Existing compact/general CTA contract | `ActionButton`                     | Reuse where already established; do not create a third rectangular button family                                                                                                                                 |
 | Circular icon action                  | `CircleIconButton`                 | Default for every icon-only action; owns size, loading, pressed/disabled state, and centering                                                                                                                    |
 | Clustered icon control                | `IconControlButton`                | Squarish exception for dense horizontal toolbar/input rows such as Search, Barcode, and Filters                                                                                                                  |
@@ -488,9 +488,9 @@ Check the existing primitive before writing markup or SCSS.
 | Back or close                         | `BackButton` / `CloseButton`       | Do not recreate chevrons, circles, or hit areas                                                                                                                                                                  |
 | Collapse                              | `CollapsibleSection`               | Chevron stays left; badges/actions stay right; shared open/close motion preserves mounted content                                                                                                                |
 | Specialized disclosure indicator      | `DisclosureChevron`                | Right when closed, animated down when open; use instead of local chevron rotation                                                                                                                                |
-| Bottom overlay                        | `BottomSheet`                      | Owns handle, title, focus, close behavior, safe area, and navigation clearance; no duplicate top Back control                                                                                                    |
+| Bottom overlay                        | `BottomSheet`                      | Owns the pointer handle, title, labelled Close sheet button, focus starting on the title, close behavior, safe area, and navigation clearance; no duplicate top Back control                                     |
 | Right-side data view                  | `RightSheet`                       | Search and full-content slide-in views                                                                                                                                                                           |
-| Sheet action row                      | `BottomSheetAction`                | Owns row geometry and circular leading icon                                                                                                                                                                      |
+| Sheet action row                      | `BottomSheetAction`                | Owns row geometry and circular leading icon; the label stays on one line and a description wraps; menu-row Favorite uses it through `FavoriteButton`                                                             |
 | Status feedback                       | `StatusMessage`                    | Info, success, warning, and danger; use approved friendly copy                                                                                                                                                   |
 | Optional delight copy                 | `SecondaryDelightMessage`          | One quiet DB-backed secondary line in an already successful, empty, or non-danger summary; never critical instructions                                                                                           |
 | Input-bound loading                   | `InputLoadingFrame`                | Spinner appears inside the related input/select                                                                                                                                                                  |
@@ -500,7 +500,7 @@ Check the existing primitive before writing markup or SCSS.
 | Fixed-choice dropdown                 | `SelectField`                      | Accessible combobox and locally overlaid listbox with shared label, helper, keyboard/typeahead, focus, disabled, and responsive states; a hidden native select preserves required validation and form submission |
 | Compact metadata badge                | `TextBadge`                        | Owns centering, tone, padding, and truncation                                                                                                                                                                    |
 | Action-required count                 | `ActionRequiredCountBadge`         | Red circled count for pending privileged work; render only above zero                                                                                                                                            |
-| Structured metadata pill              | `MetadataPill`                     | Ingredient labels, kcal, goal progress, and other compact label/value or label/icon metadata                                                                                                                     |
+| Structured metadata pill              | `MetadataPill`                     | Ingredient labels, kcal, goal progress, and other compact label/value or label/icon metadata; keeps the badge size `$app-font-size-xs` at every width                                                            |
 | Verified evidence                     | `VerifiedStatusBadge`              | Detail/search contexts where verification helps a decision                                                                                                                                                       |
 | Privileged group marker               | `PrivilegedActionBadge`            | One crown in the owning group header, not every child action                                                                                                                                                     |
 | Centered icon wrapper                 | `CenteredIcon`                     | Required inner alignment layer for icon controls                                                                                                                                                                 |
@@ -546,14 +546,14 @@ not only the default page.
 | Surface                    | Current Ingredients implementation              | Styling/behavior expectation                                                                                                                                                                       |
 | -------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Manual entry               | `ManualEntrySheet` → `BottomSheet`              | Full-height-capable bottom sheet, shared handle, no redundant top Back control, state preserved while open                                                                                         |
-| Sort/filter                | `IngredientFilterSheet` → `BottomSheet`         | Compact grouped controls, pill selections, one clear Apply action                                                                                                                                  |
+| Sort/filter                | `IngredientFilterSheet` → `BottomSheet`         | Compact grouped controls and pill selections that apply as they are chosen; a polite status announces the matching count; Close sheet, Escape, the handle or the backdrop closes it                |
 | Ingredient actions         | `IngredientActionSheet` → `BottomSheet`         | Reusable action rows; ordinary actions first and privileged group last                                                                                                                             |
 | Image placement            | `IngredientImagePlacementSheet` → `BottomSheet` | Shared editor and exact card preview; privileged treatment comes from the owning group                                                                                                             |
 | Search                     | `RightSheet` + `IngredientSearchView`           | Full-content right-side view with shared shell and close behavior                                                                                                                                  |
 | Nutrition detail           | `RightSheet` + `NutritionDetailView`            | Full-content detail view using the same right-sheet bounds; static food information and list actions come first, every disclosure is grouped at the bottom, and privileged disclosures remain last |
 | Rename                     | `TextInputDialog`                               | Focused dialog with label, helper text/error, cancel, and save actions                                                                                                                             |
 | Destructive confirmation   | `TwoStepConfirmation` or `ConfirmationDialog`   | Explain the required confirmation and never rely on color alone                                                                                                                                    |
-| Barcode scanner            | `BarcodeScannerDialog`                          | High-contrast modal camera surface, trapped/restored focus, Escape close, manual-entry fallback                                                                                                    |
+| Barcode scanner            | `BarcodeScannerDialog`                          | High-contrast modal camera surface, trapped/restored focus, Escape close, Enter barcode fallback beside a camera error that focuses the label form's barcode field                                 |
 | Category selection         | `FoodCategoryPicker`                            | Searchable bounded panel; never a native select containing the entire catalog                                                                                                                      |
 | Search suggestions/results | `SearchDropdown` / search cards                 | Bounded, readable result region with keyboard navigation and explicit loading/empty states                                                                                                         |
 | Autofill conflict          | `BarcodeAutofillSuggestion`                     | Clear known-product summary and two direct choices; do not expose provider internals                                                                                                               |
@@ -610,8 +610,10 @@ Overlay rules:
   status.
 - An empty list uses `IngredientEmptyState`; an empty search explains what was searched
   and offers a useful next action when available.
-- Truly empty Fridge and Shopping views explain what the list holds and point to the
-  existing Add ingredient control. They do not add a separate emphasized scanner.
+- Truly empty Fridge and Shopping views name the ways to add and offer one Add your
+  first ingredient button that opens the same Add ingredient view; the saved-list search
+  and filter stay hidden until the list has something to search. They do not add a
+  separate emphasized scanner.
   Filtered-empty views say No matching ingredients and suggest changing the search or
   clearing filters, without claiming the underlying list is empty.
 - Disabled controls remain readable and expose the actual disabled state.
@@ -659,11 +661,13 @@ Current card rules:
   distinct, operable, non-overlapping, and at least the WCAG minimum target size.
 - No default green border or tinted search-card background.
 - Ingredient names use heavy `1rem` interface type normally and the shared compact-card
-  size on narrow or short screens, with one-line ellipsis in both states.
+  size on narrow or short screens, wrapping to at most two lines before an ellipsis in
+  both states.
 - Category/supporting copy uses muted `0.88rem` medium type and one-line ellipsis.
 - A saved ingredient gives its name and category the full identity row above its
   inventory actions. Move uses a quiet `RoundedActionButton` with the visible
-  destination, followed by the existing Favorite, menu and confirmed Remove controls.
+  destination, followed by one `…` menu that holds Favorite, Select item, Rename and
+  the confirmed Remove.
   At narrow widths the move action and secondary controls use separate rows. Selection
   keeps those row tracks reserved, hides the actions and shows a non-color selection
   cue beside the identity.
@@ -673,10 +677,11 @@ Current card rules:
   stay in the foreground action layer and retain priority.
 - Static cards and form cards with multiple equal controls do not receive a synthetic
   full-card action.
-- Card actions reflect their context: inventory cards keep movement, options, and
-  two-step removal; Favorite foods keep details and options; selected Mix cards keep
-  details, amount controls, and removal. A menu appears only when it contains a real
-  account action. Selection-only cards and guests do not receive empty menus.
+- Card actions reflect their context: inventory cards keep movement and one options menu
+  holding two-step removal; Favorite foods keep details and options; selected Mix cards
+  keep details, amount controls, and removal through the neutral soft ×. A menu appears
+  only when it contains a real account action. Selection-only cards and guests do not
+  receive empty menus.
 - A custom-food tint indicates a private unmatched item; it is not selection.
 - Selection mode uses the reserved card border and an honest selected state. Do not show
   always-present checkboxes outside selection mode.
@@ -693,12 +698,14 @@ there; keep task-specific grid tracks and action arrangement with the owning car
 ### Recipe Library Cards
 
 `SavedRecipeCard` uses the shared disclosure and controls rather than the ingredient
-media frame. Its title can wrap. Ingredient/serving counts, a labeled Goal match when
-supported, and the dominant Open in Mix action stay visible while details are closed.
-The expanded body holds the date, ingredient/goal details and compact Favorite, Share
-and confirmed Delete controls. Share opens the shared bottom sheet with the text and
-Story image actions rather than a feature-local menu. Do not place its primary action
-inside the disclosure summary.
+media frame. Its title can wrap. The disclosure summary leads the card whether it is
+open or closed: ingredient/serving counts, status pills and a labeled Goal match when
+supported. A compact soft Open in Mix action stays visible below the disclosure at the
+card's end edge. The expanded body holds the saved date, ingredient/goal details and
+labelled Favorite, Share and Delete actions with their icons; Delete's confirming step
+uses the danger role. Goal pills stay neutral unless the goal is met. Share opens the
+shared bottom sheet with the text and Story image actions rather than a feature-local
+menu. Do not place its primary action inside the disclosure summary.
 [Saved Recipes](ui-functionality/saved-recipes.md#recipe-cards) owns the loading,
 confirmation and recipe-state behavior.
 

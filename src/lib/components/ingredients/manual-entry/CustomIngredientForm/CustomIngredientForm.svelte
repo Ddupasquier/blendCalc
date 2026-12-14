@@ -66,6 +66,7 @@
 		onClose,
 		scanSignal = 0,
 		onScannerClose,
+		onEnterBarcodeManually,
 		moveConfirmationRouteOpen = false,
 		onMoveConfirmationOpen,
 		onMoveConfirmationClose,
@@ -347,6 +348,18 @@
 		});
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 		target?.focus({ preventScroll: true });
+	};
+
+	// When the camera fails, the scanner hands over to the barcode field.
+	const enterBarcodeManually = async () => {
+		barcode.state.scannerOpen = false;
+		(onEnterBarcodeManually ?? onScannerClose)?.();
+		if (form.data.activeStep !== "identity") await goToStep("identity");
+		await tick();
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		document
+			.getElementById("custom-ingredient-barcode")
+			?.focus({ preventScroll: false });
 	};
 
 	const handleBarcodeDetected = async (result: BarcodeScanResult) => {
@@ -810,6 +823,7 @@
 		open={barcode.state.scannerOpen}
 		onDetected={handleBarcodeDetected}
 		onClose={barcode.closeBarcodeScanner}
+		onEnterManually={() => void enterBarcodeManually()}
 	/>
 {/if}
 

@@ -10,6 +10,9 @@
 		actionRequiredLabel = "actions requiring review",
 		variant = "default",
 		disabled = false,
+		pressed,
+		busy = false,
+		ariaLabel,
 		icon,
 		onSelect,
 	}: BottomSheetActionProps = $props();
@@ -22,6 +25,9 @@
 	class:bottom-sheet-action--has-count={actionRequiredCount > 0}
 	type="button"
 	{disabled}
+	aria-pressed={pressed}
+	aria-busy={busy || undefined}
+	aria-label={ariaLabel}
 	onclick={onSelect}
 >
 	<CircularIconFrame class="bottom-sheet-action__icon" decorative>
