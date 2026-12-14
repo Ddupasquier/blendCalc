@@ -15,6 +15,14 @@ describe("affected-test selection", () => {
 		expect(packageSource).toContain('"test:e2e:affected"');
 		expect(selectorSource).toContain('"vitest",');
 		expect(selectorSource).toContain('"related",');
+		// Guards read files rather than importing them, so every run adds the group.
+		expect(selectorSource).toContain('"--project=!config",');
+		expect(selectorSource).toContain(
+			'runCommand("npx", ["vitest", "run", "--project=config", "--reporter=dot"])',
+		);
+		expect(verifyWorkflow).toContain(
+			"npm run test:focused -- --project=config",
+		);
 		expect(selectorSource).toContain('"desktop-chromium"');
 		expect(selectorSource).not.toContain('"mobile-chromium"');
 		expect(selectorSource).toContain("globalBrowserOwners");

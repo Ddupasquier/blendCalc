@@ -1,9 +1,10 @@
 /**
  * Purpose: Select affected unit/browser checks and conditional local database
  * verification from files changed
- * against staging plus current working-tree edits. Browser selection maps application
- * ownership to its routed Chromium specs and checks all Chromium flows when
- * shared browser infrastructure changes.
+ * against staging plus current working-tree edits. Unit selection always adds the
+ * whole tests/config guard project, whose tests read files instead of importing
+ * them. Browser selection maps application ownership to its routed Chromium specs
+ * and checks all Chromium flows when shared browser infrastructure changes.
  * Run: `npm run test:affected`, `npm run test:e2e:affected`, or
  * `node scripts/operations/quality/run_affected_tests.mjs browser --prepare`. CI may
  * preinstall the selected engines with the `browser --install-browsers` mode.
@@ -208,14 +209,20 @@ const runAffectedUnitTests = (changedFiles) => {
 		runCommand("npm", ["run", "test"]);
 		return;
 	}
+	// Import tracing cannot see the source, style and documentation files the
+	// tests/config guards read, so related selection skips that project and the
+	// whole guard group runs after it.
 	runCommand("npx", [
 		"vitest",
 		"related",
 		"--run",
 		"--passWithNoTests",
 		"--reporter=dot",
+		"--project=!config",
 		...changedFiles,
 	]);
+	console.log("Running every architecture guard in tests/config.");
+	runCommand("npx", ["vitest", "run", "--project=config", "--reporter=dot"]);
 };
 
 const runAffectedBrowserTests = (selection) => {
