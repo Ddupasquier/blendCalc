@@ -18,12 +18,24 @@
 		disabled = false,
 		presentation = "icon",
 	}: FavoriteButtonProps = $props();
+	// Parents rebuild their items on every refresh, so compare the target and the
+	// favorite value rather than the objects that carry them.
+	const target = $derived(`${kind}:${targetId}`);
+	const parentFavorite = $derived(
+		initialState === undefined
+			? undefined
+			: initialState === null
+				? null
+				: initialState.favorite,
+	);
 	let favoriteState = $state<FavoriteState | undefined>(
 		untrack(() => initialState),
 	);
 	let busy = $state(false);
 	let error = $state("");
-	let mounted = $state(false);
+	// Once this page writes the favorite, or hears another control save it, that value
+	// outranks parent data: a parent refresh may come from a read made before the write.
+	let pageOwnsState = false;
 	let generation = 0;
 	let abort: AbortController | null = null;
 	const request = async (url: string, options: FavoriteRequestOptions = {}) => {
@@ -49,27 +61,51 @@
 			const result = await request(
 				`/api/favorites?${new URLSearchParams({ kind, id: targetId })}`,
 			);
-			if (current === generation) favoriteState = result.state;
+			if (current === generation && !pageOwnsState)
+				favoriteState = result.state;
 		} catch {
-			if (current === generation)
+			if (current === generation && !pageOwnsState)
 				error = "Favorite status could not load. Try again.";
 		} finally {
 			if (current === generation) busy = false;
 		}
 	};
+	// A different target starts over from the parent's state.
 	$effect(() => {
-		kind;
-		targetId;
-		generation++;
-		abort?.abort();
-		busy = false;
-		favoriteState = initialState;
-		error = "";
-		if (mounted && initialState === undefined) void load();
+		target;
+		untrack(() => {
+			generation++;
+			abort?.abort();
+			busy = false;
+			error = "";
+			pageOwnsState = false;
+			favoriteState = initialState;
+			if (initialState === undefined) void load();
+		});
 		return () => {
 			generation++;
 			abort?.abort();
 		};
+	});
+	// A changed parent value is adopted only while this page has not set the favorite;
+	// it may replace a status read, but never a pending or saved write.
+	$effect(() => {
+		const next = parentFavorite;
+		untrack(() => {
+			if (pageOwnsState || next === undefined) return;
+			const shown =
+				favoriteState === undefined
+					? undefined
+					: favoriteState === null
+						? null
+						: favoriteState.favorite;
+			if (next === shown) return;
+			generation++;
+			abort?.abort();
+			busy = false;
+			error = "";
+			favoriteState = next === null ? null : { favorite: next };
+		});
 	});
 	const toggle = async () => {
 		if (busy || disabled) return;
@@ -79,8 +115,10 @@
 		}
 		if (favoriteState === null) return;
 		const previous = favoriteState.favorite;
+		const previouslyOwned = pageOwnsState;
 		const requestGeneration = generation;
 		const change: FavoriteChange = { kind, targetId, favorite: !previous };
+		pageOwnsState = true;
 		favoriteState = { favorite: !previous };
 		busy = true;
 		error = "";
@@ -97,6 +135,7 @@
 			);
 		} catch {
 			if (requestGeneration === generation) {
+				pageOwnsState = previouslyOwned;
 				favoriteState = { favorite: previous };
 				error = "Favorite could not be saved. Try again.";
 			}
@@ -105,18 +144,14 @@
 		}
 	};
 	onMount(() => {
-		mounted = true;
 		const changed = (event: Event) => {
 			const change = (event as CustomEvent<FavoriteChange>).detail;
-			if (change.kind === kind && change.targetId === targetId)
-				favoriteState = { favorite: change.favorite };
+			if (change.kind !== kind || change.targetId !== targetId) return;
+			pageOwnsState = true;
+			favoriteState = { favorite: change.favorite };
 		};
 		window.addEventListener(FAVORITES_CHANGED_EVENT, changed);
-		return () => {
-			generation++;
-			abort?.abort();
-			window.removeEventListener(FAVORITES_CHANGED_EVENT, changed);
-		};
+		return () => window.removeEventListener(FAVORITES_CHANGED_EVENT, changed);
 	});
 </script>
 

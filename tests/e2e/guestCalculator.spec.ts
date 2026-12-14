@@ -142,6 +142,87 @@ test("guest search changes live nutrition without touching private account featu
 	expect(privateRequests).toEqual([]);
 });
 
+test("phone nutrition keeps each number beside its unit for a large batch @mobile", async ({
+	page,
+}) => {
+	await excludeAutomaticGuide(page);
+	const name = await addCatalogFood(page);
+	const quantity = quantityFor(page, name);
+	// A large batch gives four-digit calories, the longest value a phone row holds.
+	await quantity.fill("7300");
+	await quantity.blur();
+	const summary = visibleSummary(page);
+	const grid = summary.locator(".mix-summary__nutrients");
+	const values = grid.locator(".mix-summary__value-text");
+	await expect(values.first()).toHaveText(
+		/^\d{1,3}(?:,\d{3})+(?:\.\d+)? kcal$/,
+	);
+	// Each value must keep one line inside the grid; `top` tells which row it is in.
+	const readLayout = () =>
+		grid.evaluate((element) => {
+			const bounds = element.getBoundingClientRect();
+			return [...element.querySelectorAll(".mix-summary__value-text")].map(
+				(value) => {
+					const box = value.getBoundingClientRect();
+					return {
+						value: value.textContent,
+						top: Math.round(
+							value
+								.closest(".mix-summary__nutrients > div")!
+								.getBoundingClientRect().top,
+						),
+						lines: value.getClientRects().length,
+						inside:
+							box.left >= bounds.left - 1 &&
+							box.right <= bounds.right + 1 &&
+							box.right <= innerWidth + 1,
+					};
+				},
+			);
+		});
+	const expectWholeValues = (
+		layout: Awaited<ReturnType<typeof readLayout>>,
+		width: number,
+	) => {
+		for (const { value, lines, inside } of layout)
+			expect({ lines, inside }, `${value} at ${width}px`).toEqual({
+				lines: 1,
+				inside: true,
+			});
+	};
+	for (const width of [320, 360, 412]) {
+		await page.setViewportSize({ width, height: 740 });
+		await expect(values).toHaveCount(4);
+		const layout = await readLayout();
+		expectWholeValues(layout, width);
+		// The narrowest phones may move a value that cannot fit to a second row.
+		if (width >= 360)
+			expect(
+				new Set(layout.map(({ top }) => top)).size,
+				`The four default values share one row at ${width}px`,
+			).toBe(1);
+	}
+	// A fifth tracked nutrient starts a second row instead of squeezing the first.
+	const choices = summary.getByText("Servings and nutrition choices", {
+		exact: true,
+	});
+	await choices.click();
+	await summary.getByText("Add nutrient", { exact: true }).click();
+	await summary
+		.getByRole("searchbox", { name: "Find a nutrient" })
+		.fill("dietary fiber");
+	await summary
+		.getByRole("button", { name: /^Dietary Fiber\b/ })
+		.first()
+		.click();
+	await choices.click();
+	await expect(values).toHaveCount(5);
+	const layout = await readLayout();
+	expectWholeValues(layout, 412);
+	expect(new Set(layout.slice(0, 4).map(({ top }) => top)).size).toBe(1);
+	expect(layout[4].top).toBeGreaterThan(layout[0].top);
+});
+
 test("the editable vegan example loads ten catalog foods including its dressing", async ({
 	page,
 }, info) => {
