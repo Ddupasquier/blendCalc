@@ -27,6 +27,15 @@
 	border-radius: $app-shell-radius-control;
 }
 
+.nf-delight {
+	text-align: center;
+}
+
+// The playful line stays lighter than the list status above it.
+.nf-delight :global(.secondary-delight-message) {
+	font-weight: $app-font-weight-regular;
+}
+
 .nf-feedback {
 	display: flex;
 	align-items: center;

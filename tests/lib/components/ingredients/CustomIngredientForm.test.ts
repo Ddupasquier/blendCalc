@@ -2934,6 +2934,7 @@ describe("CustomIngredientForm", () => {
 				addedToList: true,
 				destination: MIX_STORAGE_KEYS.fridge,
 				source: "manual-entry",
+				listResult: "added",
 				confirmation: "Already saved. Added to Fridge.",
 				review: null,
 			}),

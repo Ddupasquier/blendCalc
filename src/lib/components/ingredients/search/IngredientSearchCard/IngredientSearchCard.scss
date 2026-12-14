@@ -64,6 +64,17 @@
 	color: currentColor;
 }
 
+.ingredient-search-card__delight {
+	@include ingredient-card-layout.presentation-layer;
+
+	grid-column: 1 / -1;
+}
+
+// The playful line stays lighter than the card's own list status.
+.ingredient-search-card__delight :global(.secondary-delight-message) {
+	font-weight: $app-font-weight-regular;
+}
+
 @media (max-width: ingredient-card-layout.$card-action-reflow-breakpoint) {
 	.ingredient-search-card:not(
 		.ingredient-search-card--without-placement-action

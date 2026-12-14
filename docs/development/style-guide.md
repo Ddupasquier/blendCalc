@@ -939,7 +939,8 @@ user-disableable. Keep them PG-13 and limited to approved successful food-add,
 goal-match, and recipe-save moments. They never appear around allergens, recalls, alcohol safety,
 medical guidance, authentication, validation, errors, body weight, or minors. Do not
 infer playful triggers from unreviewed food names, density, texture, or other guessed
-properties.
+properties. Every food-added line is a food pun, so the setting turns all of them off
+whatever their catalog tone.
 
 Compact ingredient conflicts do not use `StatusMessage`; they use `CardWarningFrame` and
 an accessible action label. The full warning appears in the detailed view.

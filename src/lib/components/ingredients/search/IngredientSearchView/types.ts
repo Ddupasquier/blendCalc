@@ -1,3 +1,4 @@
+import type { SearchAddedDelight } from "$lib/components/ingredients/search/SearchDropdown/types";
 import type { FoodItem } from "$lib/utils/food/types";
 import type { IngredientProvenanceOption } from "$lib/utils/ingredients/ingredientProvenance";
 import type { IngredientListKey } from "$lib/utils/storage/client/ingredientLists";
@@ -16,6 +17,8 @@ export type IngredientSearchViewProps = {
 	onSelect: (food: FoodItem) => void;
 	onAdd: (food: FoodItem) => void | Promise<void>;
 	addingFoodId?: number | null;
+	/** The playful line for a food just added from these results, shown under it once. */
+	addedDelight?: SearchAddedDelight | null;
 	destinationListKey?: IngredientListKey;
 	destinationListFoodIdentityKeys?: ReadonlySet<string>;
 	otherListFoodIdentityKeys?: ReadonlySet<string>;

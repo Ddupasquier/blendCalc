@@ -1,3 +1,4 @@
+import type { SearchAddedDelight } from "$lib/components/ingredients/search/SearchDropdown/types";
 import type { Snippet } from "svelte";
 import type { FoodItem } from "$lib/utils/food/types";
 import type { IngredientProvenanceOption } from "$lib/utils/ingredients/ingredientProvenance";
@@ -9,6 +10,8 @@ export type IngredientSearchProps = {
 	onSelect: (food: FoodItem) => void;
 	onAdd?: (food: FoodItem) => void | Promise<void>;
 	addingFoodId?: number | null;
+	/** The playful line for a food just added from these results, shown under it once. */
+	addedDelight?: SearchAddedDelight | null;
 	destinationListKey?: IngredientListKey;
 	destinationLabel?: string;
 	selectionActionLabel?: string;

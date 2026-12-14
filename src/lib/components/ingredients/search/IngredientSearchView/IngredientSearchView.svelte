@@ -21,6 +21,7 @@
 		onSelect,
 		onAdd,
 		addingFoodId = null,
+		addedDelight = null,
 		destinationListKey = MIX_STORAGE_KEYS.fridge,
 		destinationListFoodIdentityKeys = new Set<string>(),
 		otherListFoodIdentityKeys = new Set<string>(),
@@ -80,6 +81,7 @@
 				{onSelect}
 				{onAdd}
 				{addingFoodId}
+				{addedDelight}
 				{destinationListKey}
 				{destinationListFoodIdentityKeys}
 				{otherListFoodIdentityKeys}

@@ -5,6 +5,7 @@
 	import ShoppingBag from "$lib/assets/icons/ShoppingBag/ShoppingBag.svelte";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import CardWarningFrame from "$lib/components/common/display/CardWarningFrame/CardWarningFrame.svelte";
+	import SecondaryDelightMessage from "$lib/components/common/feedback/SecondaryDelightMessage/SecondaryDelightMessage.svelte";
 	import IngredientCardMedia from "$lib/components/ingredients/card/IngredientCardMedia/IngredientCardMedia.svelte";
 	import { createFoodFavoriteState } from "$lib/utils/favorites/foodFavoriteState.svelte";
 	import IngredientProvenanceBadges from "$lib/components/ingredients/provenance/IngredientProvenanceBadges/IngredientProvenanceBadges.svelte";
@@ -23,6 +24,7 @@
 		index,
 		active = false,
 		adding = false,
+		addedDelight = null,
 		destinationListKey = MIX_STORAGE_KEYS.fridge,
 		destinationLabel: destinationLabelOverride,
 		selectionActionLabel = "View nutrition for",
@@ -127,6 +129,12 @@
 	<span class="ingredient-search-card__open" role="gridcell" aria-hidden="true">
 		<Chevron class="ingredient-search-card__chevron" direction="right" />
 	</span>
+	{#if addedDelight}
+		<!-- The results list announces this line through its own polite region. -->
+		<div class="ingredient-search-card__delight" aria-hidden="true">
+			<SecondaryDelightMessage message={addedDelight} />
+		</div>
+	{/if}
 </div>
 
 <style lang="scss">

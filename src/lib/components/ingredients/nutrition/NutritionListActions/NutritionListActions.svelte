@@ -4,16 +4,18 @@
 	import Check from "$lib/assets/icons/Check/Check.svelte";
 	import X from "$lib/assets/icons/X/X.svelte";
 	import CircularIconFrame from "$lib/components/common/icons/CircularIconFrame/CircularIconFrame.svelte";
+	import SecondaryDelightMessage from "$lib/components/common/feedback/SecondaryDelightMessage/SecondaryDelightMessage.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import MoveItemPrompt from "$lib/components/ingredients/nutrition/MoveItemPrompt/MoveItemPrompt.svelte";
 	import type { NutritionListActionsProps } from "./types";
-	import {
-		getIngredientMembershipLabel,
-	} from "$lib/utils/ingredients/ingredientListUi";
+	import { getIngredientMembershipLabel } from "$lib/utils/ingredients/ingredientListUi";
 	import {
 		addFoodToIngredientList,
 		moveFoodToIngredientList,
+		type IngredientListMutationResult,
 	} from "$lib/utils/storage/client/ingredientLists";
+	import { resolveFoodAddedDelightMessage } from "$lib/utils/delight/delightMessages";
+	import type { FoodItem } from "$lib/utils/food/types";
 	import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 	import { getFeedbackFlyTransition } from "$lib/utils/animation/transitions";
 
@@ -21,9 +23,12 @@
 		food,
 		showListActions = true,
 		listMembership = { inFridge: false, inShoppingList: false },
+		allowPlayfulMessages = true,
 	}: NutritionListActionsProps = $props();
 
-	const membershipLabel = $derived(getIngredientMembershipLabel(listMembership));
+	const membershipLabel = $derived(
+		getIngredientMembershipLabel(listMembership),
+	);
 	const isAlreadySaved = $derived(Boolean(membershipLabel));
 
 	let movePrompt = $state<null | {
@@ -35,6 +40,24 @@
 	let feedbackError = $state(false);
 	let pendingAction = $state<"fridge" | "shopping" | "move" | null>(null);
 	let feedbackTimer: ReturnType<typeof setTimeout> | null = null;
+	// The playful line for a food added from here. It stays while that food is shown.
+	let addedDelight = $state<{ foodId: number; message: string } | null>(null);
+	const visibleAddedDelight = $derived(
+		addedDelight && addedDelight.foodId === food?.fdcId
+			? addedDelight.message
+			: "",
+	);
+
+	const showAddedDelight = (
+		addedFood: FoodItem,
+		result: IngredientListMutationResult,
+	) => {
+		const message =
+			result === "added"
+				? resolveFoodAddedDelightMessage(addedFood, allowPlayfulMessages)
+				: null;
+		addedDelight = message ? { foodId: addedFood.fdcId, message } : null;
+	};
 
 	const showFeedback = (message: string, isError = false) => {
 		feedbackMessage = message;
@@ -72,24 +95,26 @@
 	const handleAddToFridge = async () => {
 		if (!food) return;
 		if (pendingAction) return;
+		const addedFood = food;
 		pendingAction = "fridge";
 		try {
-			const result = await addFoodToIngredientList(MIX_STORAGE_KEYS.fridge, food);
+			const result = await addFoodToIngredientList(
+				MIX_STORAGE_KEYS.fridge,
+				addedFood,
+			);
 			if (result === "move-required:shopping") {
 				movePrompt = {
 					message:
 						"This item is already in your shopping list. Move it to your fridge?",
 					onConfirm: () =>
-						void moveFood(
-							MIX_STORAGE_KEYS.fridge,
-							"Moved to fridge.",
-						),
+						void moveFood(MIX_STORAGE_KEYS.fridge, "Moved to fridge."),
 					onCancel: () => {
 						movePrompt = null;
 					},
 				};
 				return;
 			}
+			showAddedDelight(addedFood, result);
 			showFeedback(
 				result === "added"
 					? "Added to fridge."
@@ -106,11 +131,12 @@
 	const handleAddToShopping = async () => {
 		if (!food) return;
 		if (pendingAction) return;
+		const addedFood = food;
 		pendingAction = "shopping";
 		try {
 			const result = await addFoodToIngredientList(
 				MIX_STORAGE_KEYS.shoppingList,
-				food,
+				addedFood,
 			);
 			if (result === "move-required:fridge") {
 				movePrompt = {
@@ -127,6 +153,7 @@
 				};
 				return;
 			}
+			showAddedDelight(addedFood, result);
 			showFeedback(
 				result === "added"
 					? "Added to shopping list."
@@ -168,6 +195,14 @@
 		</RoundedActionButton>
 	</div>
 {/if}
+
+{#if visibleAddedDelight}
+	<!-- Announced through the polite region below. -->
+	<div class="nf-delight" aria-hidden="true">
+		<SecondaryDelightMessage message={visibleAddedDelight} />
+	</div>
+{/if}
+<p class="sr-only" aria-live="polite">{visibleAddedDelight}</p>
 
 {#if feedbackMessage}
 	<div
