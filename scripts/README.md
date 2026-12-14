@@ -321,7 +321,8 @@ state and writes complete diagnostics only for failed stages under ignored
 `operations/quality/check_new_file_formatting.mjs` to verify only changed and untracked
 supported files against the maintained Prettier contract.
 `scripts/operations/quality/run_affected_tests.mjs` maps changed paths to the smallest
-maintained Vitest and Playwright ownership groups used by Quick and Feature checks.
+maintained Vitest and Playwright ownership groups used by Quick and Feature checks, and
+always adds the whole `tests/config` guard project.
 `scripts/lib/quality/verification_scope.mjs` recognizes plain documentation for both
 the existing CI planner and local Quick/Feature checks. Unknown, mixed and renamed
 changes retain source checks; explicit release/nightly profiles stay broad.

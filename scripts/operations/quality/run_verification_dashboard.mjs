@@ -63,7 +63,7 @@ const affectedUnitStage = stage(
 	"Affected Vitest",
 	"node",
 	["scripts/operations/quality/run_affected_tests.mjs", "unit"],
-	45_000,
+	75_000,
 	{ kind: "vitest" },
 );
 
@@ -232,17 +232,10 @@ export const verificationProfileForScope = (profileKey, scope) => {
 			),
 			stage(
 				"documentation",
-				"Documentation contracts and rendering",
+				"Architecture and documentation guards",
 				"npm",
-				[
-					"run",
-					"test:focused",
-					"--",
-					"tests/config/documentationQuality.test.ts",
-					"tests/config/documentationSite.test.ts",
-					"tests/config/developmentRulesStructure.test.ts",
-				],
-				20_000,
+				["run", "test:focused", "--", "--project=config"],
+				60_000,
 				{ kind: "vitest" },
 			),
 		],
