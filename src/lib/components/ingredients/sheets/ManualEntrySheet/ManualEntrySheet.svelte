@@ -90,8 +90,6 @@
 		{moveConfirmationRouteOpen}
 		{onMoveConfirmationOpen}
 		{onMoveConfirmationClose}
-		inline={false}
-		showScanButton={false}
 		{onLookupStateChange}
 		{initialFood}
 		{submissionIntent}

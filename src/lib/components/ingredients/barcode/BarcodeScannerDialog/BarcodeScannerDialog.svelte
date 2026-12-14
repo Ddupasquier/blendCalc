@@ -143,8 +143,6 @@
 			{#if error}
 				<StatusMessage tone="danger" message={error} />
 			{/if}
-
-			<!-- <button class="barcode-scanner__cancel" type="button" onclick={close}>Cancel</button> -->
 		</div>
 	</div>
 {/if}

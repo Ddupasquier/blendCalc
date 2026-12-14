@@ -452,10 +452,6 @@ const makeTestNutrients = (nutrition: TestNutrition): FoodNutrient[] => [
 	},
 ];
 
-const openManualForm = async () => {
-	await fireEvent.click(screen.getByText("Enter manually"));
-};
-
 const goToStep = async (name: string | RegExp) => {
 	await fireEvent.click(screen.getByRole("tab", { name }));
 };
@@ -486,7 +482,6 @@ const fillIdentityStep = async (name = "Test ingredient") => {
 };
 
 const openEmptyMacrosStep = async () => {
-	await openManualForm();
 	await fillIdentityStep();
 	await continueToNextStep();
 	await fireEvent.input(screen.getByLabelText(/weight \(g\)/i), {
@@ -510,7 +505,6 @@ const fillRequiredCustomIngredient = async (
 		sodium?: string | null;
 	} = {},
 ) => {
-	await openManualForm();
 	await fireEvent.input(screen.getByLabelText(/food name/i), {
 		target: { value: name },
 	});
@@ -658,7 +652,6 @@ describe("CustomIngredientForm", () => {
 			},
 		});
 
-		await openManualForm();
 		await goToStep(/share/i);
 
 		expect(
@@ -773,7 +766,6 @@ describe("CustomIngredientForm", () => {
 		const onCreate = vi.fn();
 		render(CustomIngredientForm, { props: { onCreate } });
 
-		await openManualForm();
 		await fillIdentityStep("Test hard lemonade");
 		await continueToNextStep();
 		const labelFormat = await screen.findByRole("combobox", {
@@ -824,7 +816,6 @@ describe("CustomIngredientForm", () => {
 			props: { onCreate: vi.fn() },
 		});
 
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/food name/i), {
 			target: { value: "QA Recovery Ingredient" },
 		});
@@ -840,7 +831,6 @@ describe("CustomIngredientForm", () => {
 		render(CustomIngredientForm, {
 			props: { onCreate: vi.fn() },
 		});
-		await openManualForm();
 
 		await waitFor(() =>
 			expect(screen.getByLabelText(/food name/i)).toHaveValue(
@@ -878,20 +868,6 @@ describe("CustomIngredientForm", () => {
 				"All fields on this step are optional. Fill what you know.",
 			),
 		).toBeInTheDocument();
-	});
-
-	it("keeps barcode scanning visible while manual entry starts collapsed", () => {
-		render(CustomIngredientForm, {
-			props: {
-				onCreate: vi.fn(),
-			},
-		});
-
-		expect(screen.getByRole("button", { name: /scan barcode/i })).toBeVisible();
-		expect(
-			screen.getByText("Enter manually").closest("details"),
-		).not.toHaveAttribute("open");
-		expect(screen.queryByLabelText(/food name/i)).not.toBeVisible();
 	});
 
 	it("only offers real list destinations after saving", async () => {
@@ -942,9 +918,9 @@ describe("CustomIngredientForm", () => {
 			MIX_STORAGE_KEYS.fridge,
 			expect.objectContaining({ description: "Chocolate cookies" }),
 		);
-		expect(
-			screen.getByText("Enter manually").closest("details"),
-		).not.toHaveAttribute("open");
+		await waitFor(() =>
+			expect(screen.getByLabelText(/food name/i)).toHaveValue(""),
+		);
 		expect(onClose).not.toHaveBeenCalled();
 	});
 
@@ -993,7 +969,6 @@ describe("CustomIngredientForm", () => {
 	it("requires choosing a real category instead of the placeholder", async () => {
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
 
-		await openManualForm();
 		const categoryTrigger = await screen.findByRole("button", {
 			name: "Category",
 		});
@@ -1030,7 +1005,6 @@ describe("CustomIngredientForm", () => {
 			props: { initialFood, onCreate: vi.fn() },
 		});
 
-		await openManualForm();
 		await waitFor(() =>
 			expect(categoryPickerMocks.loadFoodCategoryPickerData).toHaveBeenCalled(),
 		);
@@ -1338,7 +1312,6 @@ describe("CustomIngredientForm", () => {
 	it("shows an incomplete barcode warning before lookup", async () => {
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
 
-		await openManualForm();
 		const barcodeInput = screen.getByLabelText(/upc \/ barcode/i);
 		await fireEvent.input(barcodeInput, {
 			target: { value: "12345" },
@@ -1376,7 +1349,6 @@ describe("CustomIngredientForm", () => {
 
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
 
-		await openManualForm();
 		const barcodeInput = screen.getByLabelText(/upc \/ barcode/i);
 		await fireEvent.input(barcodeInput, {
 			target: { value: "860014523120" },
@@ -1505,7 +1477,6 @@ describe("CustomIngredientForm", () => {
 
 		render(CustomIngredientForm, { props: { onCreate } });
 
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/food name/i), {
 			target: { value: "Typed tomato label" },
 		});
@@ -1608,7 +1579,6 @@ describe("CustomIngredientForm", () => {
 		});
 
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/food name/i), {
 			target: { value: "Typed tomato label" },
 		});
@@ -1678,7 +1648,6 @@ describe("CustomIngredientForm", () => {
 		});
 
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
 			target: { value: "03017620422003" },
 		});
@@ -1753,7 +1722,6 @@ describe("CustomIngredientForm", () => {
 		render(CustomIngredientForm, {
 			props: { onCreate: vi.fn(), onLookupStateChange },
 		});
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
 			target: { value: "00051497279929" },
 		});
@@ -1815,7 +1783,6 @@ describe("CustomIngredientForm", () => {
 		});
 
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
 			target: { value: "00021130462506" },
 		});
@@ -1899,7 +1866,6 @@ describe("CustomIngredientForm", () => {
 		});
 
 		render(CustomIngredientForm, { props: { onCreate } });
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/food name/i), {
 			target: { value: "Typed tomato label" },
 		});
@@ -2015,7 +1981,6 @@ describe("CustomIngredientForm", () => {
 			});
 
 		render(CustomIngredientForm, { props: { onCreate } });
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/food name/i), {
 			target: { value: "Typed tomato label" },
 		});
@@ -2097,7 +2062,6 @@ describe("CustomIngredientForm", () => {
 		});
 
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
 			target: { value: "00850000487260" },
 		});
@@ -2171,7 +2135,6 @@ describe("CustomIngredientForm", () => {
 			},
 		});
 
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
 			target: { value: "00021130462506" },
 		});
@@ -2265,7 +2228,6 @@ describe("CustomIngredientForm", () => {
 			},
 		});
 
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
 			target: { value: "00021130493609" },
 		});
@@ -2385,7 +2347,6 @@ describe("CustomIngredientForm", () => {
 
 		render(CustomIngredientForm, { props: { onCreate } });
 
-		await openManualForm();
 		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
 			target: { value: draft.barcode },
 		});
@@ -2527,7 +2488,6 @@ describe("CustomIngredientForm", () => {
 
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
 
-		await openManualForm();
 		await fillIdentityStep("Typed zero macro label");
 		await continueToNextStep();
 		await fireEvent.input(screen.getByLabelText(/weight \(g\)/i), {
@@ -2636,7 +2596,6 @@ describe("CustomIngredientForm", () => {
 	it("keeps volume conversion off until the user enables it", async () => {
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
 
-		await openManualForm();
 		expect(screen.queryByLabelText(/^amount/i)).not.toBeInTheDocument();
 
 		await fillIdentityStep("Volume test food");
@@ -2683,7 +2642,6 @@ describe("CustomIngredientForm", () => {
 	it("requires a package amount before leaving servings when package measure is enabled", async () => {
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
 
-		await openManualForm();
 		await fillIdentityStep("Liquid yogurt");
 		await continueToNextStep();
 		await fireEvent.click(
@@ -2708,7 +2666,6 @@ describe("CustomIngredientForm", () => {
 		const onCreate = vi.fn();
 		render(CustomIngredientForm, { props: { onCreate } });
 
-		await openManualForm();
 		await fillIdentityStep("QA Serving Test");
 		await continueToNextStep();
 		await fireEvent.input(screen.getByLabelText(/weight \(g\)/i), {
@@ -2839,7 +2796,6 @@ describe("CustomIngredientForm", () => {
 	it("blocks forward step navigation until the current step required fields are valid", async () => {
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
 
-		await openManualForm();
 		await continueToNextStep();
 
 		expect(
@@ -2985,30 +2941,8 @@ describe("CustomIngredientForm", () => {
 			existingFood,
 		);
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-		expect(
-			screen.getByText("Enter manually").closest("details"),
-		).not.toHaveAttribute("open");
-	});
-
-	it("can be closed and reopened without clearing unfinished input", async () => {
-		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
-
-		const toggle = screen.getByText("Enter manually");
-		const panel = toggle.closest("details");
-		expect(panel).not.toHaveAttribute("open");
-
-		await openManualForm();
-		await fireEvent.input(screen.getByLabelText(/food name/i), {
-			target: { value: "Unfinished ingredient" },
-		});
-		expect(panel).toHaveAttribute("open");
-
-		await fireEvent.click(toggle);
-		expect(panel).not.toHaveAttribute("open");
-
-		await fireEvent.click(toggle);
-		expect(screen.getByLabelText(/food name/i)).toHaveValue(
-			"Unfinished ingredient",
+		await waitFor(() =>
+			expect(screen.getByLabelText(/food name/i)).toHaveValue(""),
 		);
 	});
 
@@ -3040,8 +2974,6 @@ describe("CustomIngredientForm", () => {
 				catalogSubmissionOnly: true,
 				catalogCorrectionEvidenceRoles: [],
 				allowBarcodeAutofill: false,
-				inline: false,
-				showScanButton: false,
 			},
 		});
 
