@@ -17,7 +17,7 @@
 	line-height: $app-line-height-ui;
 	// A message can sit inside a form label's container, so it must not inherit
 	// the label's capitals or tracking.
-	letter-spacing: normal;
+	letter-spacing: $app-letter-spacing-normal;
 	text-transform: none;
 }
 
