@@ -228,6 +228,22 @@ describe("createMixGoalConfigurationController", () => {
 		expect(mixGoalStorage.saveCloudMixGoalConfiguration).not.toHaveBeenCalled();
 	});
 
+	it("tracks a catalog nutrient once without creating a goal", () => {
+		const { controller } = createController({ startWithDefaultGoals: false });
+
+		expect(controller.addTrackedNutrient(1003)).toBe(true);
+		expect(controller.state.selectedNutrientIds).toEqual([1008, 1003]);
+		expect(controller.state.nutrientOptions).toEqual([
+			{ id: 1008, label: "Calories" },
+			{ id: 1003, label: "Protein" },
+		]);
+		expect(controller.addTrackedNutrient("1003")).toBe(false);
+		expect(controller.addTrackedNutrient(9999)).toBe(false);
+		expect(controller.state.selectedNutrientIds).toEqual([1008, 1003]);
+		expect(controller.state.goals).toEqual({});
+		expect(mixGoalStorage.saveCloudMixGoalConfiguration).not.toHaveBeenCalled();
+	});
+
 	it("preserves both selected totals and saved goals when applying a preset fails", async () => {
 		mixGoalStorage.applyCloudMixGoalTemplate.mockResolvedValue(null);
 		const { controller } = createController({

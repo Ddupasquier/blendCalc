@@ -16,7 +16,7 @@ import {
 	type MixGoalTemplate,
 	type MixGoalType,
 } from "$lib/utils/mix/goals/types";
-import type { NutrientOption } from "$lib/utils/mix/ui/mixUi";
+import { getNutrientMeta, type NutrientOption } from "$lib/utils/mix/ui/mixUi";
 import { getMixRuntimeConfiguration } from "$lib/utils/food/reference/appReferenceCatalog";
 import type { CloudMixPreferences } from "$lib/utils/storage/supabase/shared";
 import {
@@ -347,6 +347,24 @@ export const createMixGoalConfigurationController = ({
 		);
 	};
 
+	/** Tracks a catalog nutrient without a goal; returns false when unknown or tracked. */
+	const addTrackedNutrient = (nutrientId: string | number) => {
+		const nutrient = getNutrientMeta(nutrientId, [nutrientCatalog]);
+		if (
+			!nutrient ||
+			state.selectedNutrientIds.some((id) => Number(id) === Number(nutrientId))
+		)
+			return false;
+		replaceTrackedNutrients(
+			[...state.selectedNutrientIds, nutrientId],
+			[
+				...state.nutrientOptions,
+				{ id: nutrientId, label: nutrient.label ?? String(nutrientId) },
+			],
+		);
+		return true;
+	};
+
 	const previewGoal = (id: string | number, value: string) => {
 		const nutrientId = Number(id);
 		const existingGoal = state.goals[nutrientId];
@@ -533,6 +551,7 @@ export const createMixGoalConfigurationController = ({
 		addNutrient,
 		removeNutrient,
 		removeTrackedNutrient,
+		addTrackedNutrient,
 		previewGoal,
 		updateGoal,
 		previewUpperGoal,
@@ -552,3 +571,7 @@ export const createMixGoalConfigurationController = ({
 		},
 	};
 };
+
+export type MixGoalConfigurationController = ReturnType<
+	typeof createMixGoalConfigurationController
+>;
