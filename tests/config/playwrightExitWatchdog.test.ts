@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { FullResult } from "@playwright/test/reporter";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ExitWatchdogReporter, {
@@ -58,6 +61,25 @@ describe("Playwright exit watchdog", () => {
 		const { exit } = createWatchdog();
 		vi.advanceTimersByTime(10_000);
 		expect(exit).not.toHaveBeenCalled();
+	});
+
+	it("marks that Playwright reported so the wrapper can bound its exit", () => {
+		const directory = mkdtempSync(join(tmpdir(), "blendcalc-reported-"));
+		const markerPath = join(directory, "reported.json");
+		try {
+			const reporter = new ExitWatchdogReporter({
+				exit: vi.fn(),
+				report: vi.fn(),
+				markerPath,
+			});
+			reporter.onEnd(passedRun);
+			expect(JSON.parse(readFileSync(markerPath, "utf8"))).toEqual({
+				pid: process.pid,
+				status: "passed",
+			});
+		} finally {
+			rmSync(directory, { recursive: true, force: true });
+		}
 	});
 
 	it("summarizes open resources by type, most common first", () => {

@@ -5,9 +5,16 @@
  * Run: `npm run test:e2e` or another maintained `test:e2e*` npm command.
  */
 
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import {
+	existsSync,
+	readFileSync,
+	readdirSync,
+	readlinkSync,
+	rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "dotenv";
 import {
@@ -36,6 +43,13 @@ const blendCalcAPIWorkdir = "infrastructure/blendCalcAPI";
 // Stopping a stack normally takes under a minute. The bound turns a hung Docker or
 // Supabase stop into a visible failure instead of an idle job.
 const stackStopTimeoutMs = 5 * 60_000;
+// Playwright reports its results and then exits. A hosted run once stayed alive after
+// reporting until the job limit with its event loop blocked, which also stops any
+// timer inside it (tk-112). This bound runs outside Playwright and starts only once
+// the exit watchdog reporter marks that it reported; building a large HTML report
+// stays well inside it.
+const reportedExitBoundMs = 5 * 60_000;
+export const REPORTED_MARKER_VARIABLE = "PLAYWRIGHT_REPORTED_MARKER";
 
 /** Which local stacks already have running containers before this run prepares. */
 const readRunningLocalStacks = ({
@@ -75,7 +89,126 @@ export const runCommand = (command, args, environment, { timeoutMs } = {}) => {
 	return result.status ?? 1;
 };
 
-const main = (playwrightArguments = process.argv.slice(2)) => {
+const readProcessText = (path) => {
+	try {
+		return readFileSync(path, "utf8").trim();
+	} catch {
+		return "";
+	}
+};
+
+const listEntries = (path) => {
+	try {
+		return readdirSync(path).sort(
+			(left, right) => Number(left) - Number(right),
+		);
+	} catch {
+		return [];
+	}
+};
+
+const describeOpenFile = (target) =>
+	target.match(/^anon_inode:\[?([^\]]+)\]?$/)?.[1] ??
+	target.match(/^(pipe|socket):/)?.[1] ??
+	(target.startsWith("/") ? "file" : "unknown");
+
+/** Summarizes what a running process is waiting on: its state, where each thread
+ * sleeps in the kernel, its open handles by kind and its child processes. Reads
+ * Linux /proc, which hosted runners provide. */
+export const describeStuckProcess = (pid, { procRoot = "/proc" } = {}) => {
+	const processRoot = join(procRoot, String(pid));
+	if (!existsSync(processRoot))
+		return "No /proc details are available for it on this system.";
+	const state =
+		readProcessText(join(processRoot, "status"))
+			.split("\n")
+			.find((line) => line.startsWith("State:"))
+			?.replace("State:", "")
+			.trim() || "unknown";
+	const threads = listEntries(join(processRoot, "task")).map((threadId) => {
+		const threadRoot = join(processRoot, "task", threadId);
+		const name = readProcessText(join(threadRoot, "comm")) || threadId;
+		const waitPoint = readProcessText(join(threadRoot, "wchan"));
+		return `${name} ${waitPoint && waitPoint !== "0" ? `in ${waitPoint}` : "running"}`;
+	});
+	const openFiles = new Map();
+	for (const descriptor of listEntries(join(processRoot, "fd"))) {
+		let target = "";
+		try {
+			target = readlinkSync(join(processRoot, "fd", descriptor));
+		} catch {}
+		const kind = describeOpenFile(target);
+		openFiles.set(kind, (openFiles.get(kind) ?? 0) + 1);
+	}
+	const openSummary = [...openFiles]
+		.sort(
+			([leftKind, leftCount], [rightKind, rightCount]) =>
+				rightCount - leftCount || leftKind.localeCompare(rightKind),
+		)
+		.map(([kind, count]) => `${count} ${kind}`)
+		.join(", ");
+	const children = readProcessText(
+		join(processRoot, "task", String(pid), "children"),
+	)
+		.split(/\s+/)
+		.filter(Boolean)
+		.map((childId) => {
+			const name = readProcessText(join(procRoot, childId, "comm"));
+			return name ? `${childId} (${name})` : childId;
+		});
+	return `State ${state}. Threads: ${threads.join("; ") || "unknown"}. Open: ${openSummary || "unknown"}. Child processes: ${children.join(", ") || "none"}.`;
+};
+
+/** Runs a command whose output goes straight to this process's output. Once it marks
+ * that it reported, it must exit within `boundMs`; otherwise this records what it is
+ * waiting on and stops it with a failure. A command that never reports is not bounded
+ * here. */
+export const runReportedCommand = (
+	command,
+	args,
+	environment,
+	{
+		markerPath,
+		boundMs = reportedExitBoundMs,
+		pollMs = 5_000,
+		describe = describeStuckProcess,
+	},
+) =>
+	new Promise((resolveExitCode) => {
+		rmSync(markerPath, { force: true });
+		let reportedAt = null;
+		let stopped = false;
+		const child = spawn(command, args, {
+			cwd: repositoryRoot,
+			env: { ...environment, [REPORTED_MARKER_VARIABLE]: markerPath },
+			stdio: "inherit",
+		});
+		const watch = setInterval(() => {
+			if (reportedAt === null) {
+				if (existsSync(markerPath)) reportedAt = Date.now();
+				return;
+			}
+			if (Date.now() - reportedAt < boundMs) return;
+			clearInterval(watch);
+			stopped = true;
+			console.error(
+				`${command} ${args.join(" ")} reported its results but was still running ${Math.round(boundMs / 1000)} s later. ${describe(child.pid)} Stopping it with a failure.`,
+			);
+			child.kill("SIGKILL");
+		}, pollMs);
+		const finish = (exitCode) => {
+			clearInterval(watch);
+			rmSync(markerPath, { force: true });
+			resolveExitCode(exitCode);
+		};
+		child.on("error", (error) => {
+			console.error(`Could not run ${command}: ${error.message}`);
+			finish(1);
+		});
+		child.on("exit", (code) => finish(stopped ? 1 : (code ?? 1)));
+	});
+
+const main = async (playwrightArguments = process.argv.slice(2)) => {
 	const servicesToStop = selectServicesToStop({
 		runningBefore: readRunningLocalStacks(),
 	});
@@ -128,10 +261,16 @@ const main = (playwrightArguments = process.argv.slice(2)) => {
 					"PLAYWRIGHT_WORKERS",
 				],
 			});
-			exitCode = runCommand(
+			exitCode = await runReportedCommand(
 				"playwright",
 				["test", ...playwrightArguments],
 				environment,
+				{
+					markerPath: join(
+						tmpdir(),
+						`blendcalc-playwright-reported-${process.pid}.json`,
+					),
+				},
 			);
 			// Marks the handoff from Playwright to teardown, so a run that stops making
 			// progress shows whether Playwright or a stack stop is still running.
@@ -182,4 +321,4 @@ const isMainModule = process.argv[1]
 	? fileURLToPath(import.meta.url) === resolve(process.argv[1])
 	: false;
 
-if (isMainModule) main();
+if (isMainModule) await main();
