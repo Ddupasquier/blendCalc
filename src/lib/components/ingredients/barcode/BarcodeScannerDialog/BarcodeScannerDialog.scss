@@ -27,7 +27,8 @@ $scanner-target-corner-height: 2.3rem;
 	min-height: 100vh;
 	min-height: 100dvh;
 	padding: calc($app-shell-padding-y + env(safe-area-inset-top))
-		$app-shell-padding-x calc($app-shell-padding-y + env(safe-area-inset-bottom));
+		$app-shell-padding-x
+		calc($app-shell-padding-y + env(safe-area-inset-bottom));
 	background: $scanner-viewport-background;
 	border: 0;
 	border-radius: 0;
@@ -77,22 +78,22 @@ $scanner-target-corner-height: 2.3rem;
 	height: 8.7rem;
 	border-radius: $app-shell-radius-card;
 	background:
-		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) top left /
-			$scanner-target-corner-length $scanner-target-line-width no-repeat,
-		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) top left /
-			$scanner-target-line-width $scanner-target-corner-height no-repeat,
-		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) top right /
-			$scanner-target-corner-length $scanner-target-line-width no-repeat,
-		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) top right /
-			$scanner-target-line-width $scanner-target-corner-height no-repeat,
-		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) bottom left /
-			$scanner-target-corner-length $scanner-target-line-width no-repeat,
-		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) bottom left /
-			$scanner-target-line-width $scanner-target-corner-height no-repeat,
-		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) bottom right /
-			$scanner-target-corner-length $scanner-target-line-width no-repeat,
-		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) bottom right /
-			$scanner-target-line-width $scanner-target-corner-height no-repeat,
+		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) top
+			left / $scanner-target-corner-length $scanner-target-line-width no-repeat,
+		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) top
+			left / $scanner-target-line-width $scanner-target-corner-height no-repeat,
+		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) top
+			right / $scanner-target-corner-length $scanner-target-line-width no-repeat,
+		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) top
+			right / $scanner-target-line-width $scanner-target-corner-height no-repeat,
+		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) bottom
+			left / $scanner-target-corner-length $scanner-target-line-width no-repeat,
+		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) bottom
+			left / $scanner-target-line-width $scanner-target-corner-height no-repeat,
+		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) bottom
+			right / $scanner-target-corner-length $scanner-target-line-width no-repeat,
+		linear-gradient($app-shell-accent-primary, $app-shell-accent-primary) bottom
+			right / $scanner-target-line-width $scanner-target-corner-height no-repeat,
 		color-mix(in srgb, $app-shell-accent-primary 6%, transparent);
 	transform: translate(-50%, -50%);
 }
@@ -103,7 +104,11 @@ $scanner-target-corner-height: 2.3rem;
 	inset: calc(50% + 5.6rem) 50% auto auto;
 	width: max-content;
 	max-width: 80%;
-	color: color-mix(in srgb, $app-shell-text-on-media 72%, transparent) !important;
+	color: color-mix(
+		in srgb,
+		$app-shell-text-on-media 72%,
+		transparent
+	) !important;
 	text-align: center;
 	transform: translateX(50%);
 }
@@ -119,11 +124,13 @@ $scanner-target-corner-height: 2.3rem;
 @media (max-width: $app-breakpoint-sm) {
 	.barcode-scanner {
 		padding: calc($app-shell-padding-x + env(safe-area-inset-top))
-			$app-shell-padding-x calc($app-shell-padding-x + env(safe-area-inset-bottom));
+			$app-shell-padding-x
+			calc($app-shell-padding-x + env(safe-area-inset-bottom));
 	}
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.barcode-scanner {
 		gap: $app-gap-sm;
 		padding: calc($app-gap-sm + env(safe-area-inset-top)) $app-gap-sm
@@ -147,4 +154,10 @@ $scanner-target-corner-height: 2.3rem;
 	.barcode-scanner__hint {
 		inset-block-start: calc(50% + 4.8rem);
 	}
+}
+
+// The camera's failure message and its way to type the barcode instead.
+.barcode-scanner__fallback {
+	display: grid;
+	gap: $app-gap-sm;
 }

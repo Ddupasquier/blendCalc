@@ -2,6 +2,7 @@
 	import { onMount, untrack } from "svelte";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
+	import BottomSheetAction from "$lib/components/common/sheets/BottomSheetAction/BottomSheetAction.svelte";
 	import Star from "$lib/assets/icons/Star/Star.svelte";
 	import {
 		FAVORITES_CHANGED_EVENT,
@@ -123,20 +124,33 @@
 	<span
 		class="favorite-button"
 		class:favorite-button--menu={presentation === "menu"}
+		class:favorite-button--labelled={presentation === "labelled"}
 	>
 		{#if presentation === "menu"}
+			<BottomSheetAction
+				label={favoriteState?.favorite ? "Remove favorite" : "Favorite"}
+				ariaLabel={`${favoriteState?.favorite ? "Remove favorite" : "Favorite"}: ${name}`}
+				pressed={favoriteState?.favorite ?? false}
+				{busy}
+				disabled={disabled || busy}
+				onSelect={() => void toggle()}
+			>
+				{#snippet icon()}
+					<Star filled={favoriteState?.favorite ?? false} />
+				{/snippet}
+			</BottomSheetAction>
+		{:else if presentation === "labelled"}
+			<!-- The visible word stays Favorite; the filled star and pressed state show it is on. -->
 			<RoundedActionButton
 				variant="neutral"
-				fullWidth
-				contentAlign="start"
 				ariaLabel={`${favoriteState?.favorite ? "Remove favorite" : "Favorite"}: ${name}`}
 				aria-pressed={favoriteState?.favorite ?? false}
 				{busy}
 				disabled={disabled || busy}
 				onclick={() => void toggle()}
 			>
-				<Star filled={favoriteState?.favorite ?? false} size={18} />
-				{favoriteState?.favorite ? "Remove favorite" : "Favorite"}
+				<Star filled={favoriteState?.favorite ?? false} size={16} />
+				Favorite
 			</RoundedActionButton>
 		{:else}
 			<CircleIconButton

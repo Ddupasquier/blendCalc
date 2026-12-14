@@ -5,13 +5,23 @@ Routes: `/saved`, `/saved/sort` and `/saved/recipes/{recipeId}/recall-notice`
 Saved Recipes lets users find, inspect, load, share, and remove reusable food
 combinations.
 
+## Quick Navigation
+
+| Flow                | Sections                                                                          |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Find recipes        | [Collection Controls](#collection-controls)                                       |
+| Inspect and open    | [Recipe Cards](#recipe-cards)                                                     |
+| Share a recipe      | [Sharing And Copying](#sharing-and-copying)                                       |
+| Empty and favorites | [Empty And Loading States](#empty-and-loading-states) and [Favorites](#favorites) |
+
 ## Collection Controls
 
 - Search by recipe name or ingredient name.
 - Filter recipes by current ingredient warnings or active recalls, then sort by Newest
   first, Oldest first, or Name A–Z through the shared route-backed filter-and-sort
   sheet. A recipe matches when at least one ingredient matches the selected safety
-  filter. Do not use a native select in the toolbar.
+  filter. Choices apply as they are made; the sheet stays open, announcing the matching
+  count, until it is closed. Do not use a native select in the toolbar.
 - Use progressive `Load more` and `Return to top`; do not use numbered pagination.
 - On compact screens, downward list scrolling retracts the title and search/sort
   controls. A short upward scroll reveals them before the list reaches the top.
@@ -21,7 +31,7 @@ combinations.
 
 Each recipe uses the shared animated collapse and starts closed.
 
-The closed header shows:
+The summary leads the card whether it is open or closed. It shows:
 
 - recipe name;
 - total calories when supported by the saved data;
@@ -31,12 +41,14 @@ The closed header shows:
   `Recipes with active recalls` filter matches;
 - a warning pill naming each saved food setting the recipe's ingredients conflict with,
   whose accessible name lists the foods for each setting;
-- one explicitly labelled overall Goal match percentage built from every goal with nutrient evidence; deficits and overages both lower the result;
-- an immediately visible Open in Mix action, separate from the detail disclosure.
+- one explicitly labelled overall Goal match percentage built from every goal with nutrient evidence; deficits and overages both lower the result.
+
+Below the disclosure, a compact soft Open in Mix action stays visible at the card's end
+edge, separate from the detail disclosure.
 
 The expanded body shows:
 
-- creation date and ingredient count;
+- the saved date;
 - when any ingredient is in a current official recall, the same recall notice
   Ingredients shows (identical title and `View recall details` action, with the
   summary written for a recipe's ingredient) followed by the recalled ingredient
@@ -52,9 +64,12 @@ The expanded body shows:
   photos;
 - pills packed into bounded rows so no label leaves the card;
 - a disclosure for the remaining ingredients instead of an inner scrolling list;
-- every supported goal percentage, omitting nutrients with no reported or derived
-  evidence rather than displaying zero;
-- compact Favorite, Share and confirmed Delete actions.
+- every supported goal percentage in neutral pills, omitting nutrients with no
+  reported or derived evidence rather than displaying zero; only a met goal keeps the
+  success tone, because progress is not a warning;
+- labelled Favorite, Share and Delete actions with their icons. Favorite keeps its
+  visible word and shows its state through the filled star and pressed state. Delete
+  becomes a red Confirm step through the shared two-step confirmation.
 
 Recall state is the server's current evaluation of each saved ingredient's shared
 product or barcode against the synchronized official-alert data at load time, shared
@@ -133,9 +148,10 @@ bordered card. A filtered empty state clears the search; an empty library routes
 
 ## Favorites
 
-The expanded card uses the shared outlined/filled star and accessible pressed state.
-Favoriting is private and does not load, share or modify the recipe. The existing filter
-sheet offers Favorites only independently of warning/recall filters. The server owns
+The expanded card's labelled Favorite action uses the shared outlined/filled star and
+accessible pressed state. Favoriting is private and does not load, share or modify the
+recipe. The filter sheet's Show group offers Favorites right after All recipes, beside
+the warning/recall filters; one Show choice is active at a time. The server owns
 favorite matching, deterministic sorting, counts and pagination. Unfavoriting removes a
 recipe from that selected view; empty/error states allow clearing filters or retrying.
 Deleting the recipe cascades its favorite. Refresh restores account state; failed writes

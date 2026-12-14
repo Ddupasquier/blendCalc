@@ -7,6 +7,11 @@ export type BottomSheetActionProps = {
 	actionRequiredLabel?: string;
 	variant?: "default" | "move" | "danger";
 	disabled?: boolean;
+	/** For a toggle row such as Favorite. */
+	pressed?: boolean;
+	busy?: boolean;
+	/** A fuller accessible name when the visible label needs its subject. */
+	ariaLabel?: string;
 	icon?: Snippet;
 	onSelect: () => void;
 };

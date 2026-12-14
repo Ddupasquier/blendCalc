@@ -648,7 +648,9 @@ test("saved recipes flag ingredients in an active recall and the recall filter m
 	await filterSheet
 		.getByRole("button", { name: "Recipes with active recalls" })
 		.click();
-	await filterSheet.getByRole("button", { name: "Apply" }).click();
+	// A choice applies at once; the sheet stays open until it is closed.
+	await expect(page.locator(".saved-recipe-card")).toHaveCount(1);
+	await filterSheet.getByRole("button", { name: "Close sheet" }).click();
 	await expect(page).toHaveURL(/\/saved$/);
 	await expect(page.locator(".saved-recipe-card")).toHaveCount(1);
 	await expect(recalledCard).toHaveCount(1);

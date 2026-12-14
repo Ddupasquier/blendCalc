@@ -13,6 +13,8 @@
 }
 
 .selected-ingredient-cards {
+	// Cards read this width to decide whether amounts fit beside names.
+	container: mix-ingredient-cards / inline-size;
 	display: grid;
 	grid-auto-rows: max-content;
 	align-content: start;

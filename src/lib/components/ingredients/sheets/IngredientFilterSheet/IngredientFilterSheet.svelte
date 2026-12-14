@@ -15,6 +15,7 @@
 		safetyFilter,
 		loading = false,
 		favoritesOnly = false,
+		resultCount = null,
 		onApply,
 		onClose,
 	}: IngredientFilterSheetProps = $props();
@@ -42,6 +43,8 @@
 	{loading}
 	{favoritesOnly}
 	showFavorites
+	{resultCount}
+	resultNoun={{ one: "ingredient", other: "ingredients" }}
 	onApply={(nextSortValue, nextSafetyFilter, nextFavoritesOnly) =>
 		onApply({
 			query,

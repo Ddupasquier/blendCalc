@@ -7,6 +7,7 @@
 		query,
 		onQueryChange,
 		filtersActive = false,
+		showSavedListControls = true,
 		onOpenSearch,
 		onToggleFilters,
 	}: IngredientsSearchPanelProps = $props();
@@ -21,22 +22,24 @@
 		<div class="search-toolbar__add">
 			<IngredientSearchTrigger onOpen={onOpenSearch} />
 		</div>
-		<div class="search-toolbar__saved">
-			<ListControls
-				id="saved-ingredient-query"
-				{query}
-				{onQueryChange}
-				label="Search your ingredients"
-				placeholder="Search your ingredients"
-				totalCount={0}
-				visibleCount={0}
-				showCount={false}
-				filterLabel="Filter and sort saved ingredients"
-				{filtersActive}
-				filterControlsId="ingredient-filter-sheet-title"
-				onFilterOpen={onToggleFilters}
-			/>
-		</div>
+		{#if showSavedListControls}
+			<div class="search-toolbar__saved">
+				<ListControls
+					id="saved-ingredient-query"
+					{query}
+					{onQueryChange}
+					label="Search your ingredients"
+					placeholder="Search your ingredients"
+					totalCount={0}
+					visibleCount={0}
+					showCount={false}
+					filterLabel="Filter and sort saved ingredients"
+					{filtersActive}
+					filterControlsId="ingredient-filter-sheet-title"
+					onFilterOpen={onToggleFilters}
+				/>
+			</div>
+		{/if}
 	</div>
 </section>
 

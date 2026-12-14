@@ -220,11 +220,11 @@
 		<CircleIconButton
 			class="mix-ingredient-amount-card__remove"
 			label={`Remove ${food.description}`}
-			variant="danger-soft"
+			variant="soft"
 			size="small"
 			onclick={() => onRemove(food.fdcId)}
 		>
-			<X size={15} />
+			<X size={16} strokeWidth={2.7} />
 		</CircleIconButton>
 	</div>
 

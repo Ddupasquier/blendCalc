@@ -33,12 +33,17 @@ $bottom-sheet-focus-clearance: $app-gap-2xs;
 	background: $app-shell-surface-panel;
 }
 
+// The visible bar stays small; the transparent button around it gives pointers a
+// 44px target without adding height to the sheet chrome.
+$bottom-sheet-handle-target-size: 2.75rem;
+
 .bottom-sheet__handle {
 	justify-self: center;
 	display: grid;
 	place-items: center;
-	width: 4rem;
-	height: 1.5rem;
+	width: 5.5rem;
+	height: $bottom-sheet-handle-target-size;
+	margin-block: calc((1.5rem - #{$bottom-sheet-handle-target-size}) / 2);
 	padding: 0;
 	background: transparent;
 	border: 0;
@@ -53,11 +58,6 @@ $bottom-sheet-focus-clearance: $app-gap-2xs;
 		background: color-mix(in srgb, $app-shell-text-muted 24%, transparent);
 		border-radius: $app-radius-pill;
 	}
-
-	&:focus-visible {
-		outline: $app-focus-outline;
-		outline-offset: $app-focus-outline-offset;
-	}
 }
 
 .bottom-sheet__header {
@@ -70,6 +70,16 @@ $bottom-sheet-focus-clearance: $app-gap-2xs;
 
 .bottom-sheet__header h2 {
 	min-width: 0;
+
+	&:focus-visible {
+		outline: $app-focus-outline;
+		outline-offset: $app-focus-outline-offset;
+	}
+}
+
+.bottom-sheet__header :global(.bottom-sheet__close) {
+	flex: 0 0 auto;
+	margin-inline-start: auto;
 }
 
 .bottom-sheet__title-accessory {
@@ -97,7 +107,8 @@ $bottom-sheet-focus-clearance: $app-gap-2xs;
 	-webkit-overflow-scrolling: touch;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.bottom-sheet,
 	.bottom-sheet__chrome {
 		gap: $app-gap-2xs;
@@ -113,7 +124,7 @@ $bottom-sheet-focus-clearance: $app-gap-2xs;
 	}
 
 	.bottom-sheet__handle {
-		height: 1rem;
+		margin-block: calc((1rem - #{$bottom-sheet-handle-target-size}) / 2);
 
 		span {
 			width: 1.75rem;

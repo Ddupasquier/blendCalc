@@ -1,16 +1,12 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-/** Open search through the same method chooser used by Ingredients. */
+/** Open Add ingredient, which starts on its search field. */
 export const openIngredientSearch = async (page: Page) => {
 	const search = page.getByRole("combobox", {
 		name: "Search ingredients",
 		exact: true,
 	});
 	if (await search.isVisible()) return;
-	const method = page.getByRole("button", {
-		name: "Search foods",
-		exact: true,
-	});
 	const searchRouteOpen = /^\/ingredients\/(?:fridge|shopping)\/search$/.test(
 		new URL(page.url()).pathname,
 	);
@@ -18,11 +14,6 @@ export const openIngredientSearch = async (page: Page) => {
 		await page
 			.getByRole("button", { name: "Add ingredient", exact: true })
 			.click();
-	await expect
-		.poll(async () => (await search.isVisible()) || (await method.isVisible()))
-		.toBe(true);
-	if (await search.isVisible()) return;
-	await method.click();
 	await expect(search).toBeVisible();
 };
 
@@ -37,4 +28,25 @@ export const openManualIngredientEntry = async (page: Page) => {
 			.getByRole("button", { name: "Add ingredient", exact: true })
 			.click();
 	await method.click();
+};
+
+/**
+ * Start selection the way a user does without a long press: open a card's
+ * actions and choose Select item. The card starts selected.
+ */
+export const startIngredientSelection = async (page: Page, card: Locator) => {
+	await card.scrollIntoViewIfNeeded();
+	await card.getByRole("button", { name: /^Open actions for / }).click();
+	const select = page
+		.getByRole("dialog")
+		.getByRole("button", { name: "Select item", exact: true });
+	await select.click();
+	await expect(select).toBeHidden();
+	await expect(
+		page.getByRole("button", { name: "Select all", exact: true }),
+	).toBeVisible();
+	await expect(card.locator(".saved-ingredient-card__select")).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
 };

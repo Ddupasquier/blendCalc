@@ -7,7 +7,15 @@ import type {
 } from "$lib/components/common/buttons/types";
 
 export type RoundedActionButtonVariant =
-	"primary" | "outline" | "quiet" | "soft" | "neutral" | "dashed" | "link";
+	| "primary"
+	| "outline"
+	| "quiet"
+	| "soft"
+	| "neutral"
+	| "dashed"
+	| "link"
+	/** Only for the confirming step of a destructive two-step action. */
+	| "danger";
 
 export type RoundedActionButtonContentAlign =
 	"center" | "start" | "space-between";

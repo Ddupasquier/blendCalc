@@ -121,20 +121,6 @@
 	}
 }
 
-.circle-icon-button[data-variant="danger-soft"] {
-	color: $app-shell-accent-danger;
-	background: $app-danger-bg;
-
-	&:hover:not(:disabled),
-	&:focus-visible {
-		background: color-mix(
-			in srgb,
-			$app-danger-bg 84%,
-			$app-shell-accent-danger
-		);
-	}
-}
-
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
 	.circle-icon-button[data-size="control"] {

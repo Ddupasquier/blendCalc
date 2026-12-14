@@ -1,4 +1,7 @@
-import { openIngredientSearch } from "./support/ingredientEntry";
+import {
+	openIngredientSearch,
+	startIngredientSelection,
+} from "./support/ingredientEntry";
 import {
 	emulateWebKitClickFocus,
 	expect,
@@ -155,8 +158,14 @@ const expectFoodsOnlyInIngredientList = async (
 	).toBe(true);
 };
 
+// Selection starts from the first card's actions menu, then the rest are tapped.
 const selectIngredientCards = async (page: Page, foodIds: number[]) => {
-	for (const foodId of foodIds) {
+	const [firstFoodId, ...otherFoodIds] = foodIds;
+	await startIngredientSelection(
+		page,
+		page.locator(`li[data-food-id="${firstFoodId}"] .saved-ingredient-card`),
+	);
+	for (const foodId of otherFoodIds) {
 		const selectionButton = page.locator(
 			`li[data-food-id="${foodId}"] .saved-ingredient-card__select`,
 		);
@@ -314,10 +323,11 @@ const readSearchCardPresentation = (card: Locator) =>
 			primaryBackgroundColor,
 			titleEndsBeforeActions: endsBeforeActions(titleBounds),
 			titleFontWeight: Number.parseInt(titleStyles?.fontWeight ?? "0", 10),
-			titleUsesEllipsisStyles:
+			// Names wrap to at most two lines before the ellipsis. Engines report
+			// different display values for the clamp, so only the clamp is compared.
+			titleClampsToTwoLines:
 				titleStyles?.overflow === "hidden" &&
-				titleStyles?.textOverflow === "ellipsis" &&
-				titleStyles?.whiteSpace === "nowrap",
+				titleStyles?.webkitLineClamp === "2",
 			viewportHeight: window.innerHeight,
 			viewportWidth: window.innerWidth,
 		};
@@ -325,7 +335,7 @@ const readSearchCardPresentation = (card: Locator) =>
 
 const expectSearchCardGeometry = async (
 	card: Locator,
-	options: { expectAdd: boolean; expectEllipsis?: boolean },
+	options: { expectAdd: boolean; expectTitleClamp?: boolean },
 ) => {
 	await card.evaluate(async (element) => {
 		void window.getComputedStyle(element).backgroundColor;
@@ -391,8 +401,8 @@ const expectSearchCardGeometry = async (
 		expect(presentation.addWidth).toBeNull();
 	}
 
-	if (options.expectEllipsis !== undefined) {
-		expect(presentation.titleUsesEllipsisStyles).toBe(options.expectEllipsis);
+	if (options.expectTitleClamp !== undefined) {
+		expect(presentation.titleClampsToTwoLines).toBe(options.expectTitleClamp);
 	}
 };
 
@@ -481,16 +491,13 @@ test("Add ingredient groups search, barcode and manual entry in one routed view"
 		name: "Add ingredient",
 		exact: true,
 	});
+	// The search field is ready at once; there is no separate Search foods step.
+	await expect(
+		entry.getByRole("combobox", { name: "Search ingredients" }),
+	).toBeFocused();
 	await expect(
 		entry.getByRole("button", { name: "Search foods", exact: true }),
-	).toBeVisible();
-	await expect(
-		entry.getByRole("combobox", { name: "Search ingredients" }),
 	).toHaveCount(0);
-	await openIngredientSearch(page);
-	await expect(
-		entry.getByRole("combobox", { name: "Search ingredients" }),
-	).toBeVisible();
 	await expect(
 		entry.getByRole("button", { name: "Scan barcode" }),
 	).toBeVisible();
@@ -521,8 +528,17 @@ test(
 			await page.setViewportSize(viewport);
 			const emptyState = page.locator(".ingredient-empty-state");
 			await expect(emptyState).toContainText("foods you have");
-			await expect(emptyState).toContainText("Choose Add ingredient");
-			await expect(emptyState.getByRole("button")).toHaveCount(0);
+			await expect(emptyState).toContainText("Add one by searching");
+			await expect(
+				emptyState.getByRole("button", {
+					name: "Add your first ingredient",
+					exact: true,
+				}),
+			).toBeVisible();
+			// An empty list has nothing to search or filter yet.
+			await expect(
+				page.getByRole("searchbox", { name: "Search your ingredients" }),
+			).toHaveCount(0);
 			const add = page.getByRole("button", {
 				name: "Add ingredient",
 				exact: true,
@@ -543,7 +559,7 @@ test(
 			exact: true,
 		});
 		await expect(
-			entry.getByRole("button", { name: "Search foods", exact: true }),
+			entry.getByRole("combobox", { name: "Search ingredients" }),
 		).toBeVisible();
 		await emulateWebKitClickFocus(page);
 		await entry
@@ -552,7 +568,7 @@ test(
 		await expect(page).toHaveURL(
 			/\/ingredients\/fridge\/search\/barcode-scanner$/,
 		);
-		const scanner = page.getByRole("dialog", { name: "Scan Barcode" });
+		const scanner = page.getByRole("dialog", { name: "Scan barcode" });
 		await expect(scanner).toBeVisible();
 		await scanner
 			.getByRole("button", { name: "Close barcode scanner" })
@@ -577,7 +593,7 @@ test(
 		);
 		await expect(
 			page.locator(".ingredient-empty-state").getByRole("button"),
-		).toHaveCount(0);
+		).toHaveCount(1);
 	},
 );
 
@@ -691,7 +707,7 @@ test("selection mode exposes the complete card surface, stable geometry, keyboar
 	await expect(cards.locator(".card-selection-indicator--circle")).toHaveCount(
 		0,
 	);
-	await page.getByRole("button", { name: "Select items" }).click();
+	await startIngredientSelection(page, cards.nth(0));
 	const selectionStatus = page.getByRole("status");
 	await expect(selectionStatus).toHaveAttribute("aria-live", "polite");
 	await expect(selectionStatus).toHaveAttribute("aria-atomic", "true");
@@ -706,6 +722,15 @@ test("selection mode exposes the complete card surface, stable geometry, keyboar
 		cards.nth(2),
 		cards.nth(3),
 	];
+	// The card that started selection is already selected; its image lane toggles it.
+	await clickThroughCardSurface(
+		page,
+		selectedCards[0],
+		selectedCards[0].locator(".ingredient-card-media-lane"),
+	);
+	await expect(
+		selectedCards[0].locator(".saved-ingredient-card__select"),
+	).toHaveAttribute("aria-pressed", "false");
 	await clickThroughCardSurface(
 		page,
 		selectedCards[0],
@@ -767,8 +792,8 @@ test("selection mode exposes the complete card surface, stable geometry, keyboar
 
 	await page.getByRole("button", { name: "Cancel" }).click();
 	await expect(
-		page.getByRole("button", { name: "Select items" }),
-	).toBeVisible();
+		page.getByRole("button", { name: "Select all", exact: true }),
+	).toHaveCount(0);
 	await expect(
 		cards.locator(".saved-ingredient-card__selection-indicator"),
 	).toHaveCount(0);
@@ -776,7 +801,7 @@ test("selection mode exposes the complete card surface, stable geometry, keyboar
 		cards.locator(".saved-ingredient-card__move-button"),
 	).toHaveCount(visibleCardCount);
 
-	await page.getByRole("button", { name: "Select items" }).click();
+	await startIngredientSelection(page, cards.nth(1));
 	const keyboardSelectionButton = cards
 		.first()
 		.locator(".saved-ingredient-card__select");
@@ -900,8 +925,8 @@ test(
 			isPrimary: true,
 		});
 		await expect(
-			page.getByRole("button", { name: "Select items" }),
-		).toBeVisible();
+			page.getByRole("button", { name: "Select all", exact: true }),
+		).toHaveCount(0);
 		await expect(secondCardSelectionButton).not.toHaveAttribute("aria-pressed");
 		await expect(cards.nth(1)).not.toHaveClass(
 			/saved-ingredient-card--checked/,
@@ -950,19 +975,13 @@ test("normal card actions retain priority over preview and selection", async ({
 		await waitForAppReady(page);
 		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 
-		await page
-			.getByRole("button", {
+		// Remove lives in the actions menu, so the card has one menu button.
+		await expect(
+			page.getByRole("button", {
 				name: `Remove ${firstFoodName}`,
 				exact: true,
-			})
-			.click();
-		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
-		await expect(
-			page.getByText("Tap or click delete again to confirm."),
-		).toBeVisible();
-		await expect(
-			page.getByRole("button", { name: "Select items" }),
-		).toBeVisible();
+			}),
+		).toHaveCount(0);
 
 		await page
 			.getByRole("button", {
@@ -977,8 +996,8 @@ test("normal card actions retain priority over preview and selection", async ({
 		).toBeVisible();
 		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 		await expect(
-			page.getByRole("button", { name: "Select items" }),
-		).toBeVisible();
+			page.getByRole("button", { name: "Select all", exact: true }),
+		).toHaveCount(0);
 	} finally {
 		if (movedFoodId !== null) {
 			await restoreFoodsToIngredientList(
@@ -1012,7 +1031,6 @@ test("bulk moves animate once, persist atomically, and reverse without duplicate
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
 		foodIds = await readVisibleIngredientFoodIds(page, 5);
-		await page.getByRole("button", { name: "Select items" }).click();
 		await selectIngredientCards(page, foodIds);
 		await beginDirectionalExitRecording(page);
 
@@ -1082,7 +1100,6 @@ test("bulk moves animate once, persist atomically, and reverse without duplicate
 		for (const foodId of foodIds) {
 			await expect(page.locator(`li[data-food-id="${foodId}"]`)).toHaveCount(1);
 		}
-		await page.getByRole("button", { name: "Select items" }).click();
 		await selectIngredientCards(page, foodIds);
 		await beginDirectionalExitRecording(page);
 
@@ -1147,7 +1164,6 @@ test("reduced motion moves selected cards immediately through one atomic request
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
 		foodIds = await readVisibleIngredientFoodIds(page, 2);
-		await page.getByRole("button", { name: "Select items" }).click();
 		await selectIngredientCards(page, foodIds);
 		await beginDirectionalExitRecording(page);
 
@@ -1209,7 +1225,8 @@ test("the shared filter-and-sort sheet applies safety and sort choices from its 
 		dialog.getByRole("button", { name: "Active recalls" }),
 	).toBeVisible();
 	await dialog.getByRole("button", { name: "A → Z" }).click();
-	await dialog.getByRole("button", { name: "Apply" }).click();
+	// The sort applies at once; the sheet stays open until it is closed.
+	await dialog.getByRole("button", { name: "Close sheet" }).click();
 	await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 	await expect(dialog).toBeHidden();
 	await expect
@@ -1385,7 +1402,7 @@ test("ingredient search cards preserve media, copy, status, and action geometry"
 	).toBeVisible();
 	await expectSearchCardGeometry(longUnsavedResult, {
 		expectAdd: true,
-		expectEllipsis: true,
+		expectTitleClamp: true,
 	});
 
 	await page.evaluate(() => {
@@ -1393,7 +1410,7 @@ test("ingredient search cards preserve media, copy, status, and action geometry"
 	});
 	await expectSearchCardGeometry(longUnsavedResult, {
 		expectAdd: true,
-		expectEllipsis: true,
+		expectTitleClamp: true,
 	});
 });
 
@@ -1427,7 +1444,7 @@ test("search-card presentation reflows through the complete responsive matrix", 
 		await expect(longUnsavedResult).toBeVisible();
 		await expectSearchCardGeometry(longUnsavedResult, {
 			expectAdd: true,
-			expectEllipsis: true,
+			expectTitleClamp: true,
 		});
 	}
 
@@ -1447,7 +1464,7 @@ test("search-card presentation reflows through the complete responsive matrix", 
 	await expect(zoomedLongResult).toBeVisible();
 	await expectSearchCardGeometry(zoomedLongResult, {
 		expectAdd: true,
-		expectEllipsis: true,
+		expectTitleClamp: true,
 	});
 });
 

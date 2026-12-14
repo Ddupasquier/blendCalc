@@ -484,7 +484,7 @@ export const getIngredientRouteTitle = (
 		return namedFood ? `${namedFood} Nutrition` : "Ingredient Nutrition";
 	}
 	if (state.sheet === INGREDIENT_ROUTE_SHEETS.manualEntry) {
-		return "Add an Ingredient";
+		return "Enter from a Label";
 	}
 	if (state.sheet === INGREDIENT_ROUTE_SHEETS.filters) {
 		return "Filter & Sort Ingredients";
