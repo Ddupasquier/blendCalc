@@ -47,7 +47,7 @@
 		"import:nutrition:cofid": "node scripts/imports/nutrition/import_cofid_2021.mjs",
 		"pretest": "npm run version:check",
 		"test": "node scripts/operations/environment/run_test_command.mjs -- node scripts/operations/quality/run_with_resource_limits.mjs vitest run --reporter=dot",
-		"test:node": "node scripts/operations/environment/run_test_command.mjs -- node scripts/operations/quality/run_with_resource_limits.mjs vitest run --project=node --reporter=dot",
+		"test:node": "node scripts/operations/environment/run_test_command.mjs -- node scripts/operations/quality/run_with_resource_limits.mjs vitest run --project=node --project=config --reporter=dot",
 		"test:dom": "npm run test:dom:fast && npm run test:dom:svelte-runtime",
 		"test:dom:fast": "node scripts/operations/environment/run_test_command.mjs -- node scripts/operations/quality/run_with_resource_limits.mjs vitest run --project=dom --reporter=dot",
 		"test:dom:svelte-runtime": "node scripts/operations/environment/run_test_command.mjs -- node scripts/operations/quality/run_with_resource_limits.mjs vitest run --project=dom-svelte-runtime --reporter=dot",
