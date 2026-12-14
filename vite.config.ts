@@ -169,13 +169,29 @@ export default defineConfig({
 					name: "node",
 					pool: "threads",
 					include: [
-						"tests/{config,hooks,routes,scripts,supabase}/**/*.{test,spec}.{js,mjs,ts}",
+						"tests/{hooks,routes,scripts,supabase}/**/*.{test,spec}.{js,mjs,ts}",
 						"tests/lib/{blendCalcAPI,config,server,supabase,utils}/**/*.{test,spec}.{js,mjs,ts}",
 						...nodeOwnedComponentTests,
 					],
 					exclude: jsdomTestFiles,
 					environment: "node",
 					setupFiles: ["tests/test-reference-catalog-setup.ts"],
+				},
+			},
+			{
+				extends: true,
+				resolve: { conditions: ["node", "development"] },
+				ssr: { resolve: { conditions: ["node", "development"] } },
+				test: {
+					name: "config",
+					pool: "threads",
+					include: ["tests/config/**/*.{test,spec}.{js,mjs,ts}"],
+					environment: "node",
+					setupFiles: ["tests/test-reference-catalog-setup.ts"],
+					// Architecture guards read whole source, style and documentation trees.
+					// Under a loaded full run on the external checkout drive those reads can
+					// pass the 5 s default, so the group shares one larger budget.
+					testTimeout: 20_000,
 				},
 			},
 			{

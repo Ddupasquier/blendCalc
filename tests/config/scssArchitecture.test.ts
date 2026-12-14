@@ -49,9 +49,6 @@ describe("SCSS architecture", () => {
 		}
 	});
 
-	// Reads every stylesheet and Svelte file in src (about 600). Cold reads from
-	// the development Mac's external checkout drive can pass the 5 s default
-	// while Vitest runs other files in parallel.
 	it("does not use retired token namespaces in application styles", () => {
 		const retiredTokenPattern =
 			/\$(?:color-|app-rebuild|app-mobile-shell-width|app-vertical-stack-gap|app-horizontal-control-gap|ingredient-|mix-|nutrition-label-)/;
@@ -66,7 +63,7 @@ describe("SCSS architecture", () => {
 		);
 
 		expect(violations).toEqual([]);
-	}, 20_000);
+	});
 
 	it("keeps application typography on the shared semantic scale", () => {
 		const declarationPattern =

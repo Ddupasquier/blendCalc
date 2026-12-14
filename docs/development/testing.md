@@ -275,7 +275,12 @@ only the focused architecture and documentation checks that govern the changed t
 
 Vitest separates work by runtime instead of paying for jsdom in every file:
 
-- Source, server, architecture, and pure-utility files run in Node threads.
+- Source, server, and pure-utility files run in Node threads.
+- Architecture guards in `tests/config` run in their own Node project, `config`. They
+  read whole source, style and documentation trees, which can pass Vitest's 5-second
+  default under a loaded full run on the external checkout drive, so each test there
+  has a 20-second budget. Give a guard more only for a measured reason. `npm run
+test:node` runs the `node` and `config` projects.
 - Rendered component and browser-utility files use file-isolated threads with jsdom.
 - The separate OCR component runtime project keeps its maintained command and the
   same isolated thread pool.

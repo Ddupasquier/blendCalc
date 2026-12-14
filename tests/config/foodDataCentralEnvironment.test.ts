@@ -41,5 +41,5 @@ describe("FoodData Central environment configuration", () => {
 
 		expect(trackedSourceFilesContaining(retiredKey)).toEqual([]);
 		expect(trackedSourceFilesContaining("FDC_API_KEY")).not.toEqual([]);
-	}, 15_000);
+	});
 });
