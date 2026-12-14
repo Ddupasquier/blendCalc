@@ -11,6 +11,8 @@ export type ManualEntryCreateContext = {
 	destination: IngredientListKey;
 	addedToList: boolean;
 	source: "manual-entry";
+	/** Whether the food newly joined the list, was already there, or moved from the other list. */
+	listResult: "added" | "duplicate" | "moved";
 	/** One short line naming where the food went, such as "Added to Fridge." */
 	confirmation: string;
 	/** Settles once community review starts or fails; null when the food was not shared. */

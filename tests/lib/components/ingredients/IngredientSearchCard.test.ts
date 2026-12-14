@@ -20,6 +20,20 @@ const baseProps = {
 };
 
 describe("IngredientSearchCard interactions", () => {
+	it("shows a just-added food's playful line without adding a second announcement", () => {
+		const { rerender } = render(IngredientSearchCard, {
+			props: { ...baseProps, addedDelight: "Eggcellent choice." },
+		});
+
+		const line = screen.getByText("Eggcellent choice.");
+		expect(line.closest('[role="row"]')).not.toBeNull();
+		// The results list announces it; the row keeps it out of the accessibility tree.
+		expect(line.closest('[aria-hidden="true"]')).not.toBeNull();
+
+		rerender({ addedDelight: null });
+		expect(screen.queryByText("Eggcellent choice.")).not.toBeInTheDocument();
+	});
+
 	it("uses a card-level nutrition target instead of making its title a control", async () => {
 		const onSelect = vi.fn();
 		render(IngredientSearchCard, {

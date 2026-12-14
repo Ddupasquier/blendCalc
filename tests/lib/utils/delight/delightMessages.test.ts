@@ -182,6 +182,57 @@ describe("delight messages", () => {
 		).toBeNull();
 	});
 
+	it("keeps every food-added line out of safety contexts and away from opted-out accounts", () => {
+		const eggs = { ...createFood("Scrambled eggs", 3), symbolKey: "eggs" };
+
+		expect(resolveFoodAddedDelightMessage(eggs, true)).toBe(
+			"Eggcellent choice.",
+		);
+		// The setting covers the broad-audience food puns too, not only cheeky ones.
+		expect(resolveFoodAddedDelightMessage(eggs, false)).toBeNull();
+		expect(
+			resolveFoodAddedDelightMessage({
+				...createRecalledFood("Scrambled eggs", 4),
+				symbolKey: "eggs",
+			}),
+		).toBeNull();
+		expect(
+			resolveFoodAddedDelightMessage({
+				...eggs,
+				preferenceWarnings: [
+					{
+						id: "egg-warning",
+						level: "warning",
+						category: "allergen",
+						label: "Egg",
+						code: "FOOD_ALLERGEN_CONTAINS",
+						params: { factLabel: "Egg" },
+					},
+				],
+			}),
+		).toBeNull();
+		expect(
+			resolveFoodAddedDelightMessage({
+				...eggs,
+				alcoholByVolume: {
+					percent: 6.5,
+					valueStatus: "reported",
+					basis: "volume-percent",
+					sourceUnit: "% ABV",
+				},
+			}),
+		).toBeNull();
+		expect(
+			resolveFoodAddedDelightMessage({
+				...eggs,
+				regulatoryDisclosure: {
+					profileKey: "us-ttb-alcohol-beverage-v1",
+					evidenceStatus: "source-reported",
+				},
+			}),
+		).toBeNull();
+	});
+
 	it("uses composition before goal or serving messages", () => {
 		configureAppReferenceCatalog({
 			...appReferenceCatalogFixture,

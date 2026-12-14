@@ -46,6 +46,7 @@ describe("manual entry list outcome", () => {
 				destination,
 				addedToList: true,
 				source: "manual-entry",
+				listResult,
 				confirmation,
 				review,
 			});
@@ -67,6 +68,7 @@ describe("manual entry list outcome", () => {
 		expect(onCreate).toHaveBeenCalledWith(
 			food,
 			expect.objectContaining({
+				listResult: "moved",
 				confirmation: "Moved to Fridge.",
 				review: null,
 			}),

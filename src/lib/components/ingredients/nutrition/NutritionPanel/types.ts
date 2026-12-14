@@ -7,6 +7,7 @@ import type { ServingConversion } from "$lib/utils/serving/servingAmount";
 export type NutritionPanelProps = {
 	food?: FoodItem;
 	showListActions?: boolean;
+	allowPlayfulMessages?: boolean;
 	viewingConversion?: ServingConversion;
 	viewingLabel?: string;
 	viewingServing?: FoodServing | null;

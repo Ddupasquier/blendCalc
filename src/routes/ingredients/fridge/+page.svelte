@@ -13,6 +13,8 @@
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
 	import { getAppDocumentTitle } from "$lib/config/pageMetadata";
 	import type { ManualEntryCreateContext } from "$lib/components/ingredients/manual-entry/types";
+	import type { SearchAddedDelight } from "$lib/components/ingredients/search/SearchDropdown/types";
+	import { resolveFoodAddedDelightMessage } from "$lib/utils/delight/delightMessages";
 	import IngredientsSearchPanel from "$lib/components/ingredients/page/IngredientsSearchPanel/IngredientsSearchPanel.svelte";
 	import LazyIngredientRoutePopins from "$lib/components/ingredients/page/IngredientRoutePopins/LazyIngredientRoutePopins/LazyIngredientRoutePopins.svelte";
 	import type { IngredientRouteNavigationOptions } from "$lib/components/ingredients/page/types";
@@ -141,11 +143,13 @@
 	);
 	// The outcome line for a food manual entry just added. It shows on that food's
 	// details, updates once community review settles, and clears when the person
-	// leaves those details; a reload never restores it.
+	// leaves those details; a reload never restores it. A new add may carry the
+	// food's playful line, which never sits beside a warning.
 	let manualEntryConfirmation = $state<{
 		foodId: number;
 		tone: "success" | "warning";
 		message: string;
+		delight: string | null;
 		shown: boolean;
 	} | null>(null);
 	const selectedFoodConfirmation = $derived(
@@ -154,6 +158,10 @@
 			? {
 					tone: manualEntryConfirmation.tone,
 					message: manualEntryConfirmation.message,
+					delight:
+						manualEntryConfirmation.tone === "success"
+							? manualEntryConfirmation.delight
+							: null,
 				}
 			: null,
 	);
@@ -194,6 +202,7 @@
 	let searchMethodOpen = $state(false);
 	let compactTopHidden = $state(false);
 	let searchAddFoodId = $state<number | null>(null);
+	let searchAddedDelight = $state<SearchAddedDelight | null>(null);
 	let onHandVisibleCount = $state<number>(LIST_PAGE_SIZES.ingredientPills);
 	let shoppingVisibleCount = $state<number>(LIST_PAGE_SIZES.ingredientPills);
 	let onHandTotalCount = $state(initialIngredientData?.fridge.totalCount ?? 0);
@@ -681,6 +690,7 @@
 
 	const closeSearchView = () => {
 		searchViewOpen = false;
+		searchAddedDelight = null;
 		searchMethodOpen = false;
 		void closeRoutedPopin();
 	};
@@ -702,15 +712,20 @@
 	};
 
 	const showManualEntryConfirmation = (
-		foodId: number,
-		{ confirmation, review }: ManualEntryCreateContext,
+		food: FoodItem,
+		{ confirmation, review, listResult }: ManualEntryCreateContext,
 	) => {
+		const foodId = food.fdcId;
 		manualEntryConfirmation = {
 			foodId,
 			tone: "success",
 			message: review
 				? `${confirmation} Sending it for community review…`
 				: confirmation,
+			delight:
+				listResult === "added"
+					? resolveFoodAddedDelightMessage(food, allowPlayfulMessages)
+					: null,
 			shown: false,
 		};
 		void review?.then((outcome) => {
@@ -728,7 +743,7 @@
 	const handleCreate = (food: FoodItem, context: ManualEntryCreateContext) => {
 		selectedFood = food;
 		selectedFoodShowListActions = !context.addedToList;
-		showManualEntryConfirmation(food.fdcId, context);
+		showManualEntryConfirmation(food, context);
 		void navigateIngredientRoute({
 			view: INGREDIENT_ROUTE_VIEWS.nutrition,
 			sheet: null,
@@ -845,6 +860,7 @@
 		if (alreadyInDestinationList) return;
 
 		searchAddFoodId = food.fdcId;
+		searchAddedDelight = null;
 		listActionError = "";
 		try {
 			if (alreadyInOtherList) {
@@ -888,6 +904,13 @@
 			}
 			if (addResult === "added" || addResult === "duplicate") {
 				addFoodToListState(destinationListKey, food);
+			}
+			if (addResult === "added") {
+				const message = resolveFoodAddedDelightMessage(
+					food,
+					allowPlayfulMessages,
+				);
+				if (message) searchAddedDelight = { foodId: food.fdcId, message };
 			}
 		} finally {
 			searchAddFoodId = null;
@@ -1348,6 +1371,11 @@
 		const routeFood = getRouteFood();
 
 		searchViewOpen = routeState.view === INGREDIENT_ROUTE_VIEWS.search;
+		// Every way out of search, including Back and opening a result, drops the
+		// added food's line so it never returns when search reopens.
+		if (routeState.view !== INGREDIENT_ROUTE_VIEWS.search) {
+			searchAddedDelight = null;
+		}
 		if (
 			routeState.view !== INGREDIENT_ROUTE_VIEWS.search &&
 			routeState.view !== INGREDIENT_ROUTE_VIEWS.nutrition
@@ -1614,6 +1642,7 @@
 	{renamingItem}
 	{scanSignal}
 	{searchAddFoodId}
+	{searchAddedDelight}
 	destinationListKey={activeList}
 	{destinationListFoodIdentityKeys}
 	{otherListFoodIdentityKeys}
@@ -1625,6 +1654,7 @@
 	{selectedFood}
 	{selectedFoodShowListActions}
 	{selectedFoodConfirmation}
+	{allowPlayfulMessages}
 	{correctionFood}
 	sortOptions={FOOD_LIST_SORT_OPTIONS}
 	{canAdjustImagePlacement}
