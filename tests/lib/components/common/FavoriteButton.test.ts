@@ -4,6 +4,7 @@ import {
 	fireEvent,
 	render,
 	screen,
+	waitFor,
 } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import FavoriteButton from "$lib/components/common/actions/FavoriteButton/FavoriteButton.svelte";
@@ -166,6 +167,101 @@ describe("FavoriteButton pending request ownership", () => {
 		expect(screen.getByRole("alert")).toHaveTextContent(
 			"Favorite could not be saved. Try again.",
 		);
+	});
+
+	it("keeps a pending favorite when the parent rebuilds its item with the old value", async () => {
+		const pending = deferredResponse();
+		// Like a browser, an aborted request settles as a failure.
+		const fetchMock = vi.fn((_url: string, init: RequestInit) => {
+			init.signal?.addEventListener("abort", () =>
+				pending.reject(new DOMException("Aborted", "AbortError")),
+			);
+			return pending.promise;
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		const { rerender } = render(FavoriteButton, { props: firstTarget });
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Favorite: First food" }),
+		);
+		const signal = fetchMock.mock.calls[0][1].signal as AbortSignal;
+		// A list refresh that read the favorite before this write lands mid-request.
+		await rerender({ ...firstTarget, initialState: { favorite: false } });
+		expect(signal.aborted).toBe(false);
+		expect(
+			screen.getByRole("button", { name: "Remove favorite: First food" }),
+		).toHaveAttribute("aria-pressed", "true");
+		await act(async () => {
+			pending.resolve(Response.json({ favorite: true }));
+			await pending.promise;
+		});
+		const saved = screen.getByRole("button", {
+			name: "Remove favorite: First food",
+		});
+		// Reading the response body finishes a few ticks after the response arrives.
+		await waitFor(() => expect(saved).toBeEnabled());
+		expect(saved).toHaveAttribute("aria-pressed", "true");
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
+	it("keeps a saved favorite when an older parent read arrives after the save", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(Response.json({ favorite: true })),
+		);
+		const { rerender } = render(FavoriteButton, { props: firstTarget });
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Favorite: First food" }),
+		);
+		await waitFor(() =>
+			expect(
+				screen.getByRole("button", { name: "Remove favorite: First food" }),
+			).toBeEnabled(),
+		);
+		// The parent first applies the saved change, then a read it started earlier lands.
+		await rerender({ ...firstTarget, initialState: { favorite: true } });
+		await rerender({ ...firstTarget, initialState: { favorite: false } });
+		expect(
+			screen.getByRole("button", { name: "Remove favorite: First food" }),
+		).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("keeps a value another control saved over an older parent read", async () => {
+		vi.stubGlobal("fetch", vi.fn());
+		const { rerender } = render(FavoriteButton, { props: firstTarget });
+		await act(() =>
+			window.dispatchEvent(
+				new CustomEvent<FavoriteChange>(FAVORITES_CHANGED_EVENT, {
+					detail: { kind: "food", targetId: "101", favorite: true },
+				}),
+			),
+		);
+		await rerender({ ...firstTarget, initialState: { favorite: true } });
+		await rerender({ ...firstTarget, initialState: { favorite: false } });
+		expect(
+			screen.getByRole("button", { name: "Remove favorite: First food" }),
+		).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("follows parent data until this page sets the favorite", async () => {
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue(new Response(null, { status: 503 }));
+		vi.stubGlobal("fetch", fetchMock);
+		const { rerender } = render(FavoriteButton, { props: firstTarget });
+		await rerender({ ...firstTarget, initialState: { favorite: true } });
+		expect(
+			screen.getByRole("button", { name: "Remove favorite: First food" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(fetchMock).not.toHaveBeenCalled();
+		// A refused write leaves no saved value, so newer parent data still applies.
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Remove favorite: First food" }),
+		);
+		await screen.findByRole("alert");
+		await rerender({ ...firstTarget, initialState: { favorite: false } });
+		expect(
+			screen.getByRole("button", { name: "Favorite: First food" }),
+		).toHaveAttribute("aria-pressed", "false");
 	});
 
 	it("omits an unsupported target in menu presentation without a status request", () => {

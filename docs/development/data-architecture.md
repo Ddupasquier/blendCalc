@@ -162,8 +162,11 @@ those inventory annotations without changing membership or saving a browser mirr
 Known mutations use one favorites event to synchronize mounted controls and the active
 favorites collection; window focus never causes a reload. The shared star control gives
 optimistic feedback, excludes duplicate pending requests and restores its previous state
-on failed persistence. Unsupported/inaccessible targets are omitted, without exposing
-another account's records.
+on failed persistence. It compares its parent's target and favorite value, not the
+object carrying them, and follows parent data only until the page writes that favorite
+or hears its favorites event; a later parent refresh, which may predate the write,
+cannot replace the pending or saved value. Unsupported/inaccessible targets are
+omitted, without exposing another account's records.
 
 ### Account data export
 
