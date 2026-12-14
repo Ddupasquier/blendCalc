@@ -50,7 +50,7 @@
 }
 
 :global(.text-badge[data-tone="neutral"]) {
-	color: $app-muted;
+	color: $app-shell-text-muted;
 	background: $app-shell-surface-control;
 }
 

@@ -132,11 +132,11 @@ These are the primary colors for new and rebuilt views.
 | Text on custom accent  | `$app-shell-text-on-custom`   | `#fff`                | Copy and icons on custom/private accents                |
 | Text on danger accent  | `$app-shell-text-on-danger`   | `#fff`                | Copy and icons on destructive accents                   |
 | Text on media          | `$app-shell-text-on-media`    | `#fff`                | Copy over fixed dark camera or image media              |
-| Accent text            | `$app-shell-text-accent`      | `#2d7143`             | Legible green text on neutral and soft surfaces         |
+| Accent text            | `$app-shell-text-accent`      | `#28653c`             | Legible green text on neutral and soft surfaces         |
 | Primary accent         | `$app-shell-accent-primary`   | `#57a773`             | Primary action, active state, success emphasis          |
 | Soft accent            | `$app-shell-accent-soft`      | `#e8f5ee`             | Active soft state, fallback-media lane, success surface |
-| Informational accent   | `$app-shell-accent-info`      | `#347b99`             | Informational icon or source treatment                  |
-| Danger accent          | `$app-shell-accent-danger`    | `#d43f3f`             | Destructive action                                      |
+| Informational accent   | `$app-shell-accent-info`      | `#327794`             | Informational icon or source treatment                  |
+| Danger accent          | `$app-shell-accent-danger`    | `#cc3c3c`             | Destructive action                                      |
 | Subtle border          | `$app-shell-border-subtle`    | `rgba(0, 0, 0, 0.08)` | Neutral control and panel boundaries                    |
 | Overlay backdrop       | `$app-shell-overlay-backdrop` | `rgba(0, 0, 0, 0.42)` | Shared sheet, dialog, and tutorial scrim                |
 
@@ -158,7 +158,13 @@ theme surface as permanent black-label paper.
 | Custom strong         | `$app-custom-strong`   | `#7b5fa3` | Custom-food text/accent where needed                        |
 
 `StatusMessage` derives its final warning and danger surfaces from the semantic colors
-above. Use the component rather than reproducing those color mixes.
+above. Use the component rather than reproducing those surfaces.
+
+Secondary text on a tinted status surface uses `$app-status-text-muted` (`#50556a`),
+which is darker than `$app-shell-text-muted` in the light theme. Text on the error,
+warning and success tints, and accent or danger text on the page surface, keeps WCAG
+AA contrast (4.5:1) in both themes; `tests/config/themeArchitecture.test.ts` measures
+those pairs.
 
 ### Compatibility Colors
 

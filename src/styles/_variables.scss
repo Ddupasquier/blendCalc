@@ -184,6 +184,9 @@ $app-status-padding-x: 0.95rem;
 $app-status-error-bg: var(--app-status-error-bg);
 $app-status-error-text: var(--app-status-error-text);
 $app-status-error-icon: var(--app-status-error-icon);
+// Secondary text on tinted status surfaces; darker than muted text in the light theme
+// so it keeps WCAG AA contrast on the error, warning and success tints.
+$app-status-text-muted: var(--app-status-text-muted);
 $app-status-warning-bg: var(--app-status-warning-bg);
 $app-status-warning-icon: var(--app-status-warning-icon);
 
