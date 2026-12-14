@@ -21,7 +21,7 @@ export const MIX_ROUTE_OVERLAYS = {
 	deleteGoalPreset: "delete-goal-preset",
 } as const;
 
-type MixRouteOverlay =
+export type MixRouteOverlay =
 	(typeof MIX_ROUTE_OVERLAYS)[keyof typeof MIX_ROUTE_OVERLAYS];
 
 type MixRouteState = {
