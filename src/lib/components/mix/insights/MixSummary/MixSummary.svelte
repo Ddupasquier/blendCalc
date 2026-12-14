@@ -80,7 +80,7 @@
 						class:mix-summary__value--incomplete={row.completeness ===
 							"unknown"}
 					>
-						{row.value}
+						<span class="mix-summary__value-text">{row.value}</span>
 						{#if row.completeness === "partial"}<span
 								class="mix-summary__subtotal-label">Known subtotal</span
 							>{/if}
