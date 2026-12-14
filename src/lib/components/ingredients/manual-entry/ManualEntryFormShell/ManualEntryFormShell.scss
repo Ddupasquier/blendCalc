@@ -16,7 +16,8 @@
 	min-width: 0;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.custom-ingredient__body,
 	.custom-ingredient__step-panel {
 		gap: $app-gap-sm;
