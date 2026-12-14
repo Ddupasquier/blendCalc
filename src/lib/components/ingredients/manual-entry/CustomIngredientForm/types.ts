@@ -12,11 +12,7 @@ export type CustomIngredientFormProps = {
 	isGuest?: boolean;
 	canScan?: boolean;
 	onClose?: () => void;
-	closeManualSignal?: number;
 	scanSignal?: number;
-	showScanButton?: boolean;
-	inline?: boolean;
-	onScannerOpen?: () => void;
 	onScannerClose?: () => void;
 	moveConfirmationRouteOpen?: boolean;
 	onMoveConfirmationOpen?: () => void;

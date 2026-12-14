@@ -31,7 +31,6 @@ import type { ManualEntryValidationController } from "./manualEntryValidationCon
 type ManualEntryBarcodeControllerOptions = {
 	form: ManualEntryFormState;
 	validation: ManualEntryValidationController;
-	onScannerOpen?: () => void;
 	onScannerClose?: () => void;
 	onLookupStateChange: (lookingUp: boolean) => void;
 	onError: (message: string) => void;
@@ -49,7 +48,6 @@ type BarcodeScanCompletion = {
 export const createManualEntryBarcodeController = ({
 	form,
 	validation,
-	onScannerOpen,
 	onScannerClose,
 	onLookupStateChange,
 	onError,
@@ -414,15 +412,6 @@ export const createManualEntryBarcodeController = ({
 		form.data.barcodeSafetyAlerts = [];
 		if (!state.lookingUpBarcode) form.data.barcodeMessage = "";
 		scheduleManualBarcodeReferenceCheck();
-	};
-
-	const openBarcodeScanner = () => {
-		if (!getCanScan()) {
-			onError("Sign in to continue scanning. Your current Mix is still here.");
-			return;
-		}
-		state.scannerOpen = true;
-		onScannerOpen?.();
 	};
 
 	const closeBarcodeScanner = () => {
@@ -800,7 +789,6 @@ export const createManualEntryBarcodeController = ({
 		checkManualBarcodeReference,
 		setManualName,
 		setManualBarcode,
-		openBarcodeScanner,
 		closeBarcodeScanner,
 		applyBarcodeReferenceSuggestion,
 		keepManualBarcodeEntry,
