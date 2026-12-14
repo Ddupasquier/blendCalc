@@ -5,8 +5,7 @@ const authenticatedRoutes = [
 		path: "/ingredients/fridge",
 		heading: "Ingredients",
 		title: /Fridge · blendCalc$/,
-		supportingCopy:
-			"Fridge is what you have. Shopping is what you need. Reuse foods to see what your recipes provide.",
+		supportingCopy: "Foods you have and foods you need.",
 	},
 	{
 		path: "/mix",
