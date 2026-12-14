@@ -100,7 +100,10 @@ exclude the food's other calculable nutrients. Contributions state their whole-r
 basis and mark partial known subtotals. On compact phones, align nutrient values first
 and collect missing-contribution explanations in one Review nutrition gaps disclosure
 outside the numeric grid, so tall explanations cannot hide another value. The compact
-grid never scrolls or cuts off a value: a fifth tracked nutrient starts a second row.
+grid never scrolls, cuts off a value or splits a number from its unit: a long value
+widens its cell while its neighbours narrow, and a fifth tracked nutrient starts a
+second row. On the narrowest phones, a value too long to fit beside the others also
+starts the next row.
 Keep calculation precision separate from restrained, shared display precision.
 
 ## Header

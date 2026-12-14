@@ -164,13 +164,28 @@
 		}
 	}
 	.mix-summary--compact .mix-summary__nutrients {
-		// Every tracked value stays visible; a fifth nutrient starts a second row.
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		// Every tracked value stays visible and keeps its number beside its unit. A
+		// nutrient takes a quarter of the row, and a long value widens its cell while
+		// its neighbours narrow to their own width. A value too long to fit beside the
+		// others starts the next row instead of splitting.
+		display: flex;
+		flex-wrap: wrap;
 		gap: $app-gap-xs;
 		> div {
 			display: flex;
+			flex: 1 1 0;
 			flex-direction: column;
+			min-width: min-content;
+			max-width: calc((100% - 3 * #{$app-gap-xs}) / 4);
 			padding-block: 0;
+		}
+		// With a fifth nutrient, each cell starts just over a fifth of the row, so at
+		// most four share one and the fifth starts a second row.
+		&:has(> div:nth-child(5)) > div {
+			flex-basis: calc((100% - 4 * #{$app-gap-xs}) / 5 + 1px);
+		}
+		.mix-summary__value-text {
+			white-space: nowrap;
 		}
 		dt {
 			flex: none;
