@@ -10,8 +10,19 @@ import type { CatalogSubmissionIntent } from "$lib/utils/products/catalog";
 import type { SharedProductSubmissionProgress } from "$lib/utils/products/catalog";
 import { notifyIngredientListsChanged } from "$lib/utils/storage/client/ingredientLists";
 import { getUserFacingErrorMessage } from "$lib/utils/errors/userFacingErrors";
+import type { ManualEntryReviewOutcome } from "$lib/components/ingredients/manual-entry/types";
 
-export type ManualEntryCatalogMessageTone = "success" | "warning";
+export type ManualEntryCatalogMessageTone = ManualEntryReviewOutcome["tone"];
+
+// The food joins its list, and its details open, before community review starts, so
+// the details page receives the review outcome as a promise that settles later.
+const createPendingReview = () => {
+	let settle: (outcome: ManualEntryReviewOutcome | null) => void = () => {};
+	const outcome = new Promise<ManualEntryReviewOutcome | null>((resolve) => {
+		settle = resolve;
+	});
+	return { outcome, settle };
+};
 
 type ManualEntrySharedProductPhotos = {
 	frontPhoto: File | null;
@@ -54,7 +65,11 @@ export const saveManualEntryCustomFood = async ({
 	shareWithCatalog: boolean;
 	photos: ManualEntrySharedProductPhotos;
 	reviewFlags: string[];
-	useIngredient: (food: FoodItem, alreadySaved?: boolean) => Promise<boolean>;
+	useIngredient: (
+		food: FoodItem,
+		alreadySaved?: boolean,
+		review?: Promise<ManualEntryReviewOutcome | null> | null,
+	) => Promise<boolean>;
 	submissionIntent?: CatalogSubmissionIntent;
 	catalogSubmissionOnly?: boolean;
 	temporaryUse?: boolean;
@@ -198,12 +213,19 @@ export const saveManualEntryCustomFood = async ({
 		};
 	}
 
-	const addedToDestination = await useIngredient(food);
-	if (!addedToDestination) return { status: "cancelled" };
+	const pendingReview =
+		normalizedBarcode && shareWithCatalog ? createPendingReview() : null;
+	const addedToDestination = pendingReview
+		? await useIngredient(food, false, pendingReview.outcome)
+		: await useIngredient(food);
+	if (!addedToDestination) {
+		pendingReview?.settle(null);
+		return { status: "cancelled" };
+	}
 	let catalogMessage = "";
 	let catalogMessageTone: ManualEntryCatalogMessageTone = "success";
 
-	if (normalizedBarcode && addedToDestination && shareWithCatalog) {
+	if (pendingReview) {
 		try {
 			const submission = await submitSharedProduct(
 				food,
@@ -219,6 +241,7 @@ export const saveManualEntryCustomFood = async ({
 			});
 			catalogMessageTone = "warning";
 		}
+		pendingReview.settle({ tone: catalogMessageTone, message: catalogMessage });
 	}
 
 	return {

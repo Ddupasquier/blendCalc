@@ -41,6 +41,31 @@ describe("NutritionDetailView", () => {
 		);
 	});
 
+	it("shows a confirmation line as a status message only when one is given", () => {
+		const { rerender } = render(NutritionDetailView, {
+			props: {
+				food: spinach,
+				onClose: vi.fn(),
+				provenanceOptions: ingredientProvenanceOptionsFixture,
+				confirmation: {
+					tone: "success",
+					message: "Added to Fridge. Sent for community review.",
+				},
+			},
+		});
+
+		expect(
+			screen
+				.getByText("Added to Fridge. Sent for community review.")
+				.closest('[role="status"]'),
+		).toHaveAttribute("data-tone", "success");
+
+		rerender({ confirmation: null });
+		expect(
+			screen.queryByText("Added to Fridge. Sent for community review."),
+		).not.toBeInTheDocument();
+	});
+
 	it("shows the canonical food name instead of a personal list name", () => {
 		render(NutritionDetailView, {
 			props: {

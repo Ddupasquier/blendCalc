@@ -1,4 +1,5 @@
 import type { ManualEntryCreateContext } from "$lib/components/ingredients/manual-entry/types";
+import type { NutritionDetailConfirmation } from "$lib/components/ingredients/nutrition/NutritionDetailView/types";
 import type {
 	IngredientRouteActiveSheet,
 	IngredientRouteRenameItem,
@@ -46,6 +47,8 @@ export type IngredientRoutePopinsProps = {
 	provenanceOptions: readonly IngredientProvenanceOption[];
 	selectedFood: FoodItem | null;
 	selectedFoodShowListActions: boolean;
+	/** Shown at the top of the selected food's details, such as a manual-entry outcome. */
+	selectedFoodConfirmation?: NutritionDetailConfirmation | null;
 	correctionFood: FoodItem | null;
 	sortOptions: readonly IngredientSortOption[];
 	canAdjustImagePlacement: boolean;

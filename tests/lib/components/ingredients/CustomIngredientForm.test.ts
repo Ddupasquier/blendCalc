@@ -2934,6 +2934,8 @@ describe("CustomIngredientForm", () => {
 				addedToList: true,
 				destination: MIX_STORAGE_KEYS.fridge,
 				source: "manual-entry",
+				confirmation: "Already saved. Added to Fridge.",
+				review: null,
 			}),
 		);
 		expect(ingredientListMocks.addFoodToIngredientList).toHaveBeenCalledWith(

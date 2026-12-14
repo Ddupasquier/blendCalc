@@ -271,6 +271,103 @@ describe("manual entry catalog submission", () => {
 		expect(mocks.notifyIngredientListsChanged).not.toHaveBeenCalled();
 	});
 
+	it("hands the details page a review outcome that settles once sharing starts", async () => {
+		let review: Promise<unknown> | null | undefined;
+		const useIngredient = vi.fn(
+			async (
+				_food: FoodItem,
+				_alreadySaved?: boolean,
+				pendingReview?: Promise<unknown> | null,
+			) => {
+				review = pendingReview;
+				return true;
+			},
+		);
+
+		await saveManualEntryCustomFood({
+			food,
+			name: food.description,
+			normalizedBarcode: food.barcode ?? null,
+			shareWithCatalog: true,
+			photos,
+			reviewFlags: [],
+			useIngredient,
+		});
+
+		expect(useIngredient).toHaveBeenCalledWith(
+			food,
+			false,
+			expect.any(Promise),
+		);
+		await expect(review).resolves.toEqual({
+			tone: "success",
+			message: "Submitted",
+		});
+	});
+
+	it("hands the details page the warning when review cannot start", async () => {
+		let review: Promise<unknown> | null | undefined;
+		const useIngredient = vi.fn(
+			async (
+				_food: FoodItem,
+				_alreadySaved?: boolean,
+				pendingReview?: Promise<unknown> | null,
+			) => {
+				review = pendingReview;
+				return true;
+			},
+		);
+		mocks.submitSharedProduct.mockRejectedValue(
+			createUserFacingIssueError("CATALOG_SUBMISSION_BLOCKED", {
+				blockedUntil: "Feb 10, 2027",
+			}),
+		);
+
+		await saveManualEntryCustomFood({
+			food,
+			name: food.description,
+			normalizedBarcode: food.barcode ?? null,
+			shareWithCatalog: true,
+			photos,
+			reviewFlags: [],
+			useIngredient,
+		});
+
+		await expect(review).resolves.toEqual({
+			tone: "warning",
+			message:
+				"Product sharing is paused for this account until Feb 10, 2027. You can still save ingredients to your own profile.",
+		});
+	});
+
+	it("settles the pending review when placement is cancelled", async () => {
+		let review: Promise<unknown> | null | undefined;
+		const useIngredient = vi.fn(
+			async (
+				_food: FoodItem,
+				_alreadySaved?: boolean,
+				pendingReview?: Promise<unknown> | null,
+			) => {
+				review = pendingReview;
+				return false;
+			},
+		);
+
+		const result = await saveManualEntryCustomFood({
+			food,
+			name: food.description,
+			normalizedBarcode: food.barcode ?? null,
+			shareWithCatalog: true,
+			photos,
+			reviewFlags: [],
+			useIngredient,
+		});
+
+		expect(result).toEqual({ status: "cancelled" });
+		await expect(review).resolves.toBeNull();
+		expect(mocks.submitSharedProduct).not.toHaveBeenCalled();
+	});
+
 	it("keeps a suspended account's ingredient private and explains why sharing stopped", async () => {
 		const useIngredient = vi.fn().mockResolvedValue(true);
 		mocks.submitSharedProduct.mockRejectedValue(

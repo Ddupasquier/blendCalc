@@ -189,7 +189,11 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   queued/running state, provide cancellation, and return only structured serving and
   nutrient suggestions. Nothing changes until the user reviews and applies selected
   suggestions; raw recognized text and the temporary OCR crop are not retained;
-- close the form after a successful add instead of opening another blank form;
+- close the form after a successful add instead of opening another blank form, then open
+  the new food's details with one status line naming the list it joined, such as
+  `Added to Fridge.`; for a shared food the line first says it is being sent for
+  community review, then shows the review's own message or its warning. The line
+  clears once the person leaves those details and never returns after a reload;
 - when an exact saved barcode matches a current shared product but meaningful entered
   package data differs, keep the existing list item and accepted catalog revision
   unchanged; before sharing is enabled, immediately explain that the saved entry has
