@@ -1,5 +1,8 @@
 import type { FoodItem } from "$lib/utils/food/types";
-import type { ManualEntryCreateHandler } from "$lib/components/ingredients/manual-entry/types";
+import type {
+	ManualEntryCreateHandler,
+	ManualEntryReviewOutcome,
+} from "$lib/components/ingredients/manual-entry/types";
 import {
 	addManualEntryFoodToDestination,
 	getDestinationLabel,
@@ -55,7 +58,11 @@ export const createManualEntryOutcomeController = ({
 		currentPrompt.resolve(confirmed);
 	};
 
-	const useIngredient = async (food: FoodItem, alreadySaved = false) => {
+	const useIngredient = async (
+		food: FoodItem,
+		alreadySaved = false,
+		review: Promise<ManualEntryReviewOutcome | null> | null = null,
+	) => {
 		const useFood = getUseFood();
 		if (useFood) return useFood(food);
 		let result = await addManualEntryFoodToDestination({
@@ -63,6 +70,7 @@ export const createManualEntryOutcomeController = ({
 			saveDestination: state.saveDestination,
 			alreadySaved,
 			onCreate,
+			review,
 		});
 		if (!result.ok && result.moveRequired) {
 			const confirmed = await requestListMoveConfirmation(result);
@@ -73,6 +81,7 @@ export const createManualEntryOutcomeController = ({
 				alreadySaved,
 				onCreate,
 				allowMove: true,
+				review,
 			});
 		}
 		if (!applyDestinationResult(result)) return false;

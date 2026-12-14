@@ -76,6 +76,20 @@ h1 {
 	}
 }
 
+.nutrition-detail-view__confirmation {
+	padding-block: $app-gap-sm;
+}
+
+.nutrition-detail-view__confirmation-message {
+	margin: 0;
+}
+
+// The playful line stays lighter than the outcome it follows.
+.nutrition-detail-view__confirmation
+	:global(.nutrition-detail-view__confirmation-delight) {
+	font-weight: $app-font-weight-regular;
+}
+
 .nutrition-detail-view__panel {
 	display: grid;
 	gap: $app-gap-md;

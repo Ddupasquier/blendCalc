@@ -7,6 +7,8 @@ export type IngredientSearchCardProps = {
 	index: number;
 	active?: boolean;
 	adding?: boolean;
+	/** A quiet playful line shown under the card right after it was added. */
+	addedDelight?: string | null;
 	destinationListKey?: IngredientListKey;
 	destinationLabel?: string;
 	selectionActionLabel?: string;

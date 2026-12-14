@@ -6,12 +6,10 @@
 		type ServingMeasureUnit,
 	} from "$lib/utils/serving/servingMeasureCatalog";
 	import { getMotionSafeScrollBehavior } from "$lib/utils/animation/motion";
-	import { setAnimatedDetailsOpen } from "$lib/utils/animation/animatedDetails";
 	import type { BarcodeScanResult } from "$lib/utils/barcode/types";
 	import type { FoodCategoryPickerOption } from "$lib/utils/food/categories/categoryPicker";
 	import BarcodeScannerDialog from "$lib/components/ingredients/barcode/BarcodeScannerDialog/BarcodeScannerDialog.svelte";
 	import ManualEntryFormShell from "$lib/components/ingredients/manual-entry/ManualEntryFormShell/ManualEntryFormShell.svelte";
-	import ManualEntryScanOption from "$lib/components/ingredients/manual-entry/ManualEntryScanOption/ManualEntryScanOption.svelte";
 	import ManualEntryStepContent from "$lib/components/ingredients/manual-entry/ManualEntryStepContent/ManualEntryStepContent.svelte";
 	import { manualEntrySteps } from "$lib/components/ingredients/manual-entry/formTypes";
 	import type { IdentityStepProps } from "$lib/components/ingredients/manual-entry/steps/IdentityStep/types";
@@ -66,11 +64,7 @@
 		isGuest = false,
 		canScan = !isGuest,
 		onClose,
-		closeManualSignal = 0,
 		scanSignal = 0,
-		showScanButton = true,
-		inline = true,
-		onScannerOpen,
 		onScannerClose,
 		moveConfirmationRouteOpen = false,
 		onMoveConfirmationOpen,
@@ -101,11 +95,9 @@
 	});
 	const referenceData = createManualEntryReferenceDataController();
 
-	let labelDetailsElement: HTMLDetailsElement | null = null;
 	let manualBodyElement: HTMLFieldSetElement | null = null;
 	let ingredientNameInput: HTMLInputElement | null = null;
 	let saveDestinationControl: HTMLButtonElement | null = null;
-	let lastCloseManualSignal: number | null = null;
 	let lastScanSignal: number | null = null;
 	let lastMovePromptOpen: boolean | null = null;
 	let lastMoveConfirmationRouteOpen: boolean | null = null;
@@ -120,12 +112,6 @@
 		foodId: number;
 	} | null>(null);
 	let preflightMoveBusy = $state(false);
-
-	const collapseManualEntry = () => {
-		if (labelDetailsElement) {
-			setAnimatedDetailsOpen(labelDetailsElement, false);
-		}
-	};
 
 	const setSubmissionError = (message: string) => {
 		submission.setError(message);
@@ -144,7 +130,6 @@
 	const barcode = createManualEntryBarcodeController({
 		form,
 		validation,
-		onScannerOpen: () => onScannerOpen?.(),
 		onScannerClose: () => onScannerClose?.(),
 		onLookupStateChange: (lookingUp) => onLookupStateChange(lookingUp),
 		onError: setSubmissionError,
@@ -365,9 +350,6 @@
 	};
 
 	const handleBarcodeDetected = async (result: BarcodeScanResult) => {
-		if (labelDetailsElement) {
-			setAnimatedDetailsOpen(labelDetailsElement, true);
-		}
 		const completion = await barcode.handleBarcodeDetected(result);
 		await scrollToManualReview(completion.focusTarget);
 	};
@@ -764,16 +746,6 @@
 	});
 
 	$effect(() => {
-		if (lastCloseManualSignal === null) {
-			lastCloseManualSignal = closeManualSignal;
-			return;
-		}
-		if (closeManualSignal === lastCloseManualSignal) return;
-		lastCloseManualSignal = closeManualSignal;
-		collapseManualEntry();
-	});
-
-	$effect(() => {
 		if (lastScanSignal === null) {
 			lastScanSignal = scanSignal;
 			if (scanSignal > 0 && canScan) barcode.state.scannerOpen = true;
@@ -811,17 +783,7 @@
 		: "Add custom ingredient"}
 >
 	<div class="custom-ingredient__options">
-		{#if showScanButton}
-			<ManualEntryScanOption
-				scanning={barcode.state.lookingUpBarcode}
-				disabled={submission.state.saving ||
-					barcode.barcodeReferenceLookupPending}
-				onScan={barcode.openBarcodeScanner}
-			/>
-		{/if}
-
 		<ManualEntryFormShell
-			{inline}
 			activeStep={form.data.activeStep}
 			steps={manualEntrySteps}
 			saving={submission.state.saving}
@@ -829,7 +791,6 @@
 			stepWarningMessage={validation.state.stepWarningMessage}
 			stepWarningStep={validation.state.stepWarningStep}
 			onSelectStep={goToStep}
-			onDetailsElement={(element) => (labelDetailsElement = element)}
 			onBodyElement={(element) => (manualBodyElement = element)}
 		>
 			<ManualEntryStepContent

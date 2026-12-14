@@ -166,6 +166,16 @@ budget, preventing slow polling or accidental sleeps from quietly rebuilding a l
 suite while allowing normal hosted-runner variance. Set `PLAYWRIGHT_TEST_BUDGET_MS`
 explicitly only when diagnosing a narrower temporary threshold.
 
+CI runs also bound Playwright's exit. If the process is still running three minutes
+after it reports, `tests/e2e/support/exitWatchdogReporter.ts` prints whether the
+reports were still finishing or closing, lists the handles still open, and stops the
+run with a failure instead of letting the job idle until its time limit. A hang that
+blocks Playwright's event loop also stops that timer, so the reporter marks when
+Playwright reported and `scripts/operations/quality/run_browser_verification.mjs`
+bounds the exit from outside the process. Five minutes after the mark it prints the
+process state, where each thread waits in the kernel, its open handles and its child
+processes from `/proc`, then stops Playwright with a failure.
+
 `fridgePerformanceObservability.spec.ts` is the repeatable Fridge diagnostic. It proves
 that the authenticated response exposes only the fixed server phases and that hydration
 and explicit Load more publish browser timing events. The run attaches measured values

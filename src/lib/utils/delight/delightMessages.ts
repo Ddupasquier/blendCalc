@@ -4,6 +4,7 @@ import {
 	resolveFoodSymbolKey,
 } from "$lib/utils/food/reference/appReferenceCatalog";
 import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
+import { getRegulatedAlcoholDisclosureProfileForFood } from "$lib/utils/food/quality/nutritionCompletenessCatalog";
 import type { SaveGoalDiff } from "$lib/utils/mix/ui/mixUi";
 
 type DelightMessageSelection = {
@@ -84,20 +85,31 @@ export const resolveDelightMessage = (
 	return matchingEntries[0]?.message ?? null;
 };
 
+// Playful copy never sits beside a recall, a conflict with the person's food settings
+// or alcohol safety details, so those foods get no food-added line.
+const hasFoodAddedSafetyContext = (food: FoodItem) =>
+	(food.safetyAlerts?.length ?? 0) > 0 ||
+	(food.preferenceWarnings?.length ?? 0) > 0 ||
+	getRegulatedAlcoholDisclosureProfileForFood(food) !== null;
+
+// Every food-added line is a food pun, so turning Playful messages off removes them
+// all, including the broad-audience ones.
 export const resolveFoodAddedDelightMessage = (
 	food: FoodItem,
 	allowPlayfulMessages = true,
 ) =>
-	resolveDelightMessage(
-		[
-			{
-				contextKey: "ingredients",
-				triggerKey: "food-added",
-				matchKeys: [resolveFoodSymbolKey(food)],
-			},
-		],
-		{ allowPlayfulMessages },
-	);
+	!allowPlayfulMessages || hasFoodAddedSafetyContext(food)
+		? null
+		: resolveDelightMessage(
+				[
+					{
+						contextKey: "ingredients",
+						triggerKey: "food-added",
+						matchKeys: [resolveFoodSymbolKey(food)],
+					},
+				],
+				{ allowPlayfulMessages },
+			);
 
 // An official recall or similar safety alert on any selected food keeps every
 // optional line out of the Mix.

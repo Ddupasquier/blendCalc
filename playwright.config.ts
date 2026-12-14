@@ -38,6 +38,8 @@ export default defineConfig({
 	workers: localPlaywrightWorkerCount,
 	reporter: process.env.CI
 		? [
+				// First, so its exit bound starts as soon as Playwright reports.
+				["./tests/e2e/support/exitWatchdogReporter.ts"],
 				["github"],
 				["dot"],
 				["./tests/e2e/support/slowTestReporter.ts"],

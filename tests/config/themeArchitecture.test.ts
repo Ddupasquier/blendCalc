@@ -136,6 +136,17 @@ describe("theme architecture", () => {
 				["--app-warning-text", "--app-warning-bg"],
 				["--app-btn-text", "--app-btn-bg"],
 				["--app-btn-text", "--app-btn-bg-hover"],
+				// Status pills, messages and sheet action rows (tk-131).
+				["--app-shell-text-accent", "--app-success-bg"],
+				["--app-warning-strong", "--app-status-warning-bg"],
+				["--app-status-error-text", "--app-status-error-bg"],
+				["--app-status-text-muted", "--app-status-error-bg"],
+				["--app-status-text-muted", "--app-status-warning-bg"],
+				["--app-status-text-muted", "--app-success-bg"],
+				["--app-shell-accent-info", "--app-shell-surface-page"],
+				["--app-shell-accent-danger", "--app-shell-surface-page"],
+				// Neutral count and label badges.
+				["--app-shell-text-muted", "--app-shell-surface-control"],
 			] as const;
 
 			for (const [foregroundRole, backgroundRole] of pairs) {

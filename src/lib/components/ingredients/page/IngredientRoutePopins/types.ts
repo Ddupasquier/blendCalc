@@ -1,4 +1,6 @@
+import type { SearchAddedDelight } from "$lib/components/ingredients/search/SearchDropdown/types";
 import type { ManualEntryCreateContext } from "$lib/components/ingredients/manual-entry/types";
+import type { NutritionDetailConfirmation } from "$lib/components/ingredients/nutrition/NutritionDetailView/types";
 import type {
 	IngredientRouteActiveSheet,
 	IngredientRouteRenameItem,
@@ -35,6 +37,8 @@ export type IngredientRoutePopinsProps = {
 	renamingItem: IngredientRouteRenameItem;
 	scanSignal: number;
 	searchAddFoodId: number | null;
+	/** The playful line for the food just added from search results. */
+	searchAddedDelight?: SearchAddedDelight | null;
 	destinationListKey: IngredientListKey;
 	destinationListFoodIdentityKeys: ReadonlySet<string>;
 	otherListFoodIdentityKeys: ReadonlySet<string>;
@@ -46,6 +50,9 @@ export type IngredientRoutePopinsProps = {
 	provenanceOptions: readonly IngredientProvenanceOption[];
 	selectedFood: FoodItem | null;
 	selectedFoodShowListActions: boolean;
+	/** Shown at the top of the selected food's details, such as a manual-entry outcome. */
+	selectedFoodConfirmation?: NutritionDetailConfirmation | null;
+	allowPlayfulMessages?: boolean;
 	correctionFood: FoodItem | null;
 	sortOptions: readonly IngredientSortOption[];
 	canAdjustImagePlacement: boolean;

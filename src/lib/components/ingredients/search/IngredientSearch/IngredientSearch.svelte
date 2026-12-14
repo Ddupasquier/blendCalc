@@ -21,6 +21,7 @@
 		onSelect,
 		onAdd = () => {},
 		addingFoodId = null,
+		addedDelight = null,
 		destinationListKey = MIX_STORAGE_KEYS.fridge,
 		destinationLabel,
 		selectionActionLabel,
@@ -317,6 +318,7 @@
 		results={sortedResults()}
 		{activeResultIndex}
 		{addingFoodId}
+		{addedDelight}
 		hasMoreResults={searchRequest.state.hasMoreResults}
 		loadingMore={searchRequest.state.loadingMore}
 		contentVersion={`${favoritesOnly}:${favoriteSort}:${safetyFilter}:${searchRequest.state.query.trim()}:${searchRequest.state.results.length}`}

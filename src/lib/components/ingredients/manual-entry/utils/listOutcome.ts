@@ -1,4 +1,7 @@
-import type { ManualEntryCreateHandler } from "$lib/components/ingredients/manual-entry/types";
+import type {
+	ManualEntryCreateHandler,
+	ManualEntryReviewOutcome,
+} from "$lib/components/ingredients/manual-entry/types";
 import type { FoodItem } from "$lib/utils/food/types";
 import {
 	addFoodToIngredientList,
@@ -40,12 +43,14 @@ export const addManualEntryFoodToDestination = async ({
 	alreadySaved,
 	onCreate,
 	allowMove = false,
+	review = null,
 }: {
 	food: FoodItem;
 	saveDestination: IngredientListKey;
 	alreadySaved: boolean;
 	onCreate: ManualEntryCreateHandler;
 	allowMove?: boolean;
+	review?: Promise<ManualEntryReviewOutcome | null> | null;
 }): Promise<ManualEntryDestinationResult> => {
 	const destinationLabel = getDestinationLabel(saveDestination);
 
@@ -78,6 +83,20 @@ export const addManualEntryFoodToDestination = async ({
 		destination: saveDestination,
 		addedToList: true,
 		source: "manual-entry",
+		// Matches the wording below: anything else reached here is a new add.
+		listResult:
+			listResult === "duplicate" || listResult === "moved"
+				? listResult
+				: "added",
+		confirmation:
+			listResult === "duplicate"
+				? `Already in ${destinationLabel}.`
+				: listResult === "moved"
+					? `Moved to ${destinationLabel}.`
+					: alreadySaved
+						? `Already saved. Added to ${destinationLabel}.`
+						: `Added to ${destinationLabel}.`,
+		review,
 	});
 
 	return {

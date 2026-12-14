@@ -11,6 +11,8 @@
 	import ViewBody from "$lib/components/common/view/ViewBody/ViewBody.svelte";
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
+	import SecondaryDelightMessage from "$lib/components/common/feedback/SecondaryDelightMessage/SecondaryDelightMessage.svelte";
+	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import {
 		formatNutritionViewingSelection,
 		getInitialNutritionViewingSelection,
@@ -32,6 +34,8 @@
 	let {
 		food,
 		onClose,
+		confirmation = null,
+		allowPlayfulMessages = true,
 		showListActions = true,
 		listMembership = { inFridge: false, inShoppingList: false },
 		canAdjustImagePlacement = false,
@@ -279,10 +283,25 @@
 	</ViewTop>
 
 	<ViewBody className="nutrition-detail-view__body" scroll>
+		{#if confirmation}
+			<div class="nutrition-detail-view__confirmation">
+				<!-- The playful line shares the status so it is announced with the outcome. -->
+				<StatusMessage tone={confirmation.tone}>
+					<p class="nutrition-detail-view__confirmation-message">
+						{confirmation.message}
+					</p>
+					<SecondaryDelightMessage
+						class="nutrition-detail-view__confirmation-delight"
+						message={confirmation.delight ?? null}
+					/>
+				</StatusMessage>
+			</div>
+		{/if}
 		<div class="nutrition-detail-view__panel">
 			<NutritionPanel
 				{food}
 				{showListActions}
+				{allowPlayfulMessages}
 				{viewingConversion}
 				{viewingLabel}
 				{viewingServing}

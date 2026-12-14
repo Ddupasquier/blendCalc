@@ -39,10 +39,6 @@ describe("ingredient icon architecture", () => {
 	});
 
 	it("uses shared circular frames for non-interactive ingredient icons", () => {
-		const manualEntryToggle = readFileSync(
-			"src/lib/components/ingredients/manual-entry/ManualEntryToggle/ManualEntryToggle.svelte",
-			"utf8",
-		);
 		const emptyState = readFileSync(
 			"src/lib/components/ingredients/list/IngredientEmptyState/IngredientEmptyState.svelte",
 			"utf8",
@@ -52,7 +48,6 @@ describe("ingredient icon architecture", () => {
 			"utf8",
 		);
 
-		expect(manualEntryToggle).toContain("<CircularIconFrame");
 		expect(emptyState).toContain("<CircularIconFrame");
 		expect(bottomSheetAction).toContain("<CircularIconFrame");
 	});

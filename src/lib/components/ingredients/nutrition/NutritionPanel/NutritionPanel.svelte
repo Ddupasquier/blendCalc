@@ -16,6 +16,7 @@
 	let {
 		food,
 		showListActions = true,
+		allowPlayfulMessages = true,
 		viewingConversion = DEFAULT_NUTRITION_VIEWING_CONVERSION,
 		viewingLabel = "100g",
 		viewingServing,
@@ -44,7 +45,12 @@
 		<ProductIngredientsPanel {food} mode="summary" />
 		<ProductCompatibilityPanel {food} mode="summary" />
 	{/if}
-	<NutritionListActions {food} {showListActions} {listMembership} />
+	<NutritionListActions
+		{food}
+		{showListActions}
+		{listMembership}
+		{allowPlayfulMessages}
+	/>
 	{#if food}
 		<div
 			class="nutrition-panel__disclosures"

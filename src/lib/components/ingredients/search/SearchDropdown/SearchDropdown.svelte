@@ -9,6 +9,7 @@
 		results,
 		activeResultIndex = -1,
 		addingFoodId = null,
+		addedDelight = null,
 		hasMoreResults = false,
 		loadingMore = false,
 		contentVersion = 0,
@@ -25,6 +26,12 @@
 	}: SearchDropdownProps = $props();
 
 	let resultsPanelElement = $state<HTMLDivElement | null>(null);
+	// Announced only while the added food is still among these results.
+	const addedDelightAnnouncement = $derived(
+		addedDelight && results.some((food) => food.fdcId === addedDelight.foodId)
+			? addedDelight.message
+			: "",
+	);
 
 	const requestMoreResults = () => {
 		if (!hasMoreResults || loadingMore) return;
@@ -36,6 +43,10 @@
 	<div bind:this={resultsPanelElement} class="results-panel">
 		<p class="results-summary sr-only" aria-live="polite">
 			{results.length} results loaded
+		</p>
+		<!-- Present before an add so screen readers announce the line that appears. -->
+		<p class="sr-only" aria-live="polite">
+			{addedDelightAnnouncement}
 		</p>
 		<div
 			id="ingredient-search-results"
@@ -51,6 +62,9 @@
 					{index}
 					active={activeResultIndex === index}
 					adding={addingFoodId === food.fdcId}
+					addedDelight={addedDelight?.foodId === food.fdcId
+						? addedDelight.message
+						: null}
 					{destinationListKey}
 					{destinationLabel}
 					{selectionActionLabel}
