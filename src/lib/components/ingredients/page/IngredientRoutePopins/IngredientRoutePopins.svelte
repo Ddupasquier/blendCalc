@@ -40,6 +40,7 @@
 		provenanceOptions,
 		selectedFood,
 		selectedFoodShowListActions,
+		selectedFoodConfirmation = null,
 		correctionFood,
 		sortOptions,
 		canAdjustImagePlacement,
@@ -193,6 +194,7 @@
 	{#if selectedFood}
 		<NutritionDetailView
 			food={selectedFood}
+			confirmation={selectedFoodConfirmation}
 			showListActions={selectedFoodShowListActions}
 			{listMembership}
 			{canAdjustImagePlacement}

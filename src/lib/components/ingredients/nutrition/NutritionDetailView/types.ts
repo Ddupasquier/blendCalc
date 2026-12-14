@@ -4,9 +4,16 @@ import type { NutritionViewingSelection } from "$lib/utils/food/nutrients/nutrit
 import type { IngredientListMembership } from "$lib/utils/ingredients/ingredientListUi";
 import type { IngredientProvenanceOption } from "$lib/utils/ingredients/ingredientProvenance";
 
+/** A one-off status line, such as the outcome of the add that opened these details. */
+export type NutritionDetailConfirmation = {
+	tone: "success" | "warning";
+	message: string;
+};
+
 export type NutritionDetailViewProps = {
 	food: FoodItem;
 	onClose: () => void;
+	confirmation?: NutritionDetailConfirmation | null;
 	showListActions?: boolean;
 	listMembership?: IngredientListMembership;
 	canAdjustImagePlacement?: boolean;

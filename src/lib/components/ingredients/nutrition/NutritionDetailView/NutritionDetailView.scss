@@ -76,6 +76,10 @@ h1 {
 	}
 }
 
+.nutrition-detail-view__confirmation {
+	padding-block: $app-gap-sm;
+}
+
 .nutrition-detail-view__panel {
 	display: grid;
 	gap: $app-gap-md;

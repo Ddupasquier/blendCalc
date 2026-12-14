@@ -6,7 +6,7 @@
 	} from "$lib/utils/favorites/types";
 	import FavoriteFoodsList from "$lib/components/ingredients/list/FavoriteFoodsList/FavoriteFoodsList.svelte";
 	import { page } from "$app/state";
-	import { getContext, onDestroy, tick } from "svelte";
+	import { getContext, onDestroy, tick, untrack } from "svelte";
 	import ViewBody from "$lib/components/common/view/ViewBody/ViewBody.svelte";
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
 	import ViewHeader from "$lib/components/common/view/ViewHeader/ViewHeader.svelte";
@@ -138,6 +138,24 @@
 		initialIngredientRouteState.view === INGREDIENT_ROUTE_VIEWS.nutrition
 			? initialIngredientRouteState.showListActions
 			: true,
+	);
+	// The outcome line for a food manual entry just added. It shows on that food's
+	// details, updates once community review settles, and clears when the person
+	// leaves those details; a reload never restores it.
+	let manualEntryConfirmation = $state<{
+		foodId: number;
+		tone: "success" | "warning";
+		message: string;
+		shown: boolean;
+	} | null>(null);
+	const selectedFoodConfirmation = $derived(
+		manualEntryConfirmation &&
+			selectedFood?.fdcId === manualEntryConfirmation.foodId
+			? {
+					tone: manualEntryConfirmation.tone,
+					message: manualEntryConfirmation.message,
+				}
+			: null,
 	);
 	let scanSignal = $state(0);
 	let barcodeScannerRouteOpen = $state(false);
@@ -683,9 +701,34 @@
 		});
 	};
 
+	const showManualEntryConfirmation = (
+		foodId: number,
+		{ confirmation, review }: ManualEntryCreateContext,
+	) => {
+		manualEntryConfirmation = {
+			foodId,
+			tone: "success",
+			message: review
+				? `${confirmation} Sending it for community review…`
+				: confirmation,
+			shown: false,
+		};
+		void review?.then((outcome) => {
+			if (manualEntryConfirmation?.foodId !== foodId) return;
+			manualEntryConfirmation = {
+				...manualEntryConfirmation,
+				tone: outcome?.tone ?? "success",
+				message: outcome?.message
+					? `${confirmation} ${outcome.message}`
+					: confirmation,
+			};
+		});
+	};
+
 	const handleCreate = (food: FoodItem, context: ManualEntryCreateContext) => {
 		selectedFood = food;
 		selectedFoodShowListActions = !context.addedToList;
+		showManualEntryConfirmation(food.fdcId, context);
 		void navigateIngredientRoute({
 			view: INGREDIENT_ROUTE_VIEWS.nutrition,
 			sheet: null,
@@ -897,6 +940,7 @@
 	const closeNutritionDetail = () => {
 		correctionFood = null;
 		selectedFood = null;
+		manualEntryConfirmation = null;
 		selectedFoodShowListActions = true;
 		void closeRoutedPopin();
 	};
@@ -1327,9 +1371,19 @@
 				(selectedFood?.fdcId === routeState.foodId ? selectedFood : null);
 			selectedFood = nextFood;
 			selectedFoodShowListActions = routeState.showListActions;
+			// Untracked, so updating the line never reruns this route sync.
+			const confirmation = untrack(() => manualEntryConfirmation);
+			if (confirmation?.foodId !== routeState.foodId)
+				manualEntryConfirmation = null;
+			else if (confirmation && !confirmation.shown)
+				manualEntryConfirmation = { ...confirmation, shown: true };
 		} else {
 			selectedFood = null;
 			selectedFoodShowListActions = true;
+			// A list refresh can rerun this before the new details route commits, so
+			// only leaving details that already showed the line clears it.
+			if (untrack(() => manualEntryConfirmation?.shown))
+				manualEntryConfirmation = null;
 		}
 
 		correctionFood =
@@ -1570,6 +1624,7 @@
 	{provenanceOptions}
 	{selectedFood}
 	{selectedFoodShowListActions}
+	{selectedFoodConfirmation}
 	{correctionFood}
 	sortOptions={FOOD_LIST_SORT_OPTIONS}
 	{canAdjustImagePlacement}
