@@ -66,6 +66,36 @@ describe("NutritionDetailView", () => {
 		).not.toBeInTheDocument();
 	});
 
+	it("places the food's playful line inside the confirmation status", () => {
+		const { rerender } = render(NutritionDetailView, {
+			props: {
+				food: spinach,
+				onClose: vi.fn(),
+				provenanceOptions: ingredientProvenanceOptionsFixture,
+				confirmation: {
+					tone: "success",
+					message: "Added to Fridge.",
+					delight: "Eggcellent choice.",
+				},
+			},
+		});
+
+		const status = screen
+			.getByText("Added to Fridge.")
+			.closest('[role="status"]');
+		expect(status).toContainElement(screen.getByText("Eggcellent choice."));
+
+		rerender({
+			confirmation: {
+				tone: "success",
+				message: "Added to Fridge.",
+				delight: null,
+			},
+		});
+		expect(screen.getByText("Added to Fridge.")).toBeInTheDocument();
+		expect(screen.queryByText("Eggcellent choice.")).not.toBeInTheDocument();
+	});
+
 	it("shows the canonical food name instead of a personal list name", () => {
 		render(NutritionDetailView, {
 			props: {

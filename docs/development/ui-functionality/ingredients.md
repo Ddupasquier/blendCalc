@@ -43,6 +43,12 @@ the baseline for other views.
   Opening the card remains the separate path to Nutrition Details; it closes the search
   sheet, and browser Back to the search route reopens it on Search foods rather than
   the method chooser. Leaving the search and nutrition routes resets that choice.
+- A new add, whether from a search result, Nutrition Details, manual entry or a scan,
+  may show the food's reviewed food-added line once, beneath the factual outcome, and
+  announce it through a polite status. It appears only with Playful messages on, never
+  after a duplicate, a move or a failed add, and never for a food with a recall, a
+  preference warning or alcohol label details. In search it sits under the added
+  result until another add starts or search closes.
 - Fridge and Shopping List membership remains exclusive throughout search placement;
   never instruct users to open another view merely to complete a known list move.
 
@@ -192,8 +198,10 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
 - close the form after a successful add instead of opening another blank form, then open
   the new food's details with one status line naming the list it joined, such as
   `Added to Fridge.`; for a shared food the line first says it is being sent for
-  community review, then shows the review's own message or its warning. The line
-  clears once the person leaves those details and never returns after a reload;
+  community review, then shows the review's own message or its warning. A new add may
+  carry the food-added line from Food Search inside that status, and a review warning
+  removes it. The line clears once the person leaves those details and never returns
+  after a reload;
 - when an exact saved barcode matches a current shared product but meaningful entered
   package data differs, keep the existing list item and accepted catalog revision
   unchanged; before sharing is enabled, immediately explain that the saved entry has
@@ -232,8 +240,8 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   nutrition crop. Recognition is not guaranteed for every physical package; direct
   mobile review must still include clear, sideways, skewed, faint, low-contrast, dense,
   and partial labels;
-- after a successful add, an applicable reviewed food-symbol trigger may add one quiet
-  broad-audience line beneath the factual outcome; unknown foods simply omit it;
+- after a successful add, the food-added line follows the Food Search rule; unknown
+  foods simply omit it;
 - reuse an existing matching private food rather than ending in a duplicate-name error;
 - keep private saving available after detaching a barcode that belongs to a different
   product.

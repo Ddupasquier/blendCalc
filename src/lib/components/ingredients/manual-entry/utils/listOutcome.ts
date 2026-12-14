@@ -83,6 +83,11 @@ export const addManualEntryFoodToDestination = async ({
 		destination: saveDestination,
 		addedToList: true,
 		source: "manual-entry",
+		// Matches the wording below: anything else reached here is a new add.
+		listResult:
+			listResult === "duplicate" || listResult === "moved"
+				? listResult
+				: "added",
 		confirmation:
 			listResult === "duplicate"
 				? `Already in ${destinationLabel}.`

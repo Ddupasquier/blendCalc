@@ -30,6 +30,7 @@
 		renamingItem,
 		scanSignal,
 		searchAddFoodId,
+		searchAddedDelight = null,
 		destinationListKey,
 		destinationListFoodIdentityKeys,
 		otherListFoodIdentityKeys,
@@ -41,6 +42,7 @@
 		selectedFood,
 		selectedFoodShowListActions,
 		selectedFoodConfirmation = null,
+		allowPlayfulMessages = true,
 		correctionFood,
 		sortOptions,
 		canAdjustImagePlacement,
@@ -173,6 +175,7 @@
 		onManualEntry={onOpenManualEntry}
 		onAdd={onAddSearchResult}
 		addingFoodId={searchAddFoodId}
+		addedDelight={searchAddedDelight}
 		{destinationListKey}
 		{destinationListFoodIdentityKeys}
 		{otherListFoodIdentityKeys}
@@ -195,6 +198,7 @@
 		<NutritionDetailView
 			food={selectedFood}
 			confirmation={selectedFoodConfirmation}
+			{allowPlayfulMessages}
 			showListActions={selectedFoodShowListActions}
 			{listMembership}
 			{canAdjustImagePlacement}

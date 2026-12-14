@@ -21,6 +21,16 @@ const spinach: FoodItem = {
 	foodNutrients: [],
 };
 
+const eggs: FoodItem = {
+	fdcId: 171287,
+	description: "Egg, whole, raw",
+	foodNutrients: [],
+	symbolKey: "eggs",
+};
+
+const getAnnouncement = () =>
+	document.querySelector<HTMLElement>('p.sr-only[aria-live="polite"]');
+
 describe("NutritionListActions", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -36,7 +46,9 @@ describe("NutritionListActions", () => {
 			},
 		});
 
-		await fireEvent.click(screen.getByRole("button", { name: "Add to Fridge" }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Add to Fridge" }),
+		);
 		await waitFor(() => {
 			expect(mocks.addFoodToIngredientList).toHaveBeenCalledWith(
 				MIX_STORAGE_KEYS.fridge,
@@ -44,7 +56,9 @@ describe("NutritionListActions", () => {
 			);
 		});
 
-		await fireEvent.click(screen.getByRole("button", { name: "Shopping List" }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Shopping List" }),
+		);
 		await waitFor(() => {
 			expect(mocks.addFoodToIngredientList).toHaveBeenLastCalledWith(
 				MIX_STORAGE_KEYS.shoppingList,
@@ -53,6 +67,57 @@ describe("NutritionListActions", () => {
 		});
 		expect(mocks.addFoodToIngredientList).toHaveBeenCalledTimes(2);
 	});
+
+	it("shows and announces the food's playful line only after a new add", async () => {
+		const { rerender } = render(NutritionListActions, {
+			props: { food: eggs, showListActions: true },
+		});
+		expect(getAnnouncement()).toHaveTextContent("");
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Add to Fridge" }),
+		);
+
+		await waitFor(() => {
+			expect(getAnnouncement()).toHaveTextContent("Eggcellent choice.");
+		});
+		const visibleLine = screen
+			.getAllByText("Eggcellent choice.")
+			.find((element) => element !== getAnnouncement());
+		expect(visibleLine?.closest('[aria-hidden="true"]')).not.toBeNull();
+
+		// Another food opening in the same view does not inherit the line.
+		rerender({ food: spinach });
+		expect(screen.queryByText("Eggcellent choice.")).not.toBeInTheDocument();
+	});
+
+	it.each([
+		["an existing list item", "duplicate", true],
+		["a failed add", "error", true],
+		["Playful messages off", "added", false],
+	] as const)(
+		"shows no playful line for %s",
+		async (_case, result, allowPlayfulMessages) => {
+			mocks.addFoodToIngredientList.mockResolvedValue(result);
+			render(NutritionListActions, {
+				props: { food: eggs, showListActions: true, allowPlayfulMessages },
+			});
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Add to Fridge" }),
+			);
+
+			await waitFor(() => {
+				expect(mocks.addFoodToIngredientList).toHaveBeenCalledOnce();
+			});
+			await waitFor(() => {
+				expect(
+					screen.getByRole("button", { name: "Add to Fridge" }),
+				).not.toBeDisabled();
+			});
+			expect(screen.queryByText("Eggcellent choice.")).not.toBeInTheDocument();
+		},
+	);
 
 	it.each([
 		["Fridge", { inFridge: true, inShoppingList: false }],
@@ -68,10 +133,12 @@ describe("NutritionListActions", () => {
 				},
 			});
 
-			expect(screen.queryByRole("button", { name: "Add to Fridge" }))
-				.not.toBeInTheDocument();
-			expect(screen.queryByRole("button", { name: "Shopping List" }))
-				.not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: "Add to Fridge" }),
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: "Shopping List" }),
+			).not.toBeInTheDocument();
 			expect(screen.queryByText(/already in/i)).not.toBeInTheDocument();
 		},
 	);

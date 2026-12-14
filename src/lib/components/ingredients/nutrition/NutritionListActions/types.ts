@@ -5,4 +5,5 @@ export type NutritionListActionsProps = {
 	food?: FoodItem;
 	showListActions?: boolean;
 	listMembership?: IngredientListMembership;
+	allowPlayfulMessages?: boolean;
 };
