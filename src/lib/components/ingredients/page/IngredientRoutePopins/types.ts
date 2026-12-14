@@ -25,6 +25,8 @@ export type IngredientRoutePopinsProps = {
 	actionSheetItem: IngredientActionItem | null;
 	barcodeLookupBusy: boolean;
 	listLoading: boolean;
+	/** Saved ingredients matching the filter sheet's choices; null while unknown. */
+	filterResultCount?: number | null;
 	listMembership: IngredientListMembership;
 	imagePlacementItem: IngredientActionItem | null;
 	listQuery: string;
@@ -44,9 +46,6 @@ export type IngredientRoutePopinsProps = {
 	otherListFoodIdentityKeys: ReadonlySet<string>;
 	ingredientListIndex: CloudIngredientListIndex;
 	searchViewOpen: boolean;
-	/** Search foods stays the active method until the search route is left. */
-	searchMethodOpen: boolean;
-	onOpenSearchMethod: () => void;
 	provenanceOptions: readonly IngredientProvenanceOption[];
 	selectedFood: FoodItem | null;
 	selectedFoodShowListActions: boolean;
@@ -63,6 +62,8 @@ export type IngredientRoutePopinsProps = {
 	onCloseImagePlacement: () => void;
 	onCloseIngredientSheet: () => void;
 	onCloseBarcodeScanner: () => void;
+	/** Leave a failed scanner for the manual entry barcode field. */
+	onEnterBarcodeManually: () => void;
 	moveConfirmationRouteOpen: boolean;
 	onOpenMoveConfirmation: () => void;
 	onCloseMoveConfirmation: () => void;

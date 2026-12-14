@@ -62,9 +62,9 @@
 
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
+	// Pills are badges, so their text keeps the badge size on phones too.
 	:global(.metadata-pill) {
 		gap: $app-gap-inline-compact;
 		padding: $app-gap-2xs $app-gap-xs;
-		font-size: $app-font-size-2xs;
 	}
 }

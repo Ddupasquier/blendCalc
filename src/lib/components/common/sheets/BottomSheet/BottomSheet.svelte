@@ -1,4 +1,6 @@
 <script lang="ts">
+	import X from "$lib/assets/icons/X/X.svelte";
+	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import SheetBase from "$lib/components/common/sheets/SheetBase/SheetBase.svelte";
 	import type { BottomSheetProps } from "./types";
 
@@ -32,23 +34,39 @@
 >
 	<div class="bottom-sheet">
 		<div class="bottom-sheet__chrome">
+			<!-- The handle is a pointer shortcut; keyboards and assistive technology
+			     use the labelled Close sheet button in the header. -->
 			<button
 				class="bottom-sheet__handle"
 				type="button"
-				aria-label="Close sheet"
+				tabindex="-1"
+				aria-hidden="true"
 				onclick={onClose}
 			>
-				<span aria-hidden="true"></span>
+				<span></span>
 			</button>
 			<div class="bottom-sheet__header">
 				{#if title}
-					<h2 id={titleId}>{title}</h2>
+					<!-- Focus starts on the title, so a form sheet is announced without
+					     raising a phone keyboard over its first field. -->
+					<h2 id={titleId} tabindex="-1" data-dialog-initial-focus>
+						{title}
+					</h2>
 				{/if}
 				{#if titleAccessory}
 					<div class="bottom-sheet__title-accessory">
 						{@render titleAccessory()}
 					</div>
 				{/if}
+				<CircleIconButton
+					class="bottom-sheet__close"
+					label="Close sheet"
+					variant="soft"
+					size="small"
+					onclick={onClose}
+				>
+					<X size={16} strokeWidth={2.7} />
+				</CircleIconButton>
 			</div>
 		</div>
 		<div class="bottom-sheet__content">

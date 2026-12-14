@@ -9,10 +9,11 @@
 	<ul class="saved-recipe-goals" aria-label="Saved recipe goal progress">
 		{#each goals as goal (goal.nutrientId)}
 			<li>
+				<!-- Progress is not a warning: only a met goal is coloured. -->
 				<MetadataPill
 					label={goal.label}
 					value={`${goal.percent}%`}
-					tone={goal.tone}
+					tone={goal.tone === "success" ? "success" : "neutral"}
 				/>
 			</li>
 		{/each}

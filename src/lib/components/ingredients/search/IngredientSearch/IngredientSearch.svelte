@@ -234,6 +234,7 @@
 			<Search class="search-icon" />
 			<input
 				bind:this={searchInputElement}
+				data-dialog-initial-focus={autofocus || undefined}
 				id="ingredient-search"
 				name="ingredient-search"
 				type="search"

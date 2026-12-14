@@ -324,7 +324,7 @@ test("manual entry defers required warnings until a forward attempt", async ({
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	await expect(dialog).toBeVisible();
 	await expect(
 		dialog.getByText("Name must be at least 3 characters"),
@@ -342,7 +342,7 @@ test("manual-entry progress tabs perform the same forward validation", async ({
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	await dialog.getByRole("tab", { name: "Macros" }).click();
 
 	await expect(dialog.getByRole("tab", { name: "Identity" })).toHaveAttribute(
@@ -386,7 +386,7 @@ test("manual entry shows duplicate and move actions for the selected list", asyn
 	try {
 		await page.goto("/ingredients/fridge/manual-entry");
 		await waitForAppReady(page);
-		const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 		await dialog
 			.getByLabel("Food name")
 			.fill("Manual Entry Membership Product");
@@ -527,7 +527,7 @@ test("@mobile a reviewed product correction reveals sharing evidence without a v
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	await barcodeInput.fill(reviewedUpdateTimingBarcode);
 	await barcodeInput.press("Tab");
@@ -641,7 +641,7 @@ test("manual entry shows one message when its reference catalog response is unav
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	await dialog.getByLabel("Food name").fill("Reference data regression food");
 	await dialog.getByRole("button", { name: "Category" }).click();
 	const categorySearch = dialog.getByRole("searchbox", {
@@ -702,7 +702,7 @@ test("manual barcode entry shows input-bound progress until lookup finishes", as
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	const loadingFrame = barcodeInput.locator("xpath=parent::span");
 	const continueButton = dialog.getByRole("button", { name: "Continue" });
@@ -786,7 +786,7 @@ test("barcode autofill keeps internal unmapped source nutrition out of user copy
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	await dialog.getByLabel("UPC / Barcode").fill(barcode);
 	await dialog.getByLabel("UPC / Barcode").press("Tab");
 	await expect(
@@ -846,7 +846,7 @@ test("a source product can save privately without optional photos", async ({
 	const openProductAtShare = async () => {
 		await page.goto("/ingredients/fridge/manual-entry");
 		await waitForAppReady(page);
-		const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 		const barcodeInput = dialog.getByLabel("UPC / Barcode");
 		await barcodeInput.fill(optionalPhotoProductBarcode);
 		await barcodeInput.press("Tab");
@@ -996,7 +996,7 @@ test("an optional source product photo enters moderation", async ({
 	try {
 		await page.goto("/ingredients/fridge/manual-entry");
 		await waitForAppReady(page);
-		const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 		const barcodeInput = dialog.getByLabel("UPC / Barcode");
 		await barcodeInput.fill(optionalPhotoProductBarcode);
 		await barcodeInput.press("Tab");
@@ -1098,7 +1098,7 @@ test("@desktop @mobile @compatibility front-photo upload stays responsive before
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	await barcodeInput.fill(optionalPhotoProductBarcode);
 	await barcodeInput.press("Tab");
@@ -1312,7 +1312,7 @@ test("regulated alcohol lookup keeps sparse nutrition honest before Share", asyn
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	await barcodeInput.fill("850027056715");
 	await barcodeInput.press("Tab");
@@ -1360,7 +1360,7 @@ test("the DB-backed category picker searches, selects, and restores focus", asyn
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	await dialog.getByLabel("Food name").fill("Playwright lentil bowl");
 	const categoryTrigger = dialog.getByRole("button", { name: "Category" });
 	await expect(categoryTrigger).toBeEnabled();
@@ -1431,7 +1431,7 @@ test("the category picker remains keyboard-operable and unclipped at 200% zoom",
 			document.documentElement.style.zoom = "2";
 		});
 
-		const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 		const foodName = dialog.getByLabel("Food name");
 		await foodName.fill("Chocolate Dough Protein Bar");
 		await expect
@@ -1579,7 +1579,7 @@ test("manual entry renders every approved DB nutrient group and field", async ({
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	await dialog.getByLabel("Food name").fill("DB Nutrient Group Test");
 	await dialog.getByRole("button", { name: "Category" }).click();
 	const categorySearch = dialog.getByRole("searchbox", {
@@ -1778,7 +1778,7 @@ test("canonical categories persist across saved cards and nutrition details", as
 
 		await page.goto("/ingredients/fridge/manual-entry");
 		await waitForAppReady(page);
-		const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 		await dialog.getByLabel("Food name").fill(canonicalCategoryDisplayTestName);
 		await dialog.getByRole("button", { name: "Category" }).click();
 		const categorySearch = dialog.getByRole("searchbox", {

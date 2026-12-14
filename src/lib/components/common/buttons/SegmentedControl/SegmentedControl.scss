@@ -270,10 +270,11 @@ $liquid-motion-easing: cubic-bezier(0.22, 0.72, 0.22, 1);
 		content: "";
 	}
 
+	// Counts are badges, so they keep the badge size on phones too.
 	.segmented-control__count {
 		min-width: 1rem;
 		margin-left: $app-gap-inline-compact;
 		padding: $app-gap-2xs $app-gap-inline-compact;
-		font-size: $app-font-size-2xs;
+		font-size: $app-font-size-xs;
 	}
 }

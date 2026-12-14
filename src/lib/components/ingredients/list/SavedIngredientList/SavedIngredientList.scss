@@ -47,7 +47,9 @@
 			auto-fit,
 			minmax(min(100%, $app-desktop-card-min-width), 1fr)
 		);
-		gap: $app-gap-lg;
+		// Cards carry their own inset around the image, so rows need only a small
+		// gap; columns keep the wide gap that separates each card's image lane.
+		gap: $app-gap-sm $app-gap-lg;
 	}
 
 	.saved-ingredient-list__cards > :global(:not([data-food-id])) {

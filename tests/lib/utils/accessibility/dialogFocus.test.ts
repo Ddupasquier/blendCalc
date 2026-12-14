@@ -34,6 +34,23 @@ describe("dialog focus management", () => {
 		expect(trigger).toHaveFocus();
 	});
 
+	it("starts on a named initial focus target before the first control", async () => {
+		const dialog = document.createElement("div");
+		const title = document.createElement("h2");
+		const close = document.createElement("button");
+		dialog.tabIndex = -1;
+		title.tabIndex = -1;
+		title.dataset.dialogInitialFocus = "";
+		title.textContent = "Filter and sort";
+		close.textContent = "Close sheet";
+		dialog.append(close, title);
+		document.body.append(dialog);
+
+		manageDialogFocus(dialog);
+		await Promise.resolve();
+		expect(title).toHaveFocus();
+	});
+
 	it("preserves intentional outside focus while a nonmodal dialog finishes closing", async () => {
 		const trigger = document.createElement("button");
 		const outsideControl = document.createElement("input");

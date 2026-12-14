@@ -35,9 +35,18 @@ const getFocusableElements = (container: HTMLElement) =>
 			element.getAttribute("aria-disabled") !== "true",
 	);
 
+// A dialog may name where focus starts, such as a sheet's title, so opening a form
+// announces it without moving into a field and raising a phone keyboard.
+const DIALOG_INITIAL_FOCUS_SELECTOR = "[data-dialog-initial-focus]";
+
 const focusDialogStart = (dialog: HTMLElement) => {
+	const namedStart = dialog.querySelector<HTMLElement>(
+		DIALOG_INITIAL_FOCUS_SELECTOR,
+	);
 	const [firstFocusableElement] = getFocusableElements(dialog);
-	(firstFocusableElement ?? dialog).focus({ preventScroll: true });
+	(namedStart ?? firstFocusableElement ?? dialog).focus({
+		preventScroll: true,
+	});
 };
 
 /** Returns the last open modal dialog in document order, the one in front. */

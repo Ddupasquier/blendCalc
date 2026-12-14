@@ -6,6 +6,7 @@ export type SavedIngredientCardProps = {
 	checked?: boolean;
 	selectionMode?: boolean;
 	moving?: boolean;
+	/** A remove chosen from the actions menu is still being saved. */
 	removing?: boolean;
 	moveDirection: "left" | "right";
 	moveLabel: string;
@@ -16,5 +17,4 @@ export type SavedIngredientCardProps = {
 	onPreview: () => void;
 	onMove: () => void;
 	onActions: () => void;
-	onRemove: () => void;
 };

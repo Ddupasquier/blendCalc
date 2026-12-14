@@ -196,10 +196,6 @@
 		getIngredientListTab(page.url),
 	);
 	let searchViewOpen = $state(false);
-	// Owned here rather than by the search view: opening a result's Nutrition
-	// Details closes the search sheet, and browser Back must reopen it on
-	// Search foods instead of the method chooser.
-	let searchMethodOpen = $state(false);
 	let compactTopHidden = $state(false);
 	let searchAddFoodId = $state<number | null>(null);
 	let searchAddedDelight = $state<SearchAddedDelight | null>(null);
@@ -309,6 +305,17 @@
 	);
 	const selectedActiveItemIds = $derived.by(
 		() => selectedListItemIds[activeList] ?? [],
+	);
+	// A truly empty list has nothing to search or filter; its empty state offers
+	// Add ingredient instead.
+	const activeListEmpty = $derived(
+		!listLoading &&
+			!listLoadingError &&
+			!listFavoritesOnly &&
+			!listQuery.trim() &&
+			listSafetyFilter === FOOD_SAFETY_FILTER_VALUES.all &&
+			activeTotalCount === 0 &&
+			activeRawList.length === 0,
 	);
 	const selectedFoodListMembership = $derived.by<IngredientListMembership>(
 		() => {
@@ -684,14 +691,9 @@
 		compactTopHidden = direction === "down";
 	};
 
-	const openSearchMethod = () => {
-		searchMethodOpen = true;
-	};
-
 	const closeSearchView = () => {
 		searchViewOpen = false;
 		searchAddedDelight = null;
-		searchMethodOpen = false;
 		void closeRoutedPopin();
 	};
 
@@ -1117,10 +1119,9 @@
 		setSelectedIds(activeList, []);
 	};
 
-	const enterSelectionMode = (foodId?: number) => {
+	const enterSelectionMode = (foodId: number) => {
 		if (movingItem || removingItem) return;
 		selectionMode = true;
-		if (foodId === undefined) return;
 		const currentIds = selectedListItemIds[activeList] ?? [];
 		if (!currentIds.includes(foodId)) {
 			setSelectedIds(activeList, [...currentIds, foodId]);
@@ -1345,8 +1346,8 @@
 		listSort = nextSort;
 		listSafetyFilter = safetyFilter;
 		listFavoritesOnly = favoritesOnly;
-		void closeIngredientSheet();
 
+		// Choices apply as they are made; the sheet stays open until it is closed.
 		if (unchanged || favoritesOnly) return;
 		void loadLists({ resetViewport: true });
 	};
@@ -1375,12 +1376,6 @@
 		// added food's line so it never returns when search reopens.
 		if (routeState.view !== INGREDIENT_ROUTE_VIEWS.search) {
 			searchAddedDelight = null;
-		}
-		if (
-			routeState.view !== INGREDIENT_ROUTE_VIEWS.search &&
-			routeState.view !== INGREDIENT_ROUTE_VIEWS.nutrition
-		) {
-			searchMethodOpen = false;
 		}
 
 		if (routeState.modal === INGREDIENT_ROUTE_MODALS.barcodeScanner) {
@@ -1541,7 +1536,7 @@
 	<ViewTop compactHidden={compactTopHidden}>
 		<ViewHeader
 			title="Ingredients"
-			subtitle="Fridge is what you have. Shopping is what you need. Reuse foods to see what your recipes provide."
+			subtitle="Foods you have and foods you need."
 		/>
 
 		<IngredientsSearchPanel
@@ -1550,6 +1545,7 @@
 			filtersActive={activeSheet === "filters" ||
 				listFavoritesOnly ||
 				listSafetyFilter !== FOOD_SAFETY_FILTER_VALUES.all}
+			showSavedListControls={!activeListEmpty}
 			onOpenSearch={openSearchView}
 			onToggleFilters={toggleFilters}
 		/>
@@ -1591,6 +1587,7 @@
 					resetKey={listViewResetKey}
 					{allowPlayfulMessages}
 					onSelectAll={selectAllActiveItems}
+					onAddIngredient={openSearchView}
 					onEnterSelection={enterSelectionMode}
 					onCancelSelection={cancelSelectionMode}
 					onMoveSelection={moveSelectedItems}
@@ -1598,7 +1595,6 @@
 					onToggle={(foodId) => toggleBulkSelection(activeList, foodId)}
 					onPreview={(food) => handleSelect(food, activeList)}
 					onActions={(food) => openActionSheet(activeList, food)}
-					onRemove={(foodId) => removeFromList(activeList, foodId)}
 					onRevealMore={revealMoreActiveItems}
 					onScrollDirectionChange={handleListScrollDirectionChange}
 				>
@@ -1630,6 +1626,9 @@
 	{actionSheetItem}
 	{barcodeLookupBusy}
 	{listLoading}
+	filterResultCount={listFavoritesOnly || searchViewOpen
+		? null
+		: activeTotalCount}
 	listMembership={selectedFoodListMembership}
 	{imagePlacementItem}
 	{listQuery}
@@ -1648,8 +1647,6 @@
 	{otherListFoodIdentityKeys}
 	ingredientListIndex={listIndex}
 	{searchViewOpen}
-	{searchMethodOpen}
-	onOpenSearchMethod={openSearchMethod}
 	{provenanceOptions}
 	{selectedFood}
 	{selectedFoodShowListActions}
@@ -1669,6 +1666,10 @@
 	onCloseRename={closeRenameDialog}
 	onCloseSearch={closeSearchView}
 	onCloseBarcodeScanner={closeBarcodeScanner}
+	onEnterBarcodeManually={() => {
+		barcodeScannerReturnFocusTarget = null;
+		openManualEntry();
+	}}
 	moveConfirmationRouteOpen={ingredientRouteState.modal ===
 		INGREDIENT_ROUTE_MODALS.moveIngredient}
 	onOpenMoveConfirmation={openMoveConfirmation}

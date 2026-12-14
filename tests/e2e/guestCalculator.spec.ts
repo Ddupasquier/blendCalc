@@ -226,7 +226,7 @@ test("guest label entry adds directly to the Mix without private saving or produ
 	await page.goto("/mix/ingredients/manual-entry");
 	await waitForAppReady(page);
 	const dialog = page.getByRole("dialog", {
-		name: "Enter Manually",
+		name: "Enter from a label",
 		exact: true,
 	});
 	const close = dialog.getByRole("button", {
@@ -237,7 +237,12 @@ test("guest label entry adds directly to the Mix without private saving or produ
 		name: "Continue",
 		exact: true,
 	});
-	await expect(close).toBeFocused();
+	// Focus starts on the sheet title, so no phone keyboard opens over the form.
+	const title = dialog.getByRole("heading", {
+		name: "Enter from a label",
+		exact: true,
+	});
+	await expect(title).toBeFocused();
 	await continueButton.focus();
 	await page.keyboard.press("Tab");
 	await expect(close).toBeFocused();
@@ -258,7 +263,7 @@ test("guest label entry adds directly to the Mix without private saving or produ
 	await expect(labelEntry).toBeFocused();
 	await labelEntry.click();
 	await expect(page).toHaveURL(/\/mix\/ingredients\/manual-entry$/);
-	await expect(close).toBeFocused();
+	await expect(title).toBeFocused();
 	const name = "QA Guest label experiment";
 	await dialog
 		.getByRole("textbox", { name: "Food name", exact: true })
@@ -733,7 +738,7 @@ test("closing the guest barcode scanner moves focus into manual entry, not behin
 	await picker
 		.getByRole("button", { name: "Scan barcode", exact: true })
 		.click();
-	const scanner = page.getByRole("dialog", { name: "Scan Barcode" });
+	const scanner = page.getByRole("dialog", { name: "Scan barcode" });
 	const closeScanner = scanner.getByRole("button", {
 		name: "Close barcode scanner",
 	});
@@ -742,7 +747,7 @@ test("closing the guest barcode scanner moves focus into manual entry, not behin
 	await expect(scanner).toBeHidden();
 	await expect(page).toHaveURL(/\/mix\/ingredients\/manual-entry$/);
 	const manualEntry = page.getByRole("dialog", {
-		name: "Enter Manually",
+		name: "Enter from a label",
 		exact: true,
 	});
 	await expect(manualEntry).toBeVisible();
@@ -785,6 +790,6 @@ test("the real guest barcode API allows one successful lookup and then requires 
 		/\/auth\?next=%2Fmix%2Fingredients%2Fbarcode-scanner$/i,
 	);
 	await expect(
-		page.getByRole("dialog", { name: "Scan Barcode", exact: true }),
+		page.getByRole("dialog", { name: "Scan barcode", exact: true }),
 	).toHaveCount(0);
 });

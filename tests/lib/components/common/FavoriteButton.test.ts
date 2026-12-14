@@ -150,6 +150,8 @@ describe("FavoriteButton pending request ownership", () => {
 		render(FavoriteButton, { props: { ...firstTarget, presentation: "menu" } });
 		const action = screen.getByRole("button", { name: "Favorite: First food" });
 		expect(action).toHaveTextContent("Favorite");
+		// In a menu, Favorite is a row like the sheet's other actions.
+		expect(action).toHaveClass("bottom-sheet-action");
 		await fireEvent.click(action);
 		await fireEvent.click(action);
 		expect(fetchMock).toHaveBeenCalledTimes(1);

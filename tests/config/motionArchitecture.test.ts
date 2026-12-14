@@ -21,10 +21,7 @@ const getFiles = (directory: string, extensions: string[]): string[] =>
 		return [];
 	});
 
-// Both tests walk and read the src tree (about 370 Svelte files, then about 230
-// stylesheets). Cold reads from the development Mac's external checkout drive
-// can pass the 5 s default while Vitest runs other files in parallel.
-describe("functional motion architecture", { timeout: 20_000 }, () => {
+describe("functional motion architecture", () => {
 	it("routes JavaScript-driven Svelte transition timing through reduced-motion handling", () => {
 		const unsafeTransitionFiles = getFiles(sourceRoot, [".svelte"])
 			.filter((path) => readFileSync(path, "utf8").includes("transition:"))

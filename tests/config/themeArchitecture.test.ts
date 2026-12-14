@@ -100,8 +100,6 @@ describe("theme architecture", () => {
 		expect(themes).toContain(':root[data-theme="system"]');
 	});
 
-	// Reads every stylesheet in src (about 230); see the SCSS architecture
-	// retired-token scan for why it needs more than the 5 s default.
 	it("keeps theme-sensitive component colors on semantic roles", () => {
 		const violations = collectScssFiles("src")
 			.map((path) => relative(".", path))
@@ -119,7 +117,7 @@ describe("theme architecture", () => {
 		expect(variables).toContain(
 			"$app-shell-overlay-backdrop: var(--app-shell-overlay-backdrop)",
 		);
-	}, 20_000);
+	});
 
 	it.each(["light", "dark"] as const)(
 		"keeps core %s-theme text pairs at WCAG AA contrast",

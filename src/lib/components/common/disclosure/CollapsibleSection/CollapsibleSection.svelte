@@ -15,6 +15,7 @@
 		class: className = "",
 		onOpenChange,
 		summaryEnd,
+		summaryDetail,
 		children,
 	}: CollapsibleSectionProps = $props();
 </script>
@@ -26,7 +27,7 @@
 	use:animatedDetails={{ open, onOpenChange }}
 	{open}
 >
-	<summary>
+	<summary class:collapsible-section__summary--detailed={summaryDetail}>
 		<span class="collapsible-section__heading">
 			<DisclosureChevron class="collapsible-section__chevron" />
 			<svelte:element
@@ -50,6 +51,11 @@
 		{#if summaryEnd}
 			<span class="collapsible-section__actions">
 				{@render summaryEnd()}
+			</span>
+		{/if}
+		{#if summaryDetail}
+			<span class="collapsible-section__summary-detail">
+				{@render summaryDetail()}
 			</span>
 		{/if}
 	</summary>

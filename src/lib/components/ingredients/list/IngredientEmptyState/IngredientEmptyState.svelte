@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Leaf from "$lib/assets/icons/Leaf/Leaf.svelte";
 	import ShoppingBag from "$lib/assets/icons/ShoppingBag/ShoppingBag.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import CircularIconFrame from "$lib/components/common/icons/CircularIconFrame/CircularIconFrame.svelte";
 	import SecondaryDelightMessage from "$lib/components/common/feedback/SecondaryDelightMessage/SecondaryDelightMessage.svelte";
 	import { resolveDelightMessage } from "$lib/utils/delight/delightMessages";
@@ -12,6 +13,7 @@
 		activeList,
 		hasItems,
 		allowPlayfulMessages = true,
+		onAddIngredient,
 	}: IngredientEmptyStateProps = $props();
 
 	const title = $derived(
@@ -26,9 +28,9 @@
 			return `No ${getIngredientListLabel(activeList).toLowerCase()} ingredients match. Try another search or clear your filters.`;
 		}
 		if (activeList === MIX_STORAGE_KEYS.fridge) {
-			return "Keep foods you have here so they are easy to find next time. Choose Add ingredient to search, scan a barcode, or enter food from a label.";
+			return "Keep foods you have here so your next Mix is quicker to build. Add one by searching, scanning its barcode or entering it from a label.";
 		}
-		return "Keep foods you need here. Choose Add ingredient to search, scan a barcode, or enter food from a label.";
+		return "Keep foods you need here. Add one by searching, scanning its barcode or entering it from a label.";
 	});
 	const delightMessage = $derived(
 		!hasItems && activeList === MIX_STORAGE_KEYS.fridge
@@ -56,6 +58,11 @@
 	</CircularIconFrame>
 	<h2>{title}</h2>
 	<p>{message}</p>
+	{#if !hasItems && onAddIngredient}
+		<RoundedActionButton variant="primary" onclick={onAddIngredient}>
+			Add your first ingredient
+		</RoundedActionButton>
+	{/if}
 	<SecondaryDelightMessage
 		class="ingredient-empty-state__delight"
 		message={delightMessage}

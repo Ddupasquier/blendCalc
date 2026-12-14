@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import BackButton from "$lib/components/common/buttons/BackButton/BackButton.svelte";
+	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import type { BarcodeScannerDialogProps } from "./types";
 	import {
@@ -14,7 +15,12 @@
 		trapDialogFocus,
 	} from "$lib/utils/accessibility/dialogFocus";
 
-	let { open, onDetected, onClose }: BarcodeScannerDialogProps = $props();
+	let {
+		open,
+		onDetected,
+		onClose,
+		onEnterManually,
+	}: BarcodeScannerDialogProps = $props();
 
 	let video = $state<HTMLVideoElement>();
 	let dialogElement = $state<HTMLDivElement | null>(null);
@@ -27,6 +33,12 @@
 		stopScanner?.();
 		stopScanner = null;
 		onClose();
+	};
+
+	const enterManually = () => {
+		stopScanner?.();
+		stopScanner = null;
+		onEnterManually?.();
 	};
 
 	const handleDialogKeydown = (event: KeyboardEvent) => {
@@ -116,7 +128,7 @@
 					onclick={close}
 				/>
 				<div>
-					<h2 id="barcode-scanner-title">Scan Barcode</h2>
+					<h2 id="barcode-scanner-title">Scan barcode</h2>
 					<p id="barcode-scanner-help">
 						Align the barcode or GS1 product QR code within the frame.
 					</p>
@@ -141,7 +153,16 @@
 			</div>
 
 			{#if error}
-				<StatusMessage tone="danger" message={error} />
+				<div class="barcode-scanner__fallback">
+					<StatusMessage tone="danger" message={error} />
+					{#if onEnterManually}
+						<RoundedActionButton
+							variant="primary"
+							fullWidth
+							onclick={enterManually}>Enter barcode</RoundedActionButton
+						>
+					{/if}
+				</div>
 			{/if}
 		</div>
 	</div>

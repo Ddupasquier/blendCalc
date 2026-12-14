@@ -1,10 +1,9 @@
+/** The selection bar; selection starts from a card's long press or its actions menu. */
 export type IngredientBulkActionsProps = {
-	selectionMode: boolean;
 	selectedCount: number;
 	selectableCount: number;
 	moveTargetLabel: string;
 	moving?: boolean;
-	onEnterSelection: () => void;
 	onSelectAll: () => void;
 	onCancel: () => void;
 	onMove: () => void;

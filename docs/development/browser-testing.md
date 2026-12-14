@@ -140,10 +140,12 @@ Reviewed image snapshots are macOS baselines and run locally. Remote Linux jobs 
 structural layout, responsive bounds, accessibility, and interaction checks; they skip
 platform-specific pixel comparisons rather than approving unreviewed Linux images.
 
-Tracked visual baselines currently cover the approved Ingredients composition plus the
-current Mix and Saved Recipes compositions at desktop Chromium and the shared 360×740
-phone viewport. Profile and Moderation remain outside snapshot approval until their
-planned visual rebuilds are complete.
+Tracked visual baselines currently cover the approved Ingredients composition, the
+current Mix and Saved Recipes compositions, the Profile food and email preference
+panels, the password update card, and the signed-out landing hero and sign-in card in
+both themes, at desktop Chromium and the shared 360×740 phone viewport. Other Profile
+views and Moderation remain outside snapshot approval until their planned visual
+rebuilds are complete.
 
 After `npm run test:e2e:prepare && npm run test:e2e:server` prepares the database, build, and preview server,
 use another terminal for focused iteration without repeating setup:

@@ -90,9 +90,10 @@ assertion in the same change.
 ## Development Workflow
 
 For added or modified regular public Markdown, Quick and Feature checks select formatting and the
-focused documentation contracts instead of application compilation, browser or database
-work. The same strict scope decision is used in CI. Renderer, configuration, dependency,
-renamed, deleted, executable, symlinked, private, mixed or uncertain changes retain their existing source/affected checks.
+`tests/config` guards, which include the documentation contracts, instead of application
+compilation, browser or database work. The same strict scope decision is used in CI.
+Renderer, configuration, dependency, renamed, deleted, executable, symlinked, private,
+mixed or uncertain changes retain their existing source/affected checks.
 Explicit Release and Exhaustive checks remain broad. Documentation site contracts build
 and inspect the generated pages; the publication workflow creates the deployable build.
 
@@ -128,7 +129,9 @@ node scripts/operations/quality/run_affected_tests.mjs browser
 npx playwright test tests/e2e/affectedInteractions.spec.ts --project=desktop-chromium
 ```
 
-`npm run test:affected` selects related Vitest files from the current diff.
+`npm run test:affected` selects related Vitest files from the current diff, then runs
+every `tests/config` guard. The guards read source, style and documentation files
+instead of importing them, so import tracing cannot tell which ones a change affects.
 `npm run test:e2e:affected` prepares the browser environment and selects routed specs
 from the same ownership map, using desktop Chromium. Run the selector directly during
 an existing browser-test session so Supabase and the production build are not prepared again.
@@ -192,7 +195,8 @@ validates that receipt; `npm run verify:promotion -- --against <candidate-ref>` 
 an exact Git-tree promotion without rerunning the suite. Both paths fail closed on a
 dirty or changed tree. `--force-full` deliberately bypasses local reuse.
 
-GitHub runs affected Vitest and Chromium browser coverage on feature pull requests.
+GitHub runs affected Vitest, every `tests/config` guard and Chromium browser coverage on
+feature pull requests.
 Verify runs on PR changes and protected integration-branch pushes, avoiding duplicate
 feature push and PR runs. Shared browser ownership expands the affected Chromium
 selection without triggering the release matrix. Narrow domain changes retain their
@@ -275,7 +279,12 @@ only the focused architecture and documentation checks that govern the changed t
 
 Vitest separates work by runtime instead of paying for jsdom in every file:
 
-- Source, server, architecture, and pure-utility files run in Node threads.
+- Source, server, and pure-utility files run in Node threads.
+- Architecture guards in `tests/config` run in their own Node project, `config`. They
+  read whole source, style and documentation trees, which can pass Vitest's 5-second
+  default under a loaded full run on the external checkout drive, so each test there
+  has a 20-second budget. Give a guard more only for a measured reason. `npm run
+test:node` runs the `node` and `config` projects.
 - Rendered component and browser-utility files use file-isolated threads with jsdom.
 - The separate OCR component runtime project keeps its maintained command and the
   same isolated thread pool.

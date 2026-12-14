@@ -29,25 +29,54 @@ const stableViewSnapshots = [
 	},
 ] as const;
 
+// The landing page has its own hero instead of the guest access card that the
+// sign-in page keeps, so each signed-out view names the element it approves.
+const landingRootSelector = ".landing-hero";
+const guestAccessRootSelector = ".guest-access-page-shell__card";
+
 const guestAccessSnapshots = [
-	{ route: "/", snapshotName: "guest-landing.png", theme: "light" },
-	{ route: "/auth", snapshotName: "guest-authentication.png", theme: "light" },
+	{
+		route: "/",
+		snapshotName: "guest-landing.png",
+		theme: "light",
+		composition: "landing",
+		rootSelector: landingRootSelector,
+	},
+	{
+		route: "/auth",
+		snapshotName: "guest-authentication.png",
+		theme: "light",
+		composition: "guest access",
+		rootSelector: guestAccessRootSelector,
+	},
 	{
 		route: "/auth",
 		snapshotName: "guest-authentication-sign-in.png",
 		theme: "light",
+		composition: "real sign-in",
+		rootSelector: guestAccessRootSelector,
 		realSignIn: true,
 	},
-	{ route: "/", snapshotName: "guest-landing-dark.png", theme: "dark" },
+	{
+		route: "/",
+		snapshotName: "guest-landing-dark.png",
+		theme: "dark",
+		composition: "landing",
+		rootSelector: landingRootSelector,
+	},
 	{
 		route: "/auth",
 		snapshotName: "guest-authentication-dark.png",
 		theme: "dark",
+		composition: "guest access",
+		rootSelector: guestAccessRootSelector,
 	},
 	{
 		route: "/auth",
 		snapshotName: "guest-authentication-sign-in-dark.png",
 		theme: "dark",
+		composition: "real sign-in",
+		rootSelector: guestAccessRootSelector,
 		realSignIn: true,
 	},
 ] as const;
@@ -84,9 +113,7 @@ for (const view of stableViewSnapshots) {
 
 for (const view of guestAccessSnapshots) {
 	test(
-		`${view.route} keeps the shared ${view.theme} ${
-			"realSignIn" in view && view.realSignIn ? "real sign-in" : "guest access"
-		} composition`,
+		`${view.route} keeps the shared ${view.theme} ${view.composition} composition`,
 		{ tag: "@mobile" },
 		async ({ context, page }, testInfo) => {
 			test.skip(
@@ -122,9 +149,9 @@ for (const view of guestAccessSnapshots) {
 			}
 			await waitForVisualStability(page);
 
-			await expect(
-				page.locator(".guest-access-page-shell__card"),
-			).toHaveScreenshot(view.snapshotName);
+			await expect(page.locator(view.rootSelector)).toHaveScreenshot(
+				view.snapshotName,
+			);
 		},
 	);
 }

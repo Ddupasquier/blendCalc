@@ -141,14 +141,18 @@ $card-action-reflow-breakpoint: 320px;
 	gap: $app-gap-2xs;
 	min-width: 0;
 
+	// A name may take two lines before its ellipsis, so phones show most names in
+	// full beside the card's actions.
 	strong {
+		display: -webkit-box;
 		overflow: hidden;
 		color: $app-shell-text-primary;
 		font-size: $app-font-size-md;
 		font-weight: $app-font-weight-heavy;
 		line-height: $app-line-height-heading;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
 	}
 
 	@if $supporting-copy {

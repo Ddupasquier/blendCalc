@@ -153,17 +153,17 @@ follow the task-specific guide before running database or privileged operations.
 
 ### Development And Verification
 
-| Command                              | Purpose                                                      |
-| ------------------------------------ | ------------------------------------------------------------ |
-| `npm run dev:test`                   | Start the isolated TEST application after local setup.       |
-| `npm run docs -- [dev\|build\|test]` | Preview, build, or test the documentation site.              |
-| `npm run check`                      | Run TypeScript and Svelte diagnostics.                       |
-| `npm run lint`                       | Check TypeScript, Svelte, and SCSS.                          |
-| `npm run test:focused -- <path>`     | Run the Vitest coverage for a selected file or directory.    |
-| `npm run test:affected`              | Run Vitest coverage affected by the branch and working tree. |
-| `npm run build`                      | Create the production application build.                     |
-| `npm run format -- <paths...>`       | Format selected source or documentation files.               |
-| `npm run cleanup [-- --write]`       | Preview, or remove, local leftovers from finished work.      |
+| Command                              | Purpose                                                                                       |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `npm run dev:test`                   | Start the isolated TEST application after local setup.                                        |
+| `npm run docs -- [dev\|build\|test]` | Preview, build, or test the documentation site.                                               |
+| `npm run check`                      | Run TypeScript and Svelte diagnostics.                                                        |
+| `npm run lint`                       | Check TypeScript, Svelte, and SCSS.                                                           |
+| `npm run test:focused -- <path>`     | Run the Vitest coverage for a selected file or directory.                                     |
+| `npm run test:affected`              | Run Vitest coverage affected by the branch and working tree, plus every `tests/config` guard. |
+| `npm run build`                      | Create the production application build.                                                      |
+| `npm run format -- <paths...>`       | Format selected source or documentation files.                                                |
+| `npm run cleanup [-- --write]`       | Preview, or remove, local leftovers from finished work.                                       |
 
 Use [Testing Strategy](docs/development/testing.md) to select checks and
 [Browser Testing](docs/development/browser-testing.md) for browser coverage. Release

@@ -273,8 +273,16 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			page.getByText(`${prefix} recipe`, { exact: true }),
 		).toBeVisible();
 		await page.getByRole("link", { name: "Mix", exact: true }).click();
+		// Open saved recipe and Start new Mix live in Mix options.
+		const mixOptions = page.getByRole("dialog", {
+			name: "Mix options",
+			exact: true,
+		});
 		await page
-			.getByRole("link", { name: "Open saved recipe", exact: true })
+			.getByRole("button", { name: "Open mix options", exact: true })
+			.click();
+		await mixOptions
+			.getByRole("button", { name: "Open saved recipe", exact: true })
 			.click();
 		await expect(page).toHaveURL(/\/saved\?next=add-ingredients$/);
 		await openSavedRecipeInMix(page, `${prefix} recipe`);
@@ -284,6 +292,9 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			page.getByRole("dialog", { name: "Add ingredients", exact: true }),
 		).toHaveCount(0);
 		await page
+			.getByRole("button", { name: "Open mix options", exact: true })
+			.click();
+		await mixOptions
 			.getByRole("button", { name: "Start new Mix", exact: true })
 			.click();
 		const confirmation = page.getByRole("alertdialog", {
@@ -297,6 +308,9 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		await expect(confirmation).toBeHidden();
 		await expect(page.locator(".mix-header")).toContainText(`${prefix} recipe`);
 		await page
+			.getByRole("button", { name: "Open mix options", exact: true })
+			.click();
+		await mixOptions
 			.getByRole("button", { name: "Start new Mix", exact: true })
 			.click();
 		await confirmation
@@ -493,7 +507,7 @@ test.describe("guest calculator ingredient entry", () => {
 				.click();
 			await expect(page).toHaveURL(/\/mix\/ingredients\/barcode-scanner$/);
 			await expect(
-				page.getByRole("dialog", { name: "Scan Barcode", exact: true }),
+				page.getByRole("dialog", { name: "Scan barcode", exact: true }),
 			).toBeVisible();
 			await page
 				.getByRole("button", { name: "Close barcode scanner", exact: true })

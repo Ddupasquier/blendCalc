@@ -1,4 +1,7 @@
-import { openManualIngredientEntry } from "./support/ingredientEntry";
+import {
+	openManualIngredientEntry,
+	startIngredientSelection,
+} from "./support/ingredientEntry";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import type { Page, Request } from "@playwright/test";
 
@@ -186,11 +189,10 @@ test("Manual Entry preserves loaded Shopping List cards, selection, and scroll p
 	await revealAnotherIngredientPage(page);
 	await scrollIngredientListAwayFromTop(page);
 
-	await page.getByRole("button", { name: "Select items" }).click();
-	await ingredientList(page)
-		.locator(".saved-ingredient-card__select")
-		.nth(4)
-		.click();
+	await startIngredientSelection(
+		page,
+		ingredientList(page).locator(".saved-ingredient-card").nth(4),
+	);
 	await waitForIngredientListLayoutToSettle(page);
 	const expectedSnapshot = await readIngredientListSnapshot(page);
 	expect(expectedSnapshot.activeTabLabel).toContain("Shopping List");
@@ -203,7 +205,7 @@ test("Manual Entry preserves loaded Shopping List cards, selection, and scroll p
 	await openManualIngredientEntry(page);
 	await expect(page).toHaveURL(/\/ingredients\/shopping\/manual-entry$/);
 	await expect(
-		page.getByRole("dialog", { name: "Enter Manually" }),
+		page.getByRole("dialog", { name: "Enter from a label" }),
 	).toBeVisible();
 	await page.getByRole("button", { name: "Close sheet" }).click();
 	await expect(page).toHaveURL(/\/ingredients\/shopping$/);

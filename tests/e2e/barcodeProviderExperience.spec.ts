@@ -127,7 +127,7 @@ test("representative DB-first barcode results produce consistent manual-entry ex
 			await page.goto("/ingredients/fridge/manual-entry");
 			await waitForAppReady(page);
 
-			const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+			const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 			const barcodeInput = dialog.getByLabel("UPC / Barcode");
 			const responsePromise = page.waitForResponse(
 				(response) =>
@@ -227,7 +227,7 @@ test("representative DB-first barcode results produce consistent manual-entry ex
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	const missingBarcode = "04006381333931";
 	await page.route(
 		`**/api/products/barcode/${missingBarcode}`,
@@ -279,7 +279,7 @@ test("manual entry expands a printed UPC-E before provider lookup", async ({
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	const responsePromise = page.waitForResponse((response) =>
 		response.url().endsWith(`/api/products/barcode/${canonicalUpcA}`),
 	);
@@ -347,7 +347,7 @@ test("manual entry shows an exact recall when product details are unavailable", 
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter Manually" });
+	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	await barcodeInput.fill(requestedBarcode);
 	await barcodeInput.press("Tab");

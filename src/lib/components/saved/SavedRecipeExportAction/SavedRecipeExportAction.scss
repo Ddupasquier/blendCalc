@@ -1,8 +1,4 @@
+// The button joins its owner's action row; the sheet is a fixed overlay.
 .saved-recipe-export {
-	display: grid;
-	min-width: 0;
-}
-
-.saved-recipe-export--compact {
 	display: contents;
 }

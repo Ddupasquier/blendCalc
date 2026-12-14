@@ -92,6 +92,24 @@
 	color: $app-shell-text-muted;
 }
 
+// A summary line sits under the title, aligned with it past the chevron.
+.collapsible-section summary.collapsible-section__summary--detailed {
+	flex-wrap: wrap;
+	row-gap: $app-gap-2xs;
+	padding-block: $app-gap-sm;
+}
+
+.collapsible-section__summary-detail {
+	display: flex;
+	flex: 1 0 100%;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: $app-gap-xs;
+	min-width: 0;
+	padding-inline-start: calc(1em + #{$app-gap-xs});
+	font-weight: $app-font-weight-regular;
+}
+
 .collapsible-section__content {
 	padding-top: $app-gap-md;
 }

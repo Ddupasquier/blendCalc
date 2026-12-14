@@ -18,6 +18,7 @@
 		actionSheetItem,
 		barcodeLookupBusy,
 		listLoading,
+		filterResultCount = null,
 		listMembership,
 		imagePlacementItem,
 		listQuery,
@@ -36,8 +37,6 @@
 		otherListFoodIdentityKeys,
 		ingredientListIndex,
 		searchViewOpen,
-		searchMethodOpen,
-		onOpenSearchMethod,
 		provenanceOptions,
 		selectedFood,
 		selectedFoodShowListActions,
@@ -53,6 +52,7 @@
 		onCloseImagePlacement,
 		onCloseIngredientSheet,
 		onCloseBarcodeScanner,
+		onEnterBarcodeManually,
 		moveConfirmationRouteOpen,
 		onOpenMoveConfirmation,
 		onCloseMoveConfirmation,
@@ -125,6 +125,7 @@
 	{scanSignal}
 	onClose={onCloseIngredientSheet}
 	onScannerClose={onCloseBarcodeScanner}
+	{onEnterBarcodeManually}
 	{moveConfirmationRouteOpen}
 	onMoveConfirmationOpen={onOpenMoveConfirmation}
 	onMoveConfirmationClose={onCloseMoveConfirmation}
@@ -141,6 +142,7 @@
 	safetyFilter={listSafetyFilter}
 	favoritesOnly={listFavoritesOnly}
 	loading={listLoading}
+	resultCount={filterResultCount}
 	onApply={onApplyFilters}
 	onClose={onCloseIngredientSheet}
 />
@@ -165,8 +167,6 @@
 	onClose={onCloseSearch}
 >
 	<IngredientSearchView
-		searchOpen={searchMethodOpen}
-		onSearchOpen={onOpenSearchMethod}
 		scanning={barcodeLookupBusy}
 		filtersActive={activeSheet === "filters" ||
 			listFavoritesOnly ||

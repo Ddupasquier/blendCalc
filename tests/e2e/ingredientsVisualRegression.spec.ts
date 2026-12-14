@@ -32,7 +32,7 @@ test(
 			exact: true,
 		});
 		await sortDialog.getByRole("button", { name: "A → Z" }).click();
-		await sortDialog.getByRole("button", { name: "Apply" }).click();
+		await sortDialog.getByRole("button", { name: "Close sheet" }).click();
 		await expect(sortDialog).toBeHidden();
 		await expect
 			.poll(async () => {
