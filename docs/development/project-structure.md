@@ -445,11 +445,41 @@ recipe ownership remain with their existing server services.
 
 `utils/tutorial/firstMixProgress.svelte.ts` owns layout/identity-scoped guide progress,
 cancellable example loading and the Help callback. `firstMixExample.ts` owns editable
-salad search terms/quantities without nutrient literals, while the Mix controller resolves
-actual eligible catalog records and applies an example atomically. `TutorialOverlay`
+salad search terms/quantities without nutrient literals, while
+`utils/mix/state/firstMixExampleController.svelte.ts` resolves actual eligible catalog
+records and applies an example atomically. `TutorialOverlay`
 renders the compact checklist and contextual instruction; `guestGuidePreference.ts`
 owns temporary guest dismissal. Durable account tutorial preferences retain their server
 owner. The retired spotlight geometry, steps and icon owner remain removed.
+
+### Mix workspace owners
+
+`src/routes/mix/+page.svelte` keeps route data, layout, effect order and the wiring
+between owners. Each responsibility with its own state, rules or requests has one
+owner the page constructs. In `utils/mix/state/`:
+
+- `mixRecipeCompositionController` owns the recipe draft, and `mixDraftEdits.ts` the
+  user's edits, which save the draft and mark a loaded recipe changed.
+- `mixNutritionAnalysis` derives totals, goal comparison and analysis.
+  `mixGoalConfigurationController` owns goals and tracked nutrients, and
+  `mixGoalPresetDialogsController` the preset save and delete dialogs.
+- `mixPersistenceController.ts` owns saving and restoring the draft and section layout
+  in the browser, the account or temporary guest recovery, through
+  `mixDraftPersistenceController`. `mixSectionPreferencesController` owns section order
+  and disclosure.
+- `guestMixRecoveryController` owns guest recovery and its import after sign-in, and
+  `mixRecipeSaveController` saving the Mix as a recipe through `savedRecipeController`.
+- `mixInventoryListsController` owns the Fridge and Shopping List sources,
+  `mixIngredientPickerController` adding ingredients and the guest scanner trial, and
+  `mixResetController` the resets and Start new Mix.
+
+`utils/mix/navigation/mixRouteController` owns overlay navigation over
+`mixRouteState.ts`. In `utils/mix/ui/`, `mixSectionAvailability.ts` decides which
+sections render and `mixWorkspaceFocus.ts` owns guide focus and scrolling. Components
+under `mix/` stay Mix-only: `layout/MixBuilderSection` renders one workspace section,
+`layout/MixWorkspaceNotices` the page's load and save notices, and `save/MixSaveDialog`
+the review-and-save dialog. Page-level sheets and dialogs stay in the page, beside each
+other.
 
 ### Official food safety notice owners
 
