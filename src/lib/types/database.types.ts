@@ -9489,6 +9489,36 @@ export type Database = {
 					},
 				];
 			};
+			shared_recipe_links: {
+				Row: {
+					code: string;
+					created_at: string;
+					recipe_id: string;
+					user_id: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					code: string;
+					created_at?: string;
+					recipe_id: string;
+					user_id: string;
+				};
+				Update: {
+					code?: string;
+					created_at?: string;
+					recipe_id?: string;
+					user_id?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "shared_recipe_links_recipe_owner_fkey";
+						columns: ["recipe_id", "user_id"];
+						isOneToOne: false;
+						referencedRelation: "saved_drinks";
+						referencedColumns: ["id", "user_id"];
+					},
+				];
+			};
 			source_policy_document_observations: {
 				Row: {
 					byte_length: number;
@@ -11424,6 +11454,10 @@ export type Database = {
 				};
 				Returns: string;
 			};
+			create_shared_recipe_link: {
+				Args: { p_recipe_id: string };
+				Returns: string;
+			};
 			custom_access_token_hook: { Args: { event: Json }; Returns: Json };
 			default_profile_display_name: {
 				Args: { p_user_id: string };
@@ -11434,6 +11468,10 @@ export type Database = {
 				Returns: Json;
 			};
 			delete_saved_drink: { Args: { p_id: string }; Returns: boolean };
+			delete_shared_recipe_link: {
+				Args: { p_recipe_id: string };
+				Returns: boolean;
+			};
 			delete_user_mix_goal_template: {
 				Args: { p_template_id: string };
 				Returns: boolean;
@@ -11690,6 +11728,7 @@ export type Database = {
 				Args: Record<PropertyKey, never>;
 				Returns: Json;
 			};
+			read_shared_recipe: { Args: { p_code: string }; Returns: Json };
 			read_user_favorite_food_page: {
 				Args: {
 					p_limit?: number;

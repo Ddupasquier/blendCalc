@@ -11,7 +11,7 @@ policies, or core data ownership changes.
 | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Core User Data](#core-user-data)                                                             | `profiles`, `user_tutorial_preferences`, `user_food_preferences`, `user_compatibility_rules`, `mix_preferences`                                          |
 | [Mix Goals](#mix-goal-presets-and-active-goals)                                               | Stable system presets, immutable versions, private user presets, and normalized active nutrient goals                                                    |
-| [Ingredient Lists and Saved Mixes](#ingredient-lists-and-saved-mixes)                         | `user_food_list_items`, `custom_foods`, `saved_drinks`, `ingredient_provenance_options`, `app_issue_codes`                                               |
+| [Ingredient Lists and Saved Mixes](#ingredient-lists-and-saved-mixes)                         | `user_food_list_items`, `custom_foods`, `saved_drinks`, `shared_recipe_links`, `ingredient_provenance_options`, `app_issue_codes`                        |
 | [Nutrients and Validation](#nutrient-definitions-values-and-validation)                       | `nutrient_definitions`, `food_nutrients`, `nutrient_manual_entry_*`, `nutrient_relationship_rules`                                                       |
 | [Product Sources and Servings](#product-reference-data-and-serving-measures)                  | `product_data_sources`, source metrics/mappings/conversions, serving measures, `food_servings`                                                           |
 | [Shared Product Catalog](#shared-product-catalog-and-barcode-flow)                            | submissions, products, revisions, observations, provenance, resolution policy, source-field coverage, images, caches, and submission blocks              |
@@ -292,12 +292,13 @@ The product UI calls these **Saved Recipes**. The `saved_drinks` table name is a
 database contract and remains unchanged until a deliberate migration updates every
 reader, writer, policy, generated type, and persisted reference.
 
-| Table                           | Primary Key          | Owner Scope             | Purpose                                                                             | Key Relationships                                                                |
-| ------------------------------- | -------------------- | ----------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `user_food_list_items`          | `id`                 | Many rows per auth user | User fridge and shopping-list items                                                 | `user_id → auth.users.id`, optional active shared product and pending submission |
-| `custom_foods`                  | `id`                 | Many rows per auth user | User-created custom foods and barcode/manual-entry payloads                         | `user_id → auth.users.id`                                                        |
-| `saved_drinks`                  | `id`                 | Many rows per auth user | Saved recipe snapshots; table name retained for deployed compatibility              | `user_id → auth.users.id`                                                        |
-| `ingredient_provenance_options` | `(dimension, value)` | Shared reference        | DB-backed source/trust filters and badge presentation for ingredient list/search UI | No direct user ownership                                                         |
+| Table                           | Primary Key          | Owner Scope                     | Purpose                                                                             | Key Relationships                                                                |
+| ------------------------------- | -------------------- | ------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `user_food_list_items`          | `id`                 | Many rows per auth user         | User fridge and shopping-list items                                                 | `user_id → auth.users.id`, optional active shared product and pending submission |
+| `custom_foods`                  | `id`                 | Many rows per auth user         | User-created custom foods and barcode/manual-entry payloads                         | `user_id → auth.users.id`                                                        |
+| `saved_drinks`                  | `id`                 | Many rows per auth user         | Saved recipe snapshots; table name retained for deployed compatibility              | `user_id → auth.users.id`                                                        |
+| `shared_recipe_links`           | `code`               | One row per shared saved recipe | Owner-created public link to one saved recipe; deleting the row turns the link off  | `(recipe_id, user_id) → saved_drinks(id, user_id)`, `user_id → auth.users.id`    |
+| `ingredient_provenance_options` | `(dimension, value)` | Shared reference                | DB-backed source/trust filters and badge presentation for ingredient list/search UI | No direct user ownership                                                         |
 
 ### `user_food_list_items`
 
@@ -406,6 +407,33 @@ Notes:
 - Recipe names are unique per user.
 - `drink` stores the recipe composition as JSON; the legacy column name is isolated to
   the database adapter and does not define application terminology.
+
+### `shared_recipe_links`
+
+Stores the public links that owners create for their saved recipes. A row holds only
+the code and its owner and recipe; the server reads the current saved recipe for each
+view, so later edits appear on the public page.
+
+| Table                 | Documented columns                           |
+| --------------------- | -------------------------------------------- |
+| `shared_recipe_links` | `code`, `user_id`, `recipe_id`, `created_at` |
+
+Notes:
+
+- `code` is ten characters from `A–Z`, `a–z` and `0–9` (about 59 bits), drawn with
+  rejection sampling by `private.generate_shared_recipe_code()` so it cannot be guessed.
+- One link per recipe: `unique (user_id, recipe_id)`, which also indexes both foreign
+  keys. The composite reference keeps the link's owner equal to the recipe's owner, and
+  deleting the recipe or the account deletes the link.
+- Authenticated owners get SELECT on their own rows through RLS and no direct writes.
+  `create_shared_recipe_link(p_recipe_id)` derives `auth.uid()`, returns the existing
+  code or creates one, and returns null for a recipe the caller does not own.
+  `delete_shared_recipe_link(p_recipe_id)` turns the caller's link off; sharing again
+  creates a new code.
+- `read_shared_recipe(p_code)` is executable only by `service_role`. It returns the
+  saved recipe document behind a code, or null when the code is unknown or turned off
+  or the owner is banned or currently suspended. The server builds the public view from
+  that document and never returns account fields.
 
 ### Private account favorites
 
