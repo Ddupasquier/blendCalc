@@ -7,7 +7,7 @@
 
 export const UCUM_STANDARD_REFERENCE = {
 	homepageUrl: "https://ucum.org/",
-	licenseName: "UCUM License v1.1",
+	licenseName: "UCUM License v1.2",
 	licenseUrl: "https://ucum.org/license",
 	specificationUrl: "https://ucum.org/ucum",
 	specificationVersion: "2.2",
@@ -34,12 +34,14 @@ const REVIEWED_UCUM_CONVERSION_FACTORS = new Map([
 ]);
 
 export const getReviewedUcumConversion = ({ fromCode, toCode }) => {
-	const value = REVIEWED_UCUM_CONVERSION_FACTORS.get(`${fromCode}\u0000${toCode}`);
+	const value = REVIEWED_UCUM_CONVERSION_FACTORS.get(
+		`${fromCode}\u0000${toCode}`,
+	);
 	return value === undefined
 		? null
 		: {
-			value,
-			sourceReference: UCUM_STANDARD_REFERENCE.specificationUrl,
-			specificationVersion: UCUM_STANDARD_REFERENCE.specificationVersion,
-		};
+				value,
+				sourceReference: UCUM_STANDARD_REFERENCE.specificationUrl,
+				specificationVersion: UCUM_STANDARD_REFERENCE.specificationVersion,
+			};
 };

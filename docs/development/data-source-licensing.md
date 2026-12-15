@@ -66,7 +66,7 @@ future public API.
 | Canadian Nutrient File 2026                    | Imported generic-food composition data                       | Open Government Licence – Canada                                                                                                | Canonical and API reuse approved in the registry with attribution                                                                                                                       |
 | UK CoFID 2021                                  | Imported generic-food composition data                       | Open Government Licence v3.0                                                                                                    | Canonical and API reuse approved in the registry with attribution                                                                                                                       |
 | Australian Food Composition Database Release 3 | Candidate generic-food dataset                               | FSANZ agreement based on CC BY-SA 3.0 Australia                                                                                 | Import and canonical use blocked                                                                                                                                                        |
-| UCUM                                           | Reviewed local unit reference standard                       | UCUM Licence v1.1                                                                                                               | Active as bounded database reference data; no NLM service request                                                                                                                       |
+| UCUM                                           | Reviewed local unit reference standard                       | UCUM Licence v1.2                                                                                                               | Active as bounded database reference data; no NLM service request                                                                                                                       |
 | GS1 Digital Link                               | Local GTIN extraction from supported QR identifiers          | GS1 standards terms and trademark/IP notices                                                                                    | Identifier parsing only; no GS1 product-data redistribution                                                                                                                             |
 | Tesseract.js label OCR                         | Private background label text recognition                    | Apache License 2.0                                                                                                              | Allowed as a software dependency; temporary crops stay private and output remains user-confirmed label data                                                                             |
 | Wikimedia Commons                              | Schema-supported image source                                | Per-file licence and attribution                                                                                                | No general import approval; each asset must be reviewed individually                                                                                                                    |
@@ -410,8 +410,16 @@ Current status: correctly blocked.
 ### Current blendCalc Handling
 
 - `product_data_sources.ucum-standard` records UCUM specification version 2.2, UCUM
-  Licence v1.1, the official licence URL, required attribution, and the engineering
+  Licence v1.2, the official licence URL, required attribution, and the engineering
   policy review date.
+- On December 15, 2026, Licence v1.2 (December 2026) was reviewed against this
+  handling. The licensor's release note says it makes no substantive licence change,
+  and its copyright notice no longer carries a year range, so the stored attribution
+  now reads `Copyright © Regenstrief Institute, Inc.` and cites Version 1.2. The
+  watched licence document records that exact text with
+  `review_basis = 'policy_review'`. The same note says derivative-work terms are under
+  review for an update expected in early 2027; the source document check opens a
+  review when the text changes.
 - Serving units and reviewed mass/energy conversion rows use the bounded factors stored
   in Supabase and the maintained local reference catalog. Seeding makes no NLM UCUM
   service request.

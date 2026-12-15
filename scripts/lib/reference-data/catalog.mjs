@@ -50,7 +50,7 @@ export const PRODUCT_DATA_SOURCE_REQUESTS = [
 		apiBaseUrl: null,
 		termsUrl: "https://ucum.org/license",
 		attributionText:
-			"Copyright 1999-2024 Regenstrief Institute, Inc. All rights reserved. Licensed under the UCUM License, Version 1.1. Provided AS IS without warranties or conditions of any kind. https://ucum.org/license",
+			"Copyright © Regenstrief Institute, Inc. All rights reserved. Licensed under the UCUM License, Version 1.2. Provided AS IS without warranties or conditions of any kind. https://ucum.org/license",
 		observeHomepageTitle: false,
 	},
 	{
