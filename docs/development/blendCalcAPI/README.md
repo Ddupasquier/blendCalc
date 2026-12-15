@@ -1,14 +1,9 @@
 # blendCalcAPI
 
-This directory documents the app-owned, versioned HTTP contract for approved canonical
-catalog data. External provider payloads remain separately documented under
-[`docs/development/api-structures`](../api-structures/README.md); they are not blendCalcAPI contracts.
-
-`blendCalcAPI` is the canonical product name for blendCalc's app-owned food-data API.
-Use `blendCalcAPI v1` when referring to the current contract, `internal blendCalcAPI v1`
-for its current access state, and `public blendCalcAPI` for the planned public service.
-Technical identifiers such as `/api/v1`, `BlendCalcAPIV1*`, database object names, and response
-fields retain their stable versioned names.
+blendCalcAPI v1 is an **internal, read-only preview** of the food catalog.
+It requires a signed-in blendCalc session. Public API keys and anonymous access
+are unavailable. You can still use the [recipe calculator](https://www.blendcalc.food/mix)
+without an account.
 
 ## Quick Navigation
 
@@ -26,45 +21,27 @@ fields retain their stable versioned names.
 
 ## blendCalcAPI v1 Status
 
-| Property               | Current value                                                   |
-| ---------------------- | --------------------------------------------------------------- |
-| Status                 | Internal, read-only preview                                     |
-| Access                 | Existing authenticated blendCalc Supabase session               |
-| Base path              | `/api/v1`                                                       |
-| Response version       | `1.0`                                                           |
-| OpenAPI version        | `1.0.0`                                                         |
-| Live provider requests | None; reads use stored canonical data only                      |
-| Public API keys        | Credential lifecycle implemented; route access remains disabled |
-| Public release         | Blocked pending the reviewed release process                    |
+| Property               | Current value                        |
+| ---------------------- | ------------------------------------ |
+| Status                 | Internal, read-only preview          |
+| Access                 | Existing signed-in blendCalc session |
+| Base path              | `/api/v1`                            |
+| Response version       | `1.0`                                |
+| OpenAPI version        | `1.0.0`                              |
+| Live provider requests | None                                 |
+| Public API keys        | Disabled                             |
+| Public release         | Pending review                       |
 
-The executable contract is split between:
-
-- [`static/api/v1/openapi.json`](../../../static/api/v1/openapi.json) for routes, schemas,
-  status metadata, and authentication;
-- `src/lib/blendCalcAPI/v1/blendCalcAPITypes.ts` for application-owned response types;
-- versioned SvelteKit routes under `src/routes/api/v1/`;
-- response serializers under `src/lib/server/blendCalcAPI/v1/`.
-
-Open the OpenAPI document at `/api/v1/openapi.json`. To inspect raw API JSON in a
-browser, sign in to blendCalc first and then open one of the endpoints below in the same
-browser session. Public bearer keys and anonymous catalog access through `/api/v1`
-remain disabled. The app's bounded guest-calculator search is a separate app surface.
-
-Authenticated app submitters can read their own bounded intake state from
-`GET /api/intake/v1/submissions/{submissionId}`. This operational route is outside the
-public, read-only `/api/v1` catalog contract. It reports only the opaque submission ID,
-the normalized `pending`, `accepted`, or `declined` state, and submission/update
-timestamps. It never returns product payloads, evidence, validation reports, reviewer
-identity, or review notes. An API key cannot replace the submitter's app session, and a
-missing submission and another user's submission both return the same not-found result.
-
-The application database remains the canonical source of truth. The separate
-blendCalcAPI Supabase project is an isolated publication read model and receives only
-complete, redistributable API snapshots. See
-[Publication Database Isolation](database-isolation.md) for ownership, synchronization,
-cutover, and rollback rules.
+The [OpenAPI specification](../../../static/api/v1/openapi.json) describes the
+endpoints, authentication requirements and response fields. To view a response,
+sign in to blendCalc and open a [read endpoint](#read-endpoints) in the same
+browser. Guest searches in the calculator use a separate service.
 
 ### Inspect The Published Catalog In Supabase
+
+The app database owns the catalog. The publication project receives only complete,
+redistributable snapshots. [Publication Database Isolation](database-isolation.md)
+covers synchronization, cutover, rollback and operational checks.
 
 Open **Table Editor → Views → `blendcalc_api_v1_published_products`** to see every
 canonical product currently exposed by blendCalcAPI v1. The view includes the product's
@@ -88,6 +65,16 @@ itself expose any endpoint: keyed route access remains disabled until the review
 scope and public-access policies are implemented and enabled.
 
 ## Access Scopes
+
+A signed-in session lets you read eligible catalog records through the endpoints
+below. It does not grant permission to edit products, submit corrections or view
+private review records through `/api/v1`.
+
+## Planned Key Permissions
+
+The [versioning guide](../versioning.md) covers release rules and consistency
+checks. The app defines response types in `src/lib/blendCalcAPI/v1/blendCalcAPITypes.ts`,
+routes in `src/routes/api/v1/` and serializers in `src/lib/server/blendCalcAPI/v1/`.
 
 The database owns reviewed least-privilege scopes for the planned keyed API. Defining
 these scopes does not enable public keys or anonymous access.
@@ -186,6 +173,13 @@ source evidence, brand conflicts, unknown products, and explicit corrections req
 complete package-evidence review. Exact identity never verifies unrelated fields.
 
 ## App-Only Intake
+
+Signed-in submitters can check their own submissions with
+`GET /api/intake/v1/submissions/{submissionId}`. This route returns an opaque ID,
+the status (`pending`, `accepted` or `declined`) and submission and update times.
+It excludes product details, evidence, validation reports, reviewer identities
+and notes. Missing submissions and submissions owned by another user return the
+same not-found response.
 
 The blendCalc app submits product observations through
 `POST /api/intake/v1/product-observations`. The trusted server derives an existing
@@ -415,82 +409,46 @@ scans. A sequential scan requests index review only after processing at least 10
 rows. This keeps small-table scans visible without adding speculative indexes that cost
 more to maintain than they save.
 
+## Publication Maintenance
+
+The [operations guide](database-isolation.md#operational-visibility) covers
+monitoring and alerts. The scheduled check runs every 15 minutes. A repeated alert
+set in the same UTC hour returns `200` with `delivery: "already_sent"` when the
+provider identifies a replay. Other delivery failures return `503` and fail the
+scheduled check. Healthy checks send nothing.
+
+Run the [catalog readiness audit](../../../scripts/README.md#catalog-and-api-audits)
+after migrations, policy changes, imports, moderation publishing or backfills that
+affect field selection or publication. [Public blendCalcAPI Release](public-release.md)
+covers the terms review and release procedure. Changing environment variables alone
+cannot enable public access.
+
 ## Provider Independence
 
-Every blendCalcAPI read uses stored, publication-ready canonical data. API routes never
-contact USDA, Open Food Facts, COLA, recall feeds, or another external provider while
-serving a request. Provider enrichment and monitoring remain separate background intake
-workflows, so an upstream outage or rate limit cannot turn into a blendCalcAPI read
-failure. Architecture and route tests block live-provider imports, direct outbound
-requests, and accidental provider fallback inside the versioned read boundary.
+blendCalcAPI reads approved records from the stored catalog. It does not contact
+food databases or recall services during a request. Updates run separately, so
+an upstream outage may delay new information while existing records remain available.
 
-Optional analytics and intake processing are not read-path dependencies. Required
-source attribution uses a short server cache with stale-on-error protection: a transient
-refresh failure may reuse the last complete verified attribution catalog, while an
-initial failure still fails closed. Core catalog failures continue to return the safe
-documented unavailable response.
-
-Operational monitoring is stored separately in the isolated publication project and
-is never required to complete a public read. In the blendCalcAPI Supabase SQL Editor,
-use `blendcalc_api.api_request_operations_dashboard` for request volume, p50/p95
-latency, database time, explicit database failures, result counts, errors, rate limits,
-and cache effectiveness;
-`blendcalc_api.api_shadow_parity_dashboard` for source/isolated parity failures; and
-`blendcalc_api.publication_operations_dashboard` for active-generation age, count/hash
-parity, synchronization duration and failures, additions/removals, and the database
-currently serving reads. The protected `/api/internal/blendCalcAPI/operations` route
-returns the same bounded operational summary for automation.
-
-The protected `POST /api/internal/blendCalcAPI/alerts` route evaluates one centralized,
-privacy-safe alert contract every 15 minutes. It alerts configured owners about
-sustained server errors or latency, repeated database failures, pseudonymous API-key
-request/denial anomalies, catalog-intake backlog or stuck idempotent work, stale or
-failed publication synchronization, count/hash or removal parity failure, unexpected
-zero-product generations, recent shadow-read divergence, and unsuccessful cutover or
-rollback verification. Healthy checks send nothing. One combined message is
-idempotent per alert set and UTC hour: a repeated check within that hour reports
-`delivery: "already_sent"` with `200` instead of mailing again, because the provider
-answers an idempotency replay with `409`. Any other provider failure returns `503` so
-the scheduled GitHub workflow also fails visibly. Thresholds require a meaningful request sample and
-recent time window, preventing lifetime counters or isolated errors from paging the
-owner indefinitely.
-
-The request boundary applies endpoint-specific burst and sustained quotas to each
-available client identity: network address, authenticated account, and presented API
-key. The private database consumes every applicable layer in one call; exceeding any
-layer returns the documented `429 rate_limited` response and retry delay.
+If a source credit cannot be refreshed, the API can use the last verified set of
+credits. If verified credits or required catalog data are unavailable, the
+request fails with `503 service_unavailable`.
 
 ## Request Bounds
 
-Every blendCalcAPI v1 read is bounded on the server:
-
-- Authentication and account-block authorization use the verified server session. API
-  routes do not accept an account, owner, role, or authorization decision from query,
-  path, or browser state.
-- Barcode path values must be exact digit-only GTINs with a valid check digit. The API
-  does not apply the browser input sanitizer to punctuation, labels, or surrounding
-  whitespace.
-- Each endpoint accepts only its documented query parameters. Unknown and repeated
-  parameters are rejected, pagination uses canonical base-10 whole numbers only, search
-  text is limited to 120 characters, control and ambiguous invisible formatting
-  characters are rejected, and the complete encoded query string is limited to 2,048
-  characters.
-- Search, category, and revision pages enforce their documented maximum page sizes and
-  a maximum offset of 1,000 before the database is queried.
-- Catalog work has a 10-second deadline. The same abort signal is passed into the
-  underlying database reads so timed-out work is stopped rather than merely hidden from
-  the caller. A deadline returns the existing safe `503 service_unavailable` response.
-- The v1 contract is read-only and exposes no request payload or upload endpoint.
-  Mutable application routes must use the shared byte-limited JSON or form-data readers;
-  an architecture test rejects direct request-body parsing elsewhere.
-- Collection responses are bounded by pagination. Exact-product responses remain
-  complete rather than being silently truncated; the read-only payload audit measures
-  those responses before a new detail level or production response-size gate is added.
-
-The abuse regression corpus verifies indistinguishable absent/withheld product responses,
-oversized and ambiguous query rejection, strict malformed-GTIN rejection, literal handling
-of hostile-looking search text, burst and sustained retry-storm limits, revoked-key denial,
-and the absence of upload or request-body operations from v1.
+- Each request requires a valid signed-in session. The catalog endpoints accept
+  reads only and have no upload or request body.
+- Send an exact, digits-only GTIN with a valid check digit. Remove punctuation
+  and spaces before submitting a barcode.
+- Use each documented query parameter at most once. Unknown parameters, control
+  characters and ambiguous invisible formatting characters are rejected.
+  Search text can contain up to 120 characters. The complete encoded query
+  string can contain up to 2,048 characters.
+- Use base-10 whole numbers for [pagination](#pagination). Search, category and
+  revision requests support offsets up to 1,000. An exact product lookup returns
+  the complete record.
+- If a request exceeds a rate limit, wait for the retry delay in the
+  `429 rate_limited` response. A catalog request that exceeds the 10-second
+  deadline returns `503 service_unavailable`.
 
 ## Payload Measurement
 
@@ -532,16 +490,13 @@ Important semantics:
   from repairable catalog failures. A provider policy restriction is not a claim that
   the product data itself is inaccurate.
 
-[Catalog Field Lineage](catalog-field-lineage.md) owns the field-by-field read path,
-publication gate, missing-value semantics, revisions, and moderator evidence boundary.
-[Shared Product Catalog](../shared-product-catalog.md) owns intake, canonicalization,
-review, and revision behavior.
+[Catalog Field Lineage](catalog-field-lineage.md) explains how the API chooses
+sources, handles missing values and reports revisions.
+[Shared Product Catalog](../shared-product-catalog.md) covers product review.
 
 ## Privacy And Rights
 
-Versioned HTTP routes are the only client-facing catalog API boundary. Browser sessions
-cannot call the service-role catalog RPCs directly. Serializers use explicit allowlists
-instead of returning database rows or stored JSON snapshots.
+The API returns only the fields in the versioned contract.
 
 Every v1 response includes a server-generated `X-Request-ID`. The service-only request
 log retains that identifier, a normalized endpoint template, response status, duration,
@@ -568,10 +523,8 @@ required credit, and redistribution status. Each image must independently carry 
 public rights and attribution metadata. Missing image rights omit that image rather than
 the entire otherwise eligible product.
 
-[Data Source Licensing](../data-source-licensing.md) owns source-specific legal and
-attribution requirements. [Public blendCalcAPI Release](public-release.md) owns the
-professional terms review and deliberate public-access procedure; environment variables
-alone cannot enable public release.
+See [Data Source Licensing](../data-source-licensing.md) for the credit and
+redistribution requirements that apply to each source.
 
 ## Corrections And Rapid Removal
 
@@ -598,18 +551,15 @@ observation, image, or submitted evidence. The stable operator entry point is
 
 ## Versioning
 
-The API contract is versioned independently from the application. Compatible additions
-remain under `/api/v1`; breaking response changes require a deliberate new major route.
-Preview status is stored separately from semantic version metadata.
+The app and the API have independent versions. Compatible additions stay under
+`/api/v1`. Breaking changes require a new major version. A version number alone
+does not signal public availability.
 
-[Versioning](../versioning.md) owns release rules and consistency commands. Do not infer
-an API release from the application package version.
-
-The [API changelog](changelog.md) records compatible additions, corrections, announced
-deprecations and breaking changes separately from app releases.
+The [API changelog](changelog.md) records additions, corrections, deprecations and
+breaking changes.
 
 ## Related Provider Documentation
 
-The [External API Structure References](../api-structures/README.md) own sampled USDA
-and Open Food Facts payload shapes plus the maintained source-capability inventory.
-Those documents support adapters and source policy; they do not define blendCalcAPI.
+The [provider reference](../api-structures/README.md) describes the
+source formats used to import USDA and Open Food Facts data.
+Use the [OpenAPI specification](../../../static/api/v1/openapi.json) for blendCalcAPI responses.

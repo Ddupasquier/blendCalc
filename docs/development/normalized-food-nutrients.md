@@ -1,8 +1,7 @@
 # Normalized Food Nutrients
 
-This document owns nutrient normalization, synchronization, and application-read
-semantics. The complete table and column reference remains in
-[`supabase-schema.md`](supabase-schema.md).
+This guide explains how blendCalc stores nutrient values, converts serving
+sizes and preserves missing information.
 
 Food records retain their source snapshot for reconstruction and audit.
 `food_nutrient_measurements` is the authoritative application query model for nutrient
