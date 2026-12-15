@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-	getFoodServingByGrams,
 	getFoodServings,
 	getPrimaryFoodServing,
 } from "$lib/utils/food/servings/foodServings";
@@ -28,7 +27,6 @@ describe("food servings", () => {
 			"1 oz",
 		]);
 		expect(getPrimaryFoodServing(food)?.gramWeight).toBe(56);
-		expect(getFoodServingByGrams(food, 28)?.label).toBe("1 oz");
 	});
 
 	it("does not invent a serving when the source explicitly had none", () => {

@@ -14,12 +14,10 @@ const cloudData = vi.hoisted(() => ({
 vi.mock("$lib/utils/storage/supabase", () => cloudData);
 
 import {
-	addFoodsToIngredientList,
 	addFoodToIngredientList,
 	moveFoodToIngredientList,
 	moveIngredientListItemById,
 	moveFoodsToIngredientList,
-	preserveSelectedListItems,
 	removeFoodFromIngredientList,
 	renameFoodInIngredientList,
 	INGREDIENT_LISTS_CHANGED_EVENT,
@@ -149,17 +147,6 @@ describe("database-backed ingredient lists", () => {
 		}
 	});
 
-	it("bulk-adds only foods absent from both database lists", async () => {
-		const kale = { ...food, fdcId: 2, description: "Kale, Raw" };
-		await expect(
-			addFoodsToIngredientList(MIX_STORAGE_KEYS.fridge, [food, kale]),
-		).resolves.toBe("added");
-		expect(cloudData.writeCloudIngredientList).toHaveBeenCalledWith(
-			MIX_STORAGE_KEYS.fridge,
-			[expect.objectContaining({ fdcId: kale.fdcId })],
-		);
-	});
-
 	it("removes only after the database confirms deletion", async () => {
 		await expect(
 			removeFoodFromIngredientList(MIX_STORAGE_KEYS.fridge, food.fdcId),
@@ -201,13 +188,5 @@ describe("database-backed ingredient lists", () => {
 			kale.fdcId,
 			"olive oil",
 		);
-	});
-
-	it("preserves selected in-memory foods while a database refresh catches up", () => {
-		const kale = { ...food, fdcId: 2, description: "Kale, Raw" };
-		expect(preserveSelectedListItems([kale], [food], [food.fdcId])).toEqual([
-			kale,
-			food,
-		]);
 	});
 });

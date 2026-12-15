@@ -79,12 +79,6 @@ export const matchesAvatarFileSignature = (
 	);
 };
 
-export const getAvatarExtension = (type: ProfileAvatarType) => {
-	if (type === "image/jpeg") return "jpg";
-	if (type === "image/png") return "png";
-	return "webp";
-};
-
 export const isProfileAvatarType = (
 	type: string,
 ): type is ProfileAvatarType => {

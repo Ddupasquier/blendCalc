@@ -309,19 +309,6 @@ export const writeStoredMixState = (mixState: MixStateSnapshot) => {
 	return persistedState;
 };
 
-export const writeStoredRawMixState = (mixState: Record<string, unknown>) => {
-	try {
-		const storageKey = getScopedStorageKey(MIX_STORAGE_KEYS.mixState);
-		if (mixState.version !== MIX_STATE_STORAGE_VERSION) {
-			localStorage.removeItem(storageKey);
-			return;
-		}
-		localStorage.setItem(storageKey, JSON.stringify(mixState));
-	} catch {
-		// The in-memory workspace and server draft do not depend on this optional mirror.
-	}
-};
-
 export const getMixStateSnapshot = ({
 	foods,
 	hiddenSections,

@@ -5,7 +5,7 @@
 	import PhotoUploadInput from "$lib/components/common/forms/PhotoUploadInput/PhotoUploadInput.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import type { NutritionLabelOcrInputProps } from "./types";
-	import type { NutritionLabelCrop } from "$lib/utils/food/ocr/nutritionLabelOcr.client";
+	import type { NormalizedImageCrop } from "$lib/utils/food/images/selectedImagePreview";
 	import {
 		cancelNutritionLabelOcrJob,
 		runNutritionLabelOcrJob,
@@ -36,7 +36,7 @@
 	let cropTop = $state(0);
 	let cropRight = $state(100);
 	let cropBottom = $state(100);
-	const crop = $derived<NutritionLabelCrop>({
+	const crop = $derived<NormalizedImageCrop>({
 		left: cropLeft / 100,
 		top: cropTop / 100,
 		right: cropRight / 100,

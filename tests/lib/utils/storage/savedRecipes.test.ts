@@ -24,12 +24,8 @@ const cloudData = vi.hoisted(() => ({
 	saveCloudSavedRecipeWithResult: vi.fn(),
 	restoreCloudMixState: vi.fn(),
 }));
-const listData = vi.hoisted(() => ({
-	addFoodsToIngredientList: vi.fn(),
-}));
 
 vi.mock("$lib/utils/storage/supabase", () => cloudData);
-vi.mock("$lib/utils/storage/client/ingredientLists", () => listData);
 vi.mock("$lib/utils/storage/supabase/shared", () => ({
 	getCurrentUserId: vi.fn().mockResolvedValue("user-1"),
 }));
@@ -151,7 +147,6 @@ describe("database-backed saved recipes", () => {
 			mixState: {},
 			stateToken,
 		});
-		listData.addFoodsToIngredientList.mockResolvedValue("added");
 	});
 
 	it("saves a new recipe directly to the database", async () => {
@@ -511,7 +506,6 @@ describe("database-backed saved recipes", () => {
 		await expect(
 			restoreSavedRecipeToMix(recipe, { expectedStateToken: stateToken }),
 		).resolves.toBe(true);
-		expect(listData.addFoodsToIngredientList).not.toHaveBeenCalled();
 		expect(cloudData.readCloudIngredientListIndex).not.toHaveBeenCalled();
 		expect(
 			JSON.parse(

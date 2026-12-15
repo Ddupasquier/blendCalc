@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { NUTRIENT_IDS } from "$lib/utils/food/types";
 import {
 	LEGACY_SODIUM_NUTRIENT_ID,
-	migrateLegacyNutrientGoals,
 	migrateLegacyNutrientIds,
 	migrateLegacyNutrientOptions,
 } from "$lib/utils/mix/nutrients/nutrientMappings";
@@ -25,40 +24,28 @@ describe("nutrient mappings", () => {
 				(nutrient) => Number(nutrient.id) === LEGACY_SODIUM_NUTRIENT_ID,
 			),
 		).toMatchObject({ label: "Saturated Fat", unit: "g" });
-		expect(
-			getDefaultMixGoals()[NUTRIENT_IDS.SODIUM]?.targetAmount,
-		).toBe(500);
+		expect(getDefaultMixGoals()[NUTRIENT_IDS.SODIUM]?.targetAmount).toBe(500);
 	});
 
-	it("migrates legacy sodium selections, options, and goals", () => {
+	it("migrates legacy sodium selections and options", () => {
 		expect(
-			migrateLegacyNutrientIds(
-				[1008, LEGACY_SODIUM_NUTRIENT_ID],
-				true,
-			),
+			migrateLegacyNutrientIds([1008, LEGACY_SODIUM_NUTRIENT_ID], true),
 		).toEqual([1008, NUTRIENT_IDS.SODIUM]);
 		expect(
 			migrateLegacyNutrientOptions([
 				{ id: LEGACY_SODIUM_NUTRIENT_ID, label: "Sodium" },
 			]),
 		).toEqual([{ id: NUTRIENT_IDS.SODIUM, label: "Sodium" }]);
-		expect(
-			migrateLegacyNutrientGoals({
-				[LEGACY_SODIUM_NUTRIENT_ID]: 700,
-			}, true),
-		).toEqual({ [NUTRIENT_IDS.SODIUM]: 700 });
 	});
 
 	it("keeps newly selected saturated fat data on nutrient ID 1258", () => {
-		expect(
-			migrateLegacyNutrientIds([LEGACY_SODIUM_NUTRIENT_ID]),
-		).toEqual([LEGACY_SODIUM_NUTRIENT_ID]);
+		expect(migrateLegacyNutrientIds([LEGACY_SODIUM_NUTRIENT_ID])).toEqual([
+			LEGACY_SODIUM_NUTRIENT_ID,
+		]);
 		expect(
 			migrateLegacyNutrientOptions([
 				{ id: LEGACY_SODIUM_NUTRIENT_ID, label: "Saturated Fat" },
 			]),
-		).toEqual([
-			{ id: LEGACY_SODIUM_NUTRIENT_ID, label: "Saturated Fat" },
-		]);
+		).toEqual([{ id: LEGACY_SODIUM_NUTRIENT_ID, label: "Saturated Fat" }]);
 	});
 });

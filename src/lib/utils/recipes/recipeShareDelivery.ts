@@ -29,9 +29,6 @@ export const isShareCancellation = (error: unknown) =>
 export const canShareRecipeText = (browserNavigator = getBrowserNavigator()) =>
 	typeof browserNavigator?.share === "function";
 
-export const canCopyRecipeText = (browserNavigator = getBrowserNavigator()) =>
-	typeof browserNavigator?.clipboard?.writeText === "function";
-
 export const deliverRecipeText = async (
 	{ title, text }: RecipeTextDelivery,
 	browserNavigator = getBrowserNavigator(),

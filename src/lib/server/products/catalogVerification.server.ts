@@ -4,8 +4,6 @@ import type { BarcodeProductDraft } from "$lib/utils/barcode/productLookup";
 import { normalizeFoodForStorage } from "$lib/utils/food/records/foodRecords";
 import type {
 	FoodItem,
-	FoodNutrient,
-	FoodNutrientQualitativeFact,
 	FoodFieldSource,
 	FoodTrackedField,
 } from "$lib/utils/food/types";
@@ -359,20 +357,6 @@ const getCanonicalFieldConfidence = (
 	}
 };
 
-export const buildUsdaVerifiedCatalogBundle = (
-	userFood: FoodItem,
-	usdaDraft: BarcodeProductDraft,
-	category: ResolvedFoodCategory,
-	policy: ProductResolutionPolicy,
-): CatalogVerificationBundle =>
-	buildCombinedSourceCatalogBundle(
-		userFood,
-		usdaDraft,
-		[usdaDraft],
-		category,
-		policy,
-	);
-
 export const buildCombinedSourceCatalogBundle = (
 	userFood: FoodItem,
 	canonicalDraft: BarcodeProductDraft,
@@ -541,44 +525,5 @@ export const buildModeratorReviewedCatalogUpdateBundle = (
 			"label-review",
 		).filter((entry) => changedPaths.has(entry.fieldPath)),
 		conflicts: [],
-	};
-};
-
-export const mergeMissingNutrients = (
-	primary: FoodItem,
-	supplement: FoodItem,
-): FoodItem => {
-	const primaryReported = getReportedNutrientIds(primary);
-	const additions: FoodNutrient[] = supplement.foodNutrients.filter(
-		(nutrient) => !primaryReported.has(nutrient.nutrientId),
-	);
-	const exactNutrientIds = new Set([
-		...primary.foodNutrients.map((nutrient) => nutrient.nutrientId),
-		...additions.map((nutrient) => nutrient.nutrientId),
-	]);
-	const qualitativeFacts = new Map<number, FoodNutrientQualitativeFact>();
-	for (const fact of primary.nutrientQualitativeFacts ?? []) {
-		if (!exactNutrientIds.has(fact.nutrientId)) {
-			qualitativeFacts.set(fact.nutrientId, fact);
-		}
-	}
-	for (const fact of supplement.nutrientQualitativeFacts ?? []) {
-		if (
-			!exactNutrientIds.has(fact.nutrientId) &&
-			!qualitativeFacts.has(fact.nutrientId)
-		) {
-			qualitativeFacts.set(fact.nutrientId, fact);
-		}
-	}
-	return {
-		...primary,
-		foodNutrients: [...primary.foodNutrients, ...additions],
-		nutrientQualitativeFacts: [...qualitativeFacts.values()],
-		reportedNutrientIds: [
-			...new Set([
-				...primaryReported,
-				...additions.map((nutrient) => nutrient.nutrientId),
-			]),
-		],
 	};
 };

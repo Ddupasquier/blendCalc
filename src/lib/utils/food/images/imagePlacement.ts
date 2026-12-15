@@ -589,11 +589,6 @@ export const moveImagePlacement = ({
 	};
 };
 
-export const zoomImagePlacement = (
-	value: Partial<ImagePlacementValue>,
-	zoom: number,
-): ImagePlacementValue => createCustomImagePlacement(value, zoom);
-
 export const rotateImagePlacement = (
 	value: Partial<ImagePlacementValue>,
 ): ImagePlacementValue => {

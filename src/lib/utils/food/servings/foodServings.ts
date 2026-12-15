@@ -229,13 +229,3 @@ export const getPrimaryFoodServing = (food?: FoodItem): FoodServing | null => {
 	const servings = getFoodServings(food);
 	return servings.find((serving) => serving.isPrimary) ?? servings[0] ?? null;
 };
-
-export const getFoodServingByGrams = (
-	food: FoodItem | undefined,
-	gramWeight: number,
-): FoodServing | null =>
-	getFoodServings(food).find(
-		(serving) =>
-			serving.gramWeight !== undefined &&
-			Math.abs(serving.gramWeight - gramWeight) < 0.01,
-	) ?? null;

@@ -482,30 +482,3 @@ export const auditOpenFoodFactsServingBasis = (product, referenceData) => {
 
 	return { checked, mismatched, reason: null };
 };
-
-export const compareCrossSourceNutrients = (primaryMap, secondaryMap) => {
-	const compared = [];
-	const conflicts = [];
-	for (const [key, primary] of primaryMap) {
-		const secondary = secondaryMap.get(key);
-		if (!secondary) continue;
-		const comparison = {
-			key,
-			primary: primary.value,
-			secondary: secondary.value,
-			relativeDifference: getRelativeDifference(primary.value, secondary.value),
-		};
-		compared.push(comparison);
-		const absoluteTolerance =
-			primary.unitName === "KCAL" ? 10 : primary.unitName === "G" ? 1 : 5;
-		if (
-			!valuesAgree(primary.value, secondary.value, {
-				absoluteTolerance,
-				relativeTolerance: 0.2,
-			})
-		) {
-			conflicts.push(comparison);
-		}
-	}
-	return { compared, conflicts };
-};

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-	canCopyRecipeText,
 	canShareRecipeImage,
 	canShareRecipeText,
 	deliverRecipeImage,
@@ -61,7 +60,6 @@ describe("recipe share delivery", () => {
 		const navigatorLike: RecipeShareNavigator = { clipboard: { writeText } };
 
 		expect(canShareRecipeText(navigatorLike)).toBe(false);
-		expect(canCopyRecipeText(navigatorLike)).toBe(true);
 		await expect(deliverRecipeText(payload, navigatorLike)).resolves.toBe(
 			"copied",
 		);

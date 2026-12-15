@@ -32,11 +32,10 @@ Application releases use semantic versioning:
 - **Minor:** backward-compatible features.
 - **Patch:** backward-compatible fixes.
 
-The code can derive the major-version shorthand `V1`, but version text does not belong in
-the app header, navigation, or primary product screens. If users or support need to read
-the version, a future About or Settings view may show the complete release, such as
-`1.0.0`. Deployment build identifiers distinguish two builds of the same release without
-pretending each deployment is a new product release.
+Version text does not belong in the app header, navigation, or primary product screens.
+If users or support need to read the version, a future About or Settings view may show
+the complete release, such as `1.0.0`. Deployment build identifiers distinguish two
+builds of the same release without pretending each deployment is a new product release.
 
 ### Node Runtime Contract
 

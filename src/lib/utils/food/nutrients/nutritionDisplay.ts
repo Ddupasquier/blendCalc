@@ -23,17 +23,6 @@ export const stepNutritionViewingGrams = (
 			(direction === "increase" ? Math.abs(step) : -Math.abs(step)),
 	);
 
-export const scalePer100gValue = (
-	valuePer100g: number | null | undefined,
-	viewingGrams: number,
-): number | null => {
-	if (!Number.isFinite(valuePer100g ?? NaN)) return null;
-	return (
-		(Number(valuePer100g) * clampNutritionViewingGrams(viewingGrams)) /
-		NUTRIENT_DATA_BASIS_GRAMS
-	);
-};
-
 export const formatNutritionAmount = (
 	value: number | null | undefined,
 ): string => {
@@ -50,16 +39,3 @@ export const formatNutritionAmount = (
 
 export const formatViewingGrams = (grams: number): string =>
 	`${clampNutritionViewingGrams(grams)}g`;
-
-export const getNutritionBasisLabel = (
-	grams: number,
-	servingLabel?: string,
-): string => {
-	const cleanServingLabel = servingLabel?.trim();
-	if (cleanServingLabel) {
-		return `Per ${cleanServingLabel} · ${formatViewingGrams(grams)}`;
-	}
-	return clampNutritionViewingGrams(grams) === DEFAULT_NUTRITION_VIEWING_GRAMS
-		? "Per 100g food data"
-		: `Per ${formatViewingGrams(grams)} viewing amount`;
-};

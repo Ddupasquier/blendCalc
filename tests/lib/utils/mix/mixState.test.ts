@@ -8,7 +8,6 @@ import {
 	normalizeMixStateSnapshot,
 	readStoredMixState,
 	writeStoredMixState,
-	writeStoredRawMixState,
 } from "$lib/utils/mix/state/mixState";
 import { getDefaultMixFields } from "$lib/utils/food/reference/appReferenceCatalog";
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
@@ -91,7 +90,6 @@ describe("mix serving state", () => {
 			version: MIX_STATE_STORAGE_VERSION,
 			selectedFoodIds: [1],
 		});
-		expect(() => writeStoredRawMixState(serverDraft)).not.toThrow();
 	});
 
 	it("uses account nutrient priorities as the default Mix display order", () => {

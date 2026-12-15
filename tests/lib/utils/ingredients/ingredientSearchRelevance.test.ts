@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { FoodItem } from "$lib/utils/food/types";
-import { rankIngredientSearchCandidates } from "$lib/utils/ingredients/ingredientSearchRelevance";
+import { createIngredientSearchRelevanceComparator } from "$lib/utils/ingredients/ingredientSearchRelevance";
+
+// Relevance decides the order; name and ID only settle exact ties so each case is deterministic.
+const rankIngredientSearchCandidates = (foods: FoodItem[], query: string) => {
+	const compareRelevance = createIngredientSearchRelevanceComparator(query);
+	return [...foods].sort(
+		(left, right) =>
+			compareRelevance(left, right) ||
+			left.description.localeCompare(right.description) ||
+			left.fdcId - right.fdcId,
+	);
+};
 
 const food = (fdcId: number, description: string): FoodItem => ({
 	fdcId,

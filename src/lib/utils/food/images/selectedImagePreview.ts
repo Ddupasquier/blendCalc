@@ -280,8 +280,3 @@ export const createBoundedSelectedImageCopy = async (
 		decodedResult.bitmap?.close();
 	}
 };
-
-export const createBoundedSelectedImagePreview = (
-	photo: Blob,
-	maxDimension: number,
-) => createBoundedSelectedImageCopy(photo, { maxDimension });
