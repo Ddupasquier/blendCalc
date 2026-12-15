@@ -11,9 +11,8 @@ This is an engineering compliance record, not legal advice. A repository review 
 not replace professional legal review before a public API or commercial data product is
 launched. When source terms, integrations, storage, attribution, or blendCalcAPI publication
 behavior change, update this document and the database policy in the same change.
-The cross-source terms packet and public-access approval procedure are maintained in
-[`blendCalcAPI/public-release.md`](blendCalcAPI/public-release.md); this ledger remains the authority for
-each individual source and asset licence.
+The permission to use a source in the calculator and the permission to
+redistribute its data through an API are separate decisions.
 
 ## Ledger Navigation
 

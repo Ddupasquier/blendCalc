@@ -1,7 +1,8 @@
 # blendCalcAPI Field Lineage
 
-This guide traces each public API field from the canonical catalog through readiness,
-resolution, and serialization. It does not replace the schema map or provider ledger.
+The [internal blendCalcAPI v1 preview](README.md#blendcalcapi-v1-status) shows
+where a product’s data comes from. This guide explains how the catalog chooses
+each value, which records qualify and what a missing value means.
 
 ## Quick Navigation
 
@@ -10,35 +11,24 @@ resolution, and serialization. It does not replace the schema map or provider le
 | Follow the read pipeline           | [Canonical Read Path](#canonical-read-path) and [Field Resolution](#field-resolution)                                                                                   |
 | Understand publication gates       | [Publication Readiness](#publication-readiness)                                                                                                                         |
 | Trace response data                | [Product Response Fields](#product-response-fields), [Category Response Fields](#category-response-fields), and [Revision History Boundary](#revision-history-boundary) |
-| Inspect private evidence           | [Moderator Evidence Read](#moderator-evidence-read)                                                                                                                     |
-| Understand blendCalc's added value | [What blendCalc Adds](#what-blendcalc-adds) and [Audit Command](#audit-command)                                                                                         |
+| Understand verification labels     | [Verification Labels](#verification-labels)                                                                                                                             |
+| Understand blendCalc's added value | [What blendCalc Adds](#what-blendcalc-adds)                                                                                                                             |
 
 ## Canonical Read Path
 
-Every product returned by blendCalcAPI v1 starts with one active row in `shared_products`.
-That table is the canonical blendCalc catalog authority. External APIs and imported
-datasets supply evidence for individual fields; no provider becomes the winner for an
-entire product.
+Each product comes from one active record in the shared catalog. Different
+sources can supply its name, serving size, nutrients and other fields.
 
-The server-only read path is:
+1. Search and barcode lookup return only products that meet the
+   [publication requirements](#publication-readiness).
+2. A product includes its latest revision, category, sources, nutrients and
+   servings. Images must be linked to that record. A matching barcode alone
+   is insufficient.
+3. The response names `blendcalc-shared-catalog` as its authority and credits
+   the underlying sources in `sourceAttributions`.
 
-1. A trusted server service-role client calls `get_blendcalc_api_product_v1` or
-   `search_blendcalc_api_products_v1` to select an active `shared_products` row that passes
-   the publication-readiness gate. Browser roles cannot execute these raw RPCs.
-2. `catalogRead.server.ts` adds its latest revision, enabled canonical
-   category, selected field provenance, normalized nutrients, normalized servings, and
-   explicitly linked active image assets. Same-barcode image fallback remains available
-   to the private app read model but is disabled for blendCalcAPI v1.
-3. `blendCalcAPICatalog.server.ts` rebuilds and sanitizes only the versioned API contract. It
-   allowlists revision fields and value shapes, source tag keys, source references, and
-   category columns rather than spreading raw database or JSON objects.
-4. The response identifies `blendcalc-shared-catalog` as its authority and lists the
-   underlying accepted data sources separately in `sourceAttributions`.
-
-Private custom foods, user-list rows, submissions, rejected evidence, moderator
-identities, private evidence and Storage paths, secrets, and package-instance data never
-enter this read path. Pending, incomplete, and otherwise publication-ineligible catalog
-records are withheld without deleting their evidence.
+Private foods, personal lists, review records, reviewer identities and individual
+package details stay out of catalog responses.
 
 ## Field Resolution
 
@@ -60,13 +50,12 @@ receiving a fabricated whole-nutrition source. Data without explicit field linea
 remain available for review, but it cannot receive canonical provenance or public API
 publication readiness.
 
+<a id="audit-command"></a>
+
 ## Publication Readiness
 
-`blendcalc_api_v1_product_readiness` evaluates every active shared-catalog row. Product
-and search RPCs expose only rows with no readiness reasons.
-
-A versioned row in `blendcalc_api_publication_profiles` owns the hard gates. The current
-packaged-product profile requires:
+Only eligible records appear in product and search results. A packaged product
+must meet all of the following requirements.
 
 - a valid exact GTIN, active shared-catalog record, current verification timestamp, and
   at least one immutable revision;
@@ -85,20 +74,12 @@ packaged-product profile requires:
 
 Missing, trace, present-but-unquantified, invalid, and unmapped nutrient facts never
 become numeric zero. An explicit zero is publishable only as `reported-zero` with the
-same provenance requirements as any other value. Failed rows remain canonical review
-candidates with observations and revision history intact; they are withheld rather than
-deleted. The service-only readiness view reports `verified`, `under_review`, or
-`incomplete`, exact block reasons, and separate identity, nutrition, serving,
-ingredient/allergen, provenance, source-agreement, recency, and redistribution
-dimensions for audit and moderation.
+same provenance requirements as any other value. A product that fails a check
+stays available for review with its history intact.
 
-Images are evaluated independently. An otherwise publishable product remains available
-when it has no image, but an image is omitted unless its asset row contains a source
-identity and URL, licence name and URL, attribution text, and retrieval date.
-
-This gate records and enforces the repository's reviewed publication policy. It is an
-engineering safeguard, not a substitute for professional legal review before a public
-API launch.
+Each image needs its own source and licence names and URLs, attribution text
+and retrieval date. If an image lacks this information, the API can still
+return the eligible product without that image.
 
 ## Product Response Fields
 
@@ -131,24 +112,14 @@ API launch.
 | `revision`                | latest `shared_product_revisions` + `shared_products` timestamps           | Current revision ID/number, current-since time, observed label date, canonical update time, and verification time.                                                                                                                                                                                                                                                                                                                                                |
 | `links.self`              | API serializer                                                             | Stable blendCalcAPI v1 product URL using the canonical GTIN-14.                                                                                                                                                                                                                                                                                                                                                                                                   |
 
-## Moderator Evidence Read
+<a id="moderator-evidence-read"></a>
 
-`GET /api/moderation/catalog/products/{productId}/provenance` provides the deeper
-field-evidence record needed for moderation. It requires a verified moderator, admin,
-or developer role and always returns `Cache-Control: private, no-store`.
+## Verification Labels
 
-The response includes each field candidate's source and normalized values, selection
-state, confidence, stored verification method, exact observation ID, source reference,
-source licence, and observation dates. It also includes each accepted normalized
-nutrient's source status, standard error, exact source key/code, mapping status/method,
-internal mapping review reference, derivation method, and source observation, plus the
-parent record's retained nonnumeric source nutrient facts. It deliberately excludes raw
-provider payloads, submitter IDs, submission IDs, private evidence paths, and reviewer
-identities.
-
-Ordinary catalog and blendCalcAPI v1 reads continue to receive only the bounded public-safe
-vocabulary: exact barcode, package label, corroborated sources, or moderator reviewed.
-An unrecognized verification method remains `null`.
+The API describes how a field was checked using one of four labels — exact
+barcode, package label, corroborated sources or moderator reviewed. A method
+the API does not recognize appears as `null`. Review notes, private evidence
+and reviewer identities stay private.
 
 ## Category Response Fields
 
@@ -166,12 +137,10 @@ selects and remaps only these four fields and OpenAPI rejects undeclared propert
 
 ## Revision History Boundary
 
-`get_blendcalc_api_product_revision_history_v1` is also server-service-role-only. The HTTP
-serializer publishes immutable revision metadata plus only approved identity, serving,
-ingredient, allergen, trace, and canonical nutrient changes. Stored moderator labels are
-replaced with API-owned labels, unknown field paths are dropped, and nested objects are
-reduced to bounded nutrient value/unit pairs. Revision snapshots, submission links,
-reviewer identities, private evidence, and arbitrary stored JSON never cross the API.
+A revision shows the approved changes to product identity, servings, ingredients,
+allergens, traces and nutrients. Nutrient changes include the value and unit.
+The API excludes full snapshots, submission links, reviewer identities and
+private evidence.
 
 ## What blendCalc Adds
 
@@ -189,10 +158,3 @@ blendCalcAPI v1 is not a proxy for USDA, Open Food Facts, or a national dataset.
 - public image placement plus asset-specific rights metadata;
 - source-policy gating and complete response attribution; and
 - deterministic DB-only reads with no provider request during API traffic.
-
-## Audit Command
-
-The maintained catalog-readiness command, strict-mode behavior, and output contract are
-documented in [`scripts/README.md`](../../../scripts/README.md#catalog-and-api-audits). Run that
-audit after migrations, source-policy changes, imports, moderation publishing, or
-backfills that can affect this field-lineage contract.
