@@ -1,5 +1,5 @@
 import type { NutritionLabelOcrMapping } from "$lib/utils/food/ocr/nutritionLabelOcr";
-import type { NutritionLabelCrop } from "$lib/utils/food/ocr/nutritionLabelOcr.client";
+import type { NormalizedImageCrop } from "$lib/utils/food/images/selectedImagePreview";
 import type { NutritionLabelOcrApplyPayload } from "../formTypes";
 import type {
 	NutritionLabelOcrJobResult,
@@ -8,7 +8,7 @@ import type {
 
 export type NutritionLabelOcrJobRunner = (options: {
 	file: File;
-	crop: NutritionLabelCrop;
+	crop: NormalizedImageCrop;
 	onPrepared?: () => void;
 	onJobId?: (jobId: string) => void;
 	onStatus?: (status: NutritionLabelOcrJobStatus) => void;

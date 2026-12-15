@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FoodItem } from "$lib/utils/food/types";
 import {
-	getFoodCalories,
 	getFoodDisplayCategory,
 	getFoodWarningFrameTone,
 	getIngredientMembershipLabel,
@@ -9,24 +8,6 @@ import {
 } from "$lib/utils/ingredients/ingredientListUi";
 
 describe("ingredient list UI helpers", () => {
-	it("keeps a reported zero-calorie value distinct from missing data", () => {
-		expect(
-			getFoodCalories({
-				fdcId: 3,
-				description: "Zero-calorie food",
-				foodNutrients: [
-					{
-						nutrientId: 1008,
-						nutrientName: "Energy",
-						nutrientNumber: "208",
-						unitName: "KCAL",
-						value: 0,
-					},
-				],
-			}),
-		).toBe(0);
-	});
-
 	it("formats saved-list membership status for nutrition details", () => {
 		expect(
 			getIngredientMembershipLabel({

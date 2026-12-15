@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+	buildCombinedSourceCatalogBundle,
 	buildModeratorReviewedCatalogBundle,
 	buildModeratorReviewedCatalogUpdateBundle,
-	buildUsdaVerifiedCatalogBundle,
-	mergeMissingNutrients,
 } from "$lib/server/products/catalogVerification.server";
 import type { BarcodeProductDraft } from "$lib/utils/barcode/productLookup";
 import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
@@ -94,9 +93,11 @@ const cerealCategory = {
 
 describe("catalog verification", () => {
 	it("uses exact-barcode USDA data as canonical and records disagreements", () => {
-		const bundle = buildUsdaVerifiedCatalogBundle(
+		const usdaDraft = createUsdaDraft();
+		const bundle = buildCombinedSourceCatalogBundle(
 			createUserFood(),
-			createUsdaDraft(),
+			usdaDraft,
+			[usdaDraft],
 			cerealCategory,
 			PRODUCT_RESOLUTION_POLICY_FIXTURE,
 		);
@@ -212,29 +213,5 @@ describe("catalog verification", () => {
 			["brandOwner", `nutrient:${NUTRIENT_IDS.SUGAR}`].sort(),
 		);
 		expect(bundle.canonicalFood.description).toBe("Submitted Cereal");
-	});
-
-	it("fills only nutrients that the primary source did not report", () => {
-		const primary = createUserFood();
-		const supplement: FoodItem = {
-			...primary,
-			foodNutrients: [
-				nutrient(NUTRIENT_IDS.SUGAR, 99),
-				nutrient(NUTRIENT_IDS.SODIUM, 50, "MG"),
-			],
-			reportedNutrientIds: [NUTRIENT_IDS.SUGAR, NUTRIENT_IDS.SODIUM],
-		};
-
-		const merged = mergeMissingNutrients(primary, supplement);
-		expect(
-			merged.foodNutrients.find(
-				(item) => item.nutrientId === NUTRIENT_IDS.SUGAR,
-			)?.value,
-		).toBe(30);
-		expect(
-			merged.foodNutrients.find(
-				(item) => item.nutrientId === NUTRIENT_IDS.SODIUM,
-			)?.value,
-		).toBe(50);
 	});
 });

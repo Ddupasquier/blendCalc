@@ -229,20 +229,3 @@ export const createIngredientSearchRelevanceComparator = (query: string) => {
 		return compareSearchRelevance(readRelevance(left), readRelevance(right));
 	};
 };
-
-export const rankIngredientSearchCandidates = (
-	foods: FoodItem[],
-	query: string,
-) => {
-	const compareRelevance = createIngredientSearchRelevanceComparator(query);
-	return foods
-		.map((food, originalIndex) => ({ food, originalIndex }))
-		.sort(
-			(left, right) =>
-				compareRelevance(left.food, right.food) ||
-				left.food.description.localeCompare(right.food.description) ||
-				left.food.fdcId - right.food.fdcId ||
-				left.originalIndex - right.originalIndex,
-		)
-		.map(({ food }) => food);
-};

@@ -1,11 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import {
-	APP_BUILD_VERSION,
-	APP_MAJOR_VERSION,
-	APP_VERSION,
-	APP_VERSION_LABEL,
-} from "$lib/config/version";
+import { APP_BUILD_VERSION, APP_VERSION } from "$lib/config/version";
 import { BLENDCALC_API_V1 } from "$lib/blendCalcAPI/v1/blendCalcAPITypes";
 
 const packageMetadata = JSON.parse(readFileSync("package.json", "utf8")) as {
@@ -77,9 +72,8 @@ describe("blendCalc versioning", () => {
 	it("uses one valid application release and keeps the MVP on major V1", () => {
 		expect(packageMetadata.version).toMatch(semanticVersionPattern);
 		expect(APP_VERSION).toBe(packageMetadata.version);
+		expect(APP_VERSION.split(".")[0]).toBe("1");
 		expect(packageLock.packages[""]?.version).toBe(APP_VERSION);
-		expect(APP_MAJOR_VERSION).toBe(1);
-		expect(APP_VERSION_LABEL).toBe("V1");
 		expect(APP_BUILD_VERSION.startsWith(`${APP_VERSION}+`)).toBe(true);
 		expect(APP_BUILD_VERSION.length).toBeGreaterThan(APP_VERSION.length + 1);
 	});

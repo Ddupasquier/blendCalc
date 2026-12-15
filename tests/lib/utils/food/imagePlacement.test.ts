@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	constrainCardImagePlacement,
 	createCustomCardImagePlacement,
+	createCustomImagePlacement,
 	createFillImagePlacement,
 	createFullImagePlacement,
 	createDefaultCardImagePlacement,
@@ -15,7 +16,6 @@ import {
 	moveImagePlacement,
 	normalizeImageRotationDegrees,
 	rotateImagePlacement,
-	zoomImagePlacement,
 } from "$lib/utils/food/images/imagePlacement";
 
 const squareFrame = {
@@ -181,7 +181,7 @@ describe("image placement geometry", () => {
 	});
 
 	it("turns zoom changes into version 2 custom placement", () => {
-		const zoomed = zoomImagePlacement(createFullImagePlacement(), 3);
+		const zoomed = createCustomImagePlacement(createFullImagePlacement(), 3);
 
 		expect(zoomed.cropZoom).toBe(3);
 		expect(zoomed.fitMode).toBe("custom");
@@ -190,7 +190,7 @@ describe("image placement geometry", () => {
 	});
 
 	it("preserves smart provenance when a suggestion is manually adjusted", () => {
-		const zoomed = zoomImagePlacement(
+		const zoomed = createCustomImagePlacement(
 			{
 				cropX: 70,
 				cropY: 40,
@@ -211,7 +211,7 @@ describe("image placement geometry", () => {
 	});
 
 	it("turns an automatic OCR placement into an adjusted smart placement", () => {
-		const adjusted = zoomImagePlacement(
+		const adjusted = createCustomImagePlacement(
 			{
 				cropX: 65,
 				cropY: 45,
