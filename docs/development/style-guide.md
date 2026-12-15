@@ -2,24 +2,15 @@
 
 ## Purpose And Scope
 
-This is the maintained visual implementation guide for blendCalc. It records the
-styling decisions that are already working in the **Ingredients** experience so a new
-view can begin from an established system instead of recreating and correcting the same
-patterns. The Ingredients experience includes its resting page, transient states,
-buttons, dropdowns, popovers, sheets, dialogs/modals, scanner, loading and empty states,
-confirmation flows, nutrition details, and privileged controls.
-
-The current Ingredients page, ingredient search, manual entry, nutrition details, and
-their shared components are the only visual reference for this guide. Mix, Saved Recipes,
-Profile, and Moderation are not finished enough to define the system. Their current
-styles must not override or expand this guide unless a deliberate redesign brings them
-into the Ingredients system first.
-
-This guide explains how the system looks and which existing implementation to reuse.
-[`dev-rules/dev-rules.md`](dev-rules/dev-rules.md) remains the normative source
-for engineering, accessibility, security, and reuse rules.
+The Ingredients page sets the visual language for blendCalc. Its search,
+forms, ingredient cards and nutrition details show how the shared typography,
+spacing, controls and feedback work together.
 
 ## Maintenance Contract
+
+Use the Ingredients page, ingredient search, manual entry and nutrition details
+as the reference for all views, including empty, loading and error states. Follow
+the [development rules](dev-rules/dev-rules.md) for accessibility and reuse.
 
 All UI work must:
 
@@ -194,7 +185,7 @@ Each family token is a system font stack. BlendCalc ships no web fonts, so text 
 in fonts the device already has, with no font download, font license or Content
 Security Policy exception. Do not self-host or link DM Sans, Plus Jakarta Sans or any
 other web font in the app. The separate documentation site keeps its own self-hosted
-fonts, described in [Documentation Site](documentation-site.md).
+fonts.
 
 - Interface, and buttons through `$app-button-font-family`:
   `"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif`

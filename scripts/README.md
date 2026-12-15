@@ -4,10 +4,9 @@ This directory contains operational workflows that support blendCalc without bec
 application runtime code. Scripts are grouped first by the kind of work they perform and
 then by the domain they affect.
 
-The root [README](../README.md) lists stable npm commands intended for routine developer
-use. This file explains script ownership, safety, and task-specific execution. Every
-executable script also begins with its exact command and write behavior; that header is
-the final instruction to read before running it.
+See the [command guide](../docs/development/README.md#command-guide) for routine
+npm commands. This file covers script ownership, safety and task-specific steps.
+Before running a script, read its header for the exact command and what it writes.
 
 ## Choose The Right Entry Point
 
@@ -593,6 +592,16 @@ The API generator may call providers and read stored query terms but never mutat
 Supabase. Generated references are not runtime types. See
 [External API Structure References](../docs/development/api-structures/README.md) for
 their ownership.
+
+For a focused inspection:
+
+```bash
+node scripts/generators/api/generate_api_structures.mjs --query="almond milk" --query="protein bar" --samples=2
+```
+
+When adding a provider, update its adapter, policy, licensing entry,
+[source inventory](../docs/development/api-structures/source-data-inventory.md)
+and generated reference coverage together.
 
 ## Maintaining This Directory
 

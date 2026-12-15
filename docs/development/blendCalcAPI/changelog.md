@@ -6,7 +6,7 @@ preview. A changelog entry does not enable public access.
 
 [API reference](README.md) describes the endpoints and access requirements;
 [OpenAPI](../../../static/api/v1/openapi.json) defines the executable schemas.
-[Versioning](../versioning.md#api-releases) owns compatibility and release rules.
+See [API versioning](README.md#versioning) for compatibility rules.
 Product-label revisions returned by the API are food-data history, separate from this
 API contract history.
 
@@ -78,5 +78,4 @@ None announced in this baseline.
 ### Breaking Changes
 
 None introduced by documenting this baseline. Future incompatible changes require a
-new major API path and the migration process owned by
-[Versioning](../versioning.md#api-releases).
+new major API path. See [API versioning](README.md#versioning).
