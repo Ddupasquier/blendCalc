@@ -5,6 +5,27 @@
 blendCalc uses Supabase as the permanent source of truth for account data and the
 canonical food catalog. Browser storage is not a second database.
 
+A saved image position applies only to that account. Suggesting a shared
+position is a separate action. Viewing a product or opening the editor never
+changes the original image, the saved position or the public catalog response.
+
+## Quick Navigation
+
+| Area                         | Sections                                                                                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Request and persistence flow | [API correction boundary](#api-correction-boundary), [read flow](#read-flow), [write flow](#write-flow), and [browser state](#browser-state)                                       |
+| External and scheduled data  | [External sources](#external-sources) and [operational analytics](#operational-analytics)                                                                                          |
+| Food calculations and policy | [Serving provenance](#serving-provenance-and-conversion), [nutrient uncertainty](#nutrient-values-and-uncertainty), and [compatibility policy](#server-owned-compatibility-policy) |
+| Code ownership               | [Module boundaries](#module-boundaries) and [adding durable data](#adding-durable-data)                                                                                            |
+
+## Account Export Maintenance
+
+See [account data download](user-profiles.md#account-data-download) for the
+contents of the archive and the account-specific allowance. The export
+implementation lives in `src/lib/server/profile/accountDataExport.server.ts`.
+
+## Image Placement Maintenance
+
 Account-owned food-image placement is resolved only after shared asset selection.
 Authenticated image hydration uses `read_food_image_placement_preferences`; its
 `auth.uid()` boundary prevents a service read from selecting another user's overrides.
@@ -16,15 +37,6 @@ local `CardImagePlacementValue` state, separate from durable `ImagePlacementValu
 Hydrated food snapshots, moderation DTOs and crop request payloads contain only durable
 placement fields. A measured centered draft is converted to those existing coordinates
 only for an explicit save; rendering and opening an editor do not write a placement.
-
-## Quick Navigation
-
-| Area                         | Sections                                                                                                                                                                           |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Request and persistence flow | [API correction boundary](#api-correction-boundary), [read flow](#read-flow), [write flow](#write-flow), and [browser state](#browser-state)                                       |
-| External and scheduled data  | [External sources](#external-sources) and [operational analytics](#operational-analytics)                                                                                          |
-| Food calculations and policy | [Serving provenance](#serving-provenance-and-conversion), [nutrient uncertainty](#nutrient-values-and-uncertainty), and [compatibility policy](#server-owned-compatibility-policy) |
-| Code ownership               | [Module boundaries](#module-boundaries) and [adding durable data](#adding-durable-data)                                                                                            |
 
 ## API Correction Boundary
 
@@ -170,12 +182,9 @@ omitted, without exposing another account's records.
 
 ### Account data export
 
-`/api/account-data-export` verifies the session, spends the account's hourly allowance
-through the shared request rate limit, and builds the archive in
-`src/lib/server/profile/accountDataExport.server.ts` with the owner's own session and
-account filter. The archive is assembled in memory and returned as the response; it is
-never stored, cached or emailed. A failed build returns the allowance.
-[User Profiles](user-profiles.md#account-data-download) owns the exported contents.
+An account export contains only the signed-in person’s data. The app prepares
+the download in memory and returns it directly. It does not store, cache or
+email the archive.
 
 ## Browser State
 

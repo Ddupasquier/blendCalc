@@ -39,8 +39,8 @@ The shared catalog lets one verified packaged product become searchable in the c
 7. Unknown labels stay pending until a moderator approves or rejects them.
 8. Approved products appear in ingredient text search and are checked before outside
    barcode services.
-9. The 51st moderator-rejected shared-product submission pauses public product sharing
-   for six calendar months. Automated declines do not increase that count.
+9. Repeated rejected submissions can pause community sharing. You can still
+   calculate recipes and use your own ingredient lists during a pause.
 
 Barcode autofill and publication use two category layers: raw category values from the
 source APIs remain on the food payload for provenance, while `category_option_id` points
@@ -137,10 +137,8 @@ Whether a provider may populate the future public blendCalc dataset is stored in
 policy notes. `api_redistribution_allowed` separately controls blendCalcAPI publication.
 Application code must not infer redistribution permission from a provider name.
 
-Provider capabilities are maintained in the
-[`source data inventory`](api-structures/source-data-inventory.md). Exact source
-requirements, current handling, and compliance blockers are maintained only in
-[`data-source-licensing.md`](data-source-licensing.md).
+See [source rights and attribution](data-source-licensing.md) for each provider’s
+terms and how they affect the catalog.
 
 ## Provenance And Merging
 
@@ -622,20 +620,12 @@ Exact runtime results may become immutable source observations only when the sou
 has reviewed canonical-storage permission and license metadata. This evidence write is
 asynchronous and does not bypass comparison, conflict, verification, or publication
 policy. Sources without approved retention, including COLA Cloud, remain transient.
-USDA exact-barcode lookup retains one bounded detail read because the detail record adds
-source category and availability fields omitted by search results. Shared caching and
-request coalescing prevent repeated outbound detail calls. Open Food Facts uses one
-stable-v2, provider-normalized barcode read with only the fields required for the
-current primary or supplement decision. A service-role shared lease prevents identical
-cross-instance misses, and a shared 12-read-per-minute budget plus a one-attempt policy
-stops 429 responses instead of amplifying them. Open Food Facts remains a missing-field
-supplement rather than a whole-product winner.
+For USDA products, a detail lookup adds category and availability information
+that search omits. Open Food Facts can fill gaps in individual fields without
+replacing a complete record.
 
-The full read/write/cache boundary is maintained in
-[`data-architecture.md`](data-architecture.md), provider behavior in the
-[`source data inventory`](api-structures/source-data-inventory.md), and source-specific
-cache or reuse restrictions in
-[`data-source-licensing.md`](data-source-licensing.md).
+See [data architecture](data-architecture.md) for the read and write flow, and
+[source rights and attribution](data-source-licensing.md) for reuse limits.
 
 The database keeps origin, field authority, and verification separate. Origin identifies
 each provider, field authority records which source supplied an accepted nutrition,
@@ -664,6 +654,11 @@ read. Moderator identities, notes, validation reports, submitted product snapsho
 private evidence paths never enter this response.
 
 ## Source Quality Monitoring
+
+Open Food Facts lookups use one stable-v2 request with the fields needed for
+the current match. A shared lease combines requests across instances. Each
+miss gets one attempt within the shared budget of 12 reads per minute.
+Consult the [source inventory](api-structures/source-data-inventory.md) for provider coverage.
 
 External source usage is measured in privacy-safe daily aggregates. Runtime metrics
 separate logical lookups from real outbound requests and USDA cache hits, then track
@@ -839,13 +834,15 @@ Publication and enrichment use transactional server-only database functions. Rev
 are append-only, stale approvals cannot overwrite a newer revision, and public reads
 exclude submitters, private evidence, raw provider payloads, and reviewer identities.
 
-The complete object, RLS, function, and Storage map is maintained in
-[`supabase-schema.md`](supabase-schema.md). General server and credential boundaries are
-maintained in [`data-architecture.md`](data-architecture.md), database operation
-commands in [`database-testing.md`](database-testing.md), and privileged review behavior
-in [`moderation.md`](moderation.md).
+See [data architecture](data-architecture.md) for how account data and shared
+food records stay separate.
 
 ## Moderation
+
+The 51st moderator-rejected shared-product submission pauses public product
+sharing for six calendar months. Automated declines do not increase that count.
+See the [schema](supabase-schema.md), [database testing](database-testing.md)
+and [moderation guide](moderation.md) for maintenance and review.
 
 Pending product submissions appear on `/moderation` for moderators and admins. Review
 every required evidence photo against the entered serving and nutrient values before

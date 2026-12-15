@@ -5,9 +5,15 @@ the guide that owns that subject. Each subject has one owner; supporting documen
 to that owner instead of repeating its content. For everyday app help, use the
 [User Guide](../user/README.md).
 
-The root [README](../../README.md) owns repository setup and the stable command guide.
-[Repository Scripts](../../scripts/README.md) owns script organization and script-specific
-execution guidance.
+## Quick Navigation
+
+| Task                          | Reference                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Set up the project            | [Install and run locally](../../README.md#start-developing) · [Environments](#development-environments) |
+| Find a command or source file | [Command guide](#command-guide) · [Repository map](#repository-map)                                     |
+| Plan a change                 | [Start here](#start-here) · [UI and behavior](#development-and-product-contracts)                       |
+| Review data or operations     | [Catalog and API](#data-catalog-and-api) · [Accounts and operations](#accounts-security-and-operations) |
+| Update a guide                | [Documentation maintenance](#documentation-maintenance)                                                 |
 
 ## Start Here
 
@@ -90,6 +96,87 @@ intended contract, then update the owning source and its maintained explanation 
 | [Testing Strategy](testing.md)          | Test ownership, execution stages, parallelism, and efficient verification                |
 | [Browser Testing](browser-testing.md)   | Playwright projects, authenticated setup, visual snapshots, and browser-test conventions |
 | [Database Testing](database-testing.md) | Disposable local Supabase, seeded personas, safety boundaries, and pgTAP workflows       |
+
+## Development Environments
+
+[Install the dependencies](../../README.md#start-developing) before choosing a target.
+Use the [environment guide](environment.md) to configure it. Get TEST credentials
+from local services. Never copy production credentials into TEST, commit secrets or
+give a server secret a public prefix such as `PUBLIC_` or `VITE_`.
+
+| Environment                                    | Use and setup                                                                                                                            |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| TEST · port `5174`                             | Disposable local data and Quick QA login. Follow [Database Testing](database-testing.md) before `npm run dev:test`.                      |
+| Rehearsal · port `5175`                        | Persistent local sandbox. Follow the [Rehearsal environment](environment.md#rehearsal-environment) setup and source-access requirements. |
+| Production-connected development · port `5173` | Real hosted accounts and data. Use only with the owner-only reviewed environment in [Environment Configuration](environment.md).         |
+| Documentation · port `4178`                    | Run `npm run docs` without app credentials or a database.                                                                                |
+
+Use the [authentication guide](authentication.md) for hosted sign-in and the
+[schema guide](supabase-schema.md#catalog-monitoring-and-food-safety) for scheduled
+catalog monitoring. For device builds, see [Native application](environment.md#native-application).
+
+## Command Guide
+
+`package.json` owns executable commands. Start with these routine entry points, then
+follow the task-specific guide before running database or privileged operations.
+
+### Development And Verification
+
+| Command                              | Purpose                                                                                       |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `npm run dev:test`                   | Start the isolated TEST application after local setup.                                        |
+| `npm run docs -- [dev\|build\|test]` | Preview, build, or test the documentation site.                                               |
+| `npm run check`                      | Run TypeScript and Svelte diagnostics.                                                        |
+| `npm run lint`                       | Check TypeScript, Svelte, and SCSS.                                                           |
+| `npm run test:focused -- <path>`     | Run the Vitest coverage for a selected file or directory.                                     |
+| `npm run test:affected`              | Run Vitest coverage affected by the branch and working tree, plus every `tests/config` guard. |
+| `npm run build`                      | Create the production application build.                                                      |
+| `npm run format -- <paths...>`       | Format selected source or documentation files.                                                |
+| `npm run cleanup [-- --write]`       | Preview, or remove, local leftovers from finished work.                                       |
+
+Use [Testing Strategy](testing.md) to select checks and
+[Browser Testing](browser-testing.md) for browser coverage. Release
+profiles and their evidence requirements stay in those guides.
+
+### Database And QA
+
+Read [Database Testing](database-testing.md) for local services,
+fixtures, resets, and verification. [Repository Scripts](../../scripts/README.md#linked-migration-delivery)
+owns linked migration execution. Never reset a linked or production database. Real
+migration pushes require the exact reviewed migration source on remote `main`.
+
+Local Supabase generated inputs and CLI state live separately from hosted links in
+the primary checkout's ignored `.cache/local-supabase/<project-id>/`. Preserve project
+IDs, ports, and persistent volumes. Edit the canonical configuration. Local services
+regenerate their own files.
+
+### Data, Catalog, And Operations
+
+Use [Repository Scripts](../../scripts/README.md) for imports, audits, backfills, native
+commands, privileged actions, and release helpers. Read each executable's target and
+write behavior before running it. A preview or dry run does not authorize a write.
+
+## Repository Map
+
+| Path                   | Responsibility                                                       |
+| ---------------------- | -------------------------------------------------------------------- |
+| `src/routes/`          | SvelteKit pages, layouts, endpoints, and route orchestration         |
+| `src/lib/components/`  | Reusable and feature-owned UI components                             |
+| `src/lib/utils/`       | Pure, browser-safe domain logic                                      |
+| `src/lib/server/`      | Server-only persistence, policy, and external-source orchestration   |
+| `src/styles/`          | App-wide semantic themes and design tokens                           |
+| `supabase/migrations/` | Immutable migration history and forward-only schema changes          |
+| `tests/`               | Vitest, Playwright, architecture, route, and database tests          |
+| `scripts/`             | Audits, imports, seeds, backfills, QA data, and protected operations |
+| `mobile/web/`          | Bundled local bootstrap for the native application shells            |
+| `ios/` and `android/`  | Capacitor-managed native Xcode and Gradle projects                   |
+| `capacitor.config.ts`  | Shared native application identifier and secure webview config       |
+| `docs/user/`           | Product-facing help and feature guidance                             |
+| `docs/development/`    | Tracked engineering rules, contracts, architecture, and operations   |
+
+[Project Structure](project-structure.md) owns exact file placement and
+naming. [Data Architecture](data-architecture.md) owns read, write,
+cache, and external source boundaries.
 
 ## Documentation Maintenance
 

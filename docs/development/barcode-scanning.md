@@ -3,19 +3,15 @@
 The custom ingredient form supports UPC-A, UPC-E, EAN-8, EAN-13, GTIN-14, and
 uncompressed GS1 Digital Link product QR codes.
 
-This document owns code detection, identifier parsing, camera behavior, and scan
-privacy. Product enrichment and publication belong in
-[`shared-product-catalog.md`](shared-product-catalog.md); provider fields and legal
-boundaries belong in the
-[`source data inventory`](api-structures/source-data-inventory.md) and
-[`licensing ledger`](data-source-licensing.md).
+See the [food catalog](shared-product-catalog.md) for how products are
+matched and [source rights and attribution](data-source-licensing.md) for
+how data can be reused.
 
 ## Current Web Flow
 
-Mix admits one successful scanner product lookup per guest browser. Camera denial,
-cancellation and unsuccessful lookups do not spend it; further lookups require an
-account. The server allowance, concurrent-tab lease and browser-identity limitations
-are owned by [Guest Calculator Admission](authentication.md#guest-calculator-admission).
+Guests can look up one product successfully per browser. Canceling, denying
+camera access or finding no match leaves the trial available. Sign in for
+more scans. [The user guide](../user/README.md#ingredients) covers manual entry.
 Typing a barcode in a guest label entry identifies a contribution without performing
 another lookup. Guest label entries remain temporary Mix foods; submitting product
 facts for review is a separate explicit choice.
@@ -117,15 +113,6 @@ or exposed through blendCalcAPI v1 under the current source policy.
 
 ## Native App
 
-The Capacitor iOS and Android shells are initialized, and scanner UI routes native
-builds through `@capacitor/barcode-scanner`. Both platforms declare camera access;
-Android uses the plugin-required minimum SDK 26. `mobile/web` is a local bundled
-bootstrap and the production configuration must not point a native webview at the
-hosted SvelteKit application.
-
-The next native client phase owns the authenticated app API and OAuth deep-link
-boundary. OAuth redirects, permission prompts, camera behavior, and live barcode scans
-must then pass on physical iOS and Android devices before release.
-
-The product lookup and custom-food review flow are platform-independent and do not need
-to be rewritten.
+The iOS and Android builds use the device camera to read product codes.
+The web app also supports manual entry if a camera is unavailable.
+All three platforms use the same product lookup and custom-food review flow.
