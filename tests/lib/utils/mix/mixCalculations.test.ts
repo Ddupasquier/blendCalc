@@ -7,7 +7,6 @@ import {
 	getNutrientChartMetrics,
 	getNutrientContributionBreakdowns,
 	getNutrientContributors,
-	getNutrientProgress,
 	getNutrientTotal,
 	getMixAnalysis,
 } from "$lib/utils/mix/calculations";
@@ -265,7 +264,7 @@ describe("mix calculations", () => {
 		expect(breakdowns[0].contributors[0].percentOfTotal).toBeCloseTo(52.53);
 	});
 
-	it("calculates progress and chart values from goals", () => {
+	it("calculates chart values from goals", () => {
 		const nutrients = [
 			{ id: NUTRIENT_IDS.FAT, label: "Total Fat", unit: "g" },
 			{ id: NUTRIENT_IDS.PROTEIN, label: "Protein", unit: "g" },
@@ -277,7 +276,6 @@ describe("mix calculations", () => {
 			[NUTRIENT_IDS.PROTEIN]: exactGoal(NUTRIENT_IDS.PROTEIN, 10, 2),
 		};
 
-		const progress = getNutrientProgress(nutrients, foods, goals, servingGrams);
 		const metrics = getNutrientChartMetrics(
 			nutrients,
 			foods,
@@ -285,8 +283,6 @@ describe("mix calculations", () => {
 			servingGrams,
 		);
 
-		expect(progress[0]).toBeCloseTo(1.864);
-		expect(progress[1]).toBeCloseTo(0.333);
 		expect(getGoalValues(metrics)[0]).toBeCloseTo(1);
 		expect(getGoalValues(metrics)[1]).toBeCloseTo(0.24);
 		expect(getChartValues(metrics)[0]).toBeCloseTo(1);

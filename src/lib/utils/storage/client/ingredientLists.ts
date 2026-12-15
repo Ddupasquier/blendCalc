@@ -1,22 +1,13 @@
 import type { CloudDataContext } from "$lib/utils/storage/supabase/shared";
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
-import {
-	normalizeFoodForStorage,
-	deduplicateFoodItemsByApplicationId,
-} from "$lib/utils/food/records/foodRecords";
+import { normalizeFoodForStorage } from "$lib/utils/food/records/foodRecords";
 import {
 	placeCloudIngredientListItem,
-	readCloudIngredientListIndex,
 	moveCloudIngredientListItems,
 	removeCloudIngredientListItem,
 	renameCloudIngredientListItem,
-	writeCloudIngredientList,
 } from "$lib/utils/storage/supabase";
 import type { FoodItem } from "$lib/utils/food/types";
-import {
-	getFoodIdentityKey,
-	deduplicateFoodItemsByIdentity,
-} from "$lib/utils/food/records/foodIdentity";
 
 export const INGREDIENT_LISTS_CHANGED_EVENT =
 	"blendcalc-ingredient-lists-changed";
@@ -51,24 +42,6 @@ const getOppositeListKey = (key: IngredientListKey): IngredientListKey =>
 	key === MIX_STORAGE_KEYS.fridge
 		? MIX_STORAGE_KEYS.shoppingList
 		: MIX_STORAGE_KEYS.fridge;
-
-export const preserveSelectedListItems = (
-	syncedList: FoodItem[],
-	loadedList: FoodItem[],
-	selectedFoodIds: number[],
-) => {
-	const selectedFoodIdSet = new Set(selectedFoodIds);
-	const selectedLoadedFoods = loadedList.filter((food) =>
-		selectedFoodIdSet.has(food.fdcId),
-	);
-
-	return deduplicateFoodItemsByIdentity(
-		deduplicateFoodItemsByApplicationId([
-			...syncedList,
-			...selectedLoadedFoods,
-		]),
-	);
-};
 
 export const addFoodToIngredientList = async (
 	key: IngredientListKey,
@@ -149,48 +122,6 @@ export const moveFoodsToIngredientList = async (
 
 	if (options.notify !== false) notifyIngredientListsChanged();
 	return "moved";
-};
-
-export const addFoodsToIngredientList = async (
-	key: IngredientListKey,
-	foods: FoodItem[],
-): Promise<IngredientListMutationResult> => {
-	const listIndex = await readCloudIngredientListIndex();
-	if (!listIndex) return "error";
-	const currentList = listIndex[key];
-	const oppositeList = listIndex[getOppositeListKey(key)];
-	const oppositeIdentityKeys = new Set(oppositeList.foodIdentityKeys);
-	const existingIds = new Set(currentList.foodIds);
-	const existingIdentityKeys = new Set(currentList.foodIdentityKeys);
-	const addedAt = Date.now();
-	const additions = deduplicateFoodItemsByApplicationId(foods)
-		.filter(
-			(food) =>
-				!existingIds.has(food.fdcId) &&
-				!existingIdentityKeys.has(getFoodIdentityKey(food)) &&
-				!oppositeIdentityKeys.has(getFoodIdentityKey(food)),
-		)
-		.filter(
-			(food, index, items) =>
-				items.findIndex(
-					(candidate) =>
-						getFoodIdentityKey(candidate) === getFoodIdentityKey(food),
-				) === index,
-		)
-		.map((food) =>
-			normalizeFoodForStorage({
-				...food,
-				listAddedAt: food.listAddedAt ?? addedAt,
-			}),
-		);
-
-	if (additions.length === 0) return "duplicate";
-
-	const saved = await writeCloudIngredientList(key, additions);
-	if (!saved) return "error";
-
-	notifyIngredientListsChanged();
-	return "added";
 };
 
 export const removeFoodFromIngredientList = async (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	findFoodNutrient,
 	getFoodNutrientValue,
+	resolveFoodNutrient,
 } from "$lib/utils/food/nutrients/foodNutrients";
 import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
 
@@ -22,11 +22,13 @@ const sunflowerOilSearchResult = {
 
 describe("food nutrient resolver", () => {
 	it("maps oil Total fat (NLEA) to the app Total Fat vital", () => {
-		expect(findFoodNutrient(sunflowerOilSearchResult, NUTRIENT_IDS.FAT))
-			.toMatchObject({
-				nutrientId: 1085,
-				value: 93.2,
-			});
+		expect(
+			resolveFoodNutrient(sunflowerOilSearchResult, NUTRIENT_IDS.FAT),
+		).toMatchObject({
+			nutrient: { nutrientId: 1085, value: 93.2 },
+			value: 93.2,
+			source: "mapped",
+		});
 	});
 
 	it("does not derive calories when any macro value is missing", () => {
@@ -76,9 +78,14 @@ describe("food nutrient resolver", () => {
 	});
 
 	it("does not assume source-less nutrients use USDA equivalence mappings", () => {
-		expect(getFoodNutrientValue({
-			...sunflowerOilSearchResult,
-			sourceKey: undefined,
-		}, NUTRIENT_IDS.FAT)).toBeNull();
+		expect(
+			getFoodNutrientValue(
+				{
+					...sunflowerOilSearchResult,
+					sourceKey: undefined,
+				},
+				NUTRIENT_IDS.FAT,
+			),
+		).toBeNull();
 	});
 });

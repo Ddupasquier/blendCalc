@@ -5,7 +5,6 @@ import {
 	auditPer100ServingRoundTrip,
 	auditUsdaLabelConsistency,
 	canonicalizeUsdaNutrients,
-	compareCrossSourceNutrients,
 	createNutrientMap,
 	mapOpenFoodFactsPer100Nutrients,
 	normalizeAuditUnit,
@@ -85,28 +84,34 @@ describe("barcode nutrition audit helpers", () => {
 	});
 
 	it("prefers an exact canonical USDA nutrient over an alias", () => {
-		const nutrients = canonicalizeUsdaNutrients({
-			foodNutrients: [
-				{
-					nutrient: { id: 1085, name: "Total fat (NLEA)", unitName: "g" },
-					amount: 7,
-				},
-				{
-					nutrient: { id: 1004, name: "Total lipid (fat)", unitName: "g" },
-					amount: 8,
-				},
-			],
-		}, referenceData);
+		const nutrients = canonicalizeUsdaNutrients(
+			{
+				foodNutrients: [
+					{
+						nutrient: { id: 1085, name: "Total fat (NLEA)", unitName: "g" },
+						amount: 7,
+					},
+					{
+						nutrient: { id: 1004, name: "Total lipid (fat)", unitName: "g" },
+						amount: 8,
+					},
+				],
+			},
+			referenceData,
+		);
 
 		expect(nutrients).toHaveLength(1);
 		expect(nutrients[0]).toMatchObject({ nutrientId: 1004, value: 8 });
 	});
 
 	it("round-trips per-100g values through a source serving", () => {
-		const result = auditPer100ServingRoundTrip([
-			{ nutrientId: 1004, value: 31.25 },
-			{ nutrientId: 1079, value: 6.25 },
-		], 32);
+		const result = auditPer100ServingRoundTrip(
+			[
+				{ nutrientId: 1004, value: 31.25 },
+				{ nutrientId: 1079, value: 6.25 },
+			],
+			32,
+		);
 		expect(result.checked).toBe(2);
 		expect(result.mismatched).toEqual([]);
 	});
@@ -115,11 +120,14 @@ describe("barcode nutrition audit helpers", () => {
 		const { nutrientMap } = createNutrientMap([
 			{ nutrientId: 1004, unitName: "G", value: 31.25 },
 		]);
-		const result = auditUsdaLabelConsistency({
-			servingSize: 32,
-			servingSizeUnit: "GRM",
-			labelNutrients: { fat: { value: 10 } },
-		}, nutrientMap);
+		const result = auditUsdaLabelConsistency(
+			{
+				servingSize: 32,
+				servingSizeUnit: "GRM",
+				labelNutrients: { fat: { value: 10 } },
+			},
+			nutrientMap,
+		);
 
 		expect(result.checked).toBe(1);
 		expect(result.mismatched).toEqual([]);
@@ -138,9 +146,7 @@ describe("barcode nutrition audit helpers", () => {
 				sodium_unit: "g",
 			},
 		};
-		expect(
-			mapOpenFoodFactsPer100Nutrients(product, referenceData),
-		).toEqual([
+		expect(mapOpenFoodFactsPer100Nutrients(product, referenceData)).toEqual([
 			expect.objectContaining({ nutrientId: 1004, value: 20 }),
 			expect.objectContaining({ nutrientId: 1093, value: 400 }),
 		]);
@@ -149,7 +155,7 @@ describe("barcode nutrition audit helpers", () => {
 		).toEqual([]);
 	});
 
-	it("flags impossible nutrient relationships and material source conflicts", () => {
+	it("flags impossible nutrient relationships", () => {
 		const { nutrientMap } = createNutrientMap([
 			{ nutrientId: 1004, unitName: "G", value: 1 },
 			{ nutrientId: 1258, unitName: "G", value: 3 },
@@ -157,12 +163,5 @@ describe("barcode nutrition audit helpers", () => {
 		expect(auditNutrientRelationships(nutrientMap)).toEqual([
 			expect.objectContaining({ label: "saturated-fat-total-fat" }),
 		]);
-
-		const secondary = createNutrientMap([
-			{ nutrientId: 1004, unitName: "G", value: 10 },
-		]).nutrientMap;
-		expect(
-			compareCrossSourceNutrients(nutrientMap, secondary).conflicts,
-		).toHaveLength(1);
 	});
 });

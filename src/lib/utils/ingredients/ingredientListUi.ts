@@ -1,6 +1,5 @@
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
-import { NUTRIENT_IDS, type FoodItem } from "$lib/utils/food/types";
-import { getFoodNutrientValue } from "$lib/utils/food/nutrients/foodNutrients";
+import type { FoodItem } from "$lib/utils/food/types";
 import { getFoodPreferenceWarningMessage } from "$lib/utils/profile/foodPreferenceWarnings";
 import type { IngredientListKey } from "$lib/utils/storage/client/ingredientLists";
 
@@ -44,12 +43,6 @@ export const getIngredientMoveLabel = (key: IngredientListKey) =>
 export const areFoodIdsEqual = (left: number[], right: number[]) =>
 	left.length === right.length &&
 	left.every((id, index) => id === right[index]);
-
-export const getFoodCalories = (food: FoodItem) => {
-	const calories = getFoodNutrientValue(food, NUTRIENT_IDS.CALORIES);
-	if (calories === null) return null;
-	return Math.round(calories);
-};
 
 export const getFoodDisplayCategory = (food: FoodItem) => {
 	const storedCategory = food.foodCategory?.trim();

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-	getAvatarExtension,
 	getDefaultDisplayName,
 	getProfileValidationError,
 	matchesAvatarFileSignature,
@@ -82,6 +81,5 @@ describe("profile validation", () => {
 		expect(
 			matchesAvatarFileSignature(new Uint8Array([1, 2, 3]), "image/jpeg"),
 		).toBe(false);
-		expect(getAvatarExtension("image/webp")).toBe("webp");
 	});
 });

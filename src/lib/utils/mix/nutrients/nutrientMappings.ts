@@ -19,8 +19,7 @@ export const migrateLegacyNutrientIds = (
 	return [
 		...new Set(
 			ids.map((id) =>
-				shouldMigrateLegacySodium &&
-				Number(id) === LEGACY_SODIUM_NUTRIENT_ID
+				shouldMigrateLegacySodium && Number(id) === LEGACY_SODIUM_NUTRIENT_ID
 					? NUTRIENT_IDS.SODIUM
 					: id,
 			),
@@ -30,7 +29,9 @@ export const migrateLegacyNutrientIds = (
 
 export const migrateLegacyNutrientOptions = <
 	T extends { id: string | number; label: string },
->(options: T[]) => {
+>(
+	options: T[],
+) => {
 	const seen = new Set<string>();
 
 	return options.flatMap((option) => {
@@ -50,24 +51,4 @@ export const migrateLegacyNutrientOptions = <
 			},
 		];
 	});
-};
-
-export const migrateLegacyNutrientGoals = (
-	goals: Record<number, number>,
-	shouldMigrateLegacySodium = false,
-) => {
-	const migratedGoals = { ...goals };
-	if (!shouldMigrateLegacySodium) return migratedGoals;
-
-	const legacyGoal = migratedGoals[LEGACY_SODIUM_NUTRIENT_ID];
-
-	if (
-		legacyGoal !== undefined &&
-		migratedGoals[NUTRIENT_IDS.SODIUM] === undefined
-	) {
-		migratedGoals[NUTRIENT_IDS.SODIUM] = legacyGoal;
-	}
-
-	delete migratedGoals[LEGACY_SODIUM_NUTRIENT_ID];
-	return migratedGoals;
 };

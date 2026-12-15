@@ -13,7 +13,6 @@ import {
 } from "../../scripts/lib/environment/runtime_environment.mjs";
 import {
 	parseSupabaseStatusEnvironment,
-	removeLocalSupabaseProjectResources,
 	runLocalCommand,
 } from "../../scripts/lib/environment/local_supabase.mjs";
 import {
@@ -81,20 +80,6 @@ describe("script runtime environments", () => {
 		expect(() =>
 			readProductionDevelopmentEnvironment({ repositoryRoot }),
 		).toThrow("owner-only");
-	});
-
-	it("refuses broad or malformed Docker cleanup targets before invoking Docker", () => {
-		for (const projectId of [
-			undefined,
-			"",
-			"*",
-			"../project",
-			"Production DB",
-		]) {
-			expect(() => removeLocalSupabaseProjectResources({ projectId })).toThrow(
-				"exact safe project id",
-			);
-		}
 	});
 
 	it("drops ambient credentials and keeps only explicitly approved process values", () => {

@@ -18,7 +18,6 @@ import {
 } from "$lib/utils/food/images/selectedImagePreview.client";
 import {
 	createBoundedSelectedImageCopy,
-	createBoundedSelectedImagePreview,
 	normalizeGrayscaleImageData,
 } from "$lib/utils/food/images/selectedImagePreview";
 
@@ -271,10 +270,9 @@ describe("selected image preview client", () => {
 			],
 			{ type: "image/jpeg" },
 		);
-		await createBoundedSelectedImagePreview(
-			jpeg,
-			MAX_SELECTED_IMAGE_PREVIEW_DIMENSION,
-		);
+		await createBoundedSelectedImageCopy(jpeg, {
+			maxDimension: MAX_SELECTED_IMAGE_PREVIEW_DIMENSION,
+		});
 		expect(codecs.decodeJpeg).toHaveBeenCalledWith(expect.any(ArrayBuffer), {
 			preserveOrientation: false,
 		});
@@ -313,10 +311,9 @@ describe("selected image preview client", () => {
 		);
 
 		await expect(
-			createBoundedSelectedImagePreview(
-				jpeg,
-				MAX_SELECTED_IMAGE_PREVIEW_DIMENSION,
-			),
+			createBoundedSelectedImageCopy(jpeg, {
+				maxDimension: MAX_SELECTED_IMAGE_PREVIEW_DIMENSION,
+			}),
 		).rejects.toThrow("too large to decode safely");
 		expect(codecs.decodeJpeg).not.toHaveBeenCalled();
 	});

@@ -23,12 +23,6 @@ type ResolvedFoodNutrient = {
 	source: NutrientResolutionMethod;
 };
 
-export const findFoodNutrient = (food: FoodItem, nutrientId: number) => {
-	return food.foodNutrients.find((nutrient) =>
-		isMatchingFoodNutrient(nutrient, nutrientId, food.sourceKey),
-	);
-};
-
 export const getFoodNutrientValue = (food: FoodItem, nutrientId: number) => {
 	return resolveFoodNutrient(food, nutrientId).value;
 };
