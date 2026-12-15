@@ -178,6 +178,14 @@ bounds the exit from outside the process. Five minutes after the mark it prints 
 process state, where each thread waits in the kernel, its open handles and its child
 processes from `/proc`, then stops Playwright with a failure.
 
+The wrapper starts Playwright on the same Node with `--no-concurrent-sparkplug` and
+`--no-concurrent-recompilation`. Without them, Node 24 can stall inside
+`process.exit()` when a background compile job waits for a garbage collection while
+Node joins its worker threads (Node.js issue 64274). Hosted WebKit runs stalled this
+way after reporting, with only the main thread, one V8 worker and the inspector signal
+thread left. `NODE_OPTIONS` rejects these V8 flags, so they stay on the wrapper's
+command line; remove them once a Node 24 release includes the upstream fix.
+
 `fridgePerformanceObservability.spec.ts` is the repeatable Fridge diagnostic. It proves
 that the authenticated response exposes only the fixed server phases and that hydration
 and explicit Load more publish browser timing events. The run attaches measured values
