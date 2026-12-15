@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -9,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+	createPlaywrightCommand,
 	describeStuckProcess,
 	runCommand,
 	runReportedCommand,
@@ -74,6 +76,43 @@ describe("browser verification runner commands", () => {
 	});
 });
 
+describe("Playwright command", () => {
+	it("runs the Playwright CLI on this Node with background compilation off", () => {
+		const { command, args, label } = createPlaywrightCommand([
+			"--project=desktop-webkit",
+			"--grep=@smoke",
+		]);
+
+		expect(command).toBe(process.execPath);
+		expect(args.slice(0, 2)).toEqual([
+			"--no-concurrent-sparkplug",
+			"--no-concurrent-recompilation",
+		]);
+		expect(args[2]).toMatch(/@playwright[\\/]test[\\/]cli\.js$/);
+		expect(args.slice(3)).toEqual([
+			"test",
+			"--project=desktop-webkit",
+			"--grep=@smoke",
+		]);
+		expect(label).toBe(
+			"playwright test --project=desktop-webkit --grep=@smoke",
+		);
+	});
+
+	it("starts Playwright with flags this Node accepts", () => {
+		const { command, args } = createPlaywrightCommand([]);
+
+		// Node refuses an unknown V8 flag before running anything, so printing the
+		// version proves the flags and the CLI path without starting a test run.
+		const result = spawnSync(command, [...args.slice(0, 3), "--version"], {
+			encoding: "utf8",
+		});
+
+		expect(result.status, result.stderr).toBe(0);
+		expect(result.stdout).toMatch(/^Version \d+\.\d+\.\d+/);
+	});
+});
+
 describe("reported Playwright exit bound", () => {
 	const runScript = (script, options = {}) =>
 		runReportedCommand(
@@ -98,13 +137,14 @@ describe("reported Playwright exit bound", () => {
 
 		const exitCode = await runScript(
 			`${markReported} setInterval(() => {}, 1_000);`,
+			{ label: "playwright test --grep=@smoke" },
 		);
 
 		expect(exitCode).toBe(1);
 		expect(Date.now() - startedAt).toBeLessThan(10_000);
 		expect(report).toHaveBeenCalledTimes(1);
-		expect(report.mock.calls[0][0]).toContain(
-			"reported its results but was still running 1 s later. State S (sleeping). Stopping it with a failure.",
+		expect(report.mock.calls[0][0]).toBe(
+			"playwright test --grep=@smoke reported its results but was still running 1 s later. State S (sleeping). Stopping it with a failure.",
 		);
 	});
 

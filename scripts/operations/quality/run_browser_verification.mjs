@@ -13,6 +13,7 @@ import {
 	readlinkSync,
 	rmSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,6 +51,34 @@ const stackStopTimeoutMs = 5 * 60_000;
 // stays well inside it.
 const reportedExitBoundMs = 5 * 60_000;
 export const REPORTED_MARKER_VARIABLE = "PLAYWRIGHT_REPORTED_MARKER";
+// Node 24 can stop inside process.exit() when a background compile job waits for a
+// garbage collection while Node joins its worker threads (Node.js issue 64274, fixed
+// upstream by pull request 66171, which no Node 24 release includes yet). Playwright
+// ends its run with process.exit(), and hosted runs stalled there with only the main
+// thread, one V8 worker and the inspector signal thread left (tk-112). These flags
+// keep baseline and optimizing compilation on the main thread, so no compile job is
+// waiting at exit. NODE_OPTIONS rejects them, so they go on the command line. Remove
+// them once the Node 24 line includes the fix.
+export const PLAYWRIGHT_NODE_FLAGS = Object.freeze([
+	"--no-concurrent-sparkplug",
+	"--no-concurrent-recompilation",
+]);
+const playwrightCliPath = createRequire(import.meta.url).resolve(
+	"@playwright/test/cli",
+);
+
+/** Runs Playwright's test command on this Node with the exit-hang flags; the label
+ * names the run in messages. */
+export const createPlaywrightCommand = (playwrightArguments) => ({
+	command: process.execPath,
+	args: [
+		...PLAYWRIGHT_NODE_FLAGS,
+		playwrightCliPath,
+		"test",
+		...playwrightArguments,
+	],
+	label: ["playwright", "test", ...playwrightArguments].join(" "),
+});
 
 /** Which local stacks already have running containers before this run prepares. */
 const readRunningLocalStacks = ({
@@ -169,6 +198,7 @@ export const runReportedCommand = (
 	environment,
 	{
 		markerPath,
+		label = [command, ...args].join(" "),
 		boundMs = reportedExitBoundMs,
 		pollMs = 5_000,
 		describe = describeStuckProcess,
@@ -192,7 +222,7 @@ export const runReportedCommand = (
 			clearInterval(watch);
 			stopped = true;
 			console.error(
-				`${command} ${args.join(" ")} reported its results but was still running ${Math.round(boundMs / 1000)} s later. ${describe(child.pid)} Stopping it with a failure.`,
+				`${label} reported its results but was still running ${Math.round(boundMs / 1000)} s later. ${describe(child.pid)} Stopping it with a failure.`,
 			);
 			child.kill("SIGKILL");
 		}, pollMs);
@@ -202,7 +232,7 @@ export const runReportedCommand = (
 			resolveExitCode(exitCode);
 		};
 		child.on("error", (error) => {
-			console.error(`Could not run ${command}: ${error.message}`);
+			console.error(`Could not run ${label}: ${error.message}`);
 			finish(1);
 		});
 		child.on("exit", (code) => finish(stopped ? 1 : (code ?? 1)));
@@ -261,11 +291,13 @@ const main = async (playwrightArguments = process.argv.slice(2)) => {
 					"PLAYWRIGHT_WORKERS",
 				],
 			});
+			const playwright = createPlaywrightCommand(playwrightArguments);
 			exitCode = await runReportedCommand(
-				"playwright",
-				["test", ...playwrightArguments],
+				playwright.command,
+				playwright.args,
 				environment,
 				{
+					label: playwright.label,
 					markerPath: join(
 						tmpdir(),
 						`blendcalc-playwright-reported-${process.pid}.json`,
