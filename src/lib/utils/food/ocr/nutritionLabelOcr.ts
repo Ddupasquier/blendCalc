@@ -210,6 +210,23 @@ const AMOUNT_ONLY_LINE_PATTERN = new RegExp(
 	"iu",
 );
 
+const CONTAINER_WORD_PATTERN = "(?:container|package|bottle|can|bag|pouch|box)";
+
+/**
+ * The heading of a second column that gives amounts for the whole package:
+ * "Per container" alone or after "Per serving", never "2 servings per container".
+ */
+const PER_CONTAINER_COLUMN_PATTERN = new RegExp(
+	`(?:^|\\bper\\b.*\\s)per\\s+${CONTAINER_WORD_PATTERN}\\b`,
+	"iu",
+);
+
+/** "About 2.5 servings per container": how many servings the package holds. */
+const SERVINGS_PER_CONTAINER_PATTERN = new RegExp(
+	`(\\d+(?:[.,]\\d+)?)\\s+servings?\\s+per\\s+${CONTAINER_WORD_PATTERN}\\b`,
+	"iu",
+);
+
 /** A comma before exactly three digits groups thousands ("2,000"); any other comma is a decimal mark. */
 const parseLabelNumber = (value: string) =>
 	Number(
@@ -258,6 +275,64 @@ const repairMisreadGramUnit = (
 	return repaired
 		? { ...amount, value: parseLabelNumber(repaired[1]), unit: "g" }
 		: amount;
+};
+
+/**
+ * The package's serving count when the label also prints a whole-package column,
+ * otherwise null.
+ */
+const readPackageColumnServingCount = (lines: string[]) => {
+	if (!lines.some((line) => PER_CONTAINER_COLUMN_PATTERN.test(line))) {
+		return null;
+	}
+	for (const line of lines) {
+		const match = SERVINGS_PER_CONTAINER_PATTERN.exec(line);
+		if (!match) continue;
+		const servingCount = parseLabelNumber(match[1]);
+		return servingCount > 1 ? servingCount : null;
+	}
+	return null;
+};
+
+/** Label rounding keeps a package amount within a fifth of its serving amount times the serving count. */
+const PACKAGE_AMOUNT_ROUNDING_TOLERANCE = 0.2;
+
+/**
+ * Whether two amount lines under one name arrived package first. Recognition can
+ * return a label's serving and whole-package columns in either order, so the
+ * serving count the label states decides: the first amount must be that many
+ * times the second.
+ */
+const isPackageAmountLineBeforeServing = ({
+	firstLine,
+	secondLine,
+	sourceUnit,
+	servingCount,
+}: {
+	firstLine: string;
+	secondLine: string;
+	sourceUnit: string;
+	servingCount: number;
+}) => {
+	const [packageAmount, ...otherFirstAmounts] = readAmounts(firstLine).map(
+		(amount) => repairMisreadGramUnit(amount, sourceUnit),
+	);
+	const [servingAmount, ...otherSecondAmounts] = readAmounts(secondLine).map(
+		(amount) => repairMisreadGramUnit(amount, sourceUnit),
+	);
+	return (
+		packageAmount !== undefined &&
+		servingAmount !== undefined &&
+		otherFirstAmounts.length === 0 &&
+		otherSecondAmounts.length === 0 &&
+		!packageAmount.isUpperBound &&
+		!servingAmount.isUpperBound &&
+		normalizeUnit(packageAmount.unit) === normalizeUnit(servingAmount.unit) &&
+		servingAmount.value > 0 &&
+		servingAmount.value < packageAmount.value &&
+		Math.abs(packageAmount.value - servingAmount.value * servingCount) <=
+			Math.max(packageAmount.value * PACKAGE_AMOUNT_ROUNDING_TOLERANCE, 0.5)
+	);
 };
 
 /**
@@ -474,13 +549,16 @@ export const parseNutritionLabelText = ({
 		mappings,
 	);
 
+	const packageColumnServingCount = readPackageColumnServingCount(lines);
+
 	for (const [lineIndex, ownLine] of lines.entries()) {
 		const matches = findAliasMatches(ownLine, mappings);
 		const lastMatch = matches.at(-1);
 		const nextLine = lines[lineIndex + 1] ?? "";
+		const lineAfterNext = lines[lineIndex + 2] ?? "";
 		// A name printed apart from its value: the amount is the whole next line.
-		const line =
-			lastMatch &&
+		const takesFollowingAmount =
+			lastMatch !== undefined &&
 			AMOUNT_ONLY_LINE_PATTERN.test(nextLine) &&
 			readAmounts(ownLine.slice(lastMatch.end)).length === 0 &&
 			readAmounts(
@@ -488,9 +566,23 @@ export const parseNutritionLabelText = ({
 					findAmountBounds(matches, lastMatch, ownLine.length).previousEnd,
 					lastMatch.start,
 				),
-			).length === 0
-				? `${ownLine} ${nextLine}`
-				: ownLine;
+			).length === 0;
+		// Two columns under the name, package first: the serving's is the second.
+		const servingAmountLine =
+			takesFollowingAmount &&
+			packageColumnServingCount !== null &&
+			AMOUNT_ONLY_LINE_PATTERN.test(lineAfterNext) &&
+			isPackageAmountLineBeforeServing({
+				firstLine: nextLine,
+				secondLine: lineAfterNext,
+				sourceUnit: normalizeUnit(lastMatch.mapping.sourceUnitName),
+				servingCount: packageColumnServingCount,
+			})
+				? lineAfterNext
+				: nextLine;
+		const line = takesFollowingAmount
+			? `${ownLine} ${servingAmountLine}`
+			: ownLine;
 		for (const match of matches) {
 			const bounds = findAmountBounds(matches, match, line.length);
 			const upperBoundFact = findUpperBoundFactForMatch({

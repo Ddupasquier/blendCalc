@@ -257,9 +257,11 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   without a measured need and separate approval;
 - use Tesseract sparse-text page segmentation for the bounded grayscale/contrast
   nutrition crop. Before recognition the server levels a crop whose print is tilted by
-  up to 15 degrees and leaves a level crop unchanged. Recognition is not guaranteed
-  for every physical package; direct mobile review must still include clear, sideways,
-  skewed, faint, low-contrast, dense, and partial labels;
+  up to 15 degrees and leaves a level crop unchanged. When a label prints a serving
+  column beside a whole-package column and the two amounts arrive package first, the
+  stated servings per container decide which amount is the serving's. Recognition is
+  not guaranteed for every physical package; direct mobile review must still include
+  clear, sideways, skewed, faint, low-contrast, dense, and partial labels;
 - after a successful add, the food-added line follows the Food Search rule; unknown
   foods simply omit it;
 - reuse an existing matching private food rather than ending in a duplicate-name error;
