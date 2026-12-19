@@ -1,5 +1,3 @@
-import type { FirstMixExampleMode } from "./firstMixExample";
-
 export const FIRST_MIX_CONTEXT = Symbol("first-mix-progress");
 export type FirstMixStep =
 	"ingredients" | "amounts" | "nutrition" | "save" | "complete";
@@ -7,8 +5,7 @@ export type InventoryAvailability = "available" | "empty" | "unknown";
 
 /** One layout/account owns this temporary guide; recipe data stays with Mix. */
 export const createFirstMixProgress = () => {
-	let exampleLoader: ((mode: FirstMixExampleMode) => Promise<boolean>) | null =
-		null;
+	let exampleLoader: (() => Promise<boolean>) | null = null;
 	let helpHandler: (() => boolean | Promise<boolean>) | null = null;
 	let inventoryReader = $state<(() => InventoryAvailability) | null>(null);
 	const state = $state({
@@ -21,7 +18,6 @@ export const createFirstMixProgress = () => {
 		exampleBusy: false,
 		exampleError: "",
 		exampleLoaded: false,
-		exampleMode: null as FirstMixExampleMode | null,
 		exampleRequestId: 0,
 	});
 	const invalidateExample = () => {
@@ -29,7 +25,6 @@ export const createFirstMixProgress = () => {
 		state.exampleBusy = false;
 		state.exampleError = "";
 		state.exampleLoaded = false;
-		state.exampleMode = null;
 	};
 	return {
 		state,
@@ -68,9 +63,7 @@ export const createFirstMixProgress = () => {
 		requestFocus() {
 			state.focusRequest += 1;
 		},
-		registerExampleLoader(
-			loader: (mode: FirstMixExampleMode) => Promise<boolean>,
-		) {
+		registerExampleLoader(loader: () => Promise<boolean>) {
 			exampleLoader = loader;
 			return () => {
 				if (exampleLoader === loader) {
@@ -94,14 +87,15 @@ export const createFirstMixProgress = () => {
 		},
 		invalidateExample,
 		cancelExample: invalidateExample,
-		async loadExample(mode: FirstMixExampleMode) {
+		/** Adds the sample salad only when the guest asks for it. */
+		async loadExample() {
 			if (!state.lessonActive || state.exampleBusy || !exampleLoader)
 				return false;
 			const requestId = ++state.exampleRequestId;
 			state.exampleBusy = true;
 			state.exampleError = "";
 			try {
-				const loaded = await exampleLoader(mode);
+				const loaded = await exampleLoader();
 				if (!state.lessonActive || requestId !== state.exampleRequestId)
 					return false;
 				if (!loaded) {
@@ -110,7 +104,6 @@ export const createFirstMixProgress = () => {
 					return false;
 				}
 				state.exampleLoaded = true;
-				state.exampleMode = mode;
 				return true;
 			} catch {
 				if (!state.lessonActive || requestId !== state.exampleRequestId)

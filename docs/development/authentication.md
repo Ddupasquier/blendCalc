@@ -258,7 +258,8 @@ minutes. Camera cancellation or denied permission makes no product request. Tria
 responses are private and noncacheable. Further lookups require an account;
 `share-validation` remains authenticated so it cannot become an unlimited lookup path.
 
-Guest community contributions are a separate, explicit sharing choice. They use the
+Guest community contributions start on for a barcoded label and can be turned off
+before adding it. They use the
 ordinary qualification and moderation pipeline, private evidence and a real guest
 actor, without creating an Auth account or private ingredient. See
 [Shared Product Catalog](shared-product-catalog.md#guest-contributions-and-scanner-trial).

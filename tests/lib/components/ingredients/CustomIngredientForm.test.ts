@@ -1,3 +1,4 @@
+import { tick } from "svelte";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -1283,6 +1284,9 @@ describe("CustomIngredientForm", () => {
 		await fireEvent.click(
 			screen.getByRole("button", { name: /add ingredient/i }),
 		);
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Save just for me" }),
+		);
 
 		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
 		expect(onCreate.mock.calls[0][0]).toMatchObject({
@@ -1418,6 +1422,9 @@ describe("CustomIngredientForm", () => {
 		await fireEvent.click(
 			screen.getByRole("button", { name: /add ingredient/i }),
 		);
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Save just for me" }),
+		);
 
 		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
 		expect(onCreate.mock.calls[0][0]).toMatchObject({
@@ -1506,7 +1513,9 @@ describe("CustomIngredientForm", () => {
 		expect(
 			screen.getByText("Image: Open Food Facts contributors"),
 		).toBeInTheDocument();
-		expect(screen.getByText(/sharing is on by default/i)).toBeInTheDocument();
+		expect(
+			screen.getByText(/sharing is on so other people can find this product/i),
+		).toBeInTheDocument();
 		expect(
 			screen.queryByLabelText(/nutrition facts label/i),
 		).not.toBeInTheDocument();
@@ -1542,7 +1551,7 @@ describe("CustomIngredientForm", () => {
 		});
 	});
 
-	it("turns an automatic sharing default off after a user edit", async () => {
+	it("re-checks an edited autofilled product and keeps default sharing on", async () => {
 		const draft = {
 			barcode: "04006381333931",
 			name: "Source tomato product",
@@ -1595,13 +1604,22 @@ describe("CustomIngredientForm", () => {
 			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
 		);
 
+		const checksBeforeEdit = validateBarcodeProductForSharing.mock.calls.length;
+
 		await goToStep(/identity/i);
 		await fireEvent.input(screen.getByLabelText(/brand/i), {
 			target: { value: "User corrected brand" },
 		});
 		await goToStep(/^share$/i);
 
-		expect(screen.getByLabelText(/share with community/i)).not.toBeChecked();
+		await waitFor(() =>
+			expect(validateBarcodeProductForSharing).toHaveBeenCalledTimes(
+				checksBeforeEdit + 1,
+			),
+		);
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
 	});
 
 	it("autofills an exact Open Food Facts product without unrelated provider values", async () => {
@@ -1728,9 +1746,11 @@ describe("CustomIngredientForm", () => {
 		await fireEvent.click(
 			await screen.findByRole("button", { name: /autofill/i }),
 		);
-		await goToStep(/^share$/i);
 		onLookupStateChange.mockClear();
-		await fireEvent.click(screen.getByLabelText(/share with community/i));
+		await goToStep(/^share$/i);
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
 
 		await waitFor(() =>
 			expect(
@@ -2005,6 +2025,9 @@ describe("CustomIngredientForm", () => {
 		await goToStep(/^share$/i);
 		await fireEvent.click(
 			screen.getByRole("button", { name: /add ingredient/i }),
+		);
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Save just for me" }),
 		);
 		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
 
@@ -2443,7 +2466,6 @@ describe("CustomIngredientForm", () => {
 		await fillRequiredCustomIngredient("Motor oil", {
 			barcode: "4006381333931",
 		});
-		await fireEvent.click(screen.getByLabelText(/share with community/i));
 		await waitFor(() =>
 			expect(
 				screen.getByRole("button", { name: /use verified information/i }),
@@ -2564,7 +2586,9 @@ describe("CustomIngredientForm", () => {
 			carbs: "14",
 			protein: "8",
 		});
-		await fireEvent.click(screen.getByLabelText(/share with community/i));
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
 		const photo = new File([new Uint8Array([0xff, 0xd8, 0xff])], "label.jpg", {
 			type: "image/jpeg",
 		});
@@ -2827,7 +2851,7 @@ describe("CustomIngredientForm", () => {
 		expect(screen.getByLabelText(/food name/i)).toBeInTheDocument();
 	});
 
-	it("shares a barcoded label only after explicit consent", async () => {
+	it("shares a barcoded label by default once its photos are added", async () => {
 		const onCreate = vi.fn();
 		render(CustomIngredientForm, { props: { onCreate } });
 
@@ -2836,7 +2860,9 @@ describe("CustomIngredientForm", () => {
 		});
 
 		expect(submitSharedProduct).not.toHaveBeenCalled();
-		await fireEvent.click(screen.getByLabelText(/share with community/i));
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
 		const photo = new File([new Uint8Array([0xff, 0xd8, 0xff])], "label.jpg", {
 			type: "image/jpeg",
 		});
@@ -2867,14 +2893,21 @@ describe("CustomIngredientForm", () => {
 		await fillRequiredCustomIngredient("Unknown packaged food", {
 			barcode: "4006381333931",
 		});
-		await fireEvent.click(screen.getByLabelText(/share with community/i));
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
 		await fireEvent.click(
 			screen.getByRole("button", { name: /add ingredient/i }),
 		);
 
-		expect(screen.getByRole("alert")).toHaveTextContent(
-			"Add front package, nutrition label, and barcode photos",
-		);
+		expect(
+			screen.getByText(
+				"Add front package, nutrition label, and barcode photos before sharing this product.",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Save just for me" }),
+		).toBeInTheDocument();
 
 		const photo = new File([new Uint8Array([0xff, 0xd8, 0xff])], "label.jpg", {
 			type: "image/jpeg",
@@ -2902,6 +2935,118 @@ describe("CustomIngredientForm", () => {
 		expect(
 			screen.getByText("Add barcode photo before sharing this product."),
 		).toBeInTheDocument();
+		expect(submitSharedProduct).not.toHaveBeenCalled();
+	});
+
+	it("saves just for the user from the sharing request without submitting anything", async () => {
+		const onCreate = vi.fn();
+		render(CustomIngredientForm, { props: { onCreate } });
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
+		await fireEvent.click(
+			screen.getByRole("button", { name: /add ingredient/i }),
+		);
+		expect(onCreate).not.toHaveBeenCalled();
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Save just for me" }),
+		);
+
+		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+		expect(onCreate.mock.calls[0][0]).toMatchObject({
+			barcode: "04006381333931",
+			customFood: true,
+		});
+		expect(submitSharedProduct).not.toHaveBeenCalled();
+	});
+
+	it("never turns sharing back on after the user turns it off", async () => {
+		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
+		await fireEvent.click(screen.getByLabelText(/share with community/i));
+		expect(screen.getByLabelText(/share with community/i)).not.toBeChecked();
+		const checksBeforeEdits =
+			validateBarcodeProductForSharing.mock.calls.length;
+
+		await goToStep(/identity/i);
+		await fireEvent.input(screen.getByLabelText(/brand/i), {
+			target: { value: "Edited brand" },
+		});
+		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
+			target: { value: "00021130462506" },
+		});
+		await goToStep(/^share$/i);
+		await tick();
+
+		expect(screen.getByLabelText(/share with community/i)).not.toBeChecked();
+		expect(validateBarcodeProductForSharing).toHaveBeenCalledTimes(
+			checksBeforeEdits,
+		);
+	});
+
+	it("offers the private save when sharing needs a missing core nutrient", async () => {
+		const onCreate = vi.fn();
+		render(CustomIngredientForm, { props: { onCreate } });
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+			sodium: null,
+		});
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
+		await fireEvent.click(
+			screen.getByRole("button", { name: /add ingredient/i }),
+		);
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Add missing details" }),
+		);
+		expect(screen.getAllByText(/sodium.*is required/i).length).toBeGreaterThan(
+			0,
+		);
+		expect(screen.getByLabelText(/sodium/i)).toBeInTheDocument();
+
+		await goToStep(/^share$/i);
+		await fireEvent.click(
+			screen.getByRole("button", { name: /add ingredient/i }),
+		);
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Save just for me" }),
+		);
+		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+		expect(submitSharedProduct).not.toHaveBeenCalled();
+	});
+
+	it("starts sharing on for a guest label without the protected barcode check", async () => {
+		const onUseFood = vi.fn();
+		render(CustomIngredientForm, {
+			props: { onCreate: vi.fn(), onUseFood, isGuest: true },
+		});
+
+		await fillRequiredCustomIngredient("Guest granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() =>
+			expect(screen.getByLabelText(/submit product for review/i)).toBeChecked(),
+		);
+		expect(validateBarcodeProductForSharing).not.toHaveBeenCalled();
+
+		await fireEvent.click(screen.getByRole("button", { name: /add to mix/i }));
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Add without sharing" }),
+		);
+		await waitFor(() => expect(onUseFood).toHaveBeenCalledOnce());
 		expect(submitSharedProduct).not.toHaveBeenCalled();
 	});
 

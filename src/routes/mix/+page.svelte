@@ -193,7 +193,6 @@
 		trackedNutrients: goalConfiguration,
 		onRecipeContentChanged: () => {
 			firstMixProgress?.invalidateExample();
-			firstMixExample.forgetAppliedExample();
 			recipeSave.markDirty();
 		},
 		onRecipeSettingsChanged: recipeSave.markDirty,
@@ -344,7 +343,6 @@
 		};
 	});
 
-	$effect(() => firstMixExample.startAutomaticExample(mixStateReady));
 	$effect(() => headerVisibility.observe(mixScrollContainer));
 	// Close a detail overlay once its warning, conversion or recall notice is gone.
 	$effect(() => {
@@ -522,7 +520,7 @@
 									busy={firstMixExample.state.launchBusy ||
 										firstMixProgress?.state.exampleBusy}
 									onclick={() => void firstMixExample.tryExample()}
-									>Try the example</RoundedActionButton
+									>Try a sample salad</RoundedActionButton
 								>
 							</div>
 						{/if}

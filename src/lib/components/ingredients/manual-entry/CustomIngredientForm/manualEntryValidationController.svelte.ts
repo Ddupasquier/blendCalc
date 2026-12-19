@@ -159,6 +159,24 @@ export const createManualEntryValidationController = ({
 	const blockingValidation = $derived(
 		validationItems.find((item) => item.tone === "error") ?? null,
 	);
+	// Sharing-only requirements are settled at Save, where saving privately is one
+	// tap away, so they never trap someone on an earlier step.
+	const navigationValidationItems = $derived(
+		nutritionFieldPolicy.requiresNutritionFields
+			? validationItems.filter(
+					(item) => !requiredNutrientValidationItems.includes(item),
+				)
+			: validationItems,
+	);
+	// Core nutrients are required only to share a standard label, so this block
+	// disappears when the person saves just for themselves.
+	const blockingValidationNeedsSharing = $derived(
+		Boolean(
+			blockingValidation &&
+			nutritionFieldPolicy.requiresNutritionFields &&
+			requiredNutrientValidationItems.includes(blockingValidation),
+		),
+	);
 	const hideMacroUnavailableStatus = $derived(
 		!referenceData.state.loadingNutrients &&
 			!referenceData.state.nutrientError &&
@@ -245,7 +263,7 @@ export const createManualEntryValidationController = ({
 			activeStep: form.data.activeStep,
 			targetStep: step as ManualEntryStepId,
 			attemptedSteps: form.data.validationAttemptedSteps,
-			validationItems,
+			validationItems: navigationValidationItems,
 		});
 		if (!result) return false;
 		return applyNavigationResult(result);
@@ -260,7 +278,7 @@ export const createManualEntryValidationController = ({
 				steps: manualEntrySteps,
 				activeStep: form.data.activeStep,
 				attemptedSteps: form.data.validationAttemptedSteps,
-				validationItems,
+				validationItems: navigationValidationItems,
 			}),
 		);
 	};
@@ -322,6 +340,9 @@ export const createManualEntryValidationController = ({
 		},
 		get blockingValidation() {
 			return blockingValidation;
+		},
+		get blockingValidationNeedsSharing() {
+			return blockingValidationNeedsSharing;
 		},
 		get hideMacroUnavailableStatus() {
 			return hideMacroUnavailableStatus;

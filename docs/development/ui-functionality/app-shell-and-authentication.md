@@ -71,8 +71,8 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   current Mix and entered name, return to its review after authentication and require
   the explicit recipe Save. Existing account work remains separate from the temporary
   imported recipe. Cancellation or failure must not discard the pending work.
-- Guest-entered food values remain visibly unverified. Submit product for review is a
-  separate explicit sharing choice: product facts/evidence may be retained through the
+- Guest-entered food values remain visibly unverified. Submit product for review starts
+  on and can be turned off before adding: product facts/evidence may be retained through the
   ordinary validation, licensing, qualification and moderation pipeline even though
   the guest recipe is not saved. A submission or successful barcode match does not
   imply an accepted public record or a food-safety guarantee.
@@ -318,11 +318,11 @@ requires a separate privacy, consent and account-eligibility integration.
   Resolve actual canonical generic food records before loading an example, preferring usable common nutrient data among suitable matches; never
   invent nutrient facts or substitute an unrelated branded result. If suitable records
   are unavailable, keep the Mix unchanged and offer retry or ordinary food selection.
-- Name the initial two-food example Salad base. Start with that base, then guide adding foods such as chickpeas or tofu,
-  setting amounts, reviewing the combined nutrition and saving the recipe. Load
-  complete example provides a faster exploration path. Existing or edited work is not
-  replaced automatically; an untouched guide-owned base may expand atomically into
-  the complete recipe, while other drafts retain the explicit new-Mix decision.
+- A new guest recipe starts empty; the guide never adds foods by itself. Try a
+  sample salad loads the complete example into an empty draft only when the guest
+  asks. Skip, a closed lesson or an edit made while the lookup runs leaves the draft
+  unchanged, and the sample never replaces foods the guest already chose. Start over
+  opens the ordinary Clear ingredients confirmation, so nothing is removed without it.
 - The compact checklist reads Add foods, Adjust amounts, Review nutrition and Save.
   Use the ordinary picker, amount controls, nutrition summary and save review. Real
   selection, amount editing and successful recipe saving drive progress; opening a

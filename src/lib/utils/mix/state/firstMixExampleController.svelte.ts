@@ -10,7 +10,6 @@ import {
 import {
 	FIRST_MIX_EXAMPLE_NAME,
 	getFirstMixExampleIngredients,
-	type FirstMixExampleMode,
 } from "$lib/utils/tutorial/firstMixExample";
 import type { FirstMixProgress } from "$lib/utils/tutorial/firstMixProgress.svelte";
 
@@ -28,8 +27,9 @@ type FirstMixExampleControllerOptions = {
 };
 
 /**
- * Loads the guest first-Mix example from real catalog records and applies it to the
- * draft atomically, leaving the draft untouched when any lookup or save fails.
+ * Loads the guest sample salad from real catalog records when the guest asks for it
+ * and applies it to an empty draft atomically, leaving the draft untouched when any
+ * lookup or save fails. A new guest recipe always starts empty.
  */
 export const createFirstMixExampleController = ({
 	progress,
@@ -43,23 +43,18 @@ export const createFirstMixExampleController = ({
 }: FirstMixExampleControllerOptions) => {
 	const state = $state({ launchBusy: false });
 	let abortController: AbortController | null = null;
-	let untouchedExampleSignature: string | null = null;
-	let automaticExampleAttempted = false;
 
-	const load = async (mode: FirstMixExampleMode) => {
+	const load = async () => {
 		if (!isGuest() || !progress?.state.lessonActive) return false;
+		// The sample never replaces foods the guest already chose.
+		if (composition.selectedFoods.length > 0) return false;
 		const currentSignature = getMixRecipeContentKey(composition.snapshot());
-		if (
-			composition.selectedFoods.length > 0 &&
-			!(mode === "complete" && currentSignature === untouchedExampleSignature)
-		)
-			return false;
 		const requestId = progress.state.exampleRequestId;
 		const userId = getUserId();
 		abortController?.abort();
 		const abort = new AbortController();
 		abortController = abort;
-		const ingredients = getFirstMixExampleIngredients(mode);
+		const ingredients = getFirstMixExampleIngredients();
 		const resolved: { food: FoodItem; grams: number }[] = [];
 		// Bound example reads; source lookup and provenance still belong to the ordinary search API.
 		for (let index = 0; index < ingredients.length; index += 2) {
@@ -120,7 +115,7 @@ export const createFirstMixExampleController = ({
 			),
 		};
 		composition.assign(next);
-		const appliedName = mode === "base" ? "Salad base" : FIRST_MIX_EXAMPLE_NAME;
+		const appliedName = FIRST_MIX_EXAMPLE_NAME;
 		composition.state.recipeName = appliedName;
 		const appliedSignature = getMixRecipeContentKey(composition.snapshot());
 		const saved = await persist();
@@ -140,46 +135,27 @@ export const createFirstMixExampleController = ({
 			}
 			return false;
 		}
-		if (
-			requestId !== progress.state.exampleRequestId ||
-			!progress.state.lessonActive ||
-			getMixRecipeContentKey(composition.snapshot()) !== appliedSignature
-		)
-			return false;
-		untouchedExampleSignature = appliedSignature;
-		return true;
+		return (
+			requestId === progress.state.exampleRequestId &&
+			progress.state.lessonActive &&
+			getMixRecipeContentKey(composition.snapshot()) === appliedSignature
+		);
 	};
 
 	const tryExample = async () => {
 		if (!isGuest() || state.launchBusy || !progress) return;
 		state.launchBusy = true;
-		automaticExampleAttempted = true;
 		try {
-			if (await progress.requestHelp()) await progress.loadExample("complete");
+			if (await progress.requestHelp()) await progress.loadExample();
 		} finally {
 			state.launchBusy = false;
 		}
-	};
-
-	/** Offers the salad base once to a guest whose lesson starts with an empty Mix. */
-	const startAutomaticExample = (draftReady: boolean) => {
-		if (
-			!isGuest() ||
-			!draftReady ||
-			automaticExampleAttempted ||
-			!progress?.state.lessonActive
-		)
-			return;
-		automaticExampleAttempted = true;
-		if (composition.selectedFoods.length === 0)
-			void progress.loadExample("base");
 	};
 
 	return {
 		state,
 		load,
 		tryExample,
-		startAutomaticExample,
 		/** Stops a pending example lookup. */
 		cancel: () => {
 			abortController?.abort();
@@ -188,10 +164,6 @@ export const createFirstMixExampleController = ({
 		cancelGuideExample: () => {
 			progress?.cancelExample();
 			abortController?.abort();
-		},
-		/** The draft changed by hand, so it no longer matches the applied example. */
-		forgetAppliedExample: () => {
-			untouchedExampleSignature = null;
 		},
 	};
 };

@@ -31,10 +31,7 @@ type MixResetControllerOptions = {
 	persist: () => Promise<boolean>;
 	/** Restores the browser copy of an account draft after a failed save. */
 	restoreStoredDraft: (snapshot: MixStateSnapshot) => void;
-	example: Pick<
-		FirstMixExampleController,
-		"cancelGuideExample" | "forgetAppliedExample"
-	>;
+	example: Pick<FirstMixExampleController, "cancelGuideExample">;
 	guestRecovery: Pick<GuestMixRecoveryController, "state" | "clear">;
 	detachRecipe: () => void;
 	markRecipeDirty: () => void;
@@ -147,7 +144,6 @@ export const createMixResetController = ({
 		detachRecipe();
 		composition.state.recipeName = "";
 		guestRecovery.state.pendingSave = false;
-		example.forgetAppliedExample();
 		if (isCalculatorOnly()) guestRecovery.clear();
 		return true;
 	};
