@@ -52,9 +52,14 @@ test("desktop recipe amounts stay visible and update nutrition while the picker 
 	await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
 	await page.goto("/mix");
 	await waitForAppReady(page);
-	// The ordinary fresh guide resolves its salad base from the real TEST catalog.
-	await expect(selectedAmounts(page)).toHaveCount(2);
+	// A fresh guest starts empty; the explicit sample loads real TEST catalog foods.
+	await expect(selectedAmounts(page)).toHaveCount(0);
+	await page
+		.locator(".first-mix-guide")
+		.getByRole("button", { name: "Try a sample salad", exact: true })
+		.click();
 	const quantity = selectedAmounts(page).first();
+	await expect(quantity).toBeVisible();
 
 	for (const width of [1024, 1205, 1440]) {
 		await page.setViewportSize({ width, height: 900 });
@@ -119,20 +124,6 @@ test("keyboard Help explains an empty guest Mix without inserting foods and keep
 	await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
 	await page.goto("/mix");
 	await waitForAppReady(page);
-	await expect(selectedAmounts(page)).toHaveCount(2);
-	await page
-		.getByRole("button", { name: "Open mix options", exact: true })
-		.click();
-	await page
-		.getByRole("button", { name: "Clear all ingredients", exact: true })
-		.click();
-	const confirmation = page.getByRole("alertdialog", {
-		name: "Clear selected ingredients?",
-		exact: true,
-	});
-	await confirmation
-		.getByRole("button", { name: "Clear ingredients", exact: true })
-		.click();
 	await expect(selectedAmounts(page)).toHaveCount(0);
 	await page.getByRole("button", { name: "Skip for now", exact: true }).click();
 	// Returning to the cleared draft must not turn ordinary Help into a fresh lesson.
@@ -165,7 +156,7 @@ test("keyboard Help explains an empty guest Mix without inserting foods and keep
 		help.getByRole("button", { name: "Add ingredient", exact: true }),
 	).toBeVisible();
 	await expect(
-		help.getByRole("button", { name: "Load complete example", exact: true }),
+		help.getByRole("button", { name: "Try a sample salad", exact: true }),
 	).toHaveCount(0);
 	await page.screenshot({
 		path: info.outputPath("desktop-recipe-keyboard-help-empty-light.png"),
@@ -192,12 +183,33 @@ test("keyboard Help explains an empty guest Mix without inserting foods and keep
 	});
 	await replay.focus();
 	await page.keyboard.press("Enter");
-	await expect(selectedAmounts(page)).toHaveCount(2);
+	// Replay restarts the lesson without choosing foods; the sample stays explicit.
+	await expect(selectedAmounts(page)).toHaveCount(0);
+	const replayGuide = page.locator(".first-mix-guide");
+	await expect(
+		replayGuide.getByRole("button", {
+			name: "Try a sample salad",
+			exact: true,
+		}),
+	).toBeVisible();
+	// One chosen food keeps this a short recipe for the small-screen checks below.
+	await replayGuide
+		.getByRole("button", { name: "Add ingredient", exact: true })
+		.click();
+	await picker
+		.getByRole("combobox", { name: "Search ingredients", exact: true })
+		.fill("romaine");
+	await picker
+		.getByRole("button", { name: /^Add to Mix:.*romaine/i })
+		.first()
+		.click();
+	await picker
+		.getByRole("button", { name: "Done · 1 ingredient", exact: true })
+		.click();
+	await expect(picker).toBeHidden();
+	await expect(selectedAmounts(page)).toHaveCount(1);
 	await expect(
 		page.getByRole("button", { name: "Adjust amounts", exact: true }),
-	).toBeVisible();
-	await expect(
-		page.getByRole("button", { name: "Load complete example", exact: true }),
 	).toBeVisible();
 	await page.emulateMedia({ colorScheme: "dark" });
 	await page.screenshot({

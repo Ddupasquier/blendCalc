@@ -43,7 +43,7 @@ describe("first Mix guide", () => {
 			await screen.findByRole("heading", { name: "Add your first ingredient" }),
 		).toBeInTheDocument();
 		expect(
-			screen.queryByRole("button", { name: "Load complete example" }),
+			screen.queryByRole("button", { name: "Try a sample salad" }),
 		).not.toBeInTheDocument();
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Add ingredient" }),
@@ -151,19 +151,49 @@ describe("first Mix guide", () => {
 		).toBeInTheDocument();
 		expect(progress.state.amountChanged).toBe(false);
 	});
-	it("requests the complete example through the registered real-Mix loader", async () => {
+	it("requests the sample salad through the registered real-Mix loader", async () => {
 		const { progress } = setup(undefined, { guest: true });
-		const loader = vi.fn(async (_mode: "base" | "complete") => false);
+		const loader = vi.fn(async () => false);
 		progress.registerExampleLoader(loader);
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Load complete example" }),
+			screen.getByRole("button", { name: "Try a sample salad" }),
 		);
-		expect(loader).toHaveBeenCalledWith("complete");
+		expect(loader).toHaveBeenCalledTimes(1);
 		expect(
 			await screen.findByText(/The example could not be added/),
 		).toBeInTheDocument();
 		expect(progress.state.exampleLoaded).toBe(false);
 		expect(screen.getByRole("button", { name: "Skip for now" })).toBeEnabled();
+	});
+	it("starts over only through the confirmed clear-ingredients route", async () => {
+		const { progress, onNavigate } = setup(undefined, { guest: true });
+		progress.registerExampleLoader(async () => true);
+		expect(await progress.loadExample()).toBe(true);
+		progress.updateIngredients(10);
+		expect(
+			await screen.findByText(/The sample salad counts toward the totals/),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Try a sample salad" }),
+		).not.toBeInTheDocument();
+		await fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+		expect(onNavigate).toHaveBeenCalledWith("/mix/clear-ingredients");
+		// Nothing is removed until the guest confirms the clear dialog.
+		expect(progress.state.ingredientCount).toBe(10);
+		expect(progress.state.exampleLoaded).toBe(true);
+	});
+	it("does not offer the sample salad or start over in contextual help", async () => {
+		const { progress } = setup(undefined, { guest: true, mode: "help" });
+		progress.updateIngredients(2);
+		expect(
+			await screen.findByRole("button", { name: "Adjust amounts" }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Try a sample salad" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Start over" }),
+		).not.toBeInTheDocument();
 	});
 	it("does not apply a stale example completion after cancellation", async () => {
 		const { progress } = setup(undefined, { guest: true });
@@ -171,7 +201,7 @@ describe("first Mix guide", () => {
 		progress.registerExampleLoader(
 			() => new Promise<boolean>((done) => (resolve = done)),
 		);
-		const pending = progress.loadExample("complete");
+		const pending = progress.loadExample();
 		expect(progress.state.exampleBusy).toBe(true);
 		progress.cancelExample();
 		resolve(true);
@@ -191,32 +221,30 @@ describe("first Mix guide", () => {
 	it("invalidates edited example ownership without clearing accepted amount progress", async () => {
 		const { progress } = setup(undefined, { guest: true });
 		progress.registerExampleLoader(async () => true);
-		await progress.loadExample("base");
-		progress.updateIngredients(2);
+		await progress.loadExample();
+		progress.updateIngredients(10);
 		expect(
-			await screen.findByRole("heading", { name: "Build on your salad base" }),
+			await screen.findByRole("heading", { name: "Make this salad your own" }),
 		).toBeInTheDocument();
 		progress.amountChanged();
 		progress.invalidateExample();
-		expect(progress.state.exampleMode).toBeNull();
 		expect(progress.state.exampleLoaded).toBe(false);
 		expect(progress.state.amountChanged).toBe(true);
 		expect(
 			await screen.findByRole("heading", { name: "Build your Mix" }),
 		).toBeInTheDocument();
 		expect(
-			screen.queryByRole("button", { name: "Load complete example" }),
+			screen.queryByRole("button", { name: "Try a sample salad" }),
 		).not.toBeInTheDocument();
 	});
 	it("clears example ownership when all ingredients are removed", async () => {
 		const { progress } = setup(undefined, { guest: true });
 		progress.registerExampleLoader(async () => true);
-		await progress.loadExample("base");
+		await progress.loadExample();
 		progress.updateIngredients(2);
 		progress.state.step = "amounts";
 		progress.amountChanged();
 		progress.updateIngredients(0);
-		expect(progress.state.exampleMode).toBeNull();
 		expect(progress.state.exampleLoaded).toBe(false);
 		expect(progress.state.step).toBe("ingredients");
 		expect(progress.state.amountChanged).toBe(false);
@@ -227,7 +255,7 @@ describe("first Mix guide", () => {
 		progress.registerExampleLoader(
 			() => new Promise<boolean>((done) => (resolve = done)),
 		);
-		const pending = progress.loadExample("complete");
+		const pending = progress.loadExample();
 		progress.amountChanged();
 		progress.invalidateExample();
 		resolve(true);
@@ -273,7 +301,7 @@ describe("first Mix guide", () => {
 		const { progress } = setup(undefined, { guest: true, mode: "help" });
 		const loader = vi.fn(async () => true);
 		progress.registerExampleLoader(loader);
-		expect(await progress.loadExample("base")).toBe(false);
+		expect(await progress.loadExample()).toBe(false);
 		expect(loader).not.toHaveBeenCalled();
 		expect(progress.state.exampleLoaded).toBe(false);
 	});
@@ -283,7 +311,7 @@ describe("first Mix guide", () => {
 		progress.registerExampleLoader(
 			() => new Promise<boolean>((done) => (resolve = done)),
 		);
-		const pending = progress.loadExample("base");
+		const pending = progress.loadExample();
 		progress.state.lessonActive = false;
 		resolve(true);
 		expect(await pending).toBe(false);

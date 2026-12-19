@@ -1,6 +1,5 @@
 export const FIRST_MIX_EXAMPLE_NAME = "Vegan chopped salad";
 
-export type FirstMixExampleMode = "base" | "complete";
 export type FirstMixExampleIngredient = {
 	readonly key: string;
 	readonly query: string;
@@ -9,12 +8,9 @@ export type FirstMixExampleIngredient = {
 
 // Recipe quantities are an editable example. Food facts come from the catalog;
 // this template never supplies nutrient values or implies product verification.
-const saladBase: readonly FirstMixExampleIngredient[] = [
+const sampleSalad: readonly FirstMixExampleIngredient[] = [
 	{ key: "romaine", query: "lettuce romaine", grams: 100 },
 	{ key: "cucumber", query: "cucumber raw", grams: 100 },
-];
-const completeSalad: readonly FirstMixExampleIngredient[] = [
-	...saladBase,
 	{ key: "chickpeas", query: "chickpea", grams: 150 },
 	{ key: "tofu", query: "tofu firm", grams: 150 },
 	{ key: "pepper", query: "pepper sweet red raw", grams: 75 },
@@ -25,9 +21,6 @@ const completeSalad: readonly FirstMixExampleIngredient[] = [
 	{ key: "water", query: "water", grams: 20 },
 ];
 
-export const getFirstMixExampleIngredients = (
-	mode: FirstMixExampleMode,
-): readonly FirstMixExampleIngredient[] =>
-	(mode === "base" ? saladBase : completeSalad).map((ingredient) => ({
-		...ingredient,
-	}));
+export const getFirstMixExampleIngredients =
+	(): readonly FirstMixExampleIngredient[] =>
+		sampleSalad.map((ingredient) => ({ ...ingredient }));

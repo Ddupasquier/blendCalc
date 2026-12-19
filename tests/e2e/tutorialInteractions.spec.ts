@@ -138,7 +138,7 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			}),
 		).toBeVisible();
 		await expect(
-			guide.getByRole("button", { name: "Load complete example", exact: true }),
+			guide.getByRole("button", { name: "Try a sample salad", exact: true }),
 		).toHaveCount(0);
 		await guide
 			.getByRole("button", { name: "Add ingredient", exact: true })
