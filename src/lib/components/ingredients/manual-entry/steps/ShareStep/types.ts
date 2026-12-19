@@ -15,6 +15,7 @@ import type { PhotoUploadStatus } from "$lib/components/common/forms/PhotoUpload
 import type { ProductEvidenceRole } from "$lib/utils/products/productEvidenceRequirements";
 import type {
 	ManualEntryBarcodeShareMismatch,
+	ManualEntryStepId,
 	ManualEntrySummaryItem,
 	ManualEntryValidationItem,
 } from "../../formTypes";
@@ -58,6 +59,8 @@ export type ShareStepProps = {
 		busy: boolean;
 	} | null;
 	error: string;
+	/** Set when Save is blocked only by sharing: the step that holds the requirement. */
+	privateSaveOffer?: ManualEntryStepId | null;
 	placementMessage: string;
 	catalogMessage: string;
 	catalogMessageTone: ManualEntryCatalogMessageTone;
@@ -78,6 +81,8 @@ export type ShareStepProps = {
 	onSaveDestinationChange: (destination: IngredientListKey) => void;
 	onBack: () => void;
 	onSubmit: () => void | Promise<void>;
+	onSavePrivately?: () => void | Promise<void>;
+	onReviewSharingRequirement?: () => void;
 	onCatalogSubmissionComplete: () => void;
 	onConfirmMove: () => void | Promise<void>;
 	onCancelMove: () => void | Promise<void>;

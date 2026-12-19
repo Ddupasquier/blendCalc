@@ -97,10 +97,10 @@ label and official recall notices. blendCalc doesn’t provide medical or dietar
 ## Privacy and sharing
 
 Using a food in a Mix is separate from submitting a product to the community
-catalog. For some unchanged barcode matches from trusted sources, **Share with
-community** may already be on when you save an ingredient. Turn it off before
-saving to keep the product private. Editing imported facts or adding your own
-photos turns automatic sharing off.
+catalog. When you add a packaged food with a barcode, **Share with community**
+starts on so other people can find it after review. Turn it off before saving to
+keep the product private; it stays off. If sharing needs label photos or nutrition
+you haven't added, **Save just for me** saves it privately in one tap.
 
 A product submission can include product details and package photos for review.
 Keep personal information out of those photos. Sharing a product leaves your
