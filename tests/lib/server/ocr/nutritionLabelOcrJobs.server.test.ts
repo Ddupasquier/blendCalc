@@ -4,8 +4,8 @@ const mocks = vi.hoisted(() => ({
 	createWorker: vi.fn(),
 	getSupabaseAdminClient: vi.fn(),
 	parseNutritionLabelText: vi.fn(),
+	prepareNutritionLabelImageForRecognition: vi.fn(),
 	readNutritionLabelOcrMappings: vi.fn(),
-	sharp: vi.fn(),
 }));
 
 vi.mock("tesseract.js", () => ({
@@ -15,7 +15,10 @@ vi.mock("$lib/server/ocr/createOwnedTesseractWorker.server", () => ({
 	createOwnedTesseractWorker: mocks.createWorker,
 }));
 
-vi.mock("sharp", () => ({ default: mocks.sharp }));
+vi.mock("$lib/server/ocr/nutritionLabelImagePreparation.server", () => ({
+	prepareNutritionLabelImageForRecognition:
+		mocks.prepareNutritionLabelImageForRecognition,
+}));
 
 vi.mock("$lib/supabase/admin.server", () => ({
 	getSupabaseAdminClient: mocks.getSupabaseAdminClient,
@@ -92,26 +95,9 @@ describe("nutrition label OCR background processor", () => {
 			serving: null,
 			confidence: 93,
 		});
-		const imagePipeline = {
-			rotate: vi.fn(),
-			resize: vi.fn(),
-			grayscale: vi.fn(),
-			normalize: vi.fn(),
-			sharpen: vi.fn(),
-			png: vi.fn(),
-			toBuffer: vi.fn().mockResolvedValue(Buffer.from("bounded-label")),
-		};
-		for (const method of [
-			"rotate",
-			"resize",
-			"grayscale",
-			"normalize",
-			"sharpen",
-			"png",
-		] as const) {
-			imagePipeline[method].mockReturnValue(imagePipeline);
-		}
-		mocks.sharp.mockReturnValue(imagePipeline);
+		mocks.prepareNutritionLabelImageForRecognition.mockResolvedValue(
+			Buffer.from("level-bounded-label"),
+		);
 		recognize = vi.fn().mockResolvedValue({
 			data: { text: "Calories 120", confidence: 93 },
 		});
@@ -136,6 +122,11 @@ describe("nutrition label OCR background processor", () => {
 			expect.objectContaining({ p_job_id: jobId }),
 		);
 		expect(rpc.mock.calls[0][1].p_claim_token).toMatch(claimTokenPattern);
+		expect(recognize).toHaveBeenCalledWith(
+			Buffer.from("level-bounded-label"),
+			{},
+			{ text: true },
+		);
 		expect(rpc).toHaveBeenNthCalledWith(
 			2,
 			"complete_nutrition_label_ocr_job",

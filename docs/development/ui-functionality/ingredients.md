@@ -256,9 +256,10 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   and confirms the suggestions. Do not add OpenCV or remote generative image analysis
   without a measured need and separate approval;
 - use Tesseract sparse-text page segmentation for the bounded grayscale/contrast
-  nutrition crop. Recognition is not guaranteed for every physical package; direct
-  mobile review must still include clear, sideways, skewed, faint, low-contrast, dense,
-  and partial labels;
+  nutrition crop. Before recognition the server levels a crop whose print is tilted by
+  up to 15 degrees and leaves a level crop unchanged. Recognition is not guaranteed
+  for every physical package; direct mobile review must still include clear, sideways,
+  skewed, faint, low-contrast, dense, and partial labels;
 - after a successful add, the food-added line follows the Food Search rule; unknown
   foods simply omit it;
 - reuse an existing matching private food rather than ending in a duplicate-name error;
