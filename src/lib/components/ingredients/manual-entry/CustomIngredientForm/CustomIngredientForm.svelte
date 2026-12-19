@@ -135,7 +135,6 @@
 		onLookupStateChange: (lookingUp) => onLookupStateChange(lookingUp),
 		onError: setSubmissionError,
 		getAllowAutofill: () => allowBarcodeAutofill && !isGuest,
-		getAllowAutomaticSharing: () => !onUseFood,
 		getIsGuest: () => isGuest,
 		getCanScan: () => canScan,
 		waitForReferenceData: referenceData.waitUntilLoaded,
@@ -243,6 +242,12 @@
 		getDestinationAction: () => destinationAction,
 		getTemporaryUse: () => Boolean(onUseFood),
 	});
+
+	// Turning sharing off is remembered, so the default never switches it back on.
+	const handleSavePrivately = async () => {
+		barcode.handleShareChange(false);
+		await handleDestinationSubmit();
+	};
 
 	const handleDestinationSubmit = async () => {
 		if (destinationAction.kind !== "move" || barcode.reviewedUpdateSelected) {
@@ -646,6 +651,7 @@
 				? activeMoveConfirmation
 				: null,
 		error: submission.state.error,
+		privateSaveOffer: submission.state.privateSaveOffer,
 		placementMessage: outcome.state.placementMessage,
 		catalogMessage: submission.state.catalogMessage,
 		catalogMessageTone: submission.state.catalogMessageTone,
@@ -682,6 +688,8 @@
 		},
 		onBack: validation.goBack,
 		onSubmit: handleDestinationSubmit,
+		onSavePrivately: handleSavePrivately,
+		onReviewSharingRequirement: submission.reviewSharingRequirement,
 		onCatalogSubmissionComplete: () => onClose?.(),
 		onConfirmMove: () => resolveActiveMoveConfirmation(true),
 		onCancelMove: () => resolveActiveMoveConfirmation(false),

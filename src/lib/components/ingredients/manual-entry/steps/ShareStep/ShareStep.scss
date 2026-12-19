@@ -3,7 +3,8 @@
 .share-step__summary,
 .share-step__lookup-status,
 .share-step__evidence,
-.share-step__move-confirmation {
+.share-step__move-confirmation,
+.share-step__private-save {
 	display: grid;
 	gap: $app-gap-md;
 	min-width: 0;
@@ -23,7 +24,8 @@
 	font-weight: $app-font-weight-bold;
 }
 
-.share-step__move-confirmation p {
+.share-step__move-confirmation p,
+.share-step__private-save p {
 	margin: 0;
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
@@ -35,6 +37,10 @@
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: $app-gap-sm;
+}
+
+.share-step__private-save .share-step__move-actions {
+	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 }
 
 .share-step__lookup-status {

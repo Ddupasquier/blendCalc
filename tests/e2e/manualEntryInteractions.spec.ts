@@ -893,10 +893,9 @@ test("a source product can save privately without optional photos", async ({
 			name: "Add Ingredient",
 		});
 		const privateShareToggle = dialog.getByLabel("Share with community");
-		await expect(privateShareToggle).not.toBeChecked();
-		// Choosing to share starts a barcode check that is held here; adding must
-		// wait for its answer instead of saving under a choice it may change.
-		await privateShareToggle.click();
+		// Sharing starts on by default after a barcode check that is held here;
+		// adding must wait for its answer instead of saving under a choice it may
+		// change.
 		await expect(
 			dialog.getByText("Checking this barcode before sharing").first(),
 		).toBeVisible();
@@ -1020,7 +1019,6 @@ test("an optional source product photo enters moderation", async ({
 			});
 		}).toPass({ timeout: 20_000 });
 		const publicShareToggle = dialog.getByLabel("Share with community");
-		await publicShareToggle.click();
 		await expect(publicShareToggle).toBeChecked({ timeout: 30_000 });
 
 		const { default: sharp } = await import("sharp");
@@ -1117,7 +1115,7 @@ test("@desktop @mobile @compatibility front-photo upload stays responsive before
 	}
 	await expect(shareTab).toHaveAttribute("aria-selected", "true");
 	const shareToggle = dialog.getByLabel("Share with community");
-	if (!(await shareToggle.isChecked())) await shareToggle.click();
+	await expect(shareToggle).toBeChecked({ timeout: 30_000 });
 
 	const { default: sharp } = await import("sharp");
 	const responsivePlacementPhoto = await sharp({

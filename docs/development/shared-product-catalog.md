@@ -18,10 +18,10 @@ The shared catalog lets one verified packaged product become searchable in the c
 2. Adding a food to a Mix creates a recipe entry without silently adding it to Fridge
    or Shopping. Signed-in users may separately save a private ingredient or place it in
    either list. A community contribution does not require either private action.
-3. In the account private-entry flow, complete, unchanged exact-source data defaults
-   to sharing when the provider confirms the product. Guest sharing always requires
-   an explicit choice. User-entered values, edits, corrections, and photos still require an
-   explicit opt-in. Publication remains a separate server decision: source data that is
+3. Sharing with the community catalog starts on for every shareable product, for
+   accounts and guests, and the person can turn it off before saving. Typed or edited
+   values need package evidence; corrections to an existing shared product remain an
+   explicit choice. Publication remains a separate server decision: source data that is
    not approved for canonical storage stays pending and cannot bypass that boundary.
 4. The server validates the barcode, exact serving basis, nutrient values, and basic
    macro relationships.
@@ -54,16 +54,15 @@ rolls back a separately saved private ingredient. Submission pauses only affect 
 catalog contributions. Calculator use remains available, and signed-in users retain
 their private foods and inventory.
 Private saves may omit catalog-required nutrient values and product evidence; those
-unknowns remain absent rather than becoming zero. Enabling community sharing makes the
-catalog nutrient and evidence requirements blocking, and the server independently
-rejects incomplete submissions.
-Private saves and user-authored values or photos never create catalog intake by
-themselves. When an exact provider-backed product is complete and unchanged, the Share
-step enables sharing by default and clearly allows the user to turn it off. Any user edit
-or selected evidence file clears that automatic default; sharing those values requires
-the user to enable it again. This default expresses submission consent, not automatic
-publication eligibility; the server still withholds data that cannot enter the canonical
-catalog.
+unknowns remain absent rather than becoming zero. While community sharing is on, the
+catalog nutrient and evidence requirements block Save, which offers a one-tap private
+save instead, and the server independently rejects incomplete submissions.
+Private saves never create catalog intake. The Share step starts sharing on for every
+shareable product and clearly allows the user to turn it off; a declined choice is never
+switched back on. An edit to an autofilled product is re-checked and needs the package
+evidence a changed product requires. Leaving sharing on expresses submission consent,
+not automatic publication eligibility; the server still withholds data that cannot
+enter the canonical catalog.
 The trusted route and database reject every submission without recorded sharing
 consent.
 
@@ -85,9 +84,10 @@ cancellation or denial does not call that route. The first successful result rem
 usable in the open Mix after the allowance is consumed. Additional lookups and the
 separate barcode sharing-validation route require an account.
 
-A guest may explicitly submit typed product facts and package evidence for community
-review. This action is independent of their temporary recipe: the UI explains that
-consented facts/evidence can be retained for review even when their Mix is not saved.
+A guest's typed product facts and package evidence are submitted for community review
+by default, and the guest can turn that off before adding the label. This is independent
+of their temporary recipe: the UI explains that submitted facts/evidence can be retained
+for review even when their Mix is not saved.
 The server derives an opaque guest actor from an HttpOnly browser cookie, never from a
 submitted account ID. It creates no Auth user or private food. Every contribution has
 exactly one account submitter or guest actor, and guest origin cannot be reassigned.

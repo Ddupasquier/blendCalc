@@ -54,6 +54,7 @@
 		reviewedUpdate,
 		moveConfirmation,
 		error,
+		privateSaveOffer = null,
 		placementMessage,
 		catalogMessage,
 		catalogMessageTone,
@@ -74,6 +75,8 @@
 		onSaveDestinationChange,
 		onBack,
 		onSubmit,
+		onSavePrivately = () => {},
+		onReviewSharingRequirement = () => {},
 		onCatalogSubmissionComplete,
 		onConfirmMove,
 		onCancelMove,
@@ -292,8 +295,8 @@
 	{#if temporaryUse}
 		<StatusMessage
 			message={isGuest
-				? "This label is for your temporary Mix. If you choose product review, its facts and photos are retained for qualification and moderation. Your recipe is not submitted."
-				: "Use this label in your Mix without adding it to your ingredient lists. Product review is a separate choice; shared facts and photos are retained for qualification and moderation."}
+				? "This label is for your temporary Mix. Product review is on unless you turn it off; reviewed facts and photos are retained for qualification and moderation. Your recipe is not submitted."
+				: "Use this label in your Mix without adding it to your ingredient lists. Product review is on unless you turn it off; shared facts and photos are retained for qualification and moderation."}
 		/>
 	{/if}
 
@@ -426,7 +429,37 @@
 		{/if}
 	{/if}
 
-	{#if error}
+	{#if error && privateSaveOffer}
+		<section
+			class="share-step__private-save"
+			aria-labelledby="manual-entry-private-save-title"
+		>
+			<StatusMessage tone="warning" message={error} />
+			<p id="manual-entry-private-save-title">
+				{temporaryUse
+					? "Or add it to your Mix without sharing it."
+					: "Or save it just for you without sharing."}
+			</p>
+			<div class="share-step__move-actions">
+				{#if privateSaveOffer !== "share"}
+					<RoundedActionButton
+						variant="neutral"
+						disabled={saving}
+						onclick={onReviewSharingRequirement}
+						>Add missing details</RoundedActionButton
+					>
+				{/if}
+				<RoundedActionButton
+					variant="neutral"
+					busy={saving}
+					onclick={onSavePrivately}
+					>{temporaryUse
+						? "Add without sharing"
+						: "Save just for me"}</RoundedActionButton
+				>
+			</div>
+		</section>
+	{:else if error}
 		<StatusMessage tone="danger" message={error} />
 	{/if}
 	{#if placementMessage}
