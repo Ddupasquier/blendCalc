@@ -1,17 +1,16 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import sharp from "sharp";
 import { PSM } from "tesseract.js";
 import type { Database, Json } from "../../types/database.types.js";
 import { parseNutritionLabelText } from "../../utils/food/ocr/nutritionLabelOcr.js";
 import {
 	isNutritionLabelOcrJobResult,
-	NUTRITION_LABEL_OCR_JOB_MAX_DIMENSION,
 	type NutritionLabelOcrJobResult,
 } from "../../utils/food/ocr/nutritionLabelOcrJobs.js";
 import { readNutritionLabelOcrMappings } from "../../utils/food/ocr/nutritionLabelOcrMappings.js";
 import { createServerTesseractWorkerOptions } from "./serverTesseractCache.server.js";
 import { createOwnedTesseractWorker } from "./createOwnedTesseractWorker.server.js";
+import { prepareNutritionLabelImageForRecognition } from "./nutritionLabelImagePreparation.server.js";
 
 export const NUTRITION_LABEL_OCR_TEMPORARY_BUCKET =
 	"nutrition-label-ocr-temporary";
@@ -87,19 +86,8 @@ const scheduleWorkerTermination = () => {
 };
 
 const recognizeNutritionLabel = async (imageBytes: Uint8Array) => {
-	const preparedImage = await sharp(imageBytes, { failOn: "warning" })
-		.rotate()
-		.resize({
-			width: NUTRITION_LABEL_OCR_JOB_MAX_DIMENSION,
-			height: NUTRITION_LABEL_OCR_JOB_MAX_DIMENSION,
-			fit: "inside",
-			withoutEnlargement: true,
-		})
-		.grayscale()
-		.normalize()
-		.sharpen()
-		.png()
-		.toBuffer();
+	const preparedImage =
+		await prepareNutritionLabelImageForRecognition(imageBytes);
 	const recognition = workerSequence.then(async () => {
 		clearWorkerIdleTimer();
 		let timeout: ReturnType<typeof setTimeout> | undefined;
