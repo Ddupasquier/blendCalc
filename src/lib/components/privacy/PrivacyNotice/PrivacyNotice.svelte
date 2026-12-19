@@ -8,7 +8,7 @@
 <LegalNoticeShell>
 	<header>
 		<h1>Privacy &amp; advertising</h1>
-		<p>Last updated December 12, 2026</p>
+		<p>Last updated December 19, 2026</p>
 	</header>
 	<p>
 		{APP_NAME} is operated by ModernCraft LLC, Oregon. Contact
@@ -65,17 +65,19 @@
 		</p>
 		<p>
 			Food searches and barcode lookups may contact food-data providers such as
-			USDA and Open Food Facts through our servers. Product information you
-			explicitly submit for the shared catalog may become shared food data after
-			review. Private saved lists, recipes and food preferences are separate
-			from that public catalog. Do not put personal information in catalog
-			submissions.
+			USDA and Open Food Facts through our servers. When you add a packaged food
+			with a barcode, sharing it with the community catalog is on by default.
+			Turn it off, or choose Save just for me, to keep it private. Shared
+			product information may become public food data after review. Private
+			saved lists, recipes and food preferences are separate from that public
+			catalog. Do not put personal information in catalog submissions.
 		</p>
 		<p>
-			You can calculate a Mix without an account. If you choose to submit a
-			product for community review, its product facts and package photos are
-			retained for qualification and moderation independently of your temporary
-			Mix. Submitting a product does not submit or save your recipe.
+			You can calculate a Mix without an account. A label you add with a barcode
+			is submitted for community review unless you turn that off; its product
+			facts and package photos are retained for qualification and moderation
+			independently of your temporary Mix. Submitting a product does not submit
+			or save your recipe.
 		</p>
 		<p>
 			Analytics and performance collection include page routes and limited
@@ -101,11 +103,12 @@
 		<p>
 			A signed-out Mix can be recovered temporarily in this browser after a
 			refresh or through sign-in. Recovery expires after 24 hours; an expired
-			draft is removed the next time the calculator checks it. Clear Mix removes
-			that recovery draft. Permanent recipe saving requires an account. A
-			browser identifier and limited server-side usage record enforce the
-			one-use guest barcode trial. Clearing site data can reset browser-level
-			state; it does not remove product evidence already submitted for review.
+			draft is removed the next time the calculator checks it. Clear all
+			ingredients removes that recovery draft. Permanent recipe saving requires
+			an account. A browser identifier and limited server-side usage record
+			enforce the one-use guest barcode trial. Clearing site data can reset
+			browser-level state; it does not remove product evidence already submitted
+			for review.
 		</p>
 		<p>
 			The advertising-block preference below stores only your browser's choice;

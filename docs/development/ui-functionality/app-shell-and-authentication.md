@@ -71,8 +71,8 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   current Mix and entered name, return to its review after authentication and require
   the explicit recipe Save. Existing account work remains separate from the temporary
   imported recipe. Cancellation or failure must not discard the pending work.
-- Guest-entered food values remain visibly unverified. Submit product for review is a
-  separate explicit sharing choice: product facts/evidence may be retained through the
+- Guest-entered food values remain visibly unverified. Submit product for review starts
+  on and can be turned off before adding: product facts/evidence may be retained through the
   ordinary validation, licensing, qualification and moderation pipeline even though
   the guest recipe is not saved. A submission or successful barcode match does not
   imply an accepted public record or a food-safety guarantee.

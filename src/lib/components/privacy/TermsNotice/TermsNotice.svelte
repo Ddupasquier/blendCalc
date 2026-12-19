@@ -7,7 +7,7 @@
 <LegalNoticeShell>
 	<header>
 		<h1>Terms of service</h1>
-		<p>Effective October 16, 2026</p>
+		<p>Effective December 19, 2026</p>
 	</header>
 	<p>
 		{APP_NAME} is operated by ModernCraft LLC, Oregon. These terms describe the consumer
@@ -77,13 +77,14 @@
 			public catalog publication.
 		</p>
 		<p>
-			When you explicitly submit product facts or images to the shared catalog,
-			you permit their review and publication in that catalog. Submit only
-			material you are entitled to provide, and do not include personal or
-			health information. Third-party rights and licences remain applicable;
-			this permission does not transfer ownership of third-party material or
-			grant public API redistribution rights. Contact support to request a
-			correction or raise a rights concern.
+			Sharing a product with the shared catalog is on by default when you add a
+			barcoded food, and you can turn it off before saving. When you share
+			product facts or images, you permit their review and publication in that
+			catalog. Submit only material you are entitled to provide, and do not
+			include personal or health information. Third-party rights and licences
+			remain applicable; this permission does not transfer ownership of
+			third-party material or grant public API redistribution rights. Contact
+			support to request a correction or raise a rights concern.
 		</p>
 	</section>
 	<section aria-labelledby="acceptable-use">

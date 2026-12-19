@@ -161,11 +161,20 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   placement by default while offering `Replace product image`; selecting a replacement
   exposes its editable card placement;
 - allow destination choice between Fridge and Shopping List;
-- default shared-catalog submission on for complete, valid, unchanged exact-source
-  data. Keep an immediate opt-out, and turn sharing off whenever the user enters values,
-  edits imported facts, or selects private evidence until they explicitly enable it
-  again. Treat submission consent separately from the server's canonical-publication
-  and source-licensing decision;
+- start shared-catalog submission on for every shareable product (a valid barcode that
+  is not an unchanged shared-catalog match), guests and Mix-only labels included. Keep
+  an immediate opt-out that sticks: validation, edits, step changes and late barcode
+  checks never turn it back on. An edit to an autofilled product re-checks it and asks
+  for the package evidence a changed product needs. A verified-name mismatch leaves
+  sharing off and shows the verified-product choices. A correction to an existing
+  shared product remains the explicit `Update and share` choice. Treat submission
+  consent separately from the server's canonical-publication and source-licensing
+  decision;
+- when Save is blocked only by sharing (missing package photos or core label
+  nutrients), keep the person on Share with the requirement, `Save just for me`
+  (`Add without sharing` for a Mix-only label), and `Add missing details` when the
+  requirement lives on another step. The private action turns sharing off and saves in
+  one step. Sharing-only requirements never block step navigation;
 - show an accepted trusted product image in the Share step with editable card-placement
   controls before submission. Persist the chosen placement even when the user keeps the
   source image instead of uploading a replacement;

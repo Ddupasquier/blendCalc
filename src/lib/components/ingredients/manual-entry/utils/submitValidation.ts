@@ -12,6 +12,8 @@ import {
 type ManualEntrySubmitBlock = {
 	message: string;
 	step: ManualEntryStepId;
+	/** True when the block exists only because the product is being shared. */
+	sharingOnly?: boolean;
 };
 
 export const getManualEntrySubmitState = ({
@@ -113,6 +115,7 @@ export const getManualEntrySubmitState = ({
 					missingEvidenceRoles,
 				)} before sharing this product.`,
 				step: "share",
+				sharingOnly: true,
 			},
 		};
 	}

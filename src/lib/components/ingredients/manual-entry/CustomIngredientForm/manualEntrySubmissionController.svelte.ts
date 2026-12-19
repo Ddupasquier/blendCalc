@@ -4,7 +4,10 @@ import {
 	type ManualEntryCatalogMessageTone,
 } from "$lib/components/ingredients/manual-entry/utils/submitFlow";
 import { getManualEntrySubmitState } from "$lib/components/ingredients/manual-entry/utils/submitValidation";
-import { servingMeasureAmountRequiredMessage } from "$lib/components/ingredients/manual-entry/formTypes";
+import {
+	servingMeasureAmountRequiredMessage,
+	type ManualEntryStepId,
+} from "$lib/components/ingredients/manual-entry/formTypes";
 import type { ManualEntryFormState } from "./manualEntryFormState.svelte";
 import type { ManualEntryReferenceDataController } from "./manualEntryReferenceDataController.svelte";
 import type { ManualEntryValidationController } from "./manualEntryValidationController.svelte";
@@ -59,12 +62,15 @@ export const createManualEntrySubmissionController = ({
 		catalogMessageTone: ManualEntryCatalogMessageTone;
 		saving: boolean;
 		evidenceProgress: SharedProductSubmissionProgress | null;
+		/** The step a sharing-only requirement points to when Save can go private instead. */
+		privateSaveOffer: ManualEntryStepId | null;
 	}>({
 		error: "",
 		catalogMessage: "",
 		catalogMessageTone: "success",
 		saving: false,
 		evidenceProgress: null,
+		privateSaveOffer: null,
 	});
 
 	const setError = (message: string) => {
@@ -79,6 +85,7 @@ export const createManualEntrySubmissionController = ({
 		state.catalogMessage = "";
 		state.catalogMessageTone = "success";
 		state.evidenceProgress = null;
+		state.privateSaveOffer = null;
 		outcome.resetBeforeSubmit();
 		const catalogSubmissionOnly = getCatalogSubmissionOnly();
 		const catalogCorrectionEvidenceRoles = getCatalogCorrectionEvidenceRoles();
@@ -117,6 +124,18 @@ export const createManualEntrySubmissionController = ({
 		if (submitState.block) {
 			validation.markValidationAttempted(submitState.block.step);
 			state.error = submitState.block.message;
+			// Sharing is on by default, so a requirement that only sharing adds is
+			// offered with a one-tap private save instead of moving the person away.
+			if (
+				form.data.shareWithCatalog &&
+				form.data.submissionIntent === "catalog_share" &&
+				!catalogSubmissionOnly &&
+				(submitState.block.sharingOnly ||
+					validation.blockingValidationNeedsSharing)
+			) {
+				state.privateSaveOffer = submitState.block.step;
+				return;
+			}
 			form.data.activeStep = submitState.block.step;
 			validation.showNavigationStepWarning(
 				submitState.block.message,
@@ -254,9 +273,17 @@ export const createManualEntrySubmissionController = ({
 		}
 	};
 
+	const reviewSharingRequirement = () => {
+		const step = state.privateSaveOffer;
+		if (!step) return;
+		form.data.activeStep = step;
+		validation.showNavigationStepWarning(state.error, step);
+	};
+
 	return {
 		state,
 		setError,
 		handleSubmit,
+		reviewSharingRequirement,
 	};
 };

@@ -35,7 +35,6 @@ type ManualEntryBarcodeControllerOptions = {
 	onLookupStateChange: (lookingUp: boolean) => void;
 	onError: (message: string) => void;
 	getAllowAutofill?: () => boolean;
-	getAllowAutomaticSharing?: () => boolean;
 	getIsGuest?: () => boolean;
 	getCanScan?: () => boolean;
 	waitForReferenceData?: () => Promise<void>;
@@ -52,7 +51,6 @@ export const createManualEntryBarcodeController = ({
 	onLookupStateChange,
 	onError,
 	getAllowAutofill = () => true,
-	getAllowAutomaticSharing = () => true,
 	getIsGuest = () => false,
 	getCanScan = () => true,
 	waitForReferenceData = () => Promise.resolve(),
@@ -131,13 +129,6 @@ export const createManualEntryBarcodeController = ({
 	const canShareWithCatalog = $derived(
 		Boolean(normalizedBarcode) && !sharedCatalogMatchIsUnchanged,
 	);
-	const requiresCatalogEvidence = $derived(
-		form.data.shareWithCatalog &&
-			(form.data.submissionIntent === "catalog_correction" ||
-				form.data.barcodeSource === "manual" ||
-				form.data.barcodeShareValidation?.requiresCatalogEvidence === true ||
-				Boolean(hasSharedCatalogReference && referenceHasChanges)),
-	);
 	const trustedProductImage = $derived(
 		pickFoodFullImageUrl(form.data.image) ? form.data.image : undefined,
 	);
@@ -159,20 +150,29 @@ export const createManualEntryBarcodeController = ({
 			) ||
 			form.data.serving?.source === "user-label",
 	);
-	const automaticSharingCandidateKey = $derived(
-		getAllowAutomaticSharing() &&
-			form.data.activeStep === "share" &&
-			form.data.submissionIntent === "catalog_share" &&
+	const requiresCatalogEvidence = $derived(
+		form.data.shareWithCatalog &&
+			(form.data.submissionIntent === "catalog_correction" ||
+				form.data.barcodeSource === "manual" ||
+				form.data.barcodeShareValidation?.requiresCatalogEvidence === true ||
+				Boolean(hasSharedCatalogReference && referenceHasChanges)),
+	);
+	// Community sharing starts on for every product that can be shared, guests
+	// included. Corrections to a shared product stay an explicit choice. The key
+	// changes when the product or its edits change, so an edited product is checked
+	// again for the evidence it now needs; a declined choice is never reversed.
+	const defaultSharingCandidateKey = $derived(
+		form.data.submissionIntent === "catalog_share" &&
 			canShareWithCatalog &&
-			hasAcceptedSourceBarcode &&
-			form.data.barcodeReferenceSourceDraft?.source !== "shared-catalog" &&
-			!referenceHasChanges &&
-			!hasUserAuthoredCatalogValues &&
-			!validation.blockingValidation
+			!hasSharedCatalogReference
 			? [
 					normalizedBarcode,
 					form.data.barcodeReferenceSourceDraft?.source ?? "",
 					form.data.barcodeReferenceSourceDraft?.sourceReference ?? "",
+					hasAcceptedSourceBarcode ? "accepted" : "typed",
+					referenceHasChanges || hasUserAuthoredCatalogValues
+						? "edited"
+						: "unchanged",
 				].join(":")
 			: "",
 	);
@@ -198,7 +198,7 @@ export const createManualEntryBarcodeController = ({
 	);
 	const shareHelpMessage = $derived(
 		form.data.shareSelectionSource === "automatic"
-			? "This unchanged product matches trusted source data, so sharing is on by default. Turn it off to keep this save private."
+			? "Sharing is on so other people can find this product after review. Turn it off to keep this save private."
 			: form.data.submissionIntent === "catalog_correction"
 				? "Show us what changed and add clear package photos. Your correction will be reviewed before the shared product changes."
 				: hasSharedCatalogReference && referenceHasChanges
@@ -247,13 +247,21 @@ export const createManualEntryBarcodeController = ({
 		form.data.checkingBarcodeReference = false;
 	};
 
+	// Turns sharing off without forgetting that the user declined it, so no later
+	// check or edit can switch it back on.
+	const resetShareSelection = () => {
+		form.data.shareWithCatalog = false;
+		if (form.data.shareSelectionSource !== "declined") {
+			form.data.shareSelectionSource = "none";
+		}
+	};
+
 	const clearBarcodeShareValidation = () => {
 		shareValidationGeneration += 1;
 		form.data.barcodeShareValidation = null;
 		form.data.validatingBarcodeShare = false;
 		if (form.data.submissionIntent !== "catalog_correction") {
-			form.data.shareWithCatalog = false;
-			form.data.shareSelectionSource = "none";
+			resetShareSelection();
 		}
 	};
 
@@ -494,17 +502,24 @@ export const createManualEntryBarcodeController = ({
 		if (
 			!normalizedBarcode ||
 			!canShareWithCatalog ||
-			(automatic && !automaticSharingCandidateKey)
+			(automatic && !defaultSharingCandidateKey)
 		) {
-			form.data.shareWithCatalog = false;
-			form.data.shareSelectionSource = "none";
+			resetShareSelection();
+			return;
+		}
+		if (getIsGuest()) {
+			// Guests submit their label evidence directly. The intake server independently
+			// qualifies it; protected barcode preflight must not become a lookup bypass.
+			clearBarcodeShareValidation();
+			form.data.shareWithCatalog = true;
+			form.data.shareSelectionSource = selectionSource;
+			onError("");
 			return;
 		}
 
-		const candidateKey = automaticSharingCandidateKey;
+		const candidateKey = defaultSharingCandidateKey;
 		const generation = ++shareValidationGeneration;
-		form.data.shareWithCatalog = false;
-		form.data.shareSelectionSource = "none";
+		resetShareSelection();
 		form.data.barcodeShareValidation = null;
 		form.data.validatingBarcodeShare = true;
 		onError("");
@@ -514,9 +529,11 @@ export const createManualEntryBarcodeController = ({
 				validation.normalizedName,
 			);
 			if (generation !== shareValidationGeneration) return;
+			if (automatic && candidateKey !== defaultSharingCandidateKey) return;
 
 			if (result.status === "name-mismatch") {
-				if (automatic) return;
+				// Sharing stays off, and the default explains why with the same
+				// verified-product choices as a deliberate share.
 				form.data.barcodeShareValidation = result;
 				form.data.barcodeReferenceDraft = result.draft;
 				form.data.barcodeReferenceSourceDraft = result.draft;
@@ -524,14 +541,6 @@ export const createManualEntryBarcodeController = ({
 			}
 			if (result.status === "matched") {
 				form.data.barcodeReferenceSourceDraft = result.draft;
-			}
-			if (
-				automatic &&
-				(result.status !== "matched" ||
-					!result.defaultSharingAllowed ||
-					candidateKey !== automaticSharingCandidateKey)
-			) {
-				return;
 			}
 			form.data.barcodeShareValidation = result;
 			form.data.shareWithCatalog = true;
@@ -563,17 +572,7 @@ export const createManualEntryBarcodeController = ({
 			form.data.shareSelectionSource = "declined";
 			return;
 		}
-		if (getIsGuest()) {
-			// Guests submit their label evidence directly. The intake server independently
-			// qualifies it; protected barcode preflight must not become a lookup bypass.
-			clearBarcodeShareValidation();
-			if (!canShareWithCatalog) return;
-			form.data.shareWithCatalog = true;
-			form.data.shareSelectionSource = "user";
-			onError("");
-			return;
-		}
-		if (reviewedUpdateCanSkipValidation) {
+		if (reviewedUpdateCanSkipValidation && !getIsGuest()) {
 			clearBarcodeShareValidation();
 			form.data.shareWithCatalog = true;
 			form.data.shareSelectionSource = "user";
@@ -721,14 +720,14 @@ export const createManualEntryBarcodeController = ({
 
 	$effect(() => {
 		if (!canShareWithCatalog) {
-			form.data.shareWithCatalog = false;
-			form.data.shareSelectionSource = "none";
+			resetShareSelection();
 		}
 	});
 
 	$effect(() => {
-		const candidateKey = automaticSharingCandidateKey;
+		const candidateKey = defaultSharingCandidateKey;
 		if (
+			form.data.activeStep !== "share" ||
 			!candidateKey ||
 			candidateKey === defaultShareAttemptKey ||
 			form.data.shareSelectionSource !== "none"
