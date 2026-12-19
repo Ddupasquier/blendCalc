@@ -6,10 +6,14 @@
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import type { NutritionLabelOcrInputProps } from "./types";
 	import type { NormalizedImageCrop } from "$lib/utils/food/images/selectedImagePreview";
+	import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
+	import { formatNutrientUnitNameForDisplay } from "$lib/utils/food/nutrients/nutrientUnitNames";
+	import { findNutritionLabelCalorieMismatch } from "$lib/utils/food/ocr/nutritionLabelCalorieMismatch";
 	import {
 		cancelNutritionLabelOcrJob,
 		runNutritionLabelOcrJob,
 	} from "$lib/utils/food/ocr/nutritionLabelOcrJobs.client";
+	import { NUTRIENT_IDS } from "$lib/utils/food/types";
 	import type {
 		NutritionLabelOcrJobResult,
 		NutritionLabelOcrJobStatus,
@@ -17,6 +21,7 @@
 
 	let {
 		mappings,
+		nutrientFields,
 		photo,
 		runJob = runNutritionLabelOcrJob,
 		onPhotoChange,
@@ -51,6 +56,40 @@
 		new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(
 			value,
 		);
+	const formatAmount = (value: number, unitName: string) =>
+		`${formatValue(value)} ${formatNutrientUnitNameForDisplay(unitName)}`;
+	/** The form labels a field "Calories (kcal)"; a suggestion already shows its unit. */
+	const readFormNutrientName = ({
+		label,
+		unitName,
+	}: ManualEntryNutrientDefinition) => {
+		const unitSuffix = ` (${formatNutrientUnitNameForDisplay(unitName)})`;
+		return label.endsWith(unitSuffix)
+			? label.slice(0, -unitSuffix.length)
+			: label;
+	};
+	const formNameByNutrientId = $derived(
+		new Map(
+			nutrientFields.map((field) => [
+				field.nutrientId,
+				readFormNutrientName(field),
+			]),
+		),
+	);
+	// Only a nutrient the form has a field for can be applied, so only those are offered.
+	const candidates = $derived(
+		result?.candidates.filter((candidate) =>
+			formNameByNutrientId.has(candidate.nutrientId),
+		) ?? [],
+	);
+	const qualitativeFacts = $derived(
+		result?.qualitativeFacts.filter((fact) =>
+			formNameByNutrientId.has(fact.nutrientId),
+		) ?? [],
+	);
+	const calorieMismatch = $derived(
+		findNutritionLabelCalorieMismatch(candidates),
+	);
 	const options = $derived([
 		...(result?.serving
 			? [
@@ -60,14 +99,14 @@
 					},
 				]
 			: []),
-		...(result?.candidates.map((candidate) => ({
+		...candidates.map((candidate) => ({
 			id: candidate.nutrientId,
-			label: `${candidate.nutrientName}: ${formatValue(candidate.value)} ${candidate.unitName.toLowerCase()}`,
-		})) ?? []),
-		...(result?.qualitativeFacts.map((fact) => ({
+			label: `${formNameByNutrientId.get(candidate.nutrientId)}: ${formatAmount(candidate.value, candidate.unitName)}`,
+		})),
+		...qualitativeFacts.map((fact) => ({
 			id: qualitativeOptionId(fact.nutrientId),
-			label: `${fact.nutrientName}: ${fact.maximumAmount === undefined ? "Not a significant source" : `<${formatValue(fact.maximumAmount)} ${fact.unitName.toLowerCase()}`}`,
-		})) ?? []),
+			label: `${formNameByNutrientId.get(fact.nutrientId)}: ${fact.maximumAmount === undefined ? "Not a significant source" : `<${formatAmount(fact.maximumAmount, fact.unitName)}`}`,
+		})),
 	]);
 
 	const clearScan = ({ cancelJob = false } = {}) => {
@@ -139,14 +178,19 @@
 				},
 			});
 			result = completed.result;
+			// Calories that disagree with the label's own macros wait for the person to check them.
 			selected = [
 				...(result.serving ? [servingOptionId] : []),
-				...result.candidates.map((candidate) => candidate.nutrientId),
-				...result.qualitativeFacts.map((fact) =>
-					qualitativeOptionId(fact.nutrientId),
-				),
+				...candidates
+					.filter(
+						(candidate) =>
+							!calorieMismatch ||
+							candidate.nutrientId !== NUTRIENT_IDS.CALORIES,
+					)
+					.map((candidate) => candidate.nutrientId),
+				...qualitativeFacts.map((fact) => qualitativeOptionId(fact.nutrientId)),
 			];
-			if (selected.length === 0) {
+			if (options.length === 0) {
 				error =
 					"No safe nutrition values were found. Enter the label values manually.";
 			}
@@ -189,10 +233,10 @@
 			selected.filter((value): value is number => typeof value === "number"),
 		);
 		onApply({
-			candidates: result.candidates.filter((candidate) =>
+			candidates: candidates.filter((candidate) =>
 				selectedNutrientIds.has(candidate.nutrientId),
 			),
-			qualitativeFacts: result.qualitativeFacts.filter((fact) =>
+			qualitativeFacts: qualitativeFacts.filter((fact) =>
 				selected.includes(qualitativeOptionId(fact.nutrientId)),
 			),
 			serving: selected.includes(servingOptionId) ? result.serving : null,
@@ -311,6 +355,15 @@
 		<fieldset class="nutrition-label-ocr__review">
 			<legend>Review suggestions</legend>
 			<p>Uncheck anything that does not match the package label.</p>
+			{#if calorieMismatch}
+				<StatusMessage tone="warning" title="Check the calories">
+					{formNameByNutrientId.get(NUTRIENT_IDS.CALORIES)} read as
+					{formatAmount(calorieMismatch.labelCalories, "KCAL")}, but the fat,
+					carbohydrate and protein read from this label add up to about
+					{formatAmount(calorieMismatch.macroCalories, "KCAL")}. Compare them
+					with the package before using them.
+				</StatusMessage>
+			{/if}
 			<CheckboxGroup
 				{options}
 				{selected}

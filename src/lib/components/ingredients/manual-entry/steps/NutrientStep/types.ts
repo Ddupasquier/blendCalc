@@ -19,6 +19,7 @@ export type NutrientStepProps = {
 	defaultOpenFirst?: boolean;
 	hideUnavailableStatus?: boolean;
 	labelOcrMappings?: NutritionLabelOcrMapping[];
+	labelOcrNutrientFields?: ManualEntryNutrientDefinition[];
 	labelOcrMappingError?: string;
 	nutritionPhoto?: File | null;
 	onNutritionPhotoChange?: (file: File | null) => void;

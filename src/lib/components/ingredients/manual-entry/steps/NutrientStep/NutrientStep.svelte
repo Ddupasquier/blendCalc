@@ -19,6 +19,7 @@
 		defaultOpenFirst = true,
 		hideUnavailableStatus = false,
 		labelOcrMappings,
+		labelOcrNutrientFields,
 		labelOcrMappingError = "",
 		nutritionPhoto = null,
 		onNutritionPhotoChange,
@@ -38,9 +39,10 @@
 		<StatusMessage message={sourceMessage} />
 	{/if}
 
-	{#if labelOcrMappings && onNutritionPhotoChange && onApplyNutritionLabelOcr}
+	{#if labelOcrMappings && labelOcrNutrientFields && onNutritionPhotoChange && onApplyNutritionLabelOcr}
 		<NutritionLabelOcrInput
 			mappings={labelOcrMappings}
+			nutrientFields={labelOcrNutrientFields}
 			photo={nutritionPhoto}
 			onPhotoChange={onNutritionPhotoChange}
 			onApply={onApplyNutritionLabelOcr}
