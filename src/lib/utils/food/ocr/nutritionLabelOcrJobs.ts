@@ -5,7 +5,7 @@ import type {
 } from "./nutritionLabelOcr.js";
 
 export const NUTRITION_LABEL_OCR_PROCESSOR_VERSION =
-	"nutrition-label-tesseract-v2";
+	"nutrition-label-tesseract-v3";
 export const NUTRITION_LABEL_OCR_JOB_MAX_INPUT_BYTES = 4 * 1024 * 1024;
 export const NUTRITION_LABEL_OCR_JOB_MAX_DIMENSION = 1600;
 export const NUTRITION_LABEL_OCR_JOB_RETENTION_SECONDS = 24 * 60 * 60;

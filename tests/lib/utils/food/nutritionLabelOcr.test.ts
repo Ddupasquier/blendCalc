@@ -24,14 +24,29 @@ const mapping = (
 const mappings = [
 	mapping("calories", "KCAL", 1008, "Calories"),
 	mapping("total fat", "G", 1004, "Total Fat"),
+	mapping("saturated fat", "G", 1258, "Saturated Fat"),
+	mapping("trans fat", "G", 1257, "Trans Fat"),
+	mapping("cholesterol", "MG", 1253, "Cholesterol"),
 	mapping("sodium", "MG", 1093, "Sodium"),
 	mapping("total carbohydrate", "G", 1005, "Total Carbohydrate"),
 	mapping("dietary fiber", "G", 1079, "Dietary Fiber"),
 	mapping("total sugars", "G", 2000, "Total Sugars"),
 	mapping("added sugars", "G", 1235, "Added Sugars"),
 	mapping("protein", "G", 1003, "Protein"),
+	mapping("vitamin d", "UG", 1114, "Vitamin D"),
 	mapping("vitamin d", "IU", 1114, "Vitamin D", "UG", 0.025),
+	mapping("calcium", "MG", 1087, "Calcium"),
+	mapping("iron", "MG", 1089, "Iron"),
+	mapping("potassium", "MG", 1092, "Potassium"),
 ];
+
+const readValues = (text: string) =>
+	Object.fromEntries(
+		parseNutritionLabelText({ mappings, text }).candidates.map((candidate) => [
+			candidate.nutrientId,
+			candidate.value,
+		]),
+	);
 
 describe("nutrition label OCR parser", () => {
 	it("extracts per-serving label values without treating daily values as amounts", () => {
@@ -116,5 +131,167 @@ Not a significant source of total sugars or added sugars.`,
 				}),
 			]),
 		);
+	});
+
+	it("reads a vertical label returned one fragment per line and ignores its footnote", () => {
+		const result = parseNutritionLabelText({
+			mappings,
+			text: `Nutrition Facts
+8 servings per container
+Serving size
+2/3 cup (559)
+Amount per serving
+Calories
+230
+% Daily Value*
+Total Fat 8g
+10%
+Saturated Fat 1g
+5%
+Trans Fat Og
+Cholesterol Omg
+0%
+Sodium 160mg
+7%
+Total Carbohydrate 37g
+13%
+Dietary Fiber 4g
+14%
+Total Sugars 12g
+20%
+Includes 10g Added Sugars
+Protein 3g
+Vitamin D 2meg
+10%
+Calcium 260mg
+Iron 8mg
+45%
+Potassium 235mg
+6%
+* The % Daily Value (DV) tells you how much a nutrient in a
+serving of food contributes to a daily diet. 2,000 calories a
+day is used for general nutrition advice.`,
+		});
+
+		expect(result.serving).toEqual({ label: "2/3 cup", gramWeight: 55 });
+		expect(
+			Object.fromEntries(
+				result.candidates.map((candidate) => [
+					candidate.nutrientId,
+					candidate.value,
+				]),
+			),
+		).toEqual({
+			1008: 230,
+			1004: 8,
+			1258: 1,
+			1257: 0,
+			1253: 0,
+			1093: 160,
+			1005: 37,
+			1079: 4,
+			2000: 12,
+			1235: 10,
+			1003: 3,
+			1114: 2,
+			1087: 260,
+			1089: 8,
+			1092: 235,
+		});
+	});
+
+	it.each([
+		[
+			"the current footnote",
+			"2,000 calories a day is used for general nutrition advice.",
+		],
+		[
+			"a footnote wrapped after the number",
+			"daily diet. 2,000 calories a\nday is used for",
+		],
+		["a garbled footnote", "2000 calories\nday i usd for general ution adic"],
+		[
+			"the older footnote",
+			"Percent Daily Values are based on a 2,000 calorie diet.",
+		],
+		[
+			"the calories-per-gram footer",
+			"Calories per gram: Fat 9 • Carbohydrate 4 • Protein 4",
+		],
+		["calories from fat", "Calories from Fat 70"],
+	])("never reads %s as a label amount", (_name, text) => {
+		expect(readValues(text)).toEqual({});
+	});
+
+	it("reads a grouped thousands amount and a decimal comma", () => {
+		expect(readValues("Sodium 1,250mg\nTotal Fat 2,5g")).toEqual({
+			1093: 1250,
+			1004: 2.5,
+		});
+	});
+
+	it("repairs a gram unit read as 9 without touching other amounts", () => {
+		expect(
+			readValues(
+				"Total Fat 59\nTotal Carbohydrate 379\nDietary Fiber 0.59\nProtein 9\nSodium 159\nCalories 199",
+			),
+		).toEqual({
+			1004: 5,
+			1005: 37,
+			1079: 0.5,
+			1003: 9,
+			1093: 159,
+			1008: 199,
+		});
+	});
+
+	it("skips an amount whose digits cannot be trusted", () => {
+		expect(readValues("Sodium 1 60mg\nTotal Fat 05g\nProtein 3g")).toEqual({
+			1003: 3,
+		});
+	});
+
+	it("writes out the abbreviations small labels use", () => {
+		expect(
+			readValues(
+				"10% Vit. D Omcg 0% - Calcium 20mg\nTotal Carb. 28g\nSat. Fat 3g\nCholest. 5mg\n7% 2% - Iron 1mg 6% - Potas. 110mg",
+			),
+		).toEqual({
+			1114: 0,
+			1087: 20,
+			1005: 28,
+			1258: 3,
+			1253: 5,
+			1089: 1,
+			1092: 110,
+		});
+	});
+
+	it("takes the per-serving amount printed on the line after a name", () => {
+		expect(
+			readValues(
+				"Per serving\nPer container\n240\nCalories\n120\nTotal Fat\n59\n10g\nCholesterol\n20mg\n40mg\nIncl. Added Sugars\n0g\n0g\nProtein\n10%",
+			),
+		).toEqual({ 1008: 120, 1004: 5, 1253: 20, 1235: 0 });
+	});
+
+	it("reads one alias in either of its mapped units", () => {
+		expect(readValues("Vitamin D 2.5mcg")).toEqual({ 1114: 2.5 });
+		expect(readValues("Vitamin D 400 IU")).toEqual({ 1114: 10 });
+	});
+
+	it("joins a serving size split across lines without borrowing another weight", () => {
+		expect(
+			parseNutritionLabelText({
+				mappings,
+				text: "Serving size\n2/\n3 cup (55g)\nCalories 230",
+			}).serving,
+		).toEqual({ label: "2/3 cup", gramWeight: 55 });
+		expect(
+			parseNutritionLabelText({
+				mappings,
+				text: "Serving size\n1 cup (240mL)\nNet Wt 500g\nCalories 120",
+			}).serving,
+		).toBeNull();
 	});
 });

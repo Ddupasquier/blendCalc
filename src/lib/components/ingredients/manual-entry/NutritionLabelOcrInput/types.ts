@@ -1,3 +1,4 @@
+import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
 import type { NutritionLabelOcrMapping } from "$lib/utils/food/ocr/nutritionLabelOcr";
 import type { NormalizedImageCrop } from "$lib/utils/food/images/selectedImagePreview";
 import type { NutritionLabelOcrApplyPayload } from "../formTypes";
@@ -18,6 +19,8 @@ export type NutritionLabelOcrJobRunner = (options: {
 
 export type NutritionLabelOcrInputProps = {
 	mappings: NutritionLabelOcrMapping[];
+	/** Every nutrient field of the form: suggestions use its names and skip nutrients it lacks. */
+	nutrientFields: ManualEntryNutrientDefinition[];
 	photo: File | null;
 	runJob?: NutritionLabelOcrJobRunner;
 	onPhotoChange: (file: File | null) => void;

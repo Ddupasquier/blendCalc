@@ -81,6 +81,40 @@ const normalizeLine = (value: string) =>
 		.replace(/\s+/gu, " ")
 		.trim();
 
+/**
+ * Abbreviations the U.S. Nutrition Facts formats permit, written out so the
+ * database-backed aliases match them.
+ */
+const LABEL_ABBREVIATIONS: [RegExp, string][] = [
+	[/\bsat(?:\.\s*|\s+)fat\b/giu, "Saturated Fat"],
+	[/\btotal\s+carbs?\.?(?=\s|$)/giu, "Total Carbohydrate"],
+	[/\bcholest\.?(?=\s|$)/giu, "Cholesterol"],
+	[/\bpotas\.?(?=\s|$)/giu, "Potassium"],
+	[/\bvit(?:\.\s*|\s+)(?=[abcdek]\d{0,2}\b)/giu, "Vitamin "],
+	[/\bincl\.?(?=\s|$)/giu, "Includes"],
+	[/\bserv\.?\s+size\b/giu, "Serving size"],
+];
+
+/** Repairs the recognition slips that change a label amount or hide its nutrient. */
+const repairRecognizedLine = (value: string) =>
+	LABEL_ABBREVIATIONS.reduce(
+		(line, [pattern, replacement]) => line.replace(pattern, replacement),
+		value
+			// The letter O where a zero belongs: "Og", "Omg", "1O0mg".
+			.replace(/(?<![a-z])o(?=\d|(?:mcg|mg|g)\b)/giu, "0")
+			// "mcg" read as "meg".
+			.replace(/(?<=\d\s?)meg\b/giu, "mcg")
+			// "Calories from Fat" is not the Calories amount.
+			.replace(/\bcalories\s+from\b.*$/iu, ""),
+	).trim();
+
+/**
+ * The daily-reference footnote and the calories-per-gram footer name nutrients
+ * beside reference numbers such as "2,000 calories a day"; none is a label amount.
+ */
+const REFERENCE_INTAKE_LINE_PATTERN =
+	/\bcalories?\s+a\s+day\b|\bcalorie\s+diet\b|\bdaily\s+diet\b|\bgeneral\s+nutrition\s+advice\b|\bcalories\s+per\s+gram\b|\bcalorie\s+needs\b|\bdaily\s+values?\s+(?:are|may)\b|\btells\s+you\b/iu;
+
 const escapeRegExp = (value: string) =>
 	value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
@@ -147,8 +181,51 @@ const findAliasMatches = (
 		);
 };
 
-const AMOUNT_PATTERN =
-	/(?<![\d.])(\d+(?:[.,]\d+)?)\s*(kcal|calories?|mcg|µg|ug|mg|g|iu)?(?![\d.]|\s*%)/giu;
+/**
+ * The text that can hold one match's amount: from the previous name that ends
+ * before it to the next name that starts after it. Two mappings for one alias,
+ * such as vitamin D in mcg and IU, share a span and must not hide each other.
+ */
+const findAmountBounds = (
+	matches: AliasMatch[],
+	match: AliasMatch,
+	lineLength: number,
+) => ({
+	previousEnd:
+		matches.filter((other) => other.end <= match.start).at(-1)?.end ?? 0,
+	nextStart:
+		matches.find((other) => other.start >= match.end)?.start ?? lineLength,
+});
+
+const AMOUNT_UNITS = "kcal|calories?|mcg|µg|ug|mg|g|iu";
+
+const AMOUNT_PATTERN = new RegExp(
+	`(?<![\\d.])(\\d+(?:[.,]\\d+)?)\\s*(${AMOUNT_UNITS})?(?![\\d.]|\\s*%)`,
+	"giu",
+);
+
+/** A line holding one amount and nothing else, as sparse recognition returns a value printed apart from its name. */
+const AMOUNT_ONLY_LINE_PATTERN = new RegExp(
+	`^<?\\s*\\d+(?:[.,]\\d+)?\\s*(?:${AMOUNT_UNITS})?$`,
+	"iu",
+);
+
+/** A comma before exactly three digits groups thousands ("2,000"); any other comma is a decimal mark. */
+const parseLabelNumber = (value: string) =>
+	Number(
+		/^[1-9]\d{0,2}(?:,\d{3})+$/u.test(value)
+			? value.replaceAll(",", "")
+			: value.replace(",", "."),
+	);
+
+type LabelAmount = {
+	text: string;
+	value: number;
+	unit: string;
+	index: number;
+	end: number;
+	isUpperBound: boolean;
+};
 
 const readAmounts = (value: string) =>
 	[...value.matchAll(AMOUNT_PATTERN)]
@@ -158,16 +235,70 @@ const readAmounts = (value: string) =>
 					.slice(match.index ?? 0, (match.index ?? 0) + match[0].length + 1)
 					.includes("%"),
 		)
-		.map((match) => ({
-			value: Number(match[1].replace(",", ".")),
+		.map<LabelAmount>((match) => ({
+			text: match[1],
+			value: parseLabelNumber(match[1]),
 			unit: match[2] ?? "",
 			index: match.index ?? 0,
+			end: (match.index ?? 0) + match[0].length,
 			isUpperBound: value
 				.slice(0, match.index ?? 0)
 				.trimEnd()
 				.endsWith("<"),
 		}))
 		.filter((amount) => Number.isFinite(amount.value) && amount.value >= 0);
+
+/** A gram amount read without its unit and ending in 9 is the letter g misread: "59" is "5g". */
+const repairMisreadGramUnit = (
+	amount: LabelAmount,
+	sourceUnit: string,
+): LabelAmount => {
+	if (amount.unit || sourceUnit !== "G") return amount;
+	const repaired = /^(\d+(?:[.,]\d+)?)9$/u.exec(amount.text);
+	return repaired
+		? { ...amount, value: parseLabelNumber(repaired[1]), unit: "g" }
+		: amount;
+};
+
+/**
+ * Chooses the amount that belongs to one nutrient name. The amount follows the
+ * name, or sits directly before it as in "Includes 10g Added Sugars". Calories
+ * are read only after the name, because a number before it is the footnote's
+ * daily reference. Returns null when the digits cannot be trusted.
+ */
+const chooseAmount = ({
+	before,
+	after,
+	sourceUnit,
+}: {
+	before: string;
+	after: string;
+	sourceUnit: string;
+}) => {
+	const afterAmounts = readAmounts(after).map((amount) =>
+		repairMisreadGramUnit(amount, sourceUnit),
+	);
+	const [first, second] = afterAmounts;
+	// "1 60mg": one number split in two, so neither reading is safe.
+	if (
+		first &&
+		!first.unit &&
+		second?.unit &&
+		after.slice(first.end, second.index).trim() === ""
+	) {
+		return null;
+	}
+	const amount =
+		first ??
+		(sourceUnit === "KCAL"
+			? undefined
+			: readAmounts(before)
+					.map((candidate) => repairMisreadGramUnit(candidate, sourceUnit))
+					.at(-1));
+	// "05": a lost decimal point or a stray digit.
+	if (!amount || /^0\d/u.test(amount.text)) return null;
+	return amount;
+};
 
 const findCandidateForMatch = ({
 	line,
@@ -180,18 +311,16 @@ const findCandidateForMatch = ({
 	previousEnd: number;
 	nextStart: number;
 }): NutritionLabelOcrCandidate | null => {
-	const before = line.slice(previousEnd, match.start);
-	const after = line.slice(match.end, nextStart);
-	const afterAmounts = readAmounts(after);
-	const beforeAmounts = readAmounts(before);
-	const amount = afterAmounts[0] ?? beforeAmounts.at(-1);
-	if (!amount || amount.isUpperBound) return null;
-
-	const parsedUnit = amount.unit
-		? normalizeUnit(amount.unit)
-		: normalizeUnit(match.mapping.sourceUnitName);
 	const expectedSourceUnit = normalizeUnit(match.mapping.sourceUnitName);
-	if (amount.unit && parsedUnit !== expectedSourceUnit) return null;
+	const amount = chooseAmount({
+		before: line.slice(previousEnd, match.start),
+		after: line.slice(match.end, nextStart),
+		sourceUnit: expectedSourceUnit,
+	});
+	if (!amount || amount.isUpperBound) return null;
+	if (amount.unit && normalizeUnit(amount.unit) !== expectedSourceUnit) {
+		return null;
+	}
 
 	const convertedValue = convertAmount({
 		value: amount.value,
@@ -272,20 +401,50 @@ const parseNotSignificantSourceFacts = (
 	return facts;
 };
 
+const SERVING_GRAMS_PATTERN = /(?:\(|\b)(\d+(?:[.,]\d+)?)\s*g\b\)?/iu;
+/** "(559)": the gram unit inside the brackets read as a 9. */
+const SERVING_MISREAD_GRAMS_PATTERN = /\((\d+(?:[.,]\d+)?)9\)/u;
+const SERVING_CONTINUATION_LINES = 2;
+
 const parseServingCandidate = (
 	lines: string[],
+	mappings: NutritionLabelOcrMapping[],
 ): NutritionLabelServingCandidate | null => {
-	for (const line of lines) {
-		const servingMatch = /\bserving\s*size\b\s*[:-]?\s*(.+)$/iu.exec(line);
+	for (const [index, line] of lines.entries()) {
+		const servingMatch = /\bserving\s*size\b\s*[:-]?\s*(.*)$/iu.exec(line);
 		if (!servingMatch) continue;
-		const servingText = servingMatch[1].trim();
-		const gramMatch = /(?:\(|\b)(\d+(?:[.,]\d+)?)\s*g\b\)?/iu.exec(servingText);
+		// Sparse recognition can return the size on the lines after its heading.
+		let servingText = servingMatch[1].trim();
+		let gramMatch =
+			SERVING_GRAMS_PATTERN.exec(servingText) ??
+			SERVING_MISREAD_GRAMS_PATTERN.exec(servingText);
+		for (
+			let offset = 1;
+			!gramMatch &&
+			offset <= SERVING_CONTINUATION_LINES &&
+			!servingText.includes("(");
+			offset += 1
+		) {
+			const nextLine = lines[index + offset];
+			if (
+				!nextLine ||
+				/\bper\s+(?:serving|container)\b/iu.test(nextLine) ||
+				findAliasMatches(nextLine, mappings).length > 0
+			) {
+				break;
+			}
+			servingText = `${servingText} ${nextLine}`.trim();
+			gramMatch =
+				SERVING_GRAMS_PATTERN.exec(servingText) ??
+				SERVING_MISREAD_GRAMS_PATTERN.exec(servingText);
+		}
 		if (!gramMatch) continue;
-		const gramWeight = Number(gramMatch[1].replace(",", "."));
+		const gramWeight = parseLabelNumber(gramMatch[1]);
 		if (!Number.isFinite(gramWeight) || gramWeight <= 0) continue;
 		const label = servingText
 			.replace(gramMatch[0], " ")
 			.replace(/[()]/gu, " ")
+			.replace(/(\d)\s*\/\s*(\d)/gu, "$1/$2")
 			.replace(/\s+/gu, " ")
 			.trim();
 		return {
@@ -305,20 +464,39 @@ export const parseNutritionLabelText = ({
 	mappings: NutritionLabelOcrMapping[];
 	confidence?: number;
 }): NutritionLabelOcrResult => {
-	const lines = text.split(/\r?\n/gu).map(normalizeLine).filter(Boolean);
+	const lines = text
+		.split(/\r?\n/gu)
+		.map((line) => repairRecognizedLine(normalizeLine(line)))
+		.filter((line) => line && !REFERENCE_INTAKE_LINE_PATTERN.test(line));
 	const candidatesByNutrient = new Map<number, NutritionLabelOcrCandidate>();
 	const qualitativeFactsByNutrient = parseNotSignificantSourceFacts(
 		lines,
 		mappings,
 	);
 
-	for (const line of lines) {
-		const matches = findAliasMatches(line, mappings);
-		for (const [index, match] of matches.entries()) {
+	for (const [lineIndex, ownLine] of lines.entries()) {
+		const matches = findAliasMatches(ownLine, mappings);
+		const lastMatch = matches.at(-1);
+		const nextLine = lines[lineIndex + 1] ?? "";
+		// A name printed apart from its value: the amount is the whole next line.
+		const line =
+			lastMatch &&
+			AMOUNT_ONLY_LINE_PATTERN.test(nextLine) &&
+			readAmounts(ownLine.slice(lastMatch.end)).length === 0 &&
+			readAmounts(
+				ownLine.slice(
+					findAmountBounds(matches, lastMatch, ownLine.length).previousEnd,
+					lastMatch.start,
+				),
+			).length === 0
+				? `${ownLine} ${nextLine}`
+				: ownLine;
+		for (const match of matches) {
+			const bounds = findAmountBounds(matches, match, line.length);
 			const upperBoundFact = findUpperBoundFactForMatch({
 				line,
 				match,
-				nextStart: matches[index + 1]?.start ?? line.length,
+				nextStart: bounds.nextStart,
 			});
 			if (upperBoundFact) {
 				qualitativeFactsByNutrient.set(
@@ -326,12 +504,7 @@ export const parseNutritionLabelText = ({
 					upperBoundFact,
 				);
 			}
-			const candidate = findCandidateForMatch({
-				line,
-				match,
-				previousEnd: matches[index - 1]?.end ?? 0,
-				nextStart: matches[index + 1]?.start ?? line.length,
-			});
+			const candidate = findCandidateForMatch({ line, match, ...bounds });
 			if (!candidate) continue;
 			qualitativeFactsByNutrient.delete(candidate.nutrientId);
 			const existing = candidatesByNutrient.get(candidate.nutrientId);
@@ -344,7 +517,7 @@ export const parseNutritionLabelText = ({
 	return {
 		candidates: [...candidatesByNutrient.values()],
 		qualitativeFacts: [...qualitativeFactsByNutrient.values()],
-		serving: parseServingCandidate(lines),
+		serving: parseServingCandidate(lines, mappings),
 		rawText: text,
 		confidence,
 	};
