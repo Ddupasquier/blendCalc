@@ -51,6 +51,8 @@ const resolveSourceImport = (
 
 	const candidates = [
 		unresolvedPath,
+		// A relative ".js" specifier names the TypeScript module beside it.
+		unresolvedPath.replace(/\.js$/u, ".ts"),
 		...sourceExtensions.map((extension) => `${unresolvedPath}${extension}`),
 		...sourceExtensions.map((extension) =>
 			join(unresolvedPath, `index${extension}`),

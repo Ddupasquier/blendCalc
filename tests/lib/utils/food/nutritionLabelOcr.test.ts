@@ -275,6 +275,37 @@ day is used for general nutrition advice.`,
 		).toEqual({ 1008: 120, 1004: 5, 1253: 20, 1235: 0 });
 	});
 
+	it("reads the serving's amount when two column amounts arrive package first", () => {
+		expect(
+			readValues(
+				"2 servings per container\nPer serving\nPer container\nCalories\n240\n120\nTotal Fat\n10g\n59\nSodium\n210mg\n105mg\nProtein\n8g\n16g",
+			),
+		).toEqual({ 1008: 120, 1004: 5, 1093: 105, 1003: 8 });
+		expect(
+			readValues(
+				"About 2.5 servings per bottle\nPer serving Per bottle\nCalories\n280\n110",
+			),
+		).toEqual({ 1008: 110 });
+	});
+
+	it("keeps the first of two column amounts unless the label proves the order", () => {
+		// No serving count, and no per-package column.
+		expect(
+			readValues("Per serving\nPer container\nCalories\n240\n120"),
+		).toEqual({ 1008: 240 });
+		expect(
+			readValues(
+				"8 servings per container\nCalories\n230\n3\nSodium\n160mg\n80mg",
+			),
+		).toEqual({ 1008: 230, 1093: 160 });
+		// A package amount that lost a digit, another unit, and an upper bound.
+		expect(
+			readValues(
+				"2 servings per container\nPer serving\nPer container\nCalories\n120\n24\nSodium\n105mg\n24g\nDietary Fiber\n<1g\n0g",
+			),
+		).toEqual({ 1008: 120, 1093: 105 });
+	});
+
 	it("reads one alias in either of its mapped units", () => {
 		expect(readValues("Vitamin D 2.5mcg")).toEqual({ 1114: 2.5 });
 		expect(readValues("Vitamin D 400 IU")).toEqual({ 1114: 10 });

@@ -141,7 +141,9 @@ Nutrition-label OCR is a separate asynchronous processing boundary. After explic
 action, the browser prepares a bounded crop and uploads it through an authenticated app
 route. The server normalizes it again, stores it in a private temporary bucket, creates
 an owner-scoped durable job, and schedules recognition through the hosted request's
-background-work lifetime using only the job ID. The browser polls a bounded status
+background-work lifetime using only the job ID. Recognition reads a copy that
+`src/lib/server/ocr/nutritionLabelImagePreparation.server.ts` turns upright, levels
+when the print is tilted, bounds, and sharpens. The browser polls a bounded status
 response and remains usable throughout; cancellation is an authenticated owner action.
 The worker reads DB-backed mappings, persists only structured suggestions, and deletes
 the temporary crop. Raw recognized text, OCR image bytes, and moderation evidence never
