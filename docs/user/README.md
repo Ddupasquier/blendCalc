@@ -6,11 +6,10 @@ and enter label values without an account.
 
 ## Make your first Mix
 
-1. Open the [recipe calculator](https://www.blendcalc.food/mix). Check **Selected
-   ingredients**. If you see **Salad base**, the sample lettuce and cucumber
-   already count toward your totals. **Skip** closes the tutorial but keeps the
-   food. Save any changes you want to keep, then choose **⋯ → Clear all ingredients
-   → Clear ingredients** to start fresh.
+1. Open the [recipe calculator](https://www.blendcalc.food/mix). A new recipe
+   starts empty, so only the foods you add count toward your totals. To explore
+   first, choose **Try a sample salad** for an editable vegan chopped salad.
+   **Start over** asks before it clears the recipe.
 2. Choose **Add ingredient**. As a guest, search for a food or type in the
    numbers from its label. If you’re signed in, choose a food from your
    **Fridge** or **Shopping List**. Add new foods in [Ingredients](#ingredients)

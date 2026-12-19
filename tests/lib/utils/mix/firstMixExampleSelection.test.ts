@@ -47,7 +47,7 @@ const nationalCatalogNames: Record<string, string> = {
 
 describe("first Mix source-food matching", () => {
 	it("prefers usable reported nutrition, including zero, without replacing missing facts", () => {
-		const ingredient = getFirstMixExampleIngredients("base")[0];
+		const ingredient = getFirstMixExampleIngredients()[0];
 		const incomplete = {
 			...food(names.romaine),
 			foodNutrients: [
@@ -71,7 +71,7 @@ describe("first Mix source-food matching", () => {
 		).toBe(false);
 	});
 	it("prefers compatible nutrient units over a name match with incompatible units", () => {
-		const ingredient = getFirstMixExampleIngredients("base")[0];
+		const ingredient = getFirstMixExampleIngredients()[0];
 		const incompatible = {
 			...food(names.romaine),
 			foodNutrients: [
@@ -87,7 +87,7 @@ describe("first Mix source-food matching", () => {
 			),
 		).toBe(compatible);
 	});
-	it.each(getFirstMixExampleIngredients("complete"))(
+	it.each(getFirstMixExampleIngredients())(
 		"selects the reviewed plain generic $key example without nutrient constants",
 		(ingredient) => {
 			const candidate = food(names[ingredient.key]);
@@ -96,7 +96,7 @@ describe("first Mix source-food matching", () => {
 			);
 		},
 	);
-	it.each(getFirstMixExampleIngredients("complete"))(
+	it.each(getFirstMixExampleIngredients())(
 		"matches the retained national-catalog $key name after real display formatting",
 		(ingredient) => {
 			const candidate = food(
@@ -110,7 +110,7 @@ describe("first Mix source-food matching", () => {
 	it.each(["Tahini paste", "Water, distilled"])(
 		"accepts the reviewed plain CoFID name %s",
 		(name) => {
-			const ingredient = getFirstMixExampleIngredients("complete").find(
+			const ingredient = getFirstMixExampleIngredients().find(
 				(x) => x.key === (name.startsWith("Tahini") ? "tahini" : "water"),
 			)!;
 			const candidate = food(formatSourceProductName(name));
@@ -133,7 +133,7 @@ describe("first Mix source-food matching", () => {
 		["tahini", "Tahini sauce with yogurt"],
 		["water", "Water, fruit flavour, sweetened with artificial sweetener"],
 	])("rejects the unrelated or wrong-preparation %s result %s", (key, name) => {
-		const ingredient = getFirstMixExampleIngredients("complete").find(
+		const ingredient = getFirstMixExampleIngredients().find(
 			(x) => x.key === key,
 		)!;
 		expect(selectFirstMixExampleFood(ingredient, [food(name)])).toBeNull();
@@ -146,7 +146,7 @@ describe("first Mix source-food matching", () => {
 		{ gtinUpc: "00012345678905" },
 		{ foodNutrients: [] },
 	])("retains each independent identity/facts guard: %j", (override) => {
-		const ingredient = getFirstMixExampleIngredients("base")[0];
+		const ingredient = getFirstMixExampleIngredients()[0];
 		expect(
 			selectFirstMixExampleFood(ingredient, [
 				{ ...food(nationalCatalogNames.romaine), ...override },
@@ -154,7 +154,7 @@ describe("first Mix source-food matching", () => {
 		).toBeNull();
 	});
 	it("rejects branded, private and prepared foods that mention a recipe ingredient", () => {
-		const ingredient = getFirstMixExampleIngredients("complete").find(
+		const ingredient = getFirstMixExampleIngredients().find(
 			(x) => x.key === "tofu",
 		)!;
 		expect(
@@ -170,7 +170,7 @@ describe("first Mix source-food matching", () => {
 		).toBeNull();
 	});
 	it("rejects the wrong preparation and absent food facts instead of guessing", () => {
-		const ingredient = getFirstMixExampleIngredients("base")[0];
+		const ingredient = getFirstMixExampleIngredients()[0];
 		expect(
 			selectFirstMixExampleFood(ingredient, [
 				food("Lettuce, romaine, cooked"),

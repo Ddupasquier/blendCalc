@@ -26,9 +26,9 @@ calories, protein, fiber and other nutrients add up.
 
 A **Mix** is the recipe you’re working on. You can calculate without an account.
 
-1. **Open the [calculator](https://www.blendcalc.food/mix).** Check the selected
-   foods before you start. To remove the sample **Salad base**, skip the tutorial
-   and choose **⋯ → Clear all ingredients → Clear ingredients**.
+1. **Open the [calculator](https://www.blendcalc.food/mix).** A new recipe starts
+   empty. To look around first, choose **Try a sample salad**; **Start over** clears
+   it after you confirm.
 2. **Add food and adjust amounts.** Choose **Add ingredient**, set the quantity
    and unit, then compare the whole recipe with one serving. Signed in? Add new
    foods to **Ingredients** first, then pick them from **Fridge** or **Shopping List**.

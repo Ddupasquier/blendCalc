@@ -44,8 +44,7 @@
 		guest &&
 			!contextualHelp &&
 			progress.state.lessonActive &&
-			(progress.state.ingredientCount === 0 ||
-				(saladExample && progress.state.exampleMode === "base")),
+			progress.state.ingredientCount === 0,
 	);
 	const ingredientAction = $derived.by(() => {
 		if (progress.state.ingredientCount > 0)
@@ -59,9 +58,7 @@
 	});
 	const titles = $derived<Record<FirstMixStep, string>>({
 		ingredients: saladExample
-			? progress.state.exampleMode === "base"
-				? "Build on your salad base"
-				: "Make this salad your own"
+			? "Make this salad your own"
 			: !guest && progress.state.ingredientCount === 0
 				? progress.inventoryAvailability === "empty"
 					? "Add your first ingredient"
@@ -83,8 +80,8 @@
 					: progress.inventoryAvailability === "available"
 						? "Choose foods from Fridge or Shopping in Mix. Your ingredient lists stay unchanged."
 						: "Open Ingredients to add foods or check your saved lists, then choose them in Mix."
-			: saladExample && progress.state.exampleMode === "base"
-				? "Add chickpeas or tofu and the tahini-lemon dressing, or adjust the foods below."
+			: saladExample
+				? "The sample salad counts toward the totals below. Change its foods and amounts, or start over with an empty recipe."
 				: "Add foods below, then adjust their amounts. You can experiment without saving ingredients.",
 		amounts:
 			"Change an amount beside a food below and watch your recipe’s nutrition update.",
@@ -113,7 +110,7 @@
 	const loadExample = async () => {
 		if (!guest || actionBusy) return;
 		error = "";
-		await progress.loadExample("complete");
+		await progress.loadExample();
 	};
 	const finish = async () => {
 		if (busy) return;
@@ -195,7 +192,7 @@
 							variant="link"
 							disabled={actionBusy}
 							onclick={() => void loadExample()}
-							>Load complete example</RoundedActionButton
+							>Try a sample salad</RoundedActionButton
 						>
 					</div>
 				{/if}
@@ -229,6 +226,17 @@
 					>Instructions</RoundedActionButton
 				>
 			</div>
+			{#if guest && !contextualHelp && progress.state.ingredientCount > 0}
+				<!-- Start over confirms before it removes anything from the draft. -->
+				<div class="first-mix-guide__secondary">
+					<RoundedActionButton
+						variant="link"
+						disabled={actionBusy}
+						onclick={() => void navigate("/mix/clear-ingredients")}
+						>Start over</RoundedActionButton
+					>
+				</div>
+			{/if}
 			{#if contextualHelp && onReplay}
 				<div class="first-mix-guide__secondary">
 					<RoundedActionButton

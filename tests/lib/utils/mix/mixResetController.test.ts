@@ -58,7 +58,6 @@ const createReset = ({
 	};
 	const example = {
 		cancelGuideExample: vi.fn(),
-		forgetAppliedExample: vi.fn(),
 	};
 	const persist = vi.fn(async () => {
 		if (loseOwnershipWhileSaving) current = false;
@@ -130,7 +129,7 @@ describe("Mix reset controller", () => {
 		expect(setup.composition.state.recipeName).toBe("");
 		expect(setup.guestRecovery.state.pendingSave).toBe(false);
 		expect(setup.guestRecovery.clear).toHaveBeenCalledOnce();
-		expect(setup.example.forgetAppliedExample).toHaveBeenCalledOnce();
+		expect(setup.example.cancelGuideExample).toHaveBeenCalledOnce();
 		expect(setup.detachRecipe).toHaveBeenCalledOnce();
 		expect(setup.restoreStoredDraft).not.toHaveBeenCalled();
 		expect(setup.routes.close).toHaveBeenCalledOnce();

@@ -223,6 +223,70 @@ test("phone nutrition keeps each number beside its unit for a large batch @mobil
 	expect(layout[4].top).toBeGreaterThan(layout[0].top);
 });
 
+test("a new guest recipe starts empty and the sample salad is optional @mobile", async ({
+	page,
+}) => {
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	const guide = page.locator(".first-mix-guide");
+	await expect(
+		guide.getByRole("heading", { name: "Build your Mix", exact: true }),
+	).toBeVisible();
+	const amounts = page.getByRole("spinbutton", { name: /^Quantity for / });
+	await expect(amounts).toHaveCount(0);
+	// Skip closes the guide without adding the sample to the guest's recipe.
+	await guide
+		.getByRole("button", { name: "Skip for now", exact: true })
+		.click();
+	await expect(guide).toHaveCount(0);
+	await expect(amounts).toHaveCount(0);
+	await page.reload();
+	await waitForAppReady(page);
+	await expect(amounts).toHaveCount(0);
+	// One chosen food is the only food counted.
+	const name = await addCatalogFood(page);
+	await expect(amounts).toHaveCount(1);
+	await expect(quantityFor(page, name)).toBeVisible();
+	await expect(visibleSummary(page)).toContainText("1 ingredient");
+});
+
+test("the sample salad starts over only after the guest confirms", async ({
+	page,
+}, info) => {
+	test.skip(
+		info.project.name !== "desktop-chromium",
+		"One desktop scenario owns the sample salad start-over flow.",
+	);
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	const guide = page.locator(".first-mix-guide");
+	await guide
+		.getByRole("button", { name: "Try a sample salad", exact: true })
+		.click();
+	const summary = visibleSummary(page);
+	await expect(summary).toContainText("10 ingredients");
+	await guide.getByRole("button", { name: "Start over", exact: true }).click();
+	const confirmation = page.getByRole("alertdialog", {
+		name: "Clear selected ingredients?",
+		exact: true,
+	});
+	await expect(confirmation).toBeVisible();
+	await confirmation
+		.getByRole("button", { name: "Cancel", exact: true })
+		.click();
+	await expect(summary).toContainText("10 ingredients");
+	await guide.getByRole("button", { name: "Start over", exact: true }).click();
+	await confirmation
+		.getByRole("button", { name: "Clear ingredients", exact: true })
+		.click();
+	await expect(
+		page.getByRole("spinbutton", { name: /^Quantity for / }),
+	).toHaveCount(0);
+	await expect(
+		guide.getByRole("button", { name: "Try a sample salad", exact: true }),
+	).toBeVisible();
+});
+
 test("the editable vegan example loads ten catalog foods including its dressing", async ({
 	page,
 }, info) => {
@@ -234,11 +298,11 @@ test("the editable vegan example loads ten catalog foods including its dressing"
 	await page.goto("/mix");
 	await waitForAppReady(page);
 	const guide = page.getByRole("region", {
-		name: /Build on your salad base|Make this salad your own|Build your Mix/,
+		name: /Make this salad your own|Build your Mix/,
 	});
 	await expect(guide).toBeVisible();
 	await guide
-		.getByRole("button", { name: "Load complete example", exact: true })
+		.getByRole("button", { name: "Try a sample salad", exact: true })
 		.click();
 	const summary = visibleSummary(page);
 	await expect(summary).toContainText("10 ingredients");
@@ -498,10 +562,10 @@ test("blocked browser storage keeps the guest calculator usable in memory", asyn
 	await page.goto("/mix");
 	await waitForAppReady(page);
 	const guide = page.getByRole("region", {
-		name: /Build on your salad base|Make this salad your own|Build your Mix/,
+		name: /Make this salad your own|Build your Mix/,
 	});
 	await guide
-		.getByRole("button", { name: "Load complete example", exact: true })
+		.getByRole("button", { name: "Try a sample salad", exact: true })
 		.click();
 	await expect(visibleSummary(page)).toContainText("10 ingredients");
 	await guide
