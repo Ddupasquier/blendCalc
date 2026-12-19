@@ -208,6 +208,12 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   queued/running state, provide cancellation, and return only structured serving and
   nutrient suggestions. Nothing changes until the user reviews and applies selected
   suggestions; raw recognized text and the temporary OCR crop are not retained;
+- name each label suggestion as its form field is named and offer only nutrients the
+  form has a field for. The daily-reference footnote (`2,000 calories a day`) is never
+  a Calories suggestion. When the Calories read from a label differ from the energy of
+  its fat, carbohydrate and protein (9, 4 and 4 kcal per gram) by more than the larger
+  of 20 kcal and 25%, leave Calories unchecked and show both figures above the
+  suggestions so the person compares them with the package before using them;
 - close the form after a successful add instead of opening another blank form, then open
   the new food's details with one status line naming the list it joined, such as
   `Added to Fridge.`; for a shared food the line first says it is being sent for

@@ -570,6 +570,7 @@
 		labelOcrMappings: isGuest
 			? undefined
 			: referenceData.state.nutritionLabelOcrMappings,
+		labelOcrNutrientFields: validation.nutrientFields,
 		labelOcrMappingError: isGuest
 			? undefined
 			: referenceData.state.nutritionLabelOcrMappingError,
