@@ -195,9 +195,11 @@
 		hasAcceptedBarcodeSource && form.data.reportedNutrientIds.length > 0,
 	);
 	const isNutrientRequired = (field: ManualEntryNutrientDefinition) =>
-		form.data.shareWithCatalog &&
-		validation.disclosurePolicy.requiresStandardNutrition &&
-		field.requiredForManualEntry;
+		(field.requiredForPrivateSave &&
+			!validation.disclosurePolicy.allowsSaveWithoutNutrition) ||
+		(form.data.shareWithCatalog &&
+			validation.disclosurePolicy.requiresStandardNutrition &&
+			field.requiredForManualEntry);
 	const getNutrientGroupBadge = (group: ManualEntryNutrientGroup) =>
 		getManualEntryNutrientGroupBadge({
 			group,
@@ -334,11 +336,29 @@
 			? resolvePreflightMovePrompt(confirmed)
 			: outcome.resolveListMovePrompt(confirmed);
 
+	// A refused step change shows its message at the top of the step, which can sit
+	// above the visible fields on a phone.
+	const revealBlockingValidation = async (stepBeforeAttempt: string) => {
+		if (form.data.activeStep !== stepBeforeAttempt) return;
+		await tick();
+		manualBodyElement
+			?.querySelector(".warning-popup, .manual-entry-validation")
+			?.scrollIntoView?.({
+				behavior: getMotionSafeScrollBehavior(),
+				block: "nearest",
+			});
+	};
 	const goToStep = async (step: string) => {
+		const stepBeforeAttempt = form.data.activeStep;
 		await validation.goToStep(step, barcode.checkManualBarcodeReference);
+		if (step !== stepBeforeAttempt) {
+			await revealBlockingValidation(stepBeforeAttempt);
+		}
 	};
 	const goNext = async () => {
+		const stepBeforeAttempt = form.data.activeStep;
 		await validation.goNext(barcode.checkManualBarcodeReference);
+		await revealBlockingValidation(stepBeforeAttempt);
 	};
 
 	const scrollToManualReview = async (

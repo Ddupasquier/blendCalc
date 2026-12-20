@@ -79,6 +79,11 @@ export const getRequiredManualEntryNutrientFields = (
 	fields: ManualEntryNutrientDefinition[],
 ) => fields.filter((field) => field.requiredForManualEntry);
 
+/** The nutrients every save needs, whether or not the food is shared. */
+export const getPrivateSaveRequiredNutrientFields = (
+	fields: ManualEntryNutrientDefinition[],
+) => fields.filter((field) => field.requiredForPrivateSave);
+
 export const buildSaveNutrients = ({
 	importedNutrients,
 	manualEntryNutrientFields,

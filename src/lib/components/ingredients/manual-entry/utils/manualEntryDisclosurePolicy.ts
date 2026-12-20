@@ -7,6 +7,8 @@ import type {
 type ManualEntryDisclosurePolicy = {
 	profile: ProductRegulatoryDisclosureProfile | null;
 	requiresStandardNutrition: boolean;
+	/** True for a label format that may lawfully omit nutrition; the save trigger applies the same rule. */
+	allowsSaveWithoutNutrition: boolean;
 	allowsMissingServingWeight: boolean;
 	requiresAlcoholByVolume: boolean;
 };
@@ -34,6 +36,9 @@ export const getManualEntryDisclosurePolicy = ({
 	return {
 		profile,
 		requiresStandardNutrition,
+		allowsSaveWithoutNutrition:
+			profile?.nutritionEvaluationMode === "sparse-accepted" ||
+			profile?.nutritionEvaluationMode === "case-specific",
 		allowsMissingServingWeight: !requiresStandardNutrition,
 		requiresAlcoholByVolume: profile?.requiresAlcoholByVolume ?? false,
 	};
@@ -61,15 +66,19 @@ export const getManualEntryNutritionFieldPolicy = ({
 	if (disclosurePolicy.requiresStandardNutrition) {
 		return {
 			requiresNutritionFields: false,
-			helper: `Nutrition is optional for a private save. Enter only values the package reports. ${blankAndZeroGuidance}`,
+			helper: `A private save needs only the value marked *. Enter the others the package reports. ${blankAndZeroGuidance}`,
 		};
 	}
+
+	const sparseLabelLead = disclosurePolicy.allowsSaveWithoutNutrition
+		? "This label may legally omit standard nutrition."
+		: "This label may omit standard nutrition, but saving needs the value marked *.";
 
 	return {
 		requiresNutritionFields: false,
 		helper: usesInternal100GramBasis
-			? `This label may legally omit standard nutrition. Imported values stay on their reported per-100g basis. Add package values only after entering the package's exact gram serving. ${blankAndZeroGuidance}`
-			: `This label may legally omit standard nutrition. Enter only values the package reports. ${blankAndZeroGuidance}`,
+			? `${sparseLabelLead} Imported values stay on their reported per-100g basis. Add package values only after entering the package's exact gram serving. ${blankAndZeroGuidance}`
+			: `${sparseLabelLead} Enter only values the package reports. ${blankAndZeroGuidance}`,
 	};
 };
 

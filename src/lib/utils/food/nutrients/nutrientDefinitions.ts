@@ -17,6 +17,8 @@ export type ManualEntryNutrientDefinition = {
 	sort: number;
 	label: string;
 	requiredForManualEntry: boolean;
+	/** A personal food cannot be saved without this nutrient, shared or not. */
+	requiredForPrivateSave: boolean;
 };
 
 export type ManualEntryNutrientGroup = {
@@ -49,6 +51,7 @@ type ManualEntryFieldRecord = Pick<
 	| "sort_order"
 	| "dedupe_key"
 > & {
+	required_for_private_save: boolean;
 	nutrient_definitions: NutrientDefinitionRecord | null;
 	nutrient_manual_entry_groups: ManualEntryGroupRecord | null;
 };
@@ -66,7 +69,7 @@ type RawManualEntryFieldRecord = Pick<
 
 type RequiredManualEntryNutrientRecord = Pick<
 	Database["public"]["Tables"]["nutrient_manual_entry_required_nutrients"]["Row"],
-	"nutrient_id" | "group_id" | "field_sort_order"
+	"nutrient_id" | "group_id" | "field_sort_order" | "required_for_private_save"
 >;
 
 const normalizeDedupePart = (value: string) =>
@@ -142,6 +145,7 @@ const toManualEntryNutrientDefinition = (
 		sort: record.sort_order,
 		label,
 		requiredForManualEntry: record.required_for_manual_entry,
+		requiredForPrivateSave: record.required_for_private_save,
 	};
 };
 
@@ -238,7 +242,9 @@ export const readManualEntryNutrientGroups = async (
 			.order("sort_order", { ascending: true }),
 		supabase
 			.from("nutrient_manual_entry_required_nutrients")
-			.select("nutrient_id, group_id, field_sort_order")
+			.select(
+				"nutrient_id, group_id, field_sort_order, required_for_private_save",
+			)
 			.eq("enabled", true)
 			.order("field_sort_order", { ascending: true }),
 	]);
@@ -317,6 +323,9 @@ export const readManualEntryNutrientGroups = async (
 				group_id: requiredRow?.group_id ?? field.group_id,
 				sort_order: requiredRow?.field_sort_order ?? field.sort_order,
 				required_for_manual_entry: Boolean(requiredRow),
+				required_for_private_save: Boolean(
+					requiredRow?.required_for_private_save,
+				),
 				nutrient_definitions: nutrientsById.get(field.nutrient_id) ?? null,
 				nutrient_manual_entry_groups:
 					groupsById.get(requiredRow?.group_id ?? field.group_id) ?? null,

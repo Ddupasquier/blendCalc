@@ -8,6 +8,7 @@ import {
 import {
 	getManualEntryNutrientFields,
 	getManualNutrientValuesById,
+	getPrivateSaveRequiredNutrientFields,
 	getRequiredManualEntryNutrientFields,
 } from "$lib/components/ingredients/manual-entry/utils/nutrientValues";
 import {
@@ -68,10 +69,16 @@ export const createManualEntryValidationController = ({
 			disclosurePolicy,
 		}),
 	);
+	// Every save needs these (Calories), shared or not.
+	const privateSaveRequiredNutrientFields = $derived(
+		disclosurePolicy.allowsSaveWithoutNutrition
+			? []
+			: getPrivateSaveRequiredNutrientFields(nutrientFields),
+	);
 	const requiredNutrientFields = $derived(
 		nutritionFieldPolicy.requiresNutritionFields
 			? getRequiredManualEntryNutrientFields(nutrientFields)
-			: [],
+			: privateSaveRequiredNutrientFields,
 	);
 	const hasUserEnteredNutrients = $derived(
 		Object.keys(form.data.manualTouchedNutrientIds).length > 0,
@@ -104,13 +111,27 @@ export const createManualEntryValidationController = ({
 			step: "macros",
 		})),
 	);
-	const requiredNutrientValidationItems = $derived<StepValidationItem[]>(
+	const privateSaveNutrientValidationItems = $derived<StepValidationItem[]>(
 		buildRequiredManualNutrientValidationItems({
-			requiredFields: requiredNutrientFields,
+			requiredFields: privateSaveRequiredNutrientFields,
+			getValue: form.getNutrientValue,
+			tone: "error",
+		}),
+	);
+	// Needed only to share a standard label; saving privately clears them.
+	const sharingNutrientValidationItems = $derived<StepValidationItem[]>(
+		buildRequiredManualNutrientValidationItems({
+			requiredFields: requiredNutrientFields.filter(
+				(field) => !field.requiredForPrivateSave,
+			),
 			getValue: form.getNutrientValue,
 			tone: form.data.shareWithCatalog ? "error" : "warning",
 		}),
 	);
+	const requiredNutrientValidationItems = $derived<StepValidationItem[]>([
+		...privateSaveNutrientValidationItems,
+		...sharingNutrientValidationItems,
+	]);
 	const nutrientAvailabilityItems = $derived<StepValidationItem[]>(
 		buildManualEntryNutrientAvailabilityItems({
 			loadingManualEntryNutrients: referenceData.state.loadingNutrients,
@@ -164,7 +185,7 @@ export const createManualEntryValidationController = ({
 	const navigationValidationItems = $derived(
 		nutritionFieldPolicy.requiresNutritionFields
 			? validationItems.filter(
-					(item) => !requiredNutrientValidationItems.includes(item),
+					(item) => !sharingNutrientValidationItems.includes(item),
 				)
 			: validationItems,
 	);
@@ -174,7 +195,7 @@ export const createManualEntryValidationController = ({
 		Boolean(
 			blockingValidation &&
 			nutritionFieldPolicy.requiresNutritionFields &&
-			requiredNutrientValidationItems.includes(blockingValidation),
+			sharingNutrientValidationItems.includes(blockingValidation),
 		),
 	);
 	const hideMacroUnavailableStatus = $derived(

@@ -52,6 +52,7 @@ describe("manual-entry regulatory disclosure policy", () => {
 			}),
 		).toMatchObject({
 			requiresStandardNutrition: true,
+			allowsSaveWithoutNutrition: false,
 			allowsMissingServingWeight: false,
 			requiresAlcoholByVolume: false,
 		});
@@ -65,6 +66,7 @@ describe("manual-entry regulatory disclosure policy", () => {
 			}),
 		).toMatchObject({
 			requiresStandardNutrition: false,
+			allowsSaveWithoutNutrition: true,
 			allowsMissingServingWeight: true,
 			requiresAlcoholByVolume: true,
 		});
@@ -79,7 +81,28 @@ describe("manual-entry regulatory disclosure policy", () => {
 		).toMatchObject({
 			profile: null,
 			requiresStandardNutrition: true,
+			allowsSaveWithoutNutrition: false,
 			allowsMissingServingWeight: false,
+		});
+	});
+
+	it("does not treat an unknown label context as permission to save without nutrition", () => {
+		expect(
+			getManualEntryDisclosurePolicy({
+				profileKey: "unknown-label-context-v1",
+				profiles: [
+					...profiles,
+					{
+						...profiles[1],
+						key: "unknown-label-context-v1",
+						nutritionEvaluationMode: "unknown",
+						requiresAlcoholByVolume: false,
+					},
+				],
+			}),
+		).toMatchObject({
+			requiresStandardNutrition: false,
+			allowsSaveWithoutNutrition: false,
 		});
 	});
 });
@@ -108,7 +131,7 @@ describe("manual-entry nutrition field policy", () => {
 		});
 	});
 
-	it("explains that nutrition is optional for a private save", () => {
+	it("explains that a private save needs only the marked value", () => {
 		const policy = getManualEntryNutritionFieldPolicy({
 			shareWithCatalog: false,
 			usesInternal100GramBasis: false,
@@ -116,7 +139,9 @@ describe("manual-entry nutrition field policy", () => {
 		});
 
 		expect(policy.requiresNutritionFields).toBe(false);
-		expect(policy.helper).toContain("optional for a private save");
+		expect(policy.helper).toContain(
+			"A private save needs only the value marked *",
+		);
 		expect(policy.helper).toContain("enter 0 only when the label reports zero");
 	});
 
@@ -130,6 +155,17 @@ describe("manual-entry nutrition field policy", () => {
 		expect(policy.requiresNutritionFields).toBe(false);
 		expect(policy.helper).toContain("reported per-100g basis");
 		expect(policy.helper).toContain("Leave a field blank");
+		expect(policy.helper).not.toContain("saving needs the value marked *");
+	});
+
+	it("says a label of unknown format still needs the marked value", () => {
+		const policy = getManualEntryNutritionFieldPolicy({
+			shareWithCatalog: false,
+			usesInternal100GramBasis: false,
+			disclosurePolicy: { ...sparsePolicy, allowsSaveWithoutNutrition: false },
+		});
+
+		expect(policy.helper).toContain("saving needs the value marked *");
 	});
 });
 
@@ -150,6 +186,7 @@ describe("manual-entry barcode nutrient presentation", () => {
 		sort: 1,
 		label: `Nutrient ${nutrientId} (g)`,
 		requiredForManualEntry,
+		requiredForPrivateSave: false,
 	});
 
 	it("labels accepted source groups by what the barcode actually reported", () => {
