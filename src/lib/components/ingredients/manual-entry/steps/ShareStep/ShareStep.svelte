@@ -67,6 +67,7 @@
 		onNutritionPhotoChange,
 		onBarcodePhotoChange,
 		onSaveDestinationChange,
+		actionsHidden = false,
 		onSubmit,
 		onSavePrivately = () => {},
 		onAddBarcodeToShare,
@@ -452,7 +453,7 @@
 				>
 			</div>
 		</section>
-	{:else}
+	{:else if !actionsHidden}
 		<div class="share-step__save-slot">
 			<div
 				class="share-step__save-actions"

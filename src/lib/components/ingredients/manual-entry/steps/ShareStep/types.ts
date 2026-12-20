@@ -73,6 +73,8 @@ export type ShareStepProps = {
 	onNutritionPhotoChange: (file: File | null) => void;
 	onBarcodePhotoChange: (file: File | null) => void;
 	onSaveDestinationChange: (destination: IngredientListKey) => void;
+	/** A scan result is standing in for the form and shows its own actions. */
+	actionsHidden?: boolean;
 	onSubmit: () => void | Promise<void>;
 	onSavePrivately?: () => void | Promise<void>;
 	/** Sharing needs a barcode; this takes the person to its field. */
