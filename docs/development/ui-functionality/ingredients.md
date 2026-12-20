@@ -134,8 +134,12 @@ Type it in, preserves unfinished state until the user closes or completes it.
 The form is one screen with no steps, in this order: food name; category; one serving
 (amount, unit and the grams it equals); the collapsed label-photo reader; the core
 nutrition group, which holds Calories; one collapsed `More from the label` row; then
-the share choice, the destination and the save actions, which stay docked in the
-sheet footer below the scrolling form. The serving summary and the saved serving
+a preview of the saved card; the share choice, the destination and the save actions,
+which stay docked in the sheet footer below the scrolling form. From the desktop
+breakpoint up the sheet is a centered dialog with two columns: the fields on the
+left, and the card preview, share choice and destination on the right, where the
+preview stays in view while the fields scroll. Phones and tablets keep the bottom
+sheet in one column. The serving summary and the saved serving
 label word the unit from the catalog: an abbreviation as it is, a spelled-out unit in
 the singular for an amount of one or less and the plural above one (`1 cup`,
 `2 cups`). `More from the label` holds brand, barcode, label format, the
@@ -154,6 +158,14 @@ Required behavior:
   cannot be shared, so the main action is `Save just for me` and `Add a barcode to
 share` opens `More from the label` on the barcode field. Mix-only labels, reviewed
   updates, moves and moderator corrections keep their own action names;
+- preview the saved card under `How it will look in your Fridge` (or Shopping List,
+  following the destination). The card updates as the name, category and Calories
+  change, and shows the category symbol until there is a photo. A photo is optional
+  and never blocks a save. It travels only with a shared food: while sharing is on
+  and available, `Add a photo` opens the package photo slots; a chosen photo shows
+  on the preview with a note that it appears after review; a food saved just for the
+  person keeps its category symbol, and the preview says so. Mix-only labels and
+  moderator corrections show no preview;
 - keep what sharing needs out of the way until it is asked for. Sharing that is on by
   default shows the package photo slots only after `Save and share` is pressed or a
   photo is chosen; turning sharing on by hand shows them at once;

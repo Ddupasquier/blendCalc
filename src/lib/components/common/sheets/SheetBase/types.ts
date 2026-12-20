@@ -15,7 +15,7 @@ export type SheetBaseProps = {
 	aboveNav?: boolean;
 	fill?: boolean;
 	comfortable?: boolean;
-	/** A right sheet that becomes a centered modal dialog on desktop widths. */
+	/** A sheet that becomes a centered modal dialog on desktop widths. */
 	desktopDialog?: boolean;
 	className?: string;
 	panelClass?: string;

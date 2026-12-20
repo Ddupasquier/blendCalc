@@ -1,3 +1,4 @@
+import type { Snippet } from "svelte";
 import type {
 	ImagePlacementGeometry,
 	CardImagePlacementValue,
@@ -13,6 +14,8 @@ export type ImagePlacementCardPreviewProps = {
 	ariaLabel?: string;
 	warningFrameTone?: CardWarningFrameTone | null;
 	interactive?: boolean;
+	/** Shown in the image lane while there is no image. */
+	fallback?: Snippet;
 	instructionsId?: string;
 	onChange?: (value: CardImagePlacementValue) => void;
 	onGeometryChange?: (geometry: ImagePlacementGeometry) => void;

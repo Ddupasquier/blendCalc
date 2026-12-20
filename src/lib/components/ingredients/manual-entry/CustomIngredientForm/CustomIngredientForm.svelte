@@ -23,6 +23,8 @@
 	import type { NutrientStepProps } from "$lib/components/ingredients/manual-entry/steps/NutrientStep/types";
 	import type { ServingsStepProps } from "$lib/components/ingredients/manual-entry/steps/ServingsStep/types";
 	import type { ShareStepProps } from "$lib/components/ingredients/manual-entry/steps/ShareStep/types";
+	import type { ListCardPreviewProps } from "$lib/components/ingredients/manual-entry/ListCardPreview/types";
+	import { pickFoodFullImageUrl } from "$lib/utils/food/images/foodImages";
 	import { getDestinationLabel } from "$lib/components/ingredients/manual-entry/utils/listOutcome";
 	import type { CustomIngredientFormProps } from "./types";
 	import { createManualEntryFormState } from "./manualEntryFormState.svelte";
@@ -802,6 +804,54 @@
 		getGroupBadge: getNutrientGroupBadge,
 	});
 
+	// The saved card, as the list will show it. A photo travels only with a
+	// shared food, so a private save previews its category symbol.
+	let frontPhotoPreviewUrl = $state("");
+	const sharedPhotoPreviewUrl = $derived(
+		form.data.shareWithCatalog && form.data.frontPhoto
+			? frontPhotoPreviewUrl
+			: "",
+	);
+	const revealPhotoInput = async () => {
+		submission.state.sharingDetailsOpen = true;
+		await tick();
+		const photoSection = manualBodyElement?.querySelector<HTMLElement>(
+			'[aria-labelledby="product-image-title"]',
+		);
+		photoSection?.scrollIntoView({ block: "nearest" });
+		photoSection?.querySelector<HTMLElement>("input, button")?.focus();
+	};
+	const caloriesField = $derived(
+		validation.nutrientFields.find(
+			(field) => field.nutrientId === NUTRIENT_IDS.CALORIES,
+		),
+	);
+	const cardPreview = $derived<ListCardPreviewProps | null>(
+		catalogSubmissionOnly || onUseFood
+			? null
+			: {
+					listLabel: getDestinationLabel(outcome.state.saveDestination),
+					name: validation.normalizedName,
+					category: form.data.category,
+					symbolKey: form.data.categorySymbolKey || undefined,
+					calories: caloriesField ? form.getNutrientValue(caloriesField) : null,
+					caloriesBasis: form.data.usesInternal100GramBasis
+						? "100 g"
+						: "serving",
+					imageUrl:
+						sharedPhotoPreviewUrl ||
+						pickFoodFullImageUrl(barcode.trustedProductImage),
+					placement: form.data.imagePlacement,
+					photoPendingReview: Boolean(sharedPhotoPreviewUrl),
+					canAddPhoto:
+						form.data.shareWithCatalog &&
+						barcode.canShareWithCatalog &&
+						(barcode.requiresCatalogEvidence ||
+							barcode.showOptionalProductImageUpload),
+					onAddPhoto: () => void revealPhotoInput(),
+				},
+	);
+
 	const shareStep = $derived<ShareStepProps>({
 		normalizedName: validation.normalizedName,
 		brandOwner: form.data.brandOwner,
@@ -858,6 +908,9 @@
 		onSubmitBarcodeCorrection: barcode.beginBarcodeCorrectionForSharing,
 		onFrontPhotoChange: (file) => {
 			form.data.frontPhoto = file;
+		},
+		onFrontPhotoPreviewChange: (url) => {
+			frontPhotoPreviewUrl = url;
 		},
 		onImagePlacementChange: (value) => {
 			form.data.imagePlacement = value;
@@ -1045,6 +1098,7 @@
 				macros={macrosStep}
 				extended={extendedStep}
 				share={shareStep}
+				preview={cardPreview}
 				{moreOpen}
 				{moreSummary}
 				warningMessage={validation.state.stepWarningMessage}
