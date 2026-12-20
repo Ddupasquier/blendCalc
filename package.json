@@ -126,6 +126,7 @@
 		"vitest": "^4.1.12"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^1.23.0",
 		"@capacitor/android": "^8.5.1",
 		"@capacitor/barcode-scanner": "^3.1.2",
 		"@capacitor/core": "^8.5.1",
