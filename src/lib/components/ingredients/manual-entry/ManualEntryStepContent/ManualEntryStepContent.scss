@@ -1,9 +1,20 @@
 @use "../../../../../styles/variables" as *;
 
-.manual-entry-sections,
+// Two columns need room for the fields and a full-width card beside them.
+$manual-entry-two-column-width: 48rem;
+
+.manual-entry-sections {
+	container-type: inline-size;
+	min-width: 0;
+}
+
+.manual-entry-sections__layout,
+.manual-entry-sections__main,
+.manual-entry-sections__aside,
 .manual-entry-sections__part,
 .manual-entry-sections__more {
 	display: grid;
+	align-content: start;
 	gap: $app-gap-md;
 	min-width: 0;
 }
@@ -16,4 +27,20 @@
 // See ShareStep: its parts are laid out by the form so the save buttons pin.
 .manual-entry-sections__part--flat {
 	display: contents;
+}
+
+@container (min-width: #{$manual-entry-two-column-width}) {
+	.manual-entry-sections__layout {
+		grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+		gap: $app-gap-lg;
+	}
+
+	// The card stays in view while the fields beside it scroll.
+	.manual-entry-sections__part--preview {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		padding-block-end: $app-gap-xs;
+		background: $app-shell-surface-panel;
+	}
 }

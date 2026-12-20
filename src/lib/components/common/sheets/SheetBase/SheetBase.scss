@@ -208,4 +208,28 @@ $viewport-height-dynamic: 100dvh;
 			border-radius: $app-shell-radius-sheet;
 		}
 	}
+
+	// A desktopDialog bottom sheet: the same centered dialog, wide enough for a
+	// form with a second column. Its surround lies over the sheet backdrop.
+	.sheet-base--bottom.sheet-base--desktop-dialog {
+		inset: var(--sheet-top-offset) 0 0;
+		align-items: center;
+		justify-content: center;
+		max-height: none;
+		padding: $app-gap-lg;
+		border-radius: 0;
+
+		.sheet-base__panel--bottom {
+			max-width: $app-desktop-sheet-width;
+			height: auto;
+			max-height: min(44rem, 100%);
+			padding: $app-gap-md $app-gap-lg;
+			border: 1px solid $app-shell-border-subtle;
+			border-radius: $app-shell-radius-sheet;
+		}
+
+		&.sheet-base--fill .sheet-base__panel--bottom {
+			height: min(44rem, 100%);
+		}
+	}
 }

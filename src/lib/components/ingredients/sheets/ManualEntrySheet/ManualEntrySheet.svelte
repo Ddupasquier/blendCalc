@@ -78,6 +78,7 @@
 		? "Submit corrected product information for review"
 		: "Enter a custom ingredient manually"}
 	fill
+	desktopDialog
 	{returnFocusTarget}
 	onClose={handleClose}
 >

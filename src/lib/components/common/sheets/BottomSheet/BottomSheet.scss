@@ -141,3 +141,10 @@ $bottom-sheet-handle-target-size: 2.75rem;
 		}
 	}
 }
+
+// A centered desktop dialog has no edge to drag from.
+@media (min-width: $app-breakpoint-desktop) {
+	:global(.sheet-base--desktop-dialog) .bottom-sheet__handle {
+		display: none;
+	}
+}

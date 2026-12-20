@@ -20,6 +20,7 @@
 		warningFrameTone = null,
 		interactive = false,
 		instructionsId = undefined,
+		fallback = undefined,
 		onChange,
 		onGeometryChange,
 		onError,
@@ -61,6 +62,7 @@
 		{alt}
 		{value}
 		loading="eager"
+		{fallback}
 		onGeometryChange={handleGeometryChange}
 		{onError}
 	/>

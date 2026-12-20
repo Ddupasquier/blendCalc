@@ -10,6 +10,8 @@ export type BottomSheetProps = {
 	aboveNav?: boolean;
 	fill?: boolean;
 	comfortable?: boolean;
+	/** Becomes a centered modal dialog on desktop widths. */
+	desktopDialog?: boolean;
 	returnFocusTarget?: DialogReturnFocusTarget;
 	titleAccessory?: Snippet;
 	children: Snippet;

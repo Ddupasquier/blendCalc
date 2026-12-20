@@ -62,6 +62,7 @@
 		onDetachBarcodeForPrivateSave,
 		onSubmitBarcodeCorrection,
 		onFrontPhotoChange,
+		onFrontPhotoPreviewChange,
 		onImagePlacementChange,
 		onImagePlacementGeometryChange,
 		onNutritionPhotoChange,
@@ -322,6 +323,7 @@
 					)}
 					uploadProgress={evidenceUploadProgress}
 					{onFrontPhotoChange}
+					onPreviewUrlChange={onFrontPhotoPreviewChange}
 					onPlacementChange={onImagePlacementChange}
 					onGeometryChange={onImagePlacementGeometryChange}
 				/>
@@ -384,6 +386,7 @@
 					? "Adjust the trusted product image for ingredient cards, or replace it only when the package image has changed."
 					: "No trusted DB/API product image was found for this barcode. You can add a front package photo now; it stays private until a moderator approves it."}
 				{onFrontPhotoChange}
+				onPreviewUrlChange={onFrontPhotoPreviewChange}
 				onPlacementChange={onImagePlacementChange}
 				onGeometryChange={onImagePlacementGeometryChange}
 			/>
