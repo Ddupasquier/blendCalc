@@ -5,7 +5,7 @@
 		"extensions": [
 			{
 				"name": "pg_trgm",
-				"schema": "public"
+				"schema": "extensions"
 			}
 		]
 	},

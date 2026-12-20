@@ -354,9 +354,13 @@ Private custom ingredients are written through `save_custom_food`, not through d
 browser inserts or updates. The database derives the owner from the signed-in session,
 validates the food name, serving weight, canonical category, GTIN check digit, nutrient
 catalog membership, duplicate nutrients, nonnegative values, and active nutrient
-relationship rules in one transaction. No nutrient is required for a private save:
-unreported values stay unknown, even when the label reports none. Only sharing a
-standard label requires the core nutrients, and catalog submissions enforce that. A
+relationship rules in one transaction. A private save requires only the nutrients
+marked `required_for_private_save` in `nutrient_manual_entry_required_nutrients`
+(Calories); a reported zero counts, and other unreported values stay unknown. A food
+whose regulatory disclosure profile is evaluated as `sparse-accepted` or
+`case-specific`, such as an alcohol beverage label, may lawfully omit nutrition and
+still saves without it. Only sharing a standard label requires the remaining core
+nutrients, and catalog submissions enforce that. A
 refused save raises `invalid_parameter_value` (`22023`), which the app reports as
 details that need review rather than a connection problem. A `category_option_id`
 foreign key records the canonical category separately from the preserved
@@ -618,7 +622,7 @@ These tables make manual-entry UI DB-driven.
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nutrient_manual_entry_groups`             | `id`, `entry_step`, `title`, `sort_order`, `enabled`, `group_role`, `source_count`, `observation_count`, `verification_status`, `sources`, `last_observed_at`, timestamps                                                                                                                                                                                                                                            |
 | `nutrient_manual_entry_fields`             | `dedupe_key`, `nutrient_id`, `group_id`, `nutrient_type`, `display_label`, `required_for_manual_entry`, `sort_order`, `enabled`, `source_count`, `observation_count`, `verification_status`, `sources`, `last_observed_at`, `classification_status`, `classification_source_key`, `classification_reference`, `classification_version`, `classification_notes`, `replacement_nutrient_id`, `reviewed_at`, timestamps |
-| `nutrient_manual_entry_required_nutrients` | `nutrient_id`, `requirement_key`, `group_id`, `field_sort_order`, `reason`, `source`, `source_count`, `observation_count`, `sources`, `provenance`, `enabled`, timestamps                                                                                                                                                                                                                                            |
+| `nutrient_manual_entry_required_nutrients` | `nutrient_id`, `requirement_key`, `group_id`, `field_sort_order`, `reason`, `source`, `source_count`, `observation_count`, `sources`, `provenance`, `enabled`, `required_for_private_save`, timestamps                                                                                                                                                                                                               |
 | `nutrient_manual_entry_observations`       | Source/query/reference fields, raw `nutrient_id`, approved `canonical_nutrient_id`, observed group/field metadata, source payload, and timestamps                                                                                                                                                                                                                                                                    |
 
 Notes:
@@ -635,10 +639,12 @@ Notes:
 - Required status should render from `nutrient_manual_entry_required_nutrients` via
   `nutrient_manual_entry_fields.required_for_manual_entry`; do not maintain a separate
   UI-only required nutrient list. The neutral `Core nutrition` group title describes
-  the fields without promising that every save requires them. Those fields are required
-  only for the current action of sharing a standard label; private saves and reviewed
-  sparse-label profiles preserve blank values as unknown. An explicit reported zero is
-  still a populated value.
+  the fields without promising that every save requires them. Rows marked
+  `required_for_private_save` (Calories) are required for every save, and
+  `prepare_custom_food_record` enforces the same flag. The other fields are required
+  only for the current action of sharing a standard label; private saves preserve
+  their blank values as unknown, and reviewed sparse-label profiles may save with no
+  nutrition at all. An explicit reported zero is still a populated value.
 - Observations preserve raw API provenance. Unknown nutrients go to the disabled
   unclassified review group until an approved DB classification is added. Retired
   aliases retain a canonical replacement rather than becoming duplicate inputs.
