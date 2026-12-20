@@ -23,10 +23,7 @@ import type {
 	FoodRegulatoryDisclosure,
 	FoodSafetyAlert,
 } from "$lib/utils/food/types";
-import type {
-	ManualEntryStepId,
-	NutrientValueState,
-} from "$lib/components/ingredients/manual-entry/formTypes";
+import type { NutrientValueState } from "$lib/components/ingredients/manual-entry/formTypes";
 import type { ValidationAttemptState } from "$lib/components/ingredients/manual-entry/utils/validationItems";
 import type { BarcodeProductDraft } from "$lib/utils/barcode/productLookup";
 import type { BarcodeShareValidationResult } from "$lib/utils/products/catalog";
@@ -40,7 +37,6 @@ import { resolveFoodIdentityType } from "$lib/utils/food/identity/foodIdentity";
 import { getCanonicalFoodDescription } from "$lib/utils/food/records/foodRecords";
 
 export type ManualEntryFormResetState = {
-	activeStep: ManualEntryStepId;
 	name: string;
 	nameProvenance: NonNullable<FoodItem["nameProvenance"]>;
 	brandOwner: string;
@@ -101,7 +97,6 @@ export type ManualEntryFormResetState = {
 };
 
 export const getManualEntryFormResetState = (): ManualEntryFormResetState => ({
-	activeStep: "identity",
 	name: "",
 	nameProvenance: "user",
 	brandOwner: "",

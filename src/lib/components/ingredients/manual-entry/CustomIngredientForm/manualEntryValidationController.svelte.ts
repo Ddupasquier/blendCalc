@@ -16,14 +16,8 @@ import {
 	buildManualEntryValidationItems,
 	buildRequiredManualNutrientValidationItems,
 	getAttemptedValidationItems as getAttemptedManualEntryValidationItems,
-	markValidationAttemptedStep,
 	warningStillApplies,
 } from "$lib/components/ingredients/manual-entry/utils/validationItems";
-import {
-	resolveManualEntryBackStep,
-	resolveManualEntryNextStep,
-	resolveManualEntryStepSelection,
-} from "$lib/components/ingredients/manual-entry/utils/stepNavigation";
 import { getBarcodeCategoryWarningMessage } from "$lib/components/ingredients/manual-entry/utils/barcodeFlow";
 import { validateNutrientRelationshipRules } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
 import {
@@ -36,13 +30,11 @@ import type { ManualEntryReferenceDataController } from "./manualEntryReferenceD
 type ManualEntryValidationControllerOptions = {
 	form: ManualEntryFormState;
 	referenceData: ManualEntryReferenceDataController;
-	onClose?: () => void;
 };
 
 export const createManualEntryValidationController = ({
 	form,
 	referenceData,
-	onClose,
 }: ManualEntryValidationControllerOptions) => {
 	const state = $state({
 		loadingCategoryOptions: true,
@@ -50,6 +42,7 @@ export const createManualEntryValidationController = ({
 		categoryOptionsError: "",
 		stepWarningMessage: "",
 		stepWarningStep: null as ManualEntryStepId | null,
+		revealRequest: null as { step: ManualEntryStepId; token: number } | null,
 	});
 	let stepWarningTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -180,15 +173,6 @@ export const createManualEntryValidationController = ({
 	const blockingValidation = $derived(
 		validationItems.find((item) => item.tone === "error") ?? null,
 	);
-	// Sharing-only requirements are settled at Save, where saving privately is one
-	// tap away, so they never trap someone on an earlier step.
-	const navigationValidationItems = $derived(
-		nutritionFieldPolicy.requiresNutritionFields
-			? validationItems.filter(
-					(item) => !sharingNutrientValidationItems.includes(item),
-				)
-			: validationItems,
-	);
 	// Core nutrients are required only to share a standard label, so this block
 	// disappears when the person saves just for themselves.
 	const blockingValidationNeedsSharing = $derived(
@@ -217,13 +201,6 @@ export const createManualEntryValidationController = ({
 			stepWarningStep: state.stepWarningStep,
 			stepWarningMessage: state.stepWarningMessage,
 		});
-
-	const markValidationAttempted = (step: ManualEntryStepId) => {
-		form.data.validationAttemptedSteps = markValidationAttemptedStep({
-			attemptedSteps: form.data.validationAttemptedSteps,
-			step,
-		});
-	};
 
 	const clearStepWarning = () => {
 		state.stepWarningMessage = "";
@@ -259,63 +236,19 @@ export const createManualEntryValidationController = ({
 		showStepWarning(message, step);
 	};
 
-	const applyNavigationResult = (
-		result: ReturnType<typeof resolveManualEntryNextStep>,
-	) => {
-		form.data.validationAttemptedSteps = result.attemptedSteps;
-		form.data.activeStep = result.activeStep;
-		if (result.warning) {
-			showNavigationStepWarning(result.warning.message, result.warning.step);
-			return false;
-		}
-		clearStepWarning();
-		return true;
+	// Every section is on one screen, so a problem is revealed by scrolling to
+	// its section instead of switching steps.
+	const revealSection = (step: ManualEntryStepId) => {
+		state.revealRequest = {
+			step,
+			token: (state.revealRequest?.token ?? 0) + 1,
+		};
 	};
-
-	const goToStep = async (
-		step: string,
-		beforeIdentityLeave?: () => void | Promise<void>,
-	) => {
-		if (form.data.activeStep === "identity" && beforeIdentityLeave) {
-			await beforeIdentityLeave();
-		}
-		const result = resolveManualEntryStepSelection({
-			steps: manualEntrySteps,
-			activeStep: form.data.activeStep,
-			targetStep: step as ManualEntryStepId,
-			attemptedSteps: form.data.validationAttemptedSteps,
-			validationItems: navigationValidationItems,
-		});
-		if (!result) return false;
-		return applyNavigationResult(result);
-	};
-
-	const goNext = async (beforeIdentityLeave?: () => void | Promise<void>) => {
-		if (form.data.activeStep === "identity" && beforeIdentityLeave) {
-			await beforeIdentityLeave();
-		}
-		return applyNavigationResult(
-			resolveManualEntryNextStep({
-				steps: manualEntrySteps,
-				activeStep: form.data.activeStep,
-				attemptedSteps: form.data.validationAttemptedSteps,
-				validationItems: navigationValidationItems,
-			}),
+	const markAllValidationAttempted = () => {
+		form.data.validationAttemptedSteps = Object.fromEntries(
+			manualEntrySteps.map((step) => [step.id, true]),
 		);
 	};
-
-	const goBack = () => {
-		clearStepWarning();
-		const result = resolveManualEntryBackStep({
-			steps: manualEntrySteps,
-			activeStep: form.data.activeStep,
-			attemptedSteps: form.data.validationAttemptedSteps,
-		});
-		form.data.validationAttemptedSteps = result.attemptedSteps;
-		form.data.activeStep = result.activeStep;
-		if (result.close) onClose?.();
-	};
-
 	const destroy = () => {
 		clearStepWarning();
 	};
@@ -370,12 +303,10 @@ export const createManualEntryValidationController = ({
 		},
 		handleCategoryPickerStatus,
 		getAttemptedValidationItems,
-		markValidationAttempted,
 		clearStepWarning,
 		showNavigationStepWarning,
-		goToStep,
-		goNext,
-		goBack,
+		revealSection,
+		markAllValidationAttempted,
 		destroy,
 	};
 };

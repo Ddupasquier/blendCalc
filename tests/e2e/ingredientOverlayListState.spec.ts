@@ -204,9 +204,7 @@ test("Manual Entry preserves loaded Shopping List cards, selection, and scroll p
 	const listRequests = recordIngredientListRequests(page, "shopping-list");
 	await openManualIngredientEntry(page);
 	await expect(page).toHaveURL(/\/ingredients\/shopping\/manual-entry$/);
-	await expect(
-		page.getByRole("dialog", { name: "Enter from a label" }),
-	).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Type it in" })).toBeVisible();
 	await page.getByRole("button", { name: "Close sheet" }).click();
 	await expect(page).toHaveURL(/\/ingredients\/shopping$/);
 	await expectIngredientListSnapshot(page, expectedSnapshot);

@@ -74,8 +74,7 @@ $category-picker-focus-clearance: $app-gap-2xs;
 .food-category-picker__search-control input {
 	width: 100%;
 	min-height: $app-shell-control-height;
-	padding-inline:
-		calc($app-shell-control-padding-x * 2.5)
+	padding-inline: calc($app-shell-control-padding-x * 2.5)
 		$app-shell-control-padding-x;
 	color: $app-shell-text-primary;
 	background: $app-shell-surface-soft;
@@ -95,6 +94,7 @@ $category-picker-focus-clearance: $app-gap-2xs;
 	outline-offset: $app-focus-outline-offset;
 }
 
+.food-category-picker__picked,
 .food-category-picker__helper,
 .food-category-picker__empty,
 .food-category-picker__group-heading small {
@@ -116,7 +116,10 @@ $category-picker-focus-clearance: $app-gap-2xs;
 
 .food-category-picker__options {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, calc($app-shell-control-height * 3)), 1fr));
+	grid-template-columns: repeat(
+		auto-fit,
+		minmax(min(100%, calc($app-shell-control-height * 3)), 1fr)
+	);
 	gap: $app-gap-sm;
 	max-height: calc($app-shell-control-height * 7);
 	margin: calc(0rem - #{$category-picker-focus-clearance});
@@ -127,7 +130,8 @@ $category-picker-focus-clearance: $app-gap-2xs;
 	-webkit-overflow-scrolling: touch;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.food-category-picker,
 	.food-category-picker__panel {
 		gap: $app-gap-xs;
@@ -145,4 +149,9 @@ $category-picker-focus-clearance: $app-gap-2xs;
 		grid-template-columns: 1fr;
 		max-height: calc($app-shell-control-height * 5);
 	}
+}
+
+.food-category-picker__picked {
+	letter-spacing: $app-letter-spacing-normal;
+	text-transform: none;
 }

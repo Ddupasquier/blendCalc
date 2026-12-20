@@ -29,23 +29,46 @@
 	line-height: $app-line-height-ui;
 }
 
-.servings-step__card h3 em {
-	color: $app-shell-accent-danger;
-	font-style: normal;
+.servings-step__serving {
+	display: grid;
+	gap: $app-gap-sm;
+	min-width: 0;
 }
 
-.servings-step__inline-grid {
+.servings-step__serving-title {
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-bold;
+	letter-spacing: $app-letter-spacing-label;
+	text-transform: uppercase;
+
+	em {
+		color: $app-shell-accent-danger;
+		font-style: normal;
+	}
+}
+
+// Amount, unit, then the gram weight it equals, as printed on the package.
+.servings-step__serving-row {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: $app-gap-md;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto minmax(0, 1fr);
+	align-items: end;
+	gap: $app-gap-sm;
+}
+
+.servings-step__serving-equals {
+	display: grid;
+	place-items: center;
+	height: $app-shell-control-height;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-md;
+	font-weight: $app-font-weight-bold;
 }
 
 .servings-step__summary {
 	margin: 0;
-	padding: $app-gap-sm $app-gap-md;
-	color: $app-shell-text-primary;
-	background: $app-shell-surface-control;
-	border-radius: $app-shell-radius-control;
+	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-medium;
 	line-height: $app-line-height-ui;
@@ -63,10 +86,5 @@
 
 	.servings-step__heading p {
 		font-size: $app-font-size-xs;
-	}
-
-	.servings-step__inline-grid {
-		grid-template-columns: 1fr;
-		gap: $app-gap-sm;
 	}
 }

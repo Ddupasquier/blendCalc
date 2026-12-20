@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ManualEntryActions from "$lib/components/ingredients/manual-entry/ManualEntryActions/ManualEntryActions.svelte";
+	import CollapsibleSection from "$lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte";
 	import ManualEntryHelpText from "$lib/components/ingredients/manual-entry/ManualEntryHelpText/ManualEntryHelpText.svelte";
 	import ManualEntryStepLayout from "$lib/components/ingredients/manual-entry/ManualEntryStepLayout/ManualEntryStepLayout.svelte";
 	import ManualEntryValidationList from "$lib/components/ingredients/manual-entry/ManualEntryValidationList/ManualEntryValidationList.svelte";
@@ -13,7 +13,6 @@
 		loading,
 		error,
 		helper,
-		sourceMessage = "",
 		validationItems = [],
 		accordion = true,
 		defaultOpenFirst = true,
@@ -28,25 +27,24 @@
 		onValueChange,
 		isRequired,
 		getGroupBadge,
-		onBack,
-		onNext,
 	}: NutrientStepProps = $props();
 </script>
 
 <ManualEntryStepLayout>
-	<ManualEntryHelpText>{helper}</ManualEntryHelpText>
-	{#if sourceMessage}
-		<StatusMessage message={sourceMessage} />
+	{#if helper}
+		<ManualEntryHelpText>{helper}</ManualEntryHelpText>
 	{/if}
 
 	{#if labelOcrMappings && labelOcrNutrientFields && onNutritionPhotoChange && onApplyNutritionLabelOcr}
-		<NutritionLabelOcrInput
-			mappings={labelOcrMappings}
-			nutrientFields={labelOcrNutrientFields}
-			photo={nutritionPhoto}
-			onPhotoChange={onNutritionPhotoChange}
-			onApply={onApplyNutritionLabelOcr}
-		/>
+		<CollapsibleSection title="Fill in from a label photo" badge="Optional">
+			<NutritionLabelOcrInput
+				mappings={labelOcrMappings}
+				nutrientFields={labelOcrNutrientFields}
+				photo={nutritionPhoto}
+				onPhotoChange={onNutritionPhotoChange}
+				onApply={onApplyNutritionLabelOcr}
+			/>
+		</CollapsibleSection>
 		{#if labelOcrMappingError}
 			<StatusMessage tone="danger" message={labelOcrMappingError} />
 		{/if}
@@ -67,6 +65,4 @@
 			{getGroupBadge}
 		/>
 	{/if}
-
-	<ManualEntryActions {onBack} {onNext} />
 </ManualEntryStepLayout>

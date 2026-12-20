@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sheetFooter } from "$lib/components/common/sheets/BottomSheet/sheetFooter";
 	import LoadingSpinner from "$lib/components/common/feedback/LoadingSpinner/LoadingSpinner.svelte";
 	import AssetAttribution from "$lib/components/common/display/AssetAttribution/AssetAttribution.svelte";
 	import PhotoUploadInput from "$lib/components/common/forms/PhotoUploadInput/PhotoUploadInput.svelte";
@@ -9,9 +10,7 @@
 	import ManualEntryValidationList from "$lib/components/ingredients/manual-entry/ManualEntryValidationList/ManualEntryValidationList.svelte";
 	import ProductImageEvidenceInput from "$lib/components/ingredients/manual-entry/ProductImageEvidenceInput/ProductImageEvidenceInput.svelte";
 	import BarcodeAutofillSuggestion from "$lib/components/ingredients/manual-entry/BarcodeAutofillSuggestion/BarcodeAutofillSuggestion.svelte";
-	import ManualEntryActions from "$lib/components/ingredients/manual-entry/ManualEntryActions/ManualEntryActions.svelte";
 	import ManualEntryField from "$lib/components/ingredients/manual-entry/ManualEntryField/ManualEntryField.svelte";
-	import ManualEntryStepLayout from "$lib/components/ingredients/manual-entry/ManualEntryStepLayout/ManualEntryStepLayout.svelte";
 	import ManualEntryToggleRow from "$lib/components/ingredients/manual-entry/ManualEntryToggleRow/ManualEntryToggleRow.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import IngredientProductSafetyAlerts from "$lib/components/ingredients/nutrition/IngredientProductSafetyAlerts/IngredientProductSafetyAlerts.svelte";
@@ -24,9 +23,6 @@
 		normalizedName,
 		brandOwner,
 		activeCategory,
-		summaryNutrients,
-		optionalNutrientCount,
-		hasAcceptedBarcodeNutrients,
 		validationItems,
 		barcodeMessage,
 		barcodeSafetyAlerts,
@@ -45,9 +41,6 @@
 		nutritionPhoto,
 		barcodePhoto,
 		imagePlacement,
-		regulatoryDisclosureProfile,
-		alcoholByVolumePercent,
-		packageQuantityLabel,
 		usesNonstandardNutritionDisclosure,
 		saveDestination,
 		destinationAction,
@@ -55,6 +48,7 @@
 		moveConfirmation,
 		error,
 		privateSaveOffer = null,
+		sharingDetailsOpen = false,
 		placementMessage,
 		catalogMessage,
 		catalogMessageTone,
@@ -73,10 +67,9 @@
 		onNutritionPhotoChange,
 		onBarcodePhotoChange,
 		onSaveDestinationChange,
-		onBack,
 		onSubmit,
 		onSavePrivately = () => {},
-		onReviewSharingRequirement = () => {},
+		onAddBarcodeToShare,
 		onCatalogSubmissionComplete,
 		onConfirmMove,
 		onCancelMove,
@@ -94,10 +87,6 @@
 		if (moveConfirmation && moveCancelControl) moveCancelControl.focus();
 	});
 
-	const formatUnit = (unitName: string) =>
-		unitName.trim().toLowerCase() === "kcal"
-			? "kcal"
-			: unitName.trim().toLowerCase();
 	const catalogSubmissionComplete = $derived(
 		(catalogSubmissionOnly || reviewedUpdate) && Boolean(catalogMessage),
 	);
@@ -118,15 +107,6 @@
 			? "Show every nutrition, ingredient, allergen, alcohol, and package detail the label provides."
 			: "Show the entire nutrition label with every value readable.",
 	);
-	const nutritionSummaryCopy = $derived(
-		usesNonstandardNutritionDisclosure
-			? optionalNutrientCount > 0
-				? `${optionalNutrientCount} reported nutrition ${optionalNutrientCount === 1 ? "value" : "values"}`
-				: "No nutrition values were reported; missing values remain unknown"
-			: hasAcceptedBarcodeNutrients
-				? `${optionalNutrientCount} barcode ${optionalNutrientCount === 1 ? "nutrient" : "nutrients"} filled`
-				: `${optionalNutrientCount} optional ${optionalNutrientCount === 1 ? "nutrient" : "nutrients"} filled`,
-	);
 	const evidenceUploadProgress = $derived(
 		evidenceProgress?.phase === "uploading" && evidenceProgress.total
 			? evidenceProgress.loaded / evidenceProgress.total
@@ -141,9 +121,48 @@
 	const requiresBarcodeEvidence = $derived(
 		catalogCorrectionEvidenceRoles?.includes("barcode") ?? true,
 	);
+	// Photo slots stay out of the way until Save and share asks for them.
+	const showCatalogEvidence = $derived(
+		requiresCatalogEvidence &&
+			(sharingDetailsOpen ||
+				catalogSubmissionOnly ||
+				Boolean(catalogCorrectionEvidenceRoles) ||
+				Boolean(frontPhoto || nutritionPhoto || barcodePhoto) ||
+				Boolean(evidenceProgress)),
+	);
+	const offersBothSaves = $derived(
+		!catalogSubmissionOnly &&
+			!reviewedUpdate &&
+			shareWithCatalog &&
+			destinationAction.kind === "add" &&
+			!destinationAction.disabled,
+	);
+	const primaryLabel = $derived(
+		catalogSubmissionComplete
+			? "Done"
+			: catalogSubmissionOnly
+				? "Submit Correction"
+				: temporaryUse || reviewedUpdate || destinationAction.kind !== "add"
+					? destinationAction.label
+					: shareWithCatalog
+						? "Save and share"
+						: "Save just for me",
+	);
+	const offersBarcodeToShare = $derived(
+		Boolean(onAddBarcodeToShare) &&
+			!canShareWithCatalog &&
+			!shareUnavailableMessage &&
+			!catalogSubmissionOnly &&
+			!reviewedUpdate &&
+			!lookingUpBarcode &&
+			destinationAction.kind === "add",
+	);
+	const privateSaveLabel = $derived(
+		temporaryUse ? "Add without sharing" : "Save just for me",
+	);
 </script>
 
-<ManualEntryStepLayout>
+<div class="share-step">
 	{#if lookingUpBarcode}
 		<section
 			class="share-step__lookup-status"
@@ -163,54 +182,20 @@
 			</div>
 		</section>
 	{:else}
-		<section class="share-step__summary" aria-label="Ingredient summary">
-			<div>
-				<strong>{normalizedName || "Unnamed ingredient"}</strong>
-				<span>{activeCategory}</span>
+		{#if trustedProductImageUrl && !requiresCatalogEvidence && !showOptionalProductImageUpload}
+			<div class="share-step__trusted-image">
+				<ProductImageFrame
+					src={trustedProductImageUrl}
+					alt={`${normalizedName || "Ingredient"} package image`}
+					rotationDegrees={trustedProductImage?.rotationDegrees}
+				/>
+				<AssetAttribution
+					attributionText={trustedProductImage?.attributionText}
+					licenseName={trustedProductImage?.licenseName ?? ""}
+					licenseUrl={trustedProductImage?.licenseUrl}
+				/>
 			</div>
-			{#if trustedProductImageUrl && !requiresCatalogEvidence && !showOptionalProductImageUpload}
-				<div class="share-step__trusted-image">
-					<ProductImageFrame
-						src={trustedProductImageUrl}
-						alt={`${normalizedName || "Ingredient"} package image`}
-						rotationDegrees={trustedProductImage?.rotationDegrees}
-					/>
-					<AssetAttribution
-						attributionText={trustedProductImage?.attributionText}
-						licenseName={trustedProductImage?.licenseName ?? ""}
-						licenseUrl={trustedProductImage?.licenseUrl}
-					/>
-				</div>
-			{/if}
-			{#if summaryNutrients.length > 0}
-				<div class="share-step__macro-row">
-					{#each summaryNutrients as nutrient (nutrient.label)}
-						<span>
-							<strong
-								>{nutrient.value === null
-									? "—"
-									: `${nutrient.value.toFixed(1)}${formatUnit(nutrient.unitName)}`}</strong
-							>
-							<small>{nutrient.label}</small>
-						</span>
-					{/each}
-				</div>
-			{/if}
-			<p>{nutritionSummaryCopy}</p>
-			{#if regulatoryDisclosureProfile || packageQuantityLabel}
-				<p>
-					{[
-						regulatoryDisclosureProfile?.displayName,
-						alcoholByVolumePercent !== null
-							? `${alcoholByVolumePercent}% ABV`
-							: "",
-						packageQuantityLabel,
-					]
-						.filter(Boolean)
-						.join(" · ")}
-				</p>
-			{/if}
-		</section>
+		{/if}
 
 		<ManualEntryValidationList items={validationItems} />
 
@@ -300,7 +285,7 @@
 		/>
 	{/if}
 
-	{#if requiresCatalogEvidence}
+	{#if showCatalogEvidence}
 		<section
 			class="share-step__evidence"
 			aria-labelledby="product-evidence-title"
@@ -379,7 +364,7 @@
 				/>
 			{/if}
 		</section>
-	{:else if showOptionalProductImageUpload}
+	{:else if showOptionalProductImageUpload && !requiresCatalogEvidence}
 		<section class="share-step__evidence" aria-labelledby="product-image-title">
 			<ProductImageEvidenceInput
 				trustedImage={trustedProductImage}
@@ -430,35 +415,7 @@
 	{/if}
 
 	{#if error && privateSaveOffer}
-		<section
-			class="share-step__private-save"
-			aria-labelledby="manual-entry-private-save-title"
-		>
-			<StatusMessage tone="warning" message={error} />
-			<p id="manual-entry-private-save-title">
-				{temporaryUse
-					? "Or add it to your Mix without sharing it."
-					: "Or save it just for you without sharing."}
-			</p>
-			<div class="share-step__move-actions">
-				{#if privateSaveOffer !== "share"}
-					<RoundedActionButton
-						variant="neutral"
-						disabled={saving}
-						onclick={onReviewSharingRequirement}
-						>Add missing details</RoundedActionButton
-					>
-				{/if}
-				<RoundedActionButton
-					variant="neutral"
-					busy={saving}
-					onclick={onSavePrivately}
-					>{temporaryUse
-						? "Add without sharing"
-						: "Save just for me"}</RoundedActionButton
-				>
-			</div>
-		</section>
+		<StatusMessage tone="warning" message={error} />
 	{:else if error}
 		<StatusMessage tone="danger" message={error} />
 	{/if}
@@ -496,23 +453,42 @@
 			</div>
 		</section>
 	{:else}
-		<ManualEntryActions
-			{onBack}
-			onNext={catalogSubmissionComplete
-				? onCatalogSubmissionComplete
-				: onSubmit}
-			nextLabel={catalogSubmissionComplete
-				? "Done"
-				: catalogSubmissionOnly
-					? "Submit Correction"
-					: destinationAction.label}
-			busy={saving}
-			nextDisabled={validatingBarcodeShare ||
-				(!catalogSubmissionOnly && destinationAction.disabled)}
-			showBack={!catalogSubmissionComplete}
-		/>
+		<div class="share-step__save-slot">
+			<div
+				class="share-step__save-actions"
+				class:share-step__save-actions--single={!offersBothSaves &&
+					!offersBarcodeToShare}
+				use:sheetFooter
+			>
+				<RoundedActionButton
+					fullWidth
+					busy={saving}
+					disabled={validatingBarcodeShare ||
+						(!catalogSubmissionOnly && destinationAction.disabled)}
+					onclick={catalogSubmissionComplete
+						? onCatalogSubmissionComplete
+						: onSubmit}>{primaryLabel}</RoundedActionButton
+				>
+				{#if offersBothSaves}
+					<RoundedActionButton
+						fullWidth
+						variant="neutral"
+						disabled={saving}
+						onclick={onSavePrivately}>{privateSaveLabel}</RoundedActionButton
+					>
+				{:else if offersBarcodeToShare}
+					<RoundedActionButton
+						fullWidth
+						variant="neutral"
+						disabled={saving}
+						onclick={onAddBarcodeToShare}
+						>Add a barcode to share</RoundedActionButton
+					>
+				{/if}
+			</div>
+		</div>
 	{/if}
-</ManualEntryStepLayout>
+</div>
 
 <style lang="scss">
 	@use "./ShareStep.scss";

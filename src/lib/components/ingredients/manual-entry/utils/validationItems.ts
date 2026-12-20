@@ -1,5 +1,4 @@
 import type {
-	ManualEntryStep,
 	ManualEntryStepId,
 	StepValidationItem,
 } from "$lib/components/ingredients/manual-entry/formTypes";
@@ -222,60 +221,6 @@ export const getAttemptedValidationItems = ({
 		stepWarningStep,
 		stepWarningMessage,
 	}).filter((item) => item.showImmediately || attemptedSteps[item.step]);
-
-export const markValidationAttemptedStep = ({
-	attemptedSteps,
-	step,
-}: {
-	attemptedSteps: ValidationAttemptState;
-	step: ManualEntryStepId;
-}): ValidationAttemptState => ({
-	...attemptedSteps,
-	[step]: true,
-});
-
-export const resolveForwardValidationAttemptState = ({
-	steps,
-	attemptedSteps,
-	targetStep,
-	warning,
-}: {
-	steps: ManualEntryStep[];
-	attemptedSteps: ValidationAttemptState;
-	targetStep: ManualEntryStepId;
-	warning: StepValidationItem | null;
-}) => {
-	const targetIndex = steps.findIndex((step) => step.id === targetStep);
-	const nextAttemptedSteps = { ...attemptedSteps };
-
-	for (const step of steps.slice(0, Math.max(0, targetIndex))) {
-		delete nextAttemptedSteps[step.id];
-	}
-
-	if (warning) nextAttemptedSteps[warning.step] = true;
-	return nextAttemptedSteps;
-};
-
-export const getFirstBlockingValidationThroughStep = ({
-	steps,
-	items,
-	targetStep,
-}: {
-	steps: ManualEntryStep[];
-	items: StepValidationItem[];
-	targetStep: ManualEntryStepId;
-}) => {
-	const targetIndex = steps.findIndex((step) => step.id === targetStep);
-	const stepsToValidate = new Set(
-		steps.slice(0, Math.max(0, targetIndex)).map((step) => step.id),
-	);
-
-	return (
-		items.find(
-			(item) => item.tone === "error" && stepsToValidate.has(item.step),
-		) ?? null
-	);
-};
 
 export const warningStillApplies = ({
 	items,

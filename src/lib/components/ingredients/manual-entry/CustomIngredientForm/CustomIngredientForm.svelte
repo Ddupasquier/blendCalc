@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount, tick } from "svelte";
+	import { onDestroy, onMount, tick, untrack } from "svelte";
 	import { EMPTY_IMAGE_PLACEMENT_GEOMETRY } from "$lib/utils/food/images/imagePlacement";
 	import {
 		SERVING_MEASURE_OPTIONS,
@@ -11,7 +11,6 @@
 	import BarcodeScannerDialog from "$lib/components/ingredients/barcode/BarcodeScannerDialog/BarcodeScannerDialog.svelte";
 	import ManualEntryFormShell from "$lib/components/ingredients/manual-entry/ManualEntryFormShell/ManualEntryFormShell.svelte";
 	import ManualEntryStepContent from "$lib/components/ingredients/manual-entry/ManualEntryStepContent/ManualEntryStepContent.svelte";
-	import { manualEntrySteps } from "$lib/components/ingredients/manual-entry/formTypes";
 	import type { IdentityStepProps } from "$lib/components/ingredients/manual-entry/steps/IdentityStep/types";
 	import type { NutrientStepProps } from "$lib/components/ingredients/manual-entry/steps/NutrientStep/types";
 	import type { ServingsStepProps } from "$lib/components/ingredients/manual-entry/steps/ServingsStep/types";
@@ -121,7 +120,6 @@
 	const validation = createManualEntryValidationController({
 		form,
 		referenceData,
-		onClose: () => onClose?.(),
 	});
 	const outcome = createManualEntryOutcomeController({
 		onCreate: (food, context) => onCreate(food, context),
@@ -229,6 +227,8 @@
 		validation.clearStepWarning();
 		barcode.reset();
 		form.reset();
+		submission.state.sharingDetailsOpen = false;
+		moreOpen = false;
 	};
 
 	const submission = createManualEntrySubmissionController({
@@ -336,30 +336,70 @@
 			? resolvePreflightMovePrompt(confirmed)
 			: outcome.resolveListMovePrompt(confirmed);
 
-	// A refused step change shows its message at the top of the step, which can sit
-	// above the visible fields on a phone.
-	const revealBlockingValidation = async (stepBeforeAttempt: string) => {
-		if (form.data.activeStep !== stepBeforeAttempt) return;
-		await tick();
-		manualBodyElement
-			?.querySelector(".warning-popup, .manual-entry-validation")
-			?.scrollIntoView?.({
-				behavior: getMotionSafeScrollBehavior(),
-				block: "nearest",
+	// Only the group holding what a save or a share asks for stays in view; every
+	// other group waits behind "More from the label".
+	const isCoreNutrientGroup = (group: ManualEntryNutrientGroup) =>
+		group.fields.some(
+			(field) => field.requiredForPrivateSave || field.requiredForManualEntry,
+		);
+	const coreNutrientGroups = $derived(
+		referenceData.state.nutrientGroups.macros.filter(isCoreNutrientGroup),
+	);
+	const moreNutrientGroups = $derived([
+		...referenceData.state.nutrientGroups.macros.filter(
+			(group) => !isCoreNutrientGroup(group),
+		),
+		...referenceData.state.nutrientGroups.extended,
+	]);
+
+	// "More from the label" opens by itself once it holds something to see: a
+	// brand, barcode, label format or any value behind it.
+	let moreOpen = $state(false);
+	const moreHoldsDetails = $derived(
+		Boolean(
+			form.data.brandOwner.trim() ||
+			form.data.barcode.trim() ||
+			barcode.barcodeSuggestion ||
+			form.data.regulatoryDisclosure?.profileKey ||
+			validation.disclosurePolicy.requiresAlcoholByVolume ||
+			moreNutrientGroups.some((group) =>
+				group.fields.some((field) =>
+					Number.isFinite(form.getNutrientValue(field)),
+				),
+			),
+		),
+	);
+	$effect(() => {
+		if (moreHoldsDetails) moreOpen = true;
+	});
+	const moreSummary = $derived.by(() => {
+		const titles = moreNutrientGroups
+			.slice(0, 3)
+			.map((group) => group.title.toLowerCase());
+		return ["Brand", "barcode", ...titles].join(", ") + "…";
+	});
+
+	// A refused save shows its message beside the section it concerns, which can
+	// sit outside the visible fields on a phone.
+	$effect(() => {
+		const request = validation.state.revealRequest;
+		if (!request) return;
+		untrack(() => {
+			if (request.step === "extended") moreOpen = true;
+			void tick().then(() => {
+				const section = manualBodyElement?.querySelector(
+					`[data-manual-entry-section="${request.step}"]`,
+				);
+				(
+					section?.querySelector(".warning-popup, .manual-entry-validation") ??
+					(request.step === "share" ? section?.firstElementChild : section)
+				)?.scrollIntoView?.({
+					behavior: getMotionSafeScrollBehavior(),
+					block: "nearest",
+				});
 			});
-	};
-	const goToStep = async (step: string) => {
-		const stepBeforeAttempt = form.data.activeStep;
-		await validation.goToStep(step, barcode.checkManualBarcodeReference);
-		if (step !== stepBeforeAttempt) {
-			await revealBlockingValidation(stepBeforeAttempt);
-		}
-	};
-	const goNext = async () => {
-		const stepBeforeAttempt = form.data.activeStep;
-		await validation.goNext(barcode.checkManualBarcodeReference);
-		await revealBlockingValidation(stepBeforeAttempt);
-	};
+		});
+	});
 
 	const scrollToManualReview = async (
 		focusTarget: "name" | "destination" = "destination",
@@ -375,16 +415,21 @@
 		target?.focus({ preventScroll: true });
 	};
 
-	// When the camera fails, the scanner hands over to the barcode field.
-	const enterBarcodeManually = async () => {
-		barcode.state.scannerOpen = false;
-		(onEnterBarcodeManually ?? onScannerClose)?.();
-		if (form.data.activeStep !== "identity") await goToStep("identity");
+	// The barcode sits behind "More from the label".
+	const focusBarcodeField = async () => {
+		moreOpen = true;
 		await tick();
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 		document
 			.getElementById("custom-ingredient-barcode")
 			?.focus({ preventScroll: false });
+	};
+
+	// When the camera fails, the scanner hands over to the barcode field.
+	const enterBarcodeManually = async () => {
+		barcode.state.scannerOpen = false;
+		(onEnterBarcodeManually ?? onScannerClose)?.();
+		await focusBarcodeField();
 	};
 
 	const handleBarcodeDetected = async (result: BarcodeScanResult) => {
@@ -523,8 +568,6 @@
 		categoryWarningMessage: validation.categoryWarningMessage,
 		categorySourceValues:
 			form.data.barcodeReferenceSourceDraft?.categories ?? form.data.categories,
-		barcodeMessage: form.data.barcodeMessage,
-		barcodeSafetyAlerts: form.data.barcodeSafetyAlerts,
 		barcodeValidationMessage: barcode.barcodeValidationMessage,
 		checkingBarcodeReference: barcode.barcodeReferenceLookupPending,
 		barcodeSuggestion: barcode.barcodeSuggestion,
@@ -542,7 +585,6 @@
 		onKeepManualBarcodeEntry: barcode.keepManualBarcodeEntry,
 		onReportBarcodeIssue: barcode.beginBarcodeCorrection,
 		onNameInput: (element) => (ingredientNameInput = element),
-		onNext: goNext,
 	});
 
 	const servingsStep = $derived<ServingsStepProps>({
@@ -556,8 +598,13 @@
 		servingMeasureOptions,
 		regulatoryDisclosureProfiles:
 			referenceData.state.regulatoryDisclosureProfiles,
+		// One screen shows a reference-data failure once, beside the core
+		// nutrition group, instead of once per section.
 		regulatoryDisclosureProfileError:
-			referenceData.state.regulatoryDisclosureProfileError,
+			referenceData.state.regulatoryDisclosureProfileError ===
+			referenceData.state.nutrientError
+				? ""
+				: referenceData.state.regulatoryDisclosureProfileError,
 		regulatoryDisclosureProfileKey:
 			form.data.regulatoryDisclosure?.profileKey ?? "",
 		alcoholByVolumePercent: form.data.alcoholByVolume?.percent ?? null,
@@ -570,19 +617,21 @@
 		onServingMeasureUnitChange: handleServingMeasureUnitChange,
 		onRegulatoryDisclosureChange: handleRegulatoryDisclosureChange,
 		onAlcoholByVolumeChange: handleAlcoholByVolumeChange,
-		onBack: validation.goBack,
-		onNext: goNext,
 	});
 
 	const macrosStep = $derived<NutrientStepProps>({
-		groups: referenceData.state.nutrientGroups.macros,
+		groups: coreNutrientGroups,
 		loading: referenceData.state.loadingNutrients,
 		error: referenceData.state.nutrientError,
+		// A standard label needs no explanation; a format that may omit
+		// nutrition says so.
 		helper: getManualEntryNutritionStepHelper({
 			hasAcceptedBarcodeNutrients,
-			fallback: validation.nutritionFieldPolicy.helper,
+			fallback: validation.disclosurePolicy.requiresStandardNutrition
+				? ""
+				: validation.nutritionFieldPolicy.helper,
 		}),
-		sourceMessage: hasAcceptedBarcodeSource ? form.data.barcodeMessage : "",
+		accordion: false,
 		hideUnavailableStatus: validation.hideMacroUnavailableStatus,
 		validationItems: validation.getAttemptedValidationItems(
 			validation.validationItems.filter((item) => item.step === "macros"),
@@ -596,7 +645,6 @@
 			: referenceData.state.nutritionLabelOcrMappingError,
 		nutritionPhoto: form.data.nutritionPhoto,
 		onNutritionPhotoChange: (file) => {
-			form.clearAutomaticCatalogSharing();
 			form.data.nutritionPhoto = file;
 		},
 		onApplyNutritionLabelOcr: (payload) =>
@@ -605,42 +653,29 @@
 		onValueChange: form.setNutrientValue,
 		isRequired: isNutrientRequired,
 		getGroupBadge: getNutrientGroupBadge,
-		onBack: validation.goBack,
-		onNext: goNext,
 	});
 
 	const extendedStep = $derived<NutrientStepProps>({
-		groups: referenceData.state.nutrientGroups.extended,
-		loading: referenceData.state.loadingNutrients,
-		error: referenceData.state.nutrientError,
-		helper: getManualEntryNutritionStepHelper({
-			hasAcceptedBarcodeNutrients,
-			fallback: "All fields on this step are optional. Fill what you know.",
-		}),
+		groups: moreNutrientGroups,
+		loading: false,
+		error: "",
+		hideUnavailableStatus: true,
+		helper: "Everything here is optional. Fill in what the label shows.",
 		accordion: true,
 		defaultOpenFirst: false,
 		getValue: form.getNutrientValue,
 		onValueChange: form.setNutrientValue,
 		isRequired: isNutrientRequired,
 		getGroupBadge: getNutrientGroupBadge,
-		onBack: validation.goBack,
-		onNext: goNext,
 	});
 
 	const shareStep = $derived<ShareStepProps>({
 		normalizedName: validation.normalizedName,
 		brandOwner: form.data.brandOwner,
 		activeCategory: form.data.category,
-		summaryNutrients: form.getSummaryNutrients(
-			validation.requiredNutrientFields,
-		),
-		optionalNutrientCount: form.getOptionalNutrientTotal(
-			validation.nutrientFields,
-			validation.requiredNutrientFields,
-		),
-		hasAcceptedBarcodeNutrients,
+		// Nutrient problems show beside the nutrient fields; the rest show here.
 		validationItems: validation.getAttemptedValidationItems(
-			validation.validationItems,
+			validation.validationItems.filter((item) => item.step !== "macros"),
 		),
 		barcodeMessage: form.data.barcodeMessage,
 		barcodeSafetyAlerts: form.data.barcodeSafetyAlerts,
@@ -659,9 +694,6 @@
 		nutritionPhoto: form.data.nutritionPhoto,
 		barcodePhoto: form.data.barcodePhoto,
 		imagePlacement: form.data.imagePlacement,
-		regulatoryDisclosureProfile: validation.disclosurePolicy.profile,
-		alcoholByVolumePercent: form.data.alcoholByVolume?.percent ?? null,
-		packageQuantityLabel: form.data.packageQuantity?.label ?? "",
 		usesNonstandardNutritionDisclosure:
 			!validation.disclosurePolicy.requiresStandardNutrition,
 		saveDestination: outcome.state.saveDestination,
@@ -673,6 +705,11 @@
 				: null,
 		error: submission.state.error,
 		privateSaveOffer: submission.state.privateSaveOffer,
+		// Sharing that is on by default stays quiet until Save and share is
+		// pressed; a deliberate choice to share shows what it needs at once.
+		sharingDetailsOpen:
+			submission.state.sharingDetailsOpen ||
+			form.data.shareSelectionSource === "user",
 		placementMessage: outcome.state.placementMessage,
 		catalogMessage: submission.state.catalogMessage,
 		catalogMessageTone: submission.state.catalogMessageTone,
@@ -707,10 +744,9 @@
 		onSaveDestinationControl: (element) => {
 			saveDestinationControl = element;
 		},
-		onBack: validation.goBack,
 		onSubmit: handleDestinationSubmit,
 		onSavePrivately: handleSavePrivately,
-		onReviewSharingRequirement: submission.reviewSharingRequirement,
+		onAddBarcodeToShare: () => void focusBarcodeField(),
 		onCatalogSubmissionComplete: () => onClose?.(),
 		onConfirmMove: () => resolveActiveMoveConfirmation(true),
 		onCancelMove: () => resolveActiveMoveConfirmation(false),
@@ -732,11 +768,14 @@
 		void referenceData.load();
 	});
 
+	// The saved-list check runs while typing, so it waits for a pause.
+	let listIdentityTimer: ReturnType<typeof setTimeout> | null = null;
 	$effect(() => {
-		const activeStep = form.data.activeStep;
 		const name = form.data.name;
 		const barcodeValue = form.data.barcode;
-		if (activeStep !== "share" || catalogSubmissionOnly || onUseFood) {
+		if (listIdentityTimer) clearTimeout(listIdentityTimer);
+		listIdentityTimer = null;
+		if (catalogSubmissionOnly || onUseFood) {
 			listIdentityRequestId += 1;
 			listIdentityState = { status: "idle" };
 			return;
@@ -746,7 +785,7 @@
 				0 ||
 			ingredientListIndex[MIX_STORAGE_KEYS.shoppingList].foodIdentityKeys
 				.length > 0;
-		if (!hasSavedIngredients) {
+		if (!hasSavedIngredients || !name.trim()) {
 			listIdentityRequestId += 1;
 			listIdentityState = { status: "ready", identityKey: null };
 			return;
@@ -760,7 +799,12 @@
 			};
 			return;
 		}
-		void refreshListIdentity(name, barcodeValue);
+		listIdentityRequestId += 1;
+		listIdentityState = { status: "checking" };
+		listIdentityTimer = setTimeout(() => {
+			listIdentityTimer = null;
+			void refreshListIdentity(name, barcodeValue);
+		}, 350);
 	});
 
 	$effect(() => {
@@ -780,6 +824,7 @@
 	});
 
 	onDestroy(() => {
+		if (listIdentityTimer) clearTimeout(listIdentityTimer);
 		listIdentityRequestId += 1;
 		referenceData.destroy();
 		validation.destroy();
@@ -826,22 +871,21 @@
 >
 	<div class="custom-ingredient__options">
 		<ManualEntryFormShell
-			activeStep={form.data.activeStep}
-			steps={manualEntrySteps}
 			saving={submission.state.saving}
 			lookingUpBarcode={barcode.state.lookingUpBarcode}
-			stepWarningMessage={validation.state.stepWarningMessage}
-			stepWarningStep={validation.state.stepWarningStep}
-			onSelectStep={goToStep}
 			onBodyElement={(element) => (manualBodyElement = element)}
 		>
 			<ManualEntryStepContent
-				activeStep={form.data.activeStep}
 				identity={identityStep}
 				servings={servingsStep}
 				macros={macrosStep}
 				extended={extendedStep}
 				share={shareStep}
+				{moreOpen}
+				{moreSummary}
+				warningMessage={validation.state.stepWarningMessage}
+				warningStep={validation.state.stepWarningStep}
+				onMoreOpenChange={(open) => (moreOpen = open)}
 			/>
 		</ManualEntryFormShell>
 	</div>

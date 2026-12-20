@@ -267,7 +267,7 @@ const expectInventoryOnly = async (chooser: Locator) => {
 	).toHaveCount(0);
 	await expect(
 		chooser.getByRole("button", {
-			name: /^(?:Scan barcode|Enter from a label|Search foods|Find foods)$/,
+			name: /^(?:Scan barcode|Type it in|Search foods|Find foods)$/,
 		}),
 	).toHaveCount(0);
 	await expect(

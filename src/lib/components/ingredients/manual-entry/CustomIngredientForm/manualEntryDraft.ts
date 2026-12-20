@@ -1,5 +1,4 @@
 import { browser } from "$app/env";
-import { manualEntrySteps } from "$lib/components/ingredients/manual-entry/formTypes";
 import type { ManualEntryFormResetState } from "$lib/components/ingredients/manual-entry/utils/formState";
 import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
 import { getScopedStorageKey } from "$lib/utils/storage/client/storageScope";
@@ -8,7 +7,6 @@ import type { ManualEntryDraft, ManualEntryDraftData } from "./types";
 
 const MANUAL_ENTRY_DRAFT_KEY = "blendcalc-manual-entry-draft-v1";
 const MANUAL_ENTRY_DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-const validSteps = new Set(manualEntrySteps.map((step) => step.id));
 const validDestinations = new Set<IngredientListKey>([
 	MIX_STORAGE_KEYS.fridge,
 	MIX_STORAGE_KEYS.shoppingList,
@@ -84,7 +82,6 @@ export const readManualEntryDraft = (): ManualEntryDraft | null => {
 			expired ||
 			!draft.form ||
 			typeof draft.form !== "object" ||
-			!validSteps.has(draft.form.activeStep) ||
 			!draft.saveDestination ||
 			!validDestinations.has(draft.saveDestination);
 		if (invalid) {

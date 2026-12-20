@@ -10,16 +10,9 @@
 	border: 0;
 }
 
-.custom-ingredient__step-panel {
-	display: grid;
-	gap: $app-gap-md;
-	min-width: 0;
-}
-
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
-	.custom-ingredient__body,
-	.custom-ingredient__step-panel {
+	.custom-ingredient__body {
 		gap: $app-gap-sm;
 	}
 }

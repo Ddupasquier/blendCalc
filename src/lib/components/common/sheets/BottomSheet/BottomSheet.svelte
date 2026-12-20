@@ -72,6 +72,7 @@
 		<div class="bottom-sheet__content">
 			{@render children()}
 		</div>
+		<div class="bottom-sheet__footer" data-sheet-footer></div>
 	</div>
 </SheetBase>
 

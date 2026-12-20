@@ -371,28 +371,34 @@ test("guest label entry adds directly to the Mix without private saving or produ
 	await page.goto("/mix/ingredients/manual-entry");
 	await waitForAppReady(page);
 	const dialog = page.getByRole("dialog", {
-		name: "Enter from a label",
+		name: "Type it in",
 		exact: true,
 	});
 	const close = dialog.getByRole("button", {
 		name: "Close sheet",
 		exact: true,
 	});
-	const continueButton = dialog.getByRole("button", {
-		name: "Continue",
+	const addToMix = dialog.getByRole("button", {
+		name: "Add to Mix",
 		exact: true,
 	});
+	// The save actions end the sheet's tab order.
+	const lastAction = dialog
+		.locator(".share-step__save-actions")
+		.getByRole("button")
+		.last();
 	// Focus starts on the sheet title, so no phone keyboard opens over the form.
 	const title = dialog.getByRole("heading", {
-		name: "Enter from a label",
+		name: "Type it in",
 		exact: true,
 	});
 	await expect(title).toBeFocused();
-	await continueButton.focus();
+	await expect(addToMix).toBeVisible();
+	await lastAction.focus();
 	await page.keyboard.press("Tab");
 	await expect(close).toBeFocused();
 	await page.keyboard.press("Shift+Tab");
-	await expect(continueButton).toBeFocused();
+	await expect(lastAction).toBeFocused();
 	await page.keyboard.press("Escape");
 	await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
 	await expect(dialog).toBeHidden();
@@ -401,7 +407,7 @@ test("guest label entry adds directly to the Mix without private saving or produ
 		exact: true,
 	});
 	const labelEntry = picker.getByRole("button", {
-		name: "Enter from a label",
+		name: "Type it in",
 		exact: true,
 	});
 	await expect(picker).toBeVisible();
@@ -421,11 +427,7 @@ test("guest label entry adds directly to the Mix without private saving or produ
 		.getByRole("button", { name: "Protein Bars", exact: true })
 		.first()
 		.click();
-	await dialog.getByRole("button", { name: "Continue", exact: true }).click();
-	await dialog
-		.getByRole("spinbutton", { name: /^Gram weight \(g\)/ })
-		.fill("100");
-	await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+	await dialog.getByRole("spinbutton", { name: /^Grams/ }).fill("100");
 	await expect(
 		dialog.getByRole("region", { name: "Scan nutrition label", exact: true }),
 	).toHaveCount(0);
@@ -440,8 +442,6 @@ test("guest label entry adds directly to the Mix without private saving or produ
 		.getByRole("spinbutton", { name: /protein/i })
 		.first()
 		.fill("10");
-	await dialog.getByRole("button", { name: "Continue", exact: true }).click();
-	await dialog.getByRole("button", { name: "Continue", exact: true }).click();
 	await expect(
 		dialog.getByRole("switch", {
 			name: "Submit product for review",
@@ -892,7 +892,7 @@ test("closing the guest barcode scanner moves focus into manual entry, not behin
 	await expect(scanner).toBeHidden();
 	await expect(page).toHaveURL(/\/mix\/ingredients\/manual-entry$/);
 	const manualEntry = page.getByRole("dialog", {
-		name: "Enter from a label",
+		name: "Type it in",
 		exact: true,
 	});
 	await expect(manualEntry).toBeVisible();

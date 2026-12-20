@@ -1,6 +1,7 @@
 import {
 	openIngredientSearch,
 	openManualIngredientEntry,
+	openMoreFromLabel,
 } from "./support/ingredientEntry";
 import {
 	expect,
@@ -311,7 +312,7 @@ const expectIngredientSearchEntryMotion = async (
 	).toBeFocused();
 };
 
-const reachManualEntryExtendedStep = async (dialog: Locator) => {
+const fillManualEntryWithMoreOpen = async (dialog: Locator) => {
 	await dialog.getByLabel("Food name").fill("Extended sheet scroll test");
 	await dialog.getByRole("button", { name: "Category" }).click();
 	const categorySearch = dialog.getByRole("searchbox", {
@@ -325,9 +326,7 @@ const reachManualEntryExtendedStep = async (dialog: Locator) => {
 		.getByRole("button", { name: "Protein Bars", exact: true })
 		.first()
 		.click();
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	await dialog.getByLabel("Gram weight (g)").fill("100");
-	await dialog.getByRole("button", { name: "Continue" }).click();
+	await dialog.getByLabel("Grams").fill("100");
 
 	const macroInputs = dialog.locator(".manual-nutrients__fields input");
 	await expect(macroInputs.first()).toBeVisible();
@@ -340,11 +339,7 @@ const reachManualEntryExtendedStep = async (dialog: Locator) => {
 		"true",
 	);
 	await dialog.getByLabel(/^Calories \(kcal\)/).fill("200");
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	await expect(dialog.getByRole("tab", { name: "Extended" })).toHaveAttribute(
-		"aria-current",
-		"step",
-	);
+	await openMoreFromLabel(dialog);
 };
 
 test("URL-backed ingredient overlays close through Escape and browser history", async ({
@@ -358,9 +353,7 @@ test("URL-backed ingredient overlays close through Escape and browser history", 
 	});
 	await openManualIngredientEntry(page);
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
-	await expect(
-		page.getByRole("dialog", { name: "Enter from a label" }),
-	).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Type it in" })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 	await expect(manualEntryButton).toBeFocused();
@@ -403,7 +396,7 @@ test("manual entry closes through every supported sheet control without activati
 		name: "Filter and sort saved ingredients",
 	});
 	const manualEntryDialog = page.getByRole("dialog", {
-		name: "Enter from a label",
+		name: "Type it in",
 	});
 	const sortDialog = page.getByRole("dialog", { name: "Filter and sort" });
 	const openManualEntry = async () => {
@@ -456,13 +449,13 @@ test("long manual entry content scrolls beneath persistent shared sheet chrome",
 }) => {
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
-	await reachManualEntryExtendedStep(dialog);
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await fillManualEntryWithMoreOpen(dialog);
 
 	const content = dialog.locator(".bottom-sheet__content");
 	const chrome = dialog.locator(".bottom-sheet__chrome");
 	const handle = dialog.getByRole("button", { name: "Close sheet" });
-	const nutrientGroups = dialog.locator(".manual-nutrients__group");
+	const nutrientGroups = dialog.locator("details.manual-nutrients__group");
 	await expect(nutrientGroups.first()).toBeVisible();
 	for (let index = 0; index < (await nutrientGroups.count()); index += 1) {
 		const group = nutrientGroups.nth(index);
@@ -473,7 +466,7 @@ test("long manual entry content scrolls beneath persistent shared sheet chrome",
 
 	const firstField = dialog.locator(".manual-nutrients__fields input").first();
 	const lastField = dialog.locator(".manual-nutrients__fields input").last();
-	const continueButton = dialog.getByRole("button", { name: "Continue" });
+	const saveButton = dialog.getByRole("button", { name: "Save just for me" });
 	await expect(firstField).toBeVisible();
 	const initialGeometry = await Promise.all([
 		chrome.boundingBox(),
@@ -494,7 +487,7 @@ test("long manual entry content scrolls beneath persistent shared sheet chrome",
 	);
 	expect(scrollMetrics.scrollTop).toBeGreaterThan(0);
 	await expect(lastField).toBeVisible();
-	await expect(continueButton).toBeVisible();
+	await expect(saveButton).toBeVisible();
 	await expect(chrome).toBeVisible();
 	await expect(handle).toBeVisible();
 
@@ -546,7 +539,7 @@ test("short and filled bottom sheets honor shared responsive height bounds", asy
 
 		await openManualIngredientEntry(page);
 		const manualEntryDialog = page.getByRole("dialog", {
-			name: "Enter from a label",
+			name: "Type it in",
 		});
 		await expect(manualEntryDialog).toBeVisible();
 		await waitForBottomSheetToSettle(manualEntryDialog);
@@ -1174,7 +1167,7 @@ test("shared ingredient bottom sheets enter from below and preserve app chrome b
 
 	await expectBottomSheetPlacement(
 		page,
-		page.getByRole("dialog", { name: "Enter from a label" }),
+		page.getByRole("dialog", { name: "Type it in" }),
 		async () => {
 			await openManualIngredientEntry(page);
 		},
@@ -1232,7 +1225,7 @@ test("shared ingredient bottom sheets render identical chrome", async ({
 
 	await openManualIngredientEntry(page);
 	const manualEntryChrome = await readBottomSheetChrome(
-		page.getByRole("dialog", { name: "Enter from a label" }),
+		page.getByRole("dialog", { name: "Type it in" }),
 	);
 	await page.getByRole("button", { name: "Close sheet" }).click();
 
@@ -1287,9 +1280,7 @@ test("inside interactions and browser focus changes keep routed overlays open", 
 
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 	await expect(foodNameInput).toHaveValue("Overlay persistence test");
-	await expect(
-		page.getByRole("dialog", { name: "Enter from a label" }),
-	).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Type it in" })).toBeVisible();
 	await backgroundPage.close();
 });
 
@@ -1303,7 +1294,7 @@ test("modal sheet focus wraps without reaching the underlying page", async ({
 		},
 		{
 			route: "/ingredients/fridge/manual-entry",
-			dialogName: "Enter from a label",
+			dialogName: "Type it in",
 		},
 	]) {
 		await page.goto(route);

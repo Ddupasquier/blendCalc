@@ -5,6 +5,7 @@ import {
 	readApprovedManualEntryNutrientCatalog,
 	type ExpectedManualEntryNutrientGroup,
 } from "./support/localManualEntryNutrientCatalog";
+import { openMoreFromLabel } from "./support/ingredientEntry";
 
 const canonicalCategoryDisplayTestName = "Canonical Category Display Test";
 const canonicalCategoryDisplayTestNameKey =
@@ -326,40 +327,25 @@ const expectNutritionCategory = async (
 	await expect(categoryValue).not.toContainText("Custom Ingredient");
 };
 
-test("manual entry defers required warnings until a forward attempt", async ({
+test("manual entry defers required warnings until a save attempt", async ({
 	page,
 }) => {
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
 	await expect(dialog).toBeVisible();
+	await expect(dialog.getByRole("tab")).toHaveCount(0);
 	await expect(
 		dialog.getByText("Name must be at least 3 characters"),
 	).toHaveCount(0);
 
-	await dialog.getByRole("button", { name: "Continue" }).click();
+	await dialog.getByRole("button", { name: "Save just for me" }).click();
 	await expect(
-		dialog.getByText("Name must be at least 3 characters"),
+		dialog.getByText("Name must be at least 3 characters").first(),
 	).toBeVisible();
-});
-
-test("manual-entry progress tabs perform the same forward validation", async ({
-	page,
-}) => {
-	await page.goto("/ingredients/fridge/manual-entry");
-	await waitForAppReady(page);
-
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
-	await dialog.getByRole("tab", { name: "Macros" }).click();
-
-	await expect(dialog.getByRole("tab", { name: "Identity" })).toHaveAttribute(
-		"aria-current",
-		"step",
-	);
-	await expect(
-		dialog.getByText("Name must be at least 3 characters"),
-	).toBeVisible();
+	await expect(dialog.getByText("Calories is required").first()).toBeVisible();
+	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 });
 
 test("manual entry shows duplicate and move actions for the selected list", async ({
@@ -394,7 +380,8 @@ test("manual entry shows duplicate and move actions for the selected list", asyn
 	try {
 		await page.goto("/ingredients/fridge/manual-entry");
 		await waitForAppReady(page);
-		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+		const dialog = page.getByRole("dialog", { name: "Type it in" });
+		await openMoreFromLabel(dialog);
 		await dialog
 			.getByLabel("Food name")
 			.fill("Manual Entry Membership Product");
@@ -406,9 +393,7 @@ test("manual entry shows duplicate and move actions for the selected list", asyn
 			.getByRole("searchbox", { name: "Search categories" })
 			.fill("Jams");
 		await dialog.getByRole("button", { name: "Jams", exact: true }).click();
-		await dialog.getByRole("button", { name: "Continue" }).click();
-		await dialog.getByLabel("Gram weight (g)").fill("34");
-		await dialog.getByRole("button", { name: "Continue" }).click();
+		await dialog.getByLabel("Grams").fill("34");
 
 		for (const nutrient of [
 			{ label: /^Calories \(kcal\)/, value: "160" },
@@ -419,8 +404,6 @@ test("manual entry shows duplicate and move actions for the selected list", asyn
 		]) {
 			await dialog.getByLabel(nutrient.label).fill(nutrient.value);
 		}
-		await dialog.getByRole("button", { name: "Continue" }).click();
-		await dialog.getByRole("button", { name: "Continue" }).click();
 
 		await expect(
 			dialog.getByRole("button", { name: "Move to Fridge" }),
@@ -535,7 +518,8 @@ test("@mobile a reviewed product correction reveals sharing evidence without a v
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	await barcodeInput.fill(reviewedUpdateTimingBarcode);
 	await barcodeInput.press("Tab");
@@ -544,9 +528,7 @@ test("@mobile a reviewed product correction reveals sharing evidence without a v
 	).toBeVisible();
 	await dialog.getByRole("button", { name: "Autofill" }).click();
 
-	await dialog.getByRole("tab", { name: "Macros" }).click();
 	await dialog.getByLabel(/^Total Fat \(g\)/).fill("0");
-	await dialog.getByRole("tab", { name: "Share" }).click();
 	await expect(
 		dialog.getByText(/You changed package details for this saved ingredient/i),
 	).toBeVisible();
@@ -649,7 +631,7 @@ test("manual entry shows one message when its reference catalog response is unav
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
 	await dialog.getByLabel("Food name").fill("Reference data regression food");
 	await dialog.getByRole("button", { name: "Category" }).click();
 	const categorySearch = dialog.getByRole("searchbox", {
@@ -663,9 +645,7 @@ test("manual entry shows one message when its reference catalog response is unav
 		.getByRole("button", { name: "Protein Bars", exact: true })
 		.first()
 		.click();
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	await dialog.getByLabel("Gram weight (g)").fill("100");
-	await dialog.getByRole("button", { name: "Continue" }).click();
+	await dialog.getByLabel("Grams").fill("100");
 
 	await expect(
 		dialog.getByText(expectedManualEntryReferenceDataUnavailableMessage),
@@ -710,17 +690,16 @@ test("manual barcode entry shows input-bound progress until lookup finishes", as
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	const loadingFrame = barcodeInput.locator("xpath=parent::span");
-	const continueButton = dialog.getByRole("button", { name: "Continue" });
 	await barcodeInput.fill("4006381333931");
 
 	await expect(loadingFrame).toHaveAttribute("aria-busy", "true");
 	await expect(
 		loadingFrame.getByRole("status", { name: "Checking barcode sources" }),
 	).toBeVisible();
-	await expect(continueButton).toBeDisabled();
 
 	await lookupStarted;
 	releaseLookup();
@@ -728,7 +707,6 @@ test("manual barcode entry shows input-bound progress until lookup finishes", as
 	await expect(
 		loadingFrame.getByRole("status", { name: "Checking barcode sources" }),
 	).toHaveCount(0);
-	await expect(continueButton).toBeEnabled();
 });
 
 test("barcode autofill keeps internal unmapped source nutrition out of user copy and calculations", async ({
@@ -794,7 +772,8 @@ test("barcode autofill keeps internal unmapped source nutrition out of user copy
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
 	await dialog.getByLabel("UPC / Barcode").fill(barcode);
 	await dialog.getByLabel("UPC / Barcode").press("Tab");
 	await expect(
@@ -805,10 +784,8 @@ test("barcode autofill keeps internal unmapped source nutrition out of user copy
 	await expect(dialog).toContainText(
 		"1 nutrition value was accepted and retained from the source",
 	);
-	await expect(dialog).toContainText("Review 1 in Macros");
 	await expect(dialog).not.toContainText("mapping review");
 	await expect(dialog).not.toContainText("nutrition calculations");
-	await dialog.getByRole("tab", { name: "Macros" }).click();
 	await expect(dialog.getByLabel("Calories (kcal)")).toHaveValue("100");
 });
 
@@ -854,7 +831,8 @@ test("a source product can save privately without optional photos", async ({
 	const openProductAtShare = async () => {
 		await page.goto("/ingredients/fridge/manual-entry");
 		await waitForAppReady(page);
-		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+		const dialog = page.getByRole("dialog", { name: "Type it in" });
+		await openMoreFromLabel(dialog);
 		const barcodeInput = dialog.getByLabel("UPC / Barcode");
 		await barcodeInput.fill(optionalPhotoProductBarcode);
 		await barcodeInput.press("Tab");
@@ -862,33 +840,8 @@ test("a source product can save privately without optional photos", async ({
 			dialog.getByText("Caramel Rice Crisps · Quaker", { exact: true }),
 		).toBeVisible();
 		await dialog.getByRole("button", { name: "Autofill" }).click();
-		const shareTab = dialog.getByRole("tab", { name: "Share" });
-		const relationshipRulesLoading = dialog.getByText(
-			"Nutrition validation rules are still loading. Try again in a moment.",
-		);
-		if ((await shareTab.getAttribute("aria-selected")) !== "true") {
-			await shareTab.click();
-			if (await relationshipRulesLoading.isVisible()) {
-				await expect(relationshipRulesLoading).toBeHidden();
-				await shareTab.click();
-			}
-		}
-		await expect(shareTab).toHaveAttribute("aria-selected", "true");
-		await shareTab.click();
-		if (await relationshipRulesLoading.isVisible()) {
-			await expect(relationshipRulesLoading).toBeHidden();
-			await shareTab.click();
-		}
-		await expect(shareTab).toHaveAttribute("aria-selected", "true");
-		await expect(
-			dialog.getByText("16 barcode nutrients filled", { exact: true }),
-		).toBeVisible();
-		// Calories is required for every save, so the summary names it on its own.
-		await expect(
-			dialog
-				.getByRole("region", { name: "Ingredient summary" })
-				.getByText("110.0kcal", { exact: true }),
-		).toBeVisible();
+		// Calories is required for every save, and the product fills it in.
+		await expect(dialog.getByLabel(/^Calories \(kcal\)/)).toHaveValue(/^110/);
 		return dialog;
 	};
 
@@ -903,24 +856,25 @@ test("a source product can save privately without optional photos", async ({
 		await expect(dialog.getByLabel("Nutrition facts label")).toHaveCount(0);
 		await expect(dialog.getByLabel("Barcode", { exact: true })).toHaveCount(0);
 
-		const addIngredient = dialog.getByRole("button", {
-			name: "Add Ingredient",
+		const savePrivately = dialog.getByRole("button", {
+			name: "Save just for me",
 		});
 		const privateShareToggle = dialog.getByLabel("Share with community");
 		// Sharing starts on by default after a barcode check that is held here;
-		// adding must wait for its answer instead of saving under a choice it may
+		// saving must wait for its answer instead of saving under a choice it may
 		// change.
 		await expect(
 			dialog.getByText("Checking this barcode before sharing").first(),
 		).toBeVisible();
-		await expect(addIngredient).toBeDisabled();
+		await expect(savePrivately).toBeDisabled();
 		releaseShareValidation();
 		await expect(privateShareToggle).toBeChecked();
-		await expect(addIngredient).toBeEnabled();
+		await expect(
+			dialog.getByRole("button", { name: "Save and share" }),
+		).toBeEnabled();
 
-		await privateShareToggle.click();
-		await expect(privateShareToggle).not.toBeChecked();
-		await addIngredient.click();
+		// A private save stays one tap while sharing is on.
+		await savePrivately.click();
 		await expect(dialog).toBeHidden();
 
 		const { data: privateFoods, error: privateFoodError } = await supabase
@@ -1009,7 +963,8 @@ test("an optional source product photo enters moderation", async ({
 	try {
 		await page.goto("/ingredients/fridge/manual-entry");
 		await waitForAppReady(page);
-		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+		const dialog = page.getByRole("dialog", { name: "Type it in" });
+		await openMoreFromLabel(dialog);
 		const barcodeInput = dialog.getByLabel("UPC / Barcode");
 		await barcodeInput.fill(optionalPhotoProductBarcode);
 		await barcodeInput.press("Tab");
@@ -1017,21 +972,6 @@ test("an optional source product photo enters moderation", async ({
 			dialog.getByText("Caramel Rice Crisps · Quaker", { exact: true }),
 		).toBeVisible();
 		await dialog.getByRole("button", { name: "Autofill" }).click();
-		const shareTab = dialog.getByRole("tab", { name: "Share" });
-		const relationshipRulesLoading = dialog.getByText(
-			"Nutrition validation rules are still loading. Try again in a moment.",
-		);
-		await expect(async () => {
-			if (await relationshipRulesLoading.isVisible()) {
-				await expect(relationshipRulesLoading).toBeHidden();
-			}
-			if ((await shareTab.getAttribute("aria-selected")) !== "true") {
-				await shareTab.click();
-			}
-			await expect(shareTab).toHaveAttribute("aria-selected", "true", {
-				timeout: 1_000,
-			});
-		}).toPass({ timeout: 20_000 });
 		const publicShareToggle = dialog.getByLabel("Share with community");
 		await expect(publicShareToggle).toBeChecked({ timeout: 30_000 });
 
@@ -1055,7 +995,7 @@ test("an optional source product photo enters moderation", async ({
 			dialog.getByText(/caramel-rice-crisps-front\.jpg/),
 		).toBeVisible();
 		await expect(publicShareToggle).toBeChecked();
-		const addButton = dialog.getByRole("button", { name: "Add Ingredient" });
+		const addButton = dialog.getByRole("button", { name: "Save and share" });
 		await expect(addButton).toBeEnabled({ timeout: 2_000 });
 		await addButton.click();
 		await expect.poll(() => intakeRequestCount).toBe(1);
@@ -1110,7 +1050,8 @@ test("@desktop @mobile @compatibility front-photo upload stays responsive before
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	await barcodeInput.fill(optionalPhotoProductBarcode);
 	await barcodeInput.press("Tab");
@@ -1118,16 +1059,6 @@ test("@desktop @mobile @compatibility front-photo upload stays responsive before
 		dialog.getByText("Caramel Rice Crisps · Quaker", { exact: true }),
 	).toBeVisible();
 	await dialog.getByRole("button", { name: "Autofill" }).click();
-	const shareTab = dialog.getByRole("tab", { name: "Share" });
-	await shareTab.click();
-	const relationshipRulesLoading = dialog.getByText(
-		"Nutrition validation rules are still loading. Try again in a moment.",
-	);
-	if (await relationshipRulesLoading.isVisible()) {
-		await expect(relationshipRulesLoading).toBeHidden();
-		await shareTab.click();
-	}
-	await expect(shareTab).toHaveAttribute("aria-selected", "true");
 	const shareToggle = dialog.getByLabel("Share with community");
 	await expect(shareToggle).toBeChecked({ timeout: 30_000 });
 
@@ -1232,7 +1163,7 @@ test("@desktop @mobile @compatibility front-photo upload stays responsive before
 	});
 	const responsiveness = await destinationResponsiveness;
 	await expect(
-		dialog.getByRole("button", { name: "Add Ingredient" }),
+		dialog.getByRole("button", { name: "Save and share" }),
 	).toBeEnabled();
 	await expect(
 		dialog.getByRole("button", { name: "Place automatically" }),
@@ -1261,14 +1192,13 @@ test("@desktop @mobile @compatibility front-photo upload stays responsive before
 		.poll(() => scrollRegion.evaluate((element) => element.scrollTop))
 		.toBeGreaterThan(0);
 
-	await dialog.getByRole("button", { name: "Back" }).click();
-	await expect(dialog.getByRole("tab", { name: "Extended" })).toHaveAttribute(
-		"aria-selected",
-		"true",
-	);
+	// Both saves stay reachable under the long photo section.
+	await expect(
+		dialog.getByRole("button", { name: "Save just for me" }),
+	).toBeInViewport();
 });
 
-test("regulated alcohol lookup keeps sparse nutrition honest before Share", async ({
+test("regulated alcohol lookup keeps sparse nutrition honest", async ({
 	page,
 }) => {
 	await page.route(
@@ -1324,7 +1254,8 @@ test("regulated alcohol lookup keeps sparse nutrition honest before Share", asyn
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	await barcodeInput.fill("850027056715");
 	await barcodeInput.press("Tab");
@@ -1332,21 +1263,19 @@ test("regulated alcohol lookup keeps sparse nutrition honest before Share", asyn
 		dialog.getByText("Straightaway Espresso Martini · Straightaway"),
 	).toBeVisible();
 	await dialog.getByRole("button", { name: "Autofill" }).click();
-	await expect(
-		dialog.getByText("Straightaway Espresso Martini", { exact: true }),
-	).toBeVisible();
-	await dialog.getByRole("tab", { name: "Servings" }).click();
+	await expect(dialog.getByLabel("Food name")).toHaveValue(
+		"Straightaway Espresso Martini",
+	);
 
 	await expect(dialog.getByLabel("Label format optional")).toHaveText(
 		"Alcohol beverage label",
 	);
 	await expect(dialog.getByLabel("Alcohol by volume (%) *")).toHaveValue("20");
-	await expect(dialog.getByLabel("Gram weight (g) optional")).toHaveValue("");
+	await expect(dialog.getByLabel("Grams")).toHaveValue("");
 	await expect(
 		dialog.getByText("No package serving was reported"),
 	).toBeVisible();
 
-	await dialog.getByRole("button", { name: "Continue" }).click();
 	await expect(
 		dialog.getByText(/legally omit standard nutrition/i),
 	).toBeVisible();
@@ -1354,16 +1283,8 @@ test("regulated alcohol lookup keeps sparse nutrition honest before Share", asyn
 		"aria-required",
 		"true",
 	);
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	await expect(
-		dialog.getByText(
-			"No nutrition values were reported; missing values remain unknown",
-		),
-	).toBeVisible();
-	await expect(
-		dialog.getByText("Alcohol beverage label · 20% ABV · 100 mL"),
-	).toBeVisible();
+	// Nothing was reported, so nothing is filled in as a zero.
+	await expect(dialog.getByLabel("Calories (kcal)")).toHaveValue("");
 });
 
 test("the DB-backed category picker searches, selects, and restores focus", async ({
@@ -1372,7 +1293,7 @@ test("the DB-backed category picker searches, selects, and restores focus", asyn
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
 
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
 	await dialog.getByLabel("Food name").fill("Playwright lentil bowl");
 	const categoryTrigger = dialog.getByRole("button", { name: "Category" });
 	await expect(categoryTrigger).toBeEnabled();
@@ -1443,13 +1364,13 @@ test("the category picker remains keyboard-operable and unclipped at 200% zoom",
 			document.documentElement.style.zoom = "2";
 		});
 
-		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+		const dialog = page.getByRole("dialog", { name: "Type it in" });
+		await openMoreFromLabel(dialog);
 		const foodName = dialog.getByLabel("Food name");
 		await foodName.fill("Chocolate Dough Protein Bar");
 		await expect
 			.poll(() => heldProductNames.has("Chocolate Dough Protein Bar"))
 			.toBe(true);
-		const brandInput = dialog.getByLabel("Brand");
 		const categoryTrigger = dialog.getByRole("button", { name: "Category" });
 		await expect(categoryTrigger).toHaveCount(1);
 		await expect(categoryTrigger).toHaveAttribute("aria-busy", "true");
@@ -1466,7 +1387,7 @@ test("the category picker remains keyboard-operable and unclipped at 200% zoom",
 		releaseCategoryRequests();
 		await expect(categoryTrigger).toBeEnabled();
 		await expect(categoryTrigger).toHaveAttribute("aria-expanded", "false");
-		await brandInput.focus();
+		await foodName.focus();
 		await page.keyboard.press("Tab");
 		await expect(categoryTrigger).toBeFocused();
 		await page.keyboard.press("Enter");
@@ -1591,7 +1512,7 @@ test("manual entry renders every approved DB nutrient group and field", async ({
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
 	await dialog.getByLabel("Food name").fill("DB Nutrient Group Test");
 	await dialog.getByRole("button", { name: "Category" }).click();
 	const categorySearch = dialog.getByRole("searchbox", {
@@ -1605,155 +1526,139 @@ test("manual entry renders every approved DB nutrient group and field", async ({
 		.getByRole("button", { name: "Protein Bars", exact: true })
 		.first()
 		.click();
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	await dialog.getByLabel("Gram weight (g)").fill("100");
-	await expect(
-		dialog.getByRole("switch", { name: "Volume or item amount" }),
-	).not.toBeChecked();
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	const privateMacroGroups = nutrientCatalog.macros.map((group) => ({
+	await dialog.getByLabel("Grams").fill("100");
+	// The first screen holds only the group a save depends on; the rest of the
+	// label waits, collapsed, under More from the label.
+	const isCoreGroup = (group: (typeof nutrientCatalog.macros)[number]) =>
+		group.fields.some(
+			(field) => field.required || field.requiredForPrivateSave,
+		);
+	const coreGroups = nutrientCatalog.macros
+		.filter(isCoreGroup)
+		.map((group) => ({
+			// A single always-open group needs no heading of its own.
+			title: "",
+			fields: group.fields.map((field) => ({
+				...field,
+				required: field.requiredForPrivateSave,
+			})),
+		}));
+	const moreGroups = [
+		...nutrientCatalog.macros.filter((group) => !isCoreGroup(group)),
+		...nutrientCatalog.extended,
+	].map((group) => ({
 		...group,
-		fields: group.fields.map((field) => ({
-			...field,
-			required: field.requiredForPrivateSave,
-		})),
+		fields: group.fields.map((field) => ({ ...field, required: false })),
 	}));
+	expect(coreGroups).toHaveLength(1);
 	expect(
-		privateMacroGroups
+		coreGroups
 			.flatMap((group) => group.fields)
 			.filter((field) => field.required)
 			.map((field) => field.label),
 	).toEqual(["Calories (kcal)"]);
 
-	await expectManualEntryNutrientGroupOpenStates(
-		dialog,
-		privateMacroGroups.map((_, index) => index === 0),
-	);
-	await expectRenderedManualEntryNutrientGroups(dialog, privateMacroGroups);
-	for (const group of await dialog.locator(".manual-nutrients__group").all()) {
-		await expect(group.locator(".manual-nutrients__group-count")).toHaveText(
-			/^0 of \d+$/,
+	const coreSection = dialog.locator('[data-manual-entry-section="macros"]');
+	const moreSection = dialog.locator('[data-manual-entry-section="extended"]');
+	await expect
+		.poll(() => readRenderedManualEntryNutrientGroups(coreSection))
+		.toEqual(
+			coreGroups.map((group) => ({
+				title: group.title,
+				fields: group.fields.map(({ label, required }) => ({
+					label,
+					required,
+				})),
+			})),
 		);
+	await expect(dialog.getByLabel(/^Calories \(kcal\)/)).toBeVisible();
+	await expect(
+		dialog.locator("summary").filter({ hasText: "More from the label" }),
+	).toBeVisible();
+	await expect(dialog.getByLabel("UPC / Barcode")).toBeHidden();
+
+	// The refusal is shown where the person is looking, not above the visible fields.
+	await dialog.getByRole("button", { name: "Save just for me" }).click();
+	await expect(
+		dialog.getByText("Calories is required").first(),
+	).toBeInViewport();
+	await dialog.getByLabel(/^Calories \(kcal\)/).fill("120");
+	await expect(dialog.getByText("Calories is required")).toHaveCount(0);
+
+	await openMoreFromLabel(dialog);
+	await expect(dialog.getByLabel("UPC / Barcode")).toBeVisible();
+	const moreNutrientGroups = moreSection.locator(".manual-nutrients__group");
+	const allMoreGroupsClosed = moreGroups.map(() => false);
+	await expectManualEntryNutrientGroupOpenStates(
+		moreSection,
+		allMoreGroupsClosed,
+	);
+	for (let index = 0; index < moreGroups.length; index += 1) {
+		await expect(
+			moreNutrientGroups.nth(index).locator("summary .text-badge"),
+		).toHaveText("Optional");
+		await expect(
+			moreNutrientGroups.nth(index).locator(".manual-nutrients__group-count"),
+		).toHaveText(/^0 of \d+$/);
 	}
+	await expect(
+		moreSection.locator(".manual-nutrients__fields .text-badge"),
+	).toHaveCount(0);
 	await expect(
 		dialog.locator(".manual-nutrients__group", { hasText: "Mineral details" }),
 	).toHaveCount(0);
-	await expect(dialog.getByLabel(/^Total Sugars \(g\)/)).toHaveCount(1);
 
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	// The refusal is shown where the person is looking, not above the visible fields.
-	await expect(dialog.getByText("Calories is required")).toBeInViewport();
-	await expect(dialog.getByRole("tab", { name: "Macros" })).toHaveAttribute(
-		"aria-current",
-		"step",
-	);
-	await dialog.getByLabel(/^Calories \(kcal\)/).fill("120");
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	await expect(dialog.getByRole("tab", { name: "Extended" })).toHaveAttribute(
-		"aria-current",
-		"step",
-	);
+	const vitaminsIndex = findNutrientGroupIndex(moreGroups, "vitamin");
+	const mineralsIndex = findNutrientGroupIndex(moreGroups, "mineral");
+	const aminoAcidsIndex = findNutrientGroupIndex(moreGroups, "amino");
+	const expectedOpenStates = [...allMoreGroupsClosed];
 
-	const extendedGroups = dialog.locator(".manual-nutrients__group");
-	const allExtendedGroupsClosed = nutrientCatalog.extended.map(() => false);
-	await expectManualEntryNutrientGroupOpenStates(
-		dialog,
-		allExtendedGroupsClosed,
-	);
-	for (let index = 0; index < nutrientCatalog.extended.length; index += 1) {
-		await expect(
-			extendedGroups.nth(index).locator("summary .text-badge"),
-		).toHaveCount(1);
-		await expect(
-			extendedGroups.nth(index).locator("summary .text-badge"),
-		).toHaveText("Optional");
-	}
-	await expect(
-		dialog.locator(".manual-nutrients__fields .text-badge"),
-	).toHaveCount(0);
-
-	const vitaminsIndex = findNutrientGroupIndex(
-		nutrientCatalog.extended,
-		"vitamin",
-	);
-	const mineralsIndex = findNutrientGroupIndex(
-		nutrientCatalog.extended,
-		"mineral",
-	);
-	const aminoAcidsIndex = findNutrientGroupIndex(
-		nutrientCatalog.extended,
-		"amino",
-	);
-	const expectedOpenStates = [...allExtendedGroupsClosed];
-
-	await extendedGroups.nth(vitaminsIndex).locator("summary").click();
+	await moreNutrientGroups.nth(vitaminsIndex).locator("summary").click();
 	expectedOpenStates[vitaminsIndex] = true;
-	await expectManualEntryNutrientGroupOpenStates(dialog, expectedOpenStates);
-	const vitaminInput = extendedGroups
+	await expectManualEntryNutrientGroupOpenStates(
+		moreSection,
+		expectedOpenStates,
+	);
+	const vitaminInput = moreNutrientGroups
 		.nth(vitaminsIndex)
 		.locator(".manual-nutrients__fields input")
 		.first();
+	const vitaminCount = moreNutrientGroups
+		.nth(vitaminsIndex)
+		.locator(".manual-nutrients__group-count");
+	const vitaminFieldCount = moreGroups[vitaminsIndex].fields.length;
 	await vitaminInput.fill("1.25");
-	await expect(
-		extendedGroups.nth(vitaminsIndex).locator(".manual-nutrients__group-count"),
-	).toHaveText(`1 of ${nutrientCatalog.extended[vitaminsIndex].fields.length}`);
+	await expect(vitaminCount).toHaveText(`1 of ${vitaminFieldCount}`);
 	await vitaminInput.fill("0");
-	await expect(
-		extendedGroups.nth(vitaminsIndex).locator(".manual-nutrients__group-count"),
-	).toHaveText(`1 of ${nutrientCatalog.extended[vitaminsIndex].fields.length}`);
+	await expect(vitaminCount).toHaveText(`1 of ${vitaminFieldCount}`);
 	await vitaminInput.fill("");
-	await expect(
-		extendedGroups.nth(vitaminsIndex).locator(".manual-nutrients__group-count"),
-	).toHaveText(`0 of ${nutrientCatalog.extended[vitaminsIndex].fields.length}`);
+	await expect(vitaminCount).toHaveText(`0 of ${vitaminFieldCount}`);
 	await vitaminInput.fill("1.25");
 
-	await extendedGroups.nth(mineralsIndex).locator("summary").click();
+	await moreNutrientGroups.nth(mineralsIndex).locator("summary").click();
 	expectedOpenStates[mineralsIndex] = true;
-	await expectManualEntryNutrientGroupOpenStates(dialog, expectedOpenStates);
+	await expectManualEntryNutrientGroupOpenStates(
+		moreSection,
+		expectedOpenStates,
+	);
 
-	await extendedGroups.nth(aminoAcidsIndex).locator("summary").click();
+	await moreNutrientGroups.nth(aminoAcidsIndex).locator("summary").click();
 	expectedOpenStates[aminoAcidsIndex] = true;
-	await expectManualEntryNutrientGroupOpenStates(dialog, expectedOpenStates);
+	await expectManualEntryNutrientGroupOpenStates(
+		moreSection,
+		expectedOpenStates,
+	);
 
-	await extendedGroups.nth(mineralsIndex).locator("summary").click();
+	await moreNutrientGroups.nth(mineralsIndex).locator("summary").click();
 	expectedOpenStates[mineralsIndex] = false;
-	await expectManualEntryNutrientGroupOpenStates(dialog, expectedOpenStates);
-
-	await extendedGroups.nth(vitaminsIndex).locator("summary").click();
-	expectedOpenStates[vitaminsIndex] = false;
-	await expectManualEntryNutrientGroupOpenStates(dialog, expectedOpenStates);
-	await extendedGroups.nth(vitaminsIndex).locator("summary").click();
-	expectedOpenStates[vitaminsIndex] = true;
-	await expectManualEntryNutrientGroupOpenStates(dialog, expectedOpenStates);
+	await expectManualEntryNutrientGroupOpenStates(
+		moreSection,
+		expectedOpenStates,
+	);
 	await expect(vitaminInput).toHaveValue("1.25");
 
-	await dialog.getByRole("button", { name: "Back", exact: true }).click();
-	await expect(dialog.getByRole("tab", { name: "Macros" })).toHaveAttribute(
-		"aria-current",
-		"step",
-	);
-	await dialog.getByRole("button", { name: "Continue" }).click();
-	await expect(dialog.getByRole("tab", { name: "Extended" })).toHaveAttribute(
-		"aria-current",
-		"step",
-	);
-	await expectManualEntryNutrientGroupOpenStates(
-		dialog,
-		allExtendedGroupsClosed,
-	);
-	await extendedGroups.nth(vitaminsIndex).locator("summary").click();
-	await expect(
-		extendedGroups
-			.nth(vitaminsIndex)
-			.locator(".manual-nutrients__fields input")
-			.first(),
-	).toHaveValue("1.25");
-
-	await expectRenderedManualEntryNutrientGroups(
-		dialog,
-		nutrientCatalog.extended,
-	);
-	await expect(dialog.getByLabel(/^Total Sugars \(g\)/)).toHaveCount(0);
+	// Every group and field label comes from the database, in its order.
+	await expectRenderedManualEntryNutrientGroups(moreSection, moreGroups);
 });
 
 test("canonical categories persist across saved cards and nutrition details", async ({
@@ -1807,7 +1712,7 @@ test("canonical categories persist across saved cards and nutrition details", as
 
 		await page.goto("/ingredients/fridge/manual-entry");
 		await waitForAppReady(page);
-		const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+		const dialog = page.getByRole("dialog", { name: "Type it in" });
 		await dialog.getByLabel("Food name").fill(canonicalCategoryDisplayTestName);
 		await dialog.getByRole("button", { name: "Category" }).click();
 		const categorySearch = dialog.getByRole("searchbox", {
@@ -1821,9 +1726,7 @@ test("canonical categories persist across saved cards and nutrition details", as
 			.getByRole("button", { name: "Protein Bars", exact: true })
 			.first()
 			.click();
-		await dialog.getByRole("button", { name: "Continue" }).click();
-		await dialog.getByLabel("Gram weight (g)").fill("50");
-		await dialog.getByRole("button", { name: "Continue" }).click();
+		await dialog.getByLabel("Grams").fill("50");
 
 		const requiredNutrients = [
 			{ label: /^Calories \(kcal\)/, value: "200" },
@@ -1835,9 +1738,7 @@ test("canonical categories persist across saved cards and nutrition details", as
 		for (const nutrient of requiredNutrients) {
 			await dialog.getByLabel(nutrient.label).fill(nutrient.value);
 		}
-		await dialog.getByRole("button", { name: "Continue" }).click();
-		await dialog.getByRole("button", { name: "Continue" }).click();
-		await dialog.getByRole("button", { name: "Add Ingredient" }).click();
+		await dialog.getByRole("button", { name: "Save just for me" }).click();
 		await expect(page).toHaveURL(
 			/\/ingredients\/fridge\/nutrition\/-\d+(?:\?actions=hide)?$/,
 		);

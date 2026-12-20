@@ -245,7 +245,7 @@
 			bind:element={manualEntryButton}
 			variant="outline"
 			onclick={() => openEntry("manual", manualEntryButton)}
-			>Enter from a label</RoundedActionButton
+			>Type it in</RoundedActionButton
 		>
 	</div>
 	{#if isGuest && canScan}<p class="ingredient-picker__hint">

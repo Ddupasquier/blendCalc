@@ -20,6 +20,7 @@
 		productName,
 		sourceCategories,
 		warningMessage = "",
+		autoSelectFromName = false,
 		onChange,
 		onStatusChange = () => {},
 	}: FoodCategoryPickerProps = $props();
@@ -46,9 +47,9 @@
 	const responseCache = new Map<string, FoodCategoryPickerData>();
 
 	const hasOptions = $derived(
-		data.suggestions.length > 0
-		|| data.common.length > 0
-		|| data.results.length > 0,
+		data.suggestions.length > 0 ||
+			data.common.length > 0 ||
+			data.results.length > 0,
 	);
 	const showInitialOptions = $derived(!query.trim());
 	const resultAnnouncement = $derived(
@@ -69,6 +70,7 @@
 	};
 
 	const selectOption = (option: FoodCategoryPickerOption) => {
+		autoSelectedId = "";
 		onChange(option);
 		query = "";
 		closePicker(true);
@@ -92,7 +94,9 @@
 
 	$effect(() => {
 		const currentProductName = productName.trim();
-		const currentSourceCategories = sourceCategories.map((value) => value.trim());
+		const currentSourceCategories = sourceCategories.map((value) =>
+			value.trim(),
+		);
 		const currentQuery = open ? query.trim() : "";
 		const requestKey = JSON.stringify([
 			currentProductName,
@@ -125,7 +129,10 @@
 				})
 				.catch((requestError: unknown) => {
 					if (controller.signal.aborted || sequence !== requestSequence) return;
-					console.error("[food categories] Picker request failed", requestError);
+					console.error(
+						"[food categories] Picker request failed",
+						requestError,
+					);
 					error = getUserFacingErrorMessage(requestError, {
 						fallback: "We couldn't load food categories. Try again.",
 						network:
@@ -147,6 +154,35 @@
 
 	$effect(() => {
 		onStatusChange({ error, hasOptions, loading });
+	});
+
+	// The best match for the typed name fills the category once typing pauses,
+	// and keeps following the name until the person picks one themselves.
+	const AUTO_SELECT_PAUSE_MS = 500;
+	const AUTO_SELECT_MIN_NAME_LENGTH = 3;
+	let autoSelectedId = $state("");
+	const pickedFromName = $derived(
+		Boolean(autoSelectedId) && autoSelectedId === selectedId,
+	);
+	$effect(() => {
+		const suggestion = data.suggestions[0];
+		if (
+			!autoSelectFromName ||
+			loading ||
+			open ||
+			!suggestion ||
+			productName.trim().length < AUTO_SELECT_MIN_NAME_LENGTH ||
+			sourceCategories.length > 0 ||
+			(selectedId && selectedId !== autoSelectedId) ||
+			suggestion.id === selectedId
+		) {
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			autoSelectedId = suggestion.id;
+			onChange(suggestion);
+		}, AUTO_SELECT_PAUSE_MS);
+		return () => window.clearTimeout(timer);
 	});
 </script>
 
@@ -172,6 +208,12 @@
 		{/if}
 	</RoundedActionButton>
 
+	{#if pickedFromName && !open}
+		<small class="food-category-picker__picked">
+			Picked from the name. Change it if it looks wrong.
+		</small>
+	{/if}
+
 	{#if open}
 		<div
 			id={panelId}
@@ -183,11 +225,9 @@
 			onkeydown={handlePickerKeydown}
 		>
 			<label class="food-category-picker__search">
-				<span class="food-category-picker__search-label">Search categories</span>
-				<InputLoadingFrame
-					loading={loading}
-					loadingLabel="Searching categories"
+				<span class="food-category-picker__search-label">Search categories</span
 				>
+				<InputLoadingFrame {loading} loadingLabel="Searching categories">
 					<span class="food-category-picker__search-control">
 						<Search class="food-category-picker__search-icon" />
 						<input
@@ -212,7 +252,10 @@
 				</StatusMessage>
 			{:else if showInitialOptions}
 				{#if data.suggestions.length}
-					<section class="food-category-picker__group" aria-labelledby={suggestionsTitleId}>
+					<section
+						class="food-category-picker__group"
+						aria-labelledby={suggestionsTitleId}
+					>
 						<div class="food-category-picker__group-heading">
 							<h3 id={suggestionsTitleId}>Suggested</h3>
 							<small>Based on this ingredient’s source details</small>
@@ -234,7 +277,10 @@
 				{/if}
 
 				{#if data.common.length}
-					<section class="food-category-picker__group" aria-labelledby={commonTitleId}>
+					<section
+						class="food-category-picker__group"
+						aria-labelledby={commonTitleId}
+					>
 						<div class="food-category-picker__group-heading">
 							<h3 id={commonTitleId}>Common categories</h3>
 							<small>Verified across multiple food sources</small>
@@ -255,7 +301,10 @@
 					</section>
 				{/if}
 			{:else if !loading}
-				<section class="food-category-picker__group" aria-labelledby={resultsTitleId}>
+				<section
+					class="food-category-picker__group"
+					aria-labelledby={resultsTitleId}
+				>
 					<div class="food-category-picker__group-heading">
 						<h3 id={resultsTitleId}>Search results</h3>
 					</div>

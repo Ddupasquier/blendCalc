@@ -505,7 +505,19 @@ describe("custom foods", () => {
 				servingMeasureQuantity: 1.5,
 				servingMeasureUnit: "cup",
 			}),
-		).toBe("1.5 cup");
+		).toBe("1.5 cups");
+		expect(
+			buildCustomServingLabel({
+				servingMeasureQuantity: 1,
+				servingMeasureUnit: "cup",
+			}),
+		).toBe("1 cup");
+		expect(
+			buildCustomServingLabel({
+				servingMeasureQuantity: 2,
+				servingMeasureUnit: "tbsp",
+			}),
+		).toBe("2 tbsp");
 	});
 
 	it("retains unmapped source nutrients as review evidence instead of nutrition math", () => {

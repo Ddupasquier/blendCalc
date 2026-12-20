@@ -62,10 +62,9 @@ label {
 	font-weight: $app-font-weight-bold;
 	text-transform: uppercase;
 
+	// Block text keeps the required mark beside the last word when a label wraps.
 	span {
-		display: inline-flex;
-		align-items: center;
-		gap: $app-gap-xs;
+		display: block;
 		letter-spacing: $app-letter-spacing-data;
 	}
 
@@ -88,4 +87,16 @@ label {
 	font-size: $app-font-size-md;
 	font-weight: $app-font-weight-medium;
 	text-transform: none;
+}
+
+// The few values every save asks for sit side by side.
+.manual-nutrients__group--static .manual-nutrients__fields {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: end;
+}
+
+@media (min-width: $app-breakpoint-md) {
+	.manual-nutrients__group--static .manual-nutrients__fields {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
 }
