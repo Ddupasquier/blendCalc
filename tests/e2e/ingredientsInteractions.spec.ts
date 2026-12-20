@@ -499,13 +499,136 @@ test("Add ingredient groups search, barcode and manual entry in one routed view"
 		entry.getByRole("button", { name: "Search foods", exact: true }),
 	).toHaveCount(0);
 	await expect(
-		entry.getByRole("button", { name: "Scan barcode" }),
+		entry.getByRole("button", { name: "Scan the barcode" }),
 	).toBeVisible();
-	await entry
-		.getByRole("button", { name: "Enter from a label", exact: true })
-		.click();
+	await entry.getByRole("button", { name: "Type it in", exact: true }).click();
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 });
+
+const ADD_INGREDIENT_VIEWPORTS = [
+	{ name: "phone", width: 390, height: 844, dialog: false },
+	{ name: "portrait tablet", width: 820, height: 1180, dialog: false },
+	{ name: "landscape tablet", width: 1180, height: 820, dialog: true },
+	{ name: "desktop", width: 1440, height: 900, dialog: true },
+] as const;
+
+test(
+	"Add ingredient keeps both ways to add at every width and centers on desktop",
+	{ tag: "@compatibility" },
+	async ({ page }, testInfo) => {
+		test.skip(
+			!testInfo.project.name.startsWith("desktop-"),
+			"The test sets its own phone, tablet and desktop viewports.",
+		);
+		test.setTimeout(120_000);
+
+		for (const viewport of ADD_INGREDIENT_VIEWPORTS) {
+			await test.step(viewport.name, async () => {
+				await page.setViewportSize({
+					width: viewport.width,
+					height: viewport.height,
+				});
+				await page.goto("/ingredients/fridge");
+				await waitForAppReady(page);
+				const add = page.getByRole("button", {
+					name: "Add ingredient",
+					exact: true,
+				});
+				// Opened from the keyboard so closing can hand focus back in every engine.
+				await add.focus();
+				await page.keyboard.press("Enter");
+				const entry = page.getByRole("dialog", {
+					name: "Add ingredient",
+					exact: true,
+				});
+				const search = entry.getByRole("combobox", {
+					name: "Search ingredients",
+				});
+				await expect(search).toBeFocused();
+
+				// Before a search the two methods are full cards under the field.
+				const methods = entry.getByRole("region", {
+					name: "Not listed? Add it yourself",
+				});
+				const scan = methods.getByRole("button", { name: "Scan the barcode" });
+				const typeIt = methods.getByRole("button", { name: "Type it in" });
+				await expect(scan).toBeVisible();
+				await expect(typeIt).toBeVisible();
+				await expect(scan).toContainText("Fastest");
+
+				// Measure only after the opening motion has settled.
+				await expect
+					.poll(async () => {
+						const first = await scan.boundingBox();
+						await page.waitForTimeout(150);
+						const second = await scan.boundingBox();
+						return first && second ? Math.abs(first.x - second.x) : Number.NaN;
+					})
+					.toBe(0);
+				const panel = await entry.locator(".sheet-base__panel").boundingBox();
+				expect(panel).not.toBeNull();
+				if (viewport.dialog) {
+					await expect(entry).toHaveAttribute("aria-modal", "true");
+					expect(panel!.x).toBeGreaterThan(24);
+					expect(panel!.x + panel!.width).toBeLessThan(viewport.width - 24);
+					const leftGap = panel!.x;
+					const rightGap = viewport.width - panel!.x - panel!.width;
+					expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(2);
+				} else {
+					expect(panel!.width).toBeGreaterThan(viewport.width * 0.6);
+				}
+				for (const method of [scan, typeIt]) {
+					const box = await method.boundingBox();
+					expect(box).not.toBeNull();
+					expect(box!.x).toBeGreaterThanOrEqual(0);
+					expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+					expect(box!.height).toBeGreaterThanOrEqual(44);
+				}
+
+				// With results both methods stay reachable in one compact row.
+				await search.fill("oat");
+				await expect(entry.getByRole("row").first()).toBeVisible();
+				await expect(scan).toBeInViewport();
+				await expect(typeIt).toBeInViewport();
+				await expect(scan).not.toContainText("Fastest", {
+					useInnerText: true,
+				});
+				const scanRow = await scan.boundingBox();
+				const typeRow = await typeIt.boundingBox();
+				expect(Math.abs(scanRow!.y - typeRow!.y)).toBeLessThanOrEqual(2);
+
+				await page.keyboard.press("Escape");
+				await page.keyboard.press("Escape");
+				await expect(entry).toHaveCount(0);
+				await expect(page).toHaveURL(/\/ingredients\/fridge$/);
+				if (viewport.dialog) {
+					await expect(add).toBeFocused();
+				}
+			});
+		}
+	},
+);
+
+test(
+	"the desktop Add ingredient dialog closes on a click outside it",
+	{ tag: "@compatibility" },
+	async ({ page }, testInfo) => {
+		test.skip(
+			!testInfo.project.name.startsWith("desktop-"),
+			"The centered dialog exists only from the desktop breakpoint up.",
+		);
+		await page.goto("/ingredients/fridge/search");
+		await waitForAppReady(page);
+		const entry = page.getByRole("dialog", {
+			name: "Add ingredient",
+			exact: true,
+		});
+		await expect(entry).toBeVisible();
+		await page.mouse.click(12, 12);
+		await expect(entry).toHaveCount(0);
+		await expect(page).toHaveURL(/\/ingredients\/fridge$/);
+	},
+);
 
 test(
 	"empty ingredient lists explain the unified Add ingredient flow",
@@ -563,7 +686,7 @@ test(
 		).toBeVisible();
 		await emulateWebKitClickFocus(page);
 		await entry
-			.getByRole("button", { name: "Scan barcode", exact: true })
+			.getByRole("button", { name: "Scan the barcode", exact: true })
 			.click();
 		await expect(page).toHaveURL(
 			/\/ingredients\/fridge\/search\/barcode-scanner$/,
@@ -577,7 +700,7 @@ test(
 		await expect(page).toHaveURL(/\/ingredients\/fridge\/search$/);
 		await expect(entry).toBeVisible();
 		await expect(
-			entry.getByRole("button", { name: "Scan barcode", exact: true }),
+			entry.getByRole("button", { name: "Scan the barcode", exact: true }),
 		).toBeFocused();
 		await entry
 			.getByRole("button", { name: "Back to ingredients", exact: true })
@@ -1510,7 +1633,7 @@ test(
 			.getByRole("button", { name: "Add ingredient", exact: true })
 			.click();
 		await expect(
-			page.getByRole("button", { name: "Enter from a label", exact: true }),
+			page.getByRole("button", { name: "Type it in", exact: true }),
 		).toBeVisible();
 	},
 );

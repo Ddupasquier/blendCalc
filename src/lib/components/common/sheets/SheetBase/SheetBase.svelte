@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { fade, fly } from "svelte/transition";
+	import { fade, fly, scale } from "svelte/transition";
 	import type { SheetBaseProps } from "./types";
 	import {
 		DIALOG_FOCUSABLE_SELECTOR,
@@ -25,6 +25,7 @@
 		aboveNav = true,
 		fill = false,
 		comfortable = false,
+		desktopDialog = false,
 		className = "",
 		panelClass = "",
 		returnFocusTarget: explicitReturnFocusTarget,
@@ -32,6 +33,19 @@
 		onClose = () => {},
 	}: SheetBaseProps = $props();
 	let sheetElement = $state<HTMLDivElement | null>(null);
+	// Matches $app-breakpoint-desktop, where a desktopDialog sheet is a centered dialog.
+	const DESKTOP_DIALOG_MEDIA_QUERY = "(min-width: 64rem)";
+	let desktopWidth = $state(false);
+	$effect(() => {
+		if (!desktopDialog || typeof window.matchMedia !== "function") return;
+		const query = window.matchMedia(DESKTOP_DIALOG_MEDIA_QUERY);
+		const update = () => (desktopWidth = query.matches);
+		update();
+		query.addEventListener("change", update);
+		return () => query.removeEventListener("change", update);
+	});
+	const centered = $derived(desktopDialog && desktopWidth);
+	const isModal = $derived(modal || centered);
 	let returnFocusTarget: HTMLElement | null = null;
 	let wasOpen = false;
 
@@ -65,7 +79,7 @@
 			onClose();
 			return;
 		}
-		if (modal && sheetElement) trapDialogFocus(event, sheetElement);
+		if (isModal && sheetElement) trapDialogFocus(event, sheetElement);
 	};
 
 	const backdropDismissal = createBackdropDismissal({
@@ -94,7 +108,8 @@
 			sheetElement,
 			explicitReturnFocusTarget ?? returnFocusTarget,
 			{
-				preserveOutsideFocus: !modal && explicitReturnFocusTarget === undefined,
+				preserveOutsideFocus:
+					!isModal && explicitReturnFocusTarget === undefined,
 			},
 		);
 	});
@@ -112,6 +127,14 @@
 					easing: MOTION_EASING_FUNCTION.spatial,
 				},
 	);
+	const panelTransition = (node: Element) =>
+		centered
+			? scale(node, {
+					start: 0.97,
+					duration: getMotionSafeDuration(MOTION_DURATION_MS.feedback),
+					easing: MOTION_EASING_FUNCTION.spatial,
+				})
+			: fly(node, transitionOptions);
 </script>
 
 <svelte:window
@@ -146,16 +169,20 @@
 			!aboveNav ? "sheet-base--full-viewport" : "",
 			fill ? "sheet-base--fill" : "",
 			comfortable ? "sheet-base--comfortable" : "",
+			desktopDialog ? "sheet-base--desktop-dialog" : "",
 			className,
 		]
 			.filter(Boolean)
 			.join(" ")}
 		role="dialog"
-		aria-modal={modal ? "true" : undefined}
+		aria-modal={isModal ? "true" : undefined}
 		aria-label={labelledby ? undefined : label}
 		aria-labelledby={labelledby}
 		tabindex="-1"
 		onclick={(event) => {
+			// The centered dialog's own surround is its backdrop.
+			if (centered && closeOnBackdrop && event.target === event.currentTarget)
+				onClose();
 			// Links must reach the page router; keep other sheet clicks contained.
 			if (
 				!(event.target instanceof Element) ||
@@ -174,7 +201,8 @@
 			]
 				.filter(Boolean)
 				.join(" ")}
-			transition:fly={transitionOptions}
+			in:panelTransition
+			out:panelTransition
 		>
 			{@render children()}
 		</div>

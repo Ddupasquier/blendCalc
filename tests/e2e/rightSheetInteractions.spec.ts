@@ -115,7 +115,7 @@ const expectRightSheetOwnsVisibleContentArea = async (page: Page) => {
 	expect(geometry!.edgesOwnedBySheet).toBe(true);
 };
 
-test("ingredient search fills the app content area and closes with Escape", async ({
+test("ingredient search fills the compact content area, centers on desktop and closes with Escape", async ({
 	page,
 }) => {
 	for (const viewport of [
@@ -154,7 +154,15 @@ test("ingredient search fills the app content area and closes with Escape", asyn
 			page.getByRole("dialog", { name: "Add ingredient", exact: true }),
 		).toBeVisible();
 		await waitForRightSheetToSettle(page);
-		await expectRightSheetOwnsVisibleContentArea(page);
+		if (viewport.width === 390) {
+			await expectRightSheetOwnsVisibleContentArea(page);
+		} else {
+			// From the desktop breakpoint up the search is a centered modal dialog;
+			// ingredientsInteractions.spec.ts owns its geometry.
+			await expect(
+				page.getByRole("dialog", { name: "Add ingredient", exact: true }),
+			).toHaveAttribute("aria-modal", "true");
+		}
 
 		await page.keyboard.press("Escape");
 		await expect(page).toHaveURL(/\/ingredients\/fridge$/);

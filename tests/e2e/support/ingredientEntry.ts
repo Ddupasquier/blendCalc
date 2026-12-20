@@ -20,7 +20,7 @@ export const openIngredientSearch = async (page: Page) => {
 /** Follow the same unified entry a user sees, including its routed search view. */
 export const openManualIngredientEntry = async (page: Page) => {
 	const method = page.getByRole("button", {
-		name: "Enter from a label",
+		name: "Type it in",
 		exact: true,
 	});
 	if (!(await method.isVisible()))

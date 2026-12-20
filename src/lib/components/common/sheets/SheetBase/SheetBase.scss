@@ -187,4 +187,25 @@ $viewport-height-dynamic: 100dvh;
 			calc((100vw - #{$app-desktop-form-width} - #{$app-desktop-nav-width}) / 2)
 		);
 	}
+
+	// A desktopDialog right sheet: a centered modal dialog over the dimmed page.
+	.sheet-base--right.sheet-base--desktop-dialog {
+		inset: 0;
+		// Stays under bottom sheets and their backdrop, which can open from the dialog.
+		z-index: 109;
+		align-items: center;
+		padding: $app-gap-lg;
+		background: $app-shell-overlay-backdrop;
+
+		.sheet-base__panel--right {
+			width: 100%;
+			max-width: $app-desktop-form-width;
+			height: min(44rem, 100%);
+			padding: $app-gap-lg $app-gap-lg 0;
+			overflow: hidden;
+			background: $app-shell-surface-page;
+			border: 1px solid $app-shell-border-subtle;
+			border-radius: $app-shell-radius-sheet;
+		}
+	}
 }

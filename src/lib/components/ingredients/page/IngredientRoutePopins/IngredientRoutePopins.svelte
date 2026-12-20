@@ -164,6 +164,7 @@
 <RightSheet
 	open={searchViewOpen}
 	labelledby="ingredient-search-view-title"
+	desktopDialog
 	onClose={onCloseSearch}
 >
 	<IngredientSearchView
