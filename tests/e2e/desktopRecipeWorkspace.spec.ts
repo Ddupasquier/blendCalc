@@ -77,7 +77,7 @@ test("desktop recipe amounts stay visible and update nutrition while the picker 
 		});
 
 		await page
-			.getByRole("region", { name: "Mix builder", exact: true })
+			.locator(".mix-header")
 			.getByRole("button", { name: "Add ingredient", exact: true })
 			.click();
 		const picker = page.getByRole("dialog", {

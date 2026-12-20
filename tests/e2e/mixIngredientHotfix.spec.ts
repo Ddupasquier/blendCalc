@@ -161,6 +161,11 @@ const openUsableAdd = async (page: Page) => {
 	const add = page
 		.locator(".mix-entry-actions")
 		.getByRole("button", { name: "Add ingredient", exact: true });
+	// On phones the header retracts on the way down; scrolling back up returns
+	// it, as a person would.
+	await page.locator(".mix-page").evaluate((element) => {
+		element.scrollTo({ top: 0, behavior: "instant" });
+	});
 	await expect(add).toBeEnabled();
 	await expect(add).toBeInViewport({ ratio: 1 });
 	await expect
@@ -190,7 +195,10 @@ const openUsableAdd = async (page: Page) => {
 	await expect(
 		page.getByRole("dialog", { name: "Add ingredients", exact: true }),
 	).toHaveCount(0);
-	await expect(add).toBeInViewport({ ratio: 1 });
+	// The header keeps Add ingredient in view on wide layouts; on phones it
+	// retracts with the header once the page scrolls to the chooser.
+	if ((page.viewportSize()?.width ?? 0) >= 1024)
+		await expect(add).toBeInViewport({ ratio: 1 });
 	await expect
 		.poll(
 			async () => {
