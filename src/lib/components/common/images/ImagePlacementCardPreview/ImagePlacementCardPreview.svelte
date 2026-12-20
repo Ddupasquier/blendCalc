@@ -60,6 +60,7 @@
 		{imageUrl}
 		{alt}
 		{value}
+		loading="eager"
 		onGeometryChange={handleGeometryChange}
 		{onError}
 	/>

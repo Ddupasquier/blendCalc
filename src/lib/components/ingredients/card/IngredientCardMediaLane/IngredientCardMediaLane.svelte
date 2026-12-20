@@ -9,6 +9,7 @@
 		value,
 		fallback,
 		decorative = false,
+		loading = "lazy",
 		onGeometryChange,
 		onError,
 	}: IngredientCardMediaLaneProps = $props();
@@ -29,6 +30,7 @@
 			alt={alt ?? ""}
 			{value}
 			{horizontalMovement}
+			{loading}
 			{onGeometryChange}
 			{onError}
 		/>

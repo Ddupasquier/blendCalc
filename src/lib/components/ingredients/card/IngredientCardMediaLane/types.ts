@@ -10,6 +10,7 @@ export type IngredientCardMediaLaneProps = {
 	value?: CardImagePlacementValue;
 	fallback?: Snippet;
 	decorative?: boolean;
+	loading?: "eager" | "lazy";
 	onGeometryChange?: (geometry: ImagePlacementGeometry) => void;
 	onError?: () => void;
 };
