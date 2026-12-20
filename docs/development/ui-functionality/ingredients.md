@@ -23,8 +23,13 @@ the baseline for other views.
   require saving ingredients.
 - Keep Search your ingredients and the saved-list filter together, separate from the prominent Add ingredient action. Saved-list search uses the existing server-owned query, with bounded debounce and stale-response suppression.
   A truly empty list hides that search and filter, because there is nothing to search yet.
-  The opened Add ingredient view starts on the food search with its field focused;
-  Scan barcode and Enter from a label sit in one row just above it as the other ways to add.
+  The opened Add ingredient view starts on the food search with its field focused.
+  Before a search, `Not listed? Add it yourself` sits under the field with Scan the
+  barcode first and Type it in second; once results show, the same two methods stay
+  in one compact row pinned under the list. From the desktop breakpoint up the view
+  is a centered modal dialog over the dimmed page that closes on Escape, the Back
+  control or a click outside; narrower widths, including portrait tablets, keep the
+  full-content view.
   Preserve the route's Fridge/Shopping destination for all methods.
 - Keep Fridge/Shopping List tabs available, including their counts and at least a
   `44px` combined target. Do not add a competing floating creation button.

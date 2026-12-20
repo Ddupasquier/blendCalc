@@ -265,7 +265,7 @@ const waitForBottomSheetToSettle = async (dialog: Locator) => {
 		.toBe(true);
 };
 
-const expectIngredientSearchEntersFromRight = async (
+const expectIngredientSearchEntryMotion = async (
 	page: Page,
 	listRoute: "/ingredients/fridge" | "/ingredients/shopping",
 ) => {
@@ -288,13 +288,20 @@ const expectIngredientSearchEntersFromRight = async (
 
 	expect(entryAnimation).toHaveLength(1);
 	expect(entryAnimation[0]?.duration).toBeGreaterThan(0);
+	// From the desktop breakpoint up the view is a centered dialog that scales in;
+	// narrower widths slide the full view in from the right.
+	const centered = (page.viewportSize()?.width ?? 0) >= 1024;
 	expect(entryAnimation[0]?.keyframes?.at(0)).toMatchObject({
 		opacity: "0",
-		transform: expect.stringMatching(/^translate\(100%(?:, 0px)?\)$/),
+		transform: centered
+			? "scale(0.97)"
+			: expect.stringMatching(/^translate\(100%(?:, 0px)?\)$/),
 	});
 	expect(entryAnimation[0]?.keyframes?.at(-1)).toMatchObject({
 		opacity: "1",
-		transform: expect.stringMatching(/^translate\((?:0%|0px)(?:, 0px)?\)$/),
+		transform: centered
+			? expect.stringMatching(/^(?:scale\(1\)|none)$/)
+			: expect.stringMatching(/^translate\((?:0%|0px)(?:, 0px)?\)$/),
 	});
 	await expect
 		.poll(() => panel.evaluate((element) => element.getAnimations().length))
@@ -587,14 +594,14 @@ test("short and filled bottom sheets honor shared responsive height bounds", asy
 	}
 });
 
-test("ingredient search enters from the right in both saved-list contexts", async ({
+test("ingredient search enters with its width's motion in both saved-list contexts", async ({
 	page,
 }) => {
-	await expectIngredientSearchEntersFromRight(page, "/ingredients/fridge");
+	await expectIngredientSearchEntryMotion(page, "/ingredients/fridge");
 	await page.getByRole("button", { name: "Back to ingredients" }).click();
 	await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 
-	await expectIngredientSearchEntersFromRight(page, "/ingredients/shopping");
+	await expectIngredientSearchEntryMotion(page, "/ingredients/shopping");
 	await page.getByRole("button", { name: "Back to ingredients" }).click();
 	await expect(page).toHaveURL(/\/ingredients\/shopping$/);
 
@@ -648,7 +655,7 @@ test("search scanner and saved-list sort return to the active search context", a
 			name: "Search ingredients",
 		});
 		const scannerButton = searchDialog.getByRole("button", {
-			name: "Scan barcode",
+			name: "Scan the barcode",
 		});
 		const sortButton = searchDialog.getByRole("button", {
 			name: "Filter and sort ingredients",

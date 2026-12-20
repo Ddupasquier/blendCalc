@@ -8,6 +8,7 @@
 		labelledby,
 		className = "",
 		panelClass = "",
+		desktopDialog = false,
 		onClose = () => {},
 		children,
 	}: RightSheetProps = $props();
@@ -20,6 +21,7 @@
 	{labelledby}
 	modal={false}
 	backdrop={false}
+	{desktopDialog}
 	{className}
 	{panelClass}
 	{onClose}
