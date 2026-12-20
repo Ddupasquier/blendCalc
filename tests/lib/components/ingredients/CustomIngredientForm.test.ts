@@ -1,5 +1,11 @@
 import { tick } from "svelte";
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const customFoodMocks = vi.hoisted(() => ({
@@ -689,86 +695,233 @@ describe("CustomIngredientForm", () => {
 		);
 	});
 
-	it("shows product lookup progress before scanned product details", async () => {
-		const scrollIntoView = vi.fn();
+	const scannedBarcode: BarcodeScanResult = {
+		value: "4006381333931",
+		canonicalValue: "04006381333931",
+		format: "ean_13",
+		platform: "web-zxing",
+		captureMethod: "linear-scan",
+	};
+	const scannedProductDraft = {
+		barcode: scannedBarcode.canonicalValue,
+		name: "Reference tomato product",
+		nameProvenance: "source" as const,
+		brandOwner: "Reference brand",
+		servingLabel: "100g serving",
+		servingWeightGrams: 100,
+		nutrients: makeTestNutrients({
+			calories: 18,
+			fat: 0.2,
+			carbs: 3.9,
+			fiber: 1.2,
+			sugar: 2.6,
+			protein: 0.9,
+			sodium: 5,
+		}),
+		reportedNutrientIds: [1008, 1004, 1005, 1079, 2000, 1003, 1093],
+		categories: ["Other"],
+		resolvedCategory: "Other",
+		categoryResolution: createTestCategoryResolution("other", "Other"),
+		source: "usda" as const,
+		sourceLabel: "USDA FDC",
+		sourceReference: "12345",
+	};
+
+	const scanBarcodeInForm = async (
+		lookup: BarcodeLookupResult | Promise<BarcodeLookupResult>,
+		props: Record<string, unknown> = {},
+	) => {
 		Object.defineProperty(Element.prototype, "scrollIntoView", {
 			configurable: true,
-			value: scrollIntoView,
+			value: vi.fn(),
 		});
 		let scannerCallbacks: BarcodeScannerCallbacks | undefined;
-		let resolveLookup!: (result: BarcodeLookupResult) => void;
-		const lookupPromise = new Promise<BarcodeLookupResult>((resolve) => {
-			resolveLookup = resolve;
-		});
 		barcodeScannerMocks.startWebBarcodeScanner.mockImplementation(
 			async (_video: HTMLVideoElement, callbacks: BarcodeScannerCallbacks) => {
 				scannerCallbacks = callbacks;
 				return vi.fn();
 			},
 		);
-		barcodeLookupMocks.lookupBarcodeProduct.mockReturnValueOnce(lookupPromise);
-
+		barcodeLookupMocks.lookupBarcodeProduct.mockReturnValueOnce(
+			Promise.resolve(lookup),
+		);
+		const onCreate = vi.fn();
 		render(CustomIngredientForm, {
-			props: { onCreate: vi.fn(), scanSignal: 1 },
+			props: { onCreate, scanSignal: 1, ...props },
 		});
-
 		await waitFor(() =>
 			expect(barcodeScannerMocks.startWebBarcodeScanner).toHaveBeenCalledOnce(),
 		);
-		const scanResult: BarcodeScanResult = {
-			value: "4006381333931",
-			canonicalValue: "04006381333931",
-			format: "ean_13",
-			platform: "web-zxing",
-			captureMethod: "linear-scan",
-		};
-		scannerCallbacks?.onDetected(scanResult);
+		scannerCallbacks?.onDetected(scannedBarcode);
+		return { onCreate };
+	};
 
-		expect(
-			await screen.findByRole("status", { name: /finding product details/i }),
-		).toBeInTheDocument();
-		expect(
-			screen.queryByLabelText("Ingredient summary"),
-		).not.toBeInTheDocument();
-		expect(screen.getByLabelText(/share with community/i)).toBeDisabled();
-
-		resolveLookup({
-			status: "found",
-			draft: {
-				barcode: scanResult.canonicalValue,
-				name: "Reference tomato product",
-				nameProvenance: "source",
-				brandOwner: "Reference brand",
-				servingLabel: "100g serving",
-				servingWeightGrams: 100,
-				nutrients: makeTestNutrients({
-					calories: 18,
-					fat: 0.2,
-					carbs: 3.9,
-					fiber: 1.2,
-					sugar: 2.6,
-					protein: 0.9,
-					sodium: 5,
-				}),
-				reportedNutrientIds: [1008, 1004, 1005, 1079, 2000, 1003, 1093],
-				categories: ["Other"],
-				resolvedCategory: "Other",
-				categoryResolution: createTestCategoryResolution("other", "Other"),
-				source: "usda",
-				sourceLabel: "USDA FDC",
-				sourceReference: "12345",
-			},
+	it("shows lookup progress, then one confirmation card for a scanned product", async () => {
+		let resolveLookup!: (result: BarcodeLookupResult) => void;
+		const lookupPromise = new Promise<BarcodeLookupResult>((resolve) => {
+			resolveLookup = resolve;
 		});
+		await scanBarcodeInForm(lookupPromise);
+
+		expect(
+			await screen.findByRole("region", { name: "Finding your product" }),
+		).toBeInTheDocument();
+		expect(screen.getByLabelText(/food name/i)).not.toBeVisible();
+		expect(
+			screen.queryByRole("button", { name: /add to fridge/i }),
+		).not.toBeInTheDocument();
+
+		resolveLookup({ status: "found", draft: scannedProductDraft });
+
+		const region = await screen.findByRole("region", {
+			name: "Is this your product?",
+		});
+		await waitFor(() => expect(region).toHaveFocus());
+		const card = within(region);
+		expect(card.getByText("Reference tomato product")).toBeInTheDocument();
+		expect(card.getByText("Reference brand · Other")).toBeInTheDocument();
+		expect(card.getByText("Barcode 04006381333931")).toBeInTheDocument();
+		expect(card.getByText(/^per serving · /i)).toBeInTheDocument();
+		expect(
+			card.getByText(/filled in from USDA FDC, with 3 more values/i),
+		).toBeInTheDocument();
+		expect(screen.getByLabelText(/food name/i)).not.toBeVisible();
+		// The form's own save button stays out of the way of the card's actions.
+		expect(
+			screen.getAllByRole("button", { name: /add to fridge/i }),
+		).toHaveLength(1);
+
+		await fireEvent.click(
+			card.getByRole("button", { name: /see all 7 values/i }),
+		);
+		expect(
+			within(
+				document.getElementById("scan-review-values") as HTMLElement,
+			).getByText(/sodium/i),
+		).toBeInTheDocument();
+	});
+
+	it("opens the filled-in form from Fix something", async () => {
+		await scanBarcodeInForm({ status: "found", draft: scannedProductDraft });
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Fix something" }),
+		);
 
 		await waitFor(() =>
 			expect(
-				screen.queryByRole("status", { name: /finding product details/i }),
+				screen.queryByRole("region", { name: "Is this your product?" }),
 			).not.toBeInTheDocument(),
 		);
+		expect(screen.getByLabelText(/food name/i)).toBeVisible();
 		expect(screen.getByLabelText(/food name/i)).toHaveValue(
 			"Reference tomato product",
 		);
-		await waitFor(() => expect(scrollIntoView).toHaveBeenCalledOnce());
+	});
+
+	it("saves a complete scanned product from the card in one tap", async () => {
+		validateBarcodeProductForSharing.mockResolvedValue({
+			status: "matched",
+			barcode: scannedProductDraft.barcode,
+			draft: scannedProductDraft,
+			defaultSharingAllowed: true,
+		});
+		const { onCreate } = await scanBarcodeInForm({
+			status: "found",
+			draft: scannedProductDraft,
+		});
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: /add to fridge/i }),
+		);
+
+		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+		expect(ingredientListMocks.addFoodToIngredientList).toHaveBeenCalledWith(
+			MIX_STORAGE_KEYS.fridge,
+			expect.objectContaining({ description: "Reference Tomato Product" }),
+		);
+		// The default sharing check finished before the save, so the product was
+		// shared as the default asks.
+		expect(validateBarcodeProductForSharing).toHaveBeenCalled();
+	});
+
+	it("asks in the form for what a scanned product still needs to be shared", async () => {
+		const { onCreate } = await scanBarcodeInForm({
+			status: "found",
+			draft: scannedProductDraft,
+		});
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: /add to fridge/i }),
+		);
+
+		await waitFor(() =>
+			expect(screen.getByLabelText(/food name/i)).toBeVisible(),
+		);
+		expect(onCreate).not.toHaveBeenCalled();
+		expect(
+			screen.getByRole("button", { name: /save just for me/i }),
+		).toBeInTheDocument();
+	});
+
+	it("offers Finish it when a scanned product is missing a required detail", async () => {
+		await scanBarcodeInForm({
+			status: "found",
+			draft: {
+				...scannedProductDraft,
+				categories: [],
+				resolvedCategory: undefined,
+				categoryResolution: undefined,
+			},
+		});
+
+		const finish = await screen.findByRole("button", { name: "Finish it" });
+		expect(
+			screen.queryByRole("button", { name: /add to fridge/i }),
+		).not.toBeInTheDocument();
+		expect(screen.getByText(/a few details are still missing/i)).toBeVisible();
+
+		await fireEvent.click(finish);
+		await waitFor(() =>
+			expect(screen.getByLabelText(/food name/i)).toBeVisible(),
+		);
+	});
+
+	it("shows one card with Type it in when a scanned barcode is not found", async () => {
+		await scanBarcodeInForm({
+			status: "not-found",
+			barcode: scannedBarcode.canonicalValue,
+		});
+
+		expect(
+			await screen.findByRole("region", {
+				name: "We don't have this one yet",
+			}),
+		).toBeInTheDocument();
+		expect(screen.getByText("Barcode 04006381333931")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Scan again" })).toBeVisible();
+
+		await fireEvent.click(screen.getByRole("button", { name: "Type it in" }));
+		await waitFor(() =>
+			expect(screen.getByLabelText(/food name/i)).toBeVisible(),
+		);
+		expect(screen.getByLabelText(/upc \/ barcode/i)).toHaveValue(
+			"04006381333931",
+		);
+	});
+
+	it("reopens the scanner from Scan again", async () => {
+		const onScanAgain = vi.fn();
+		await scanBarcodeInForm(
+			{ status: "found", draft: scannedProductDraft },
+			{ onScanAgain },
+		);
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Scan again" }),
+		);
+
+		expect(onScanAgain).toHaveBeenCalledOnce();
 	});
 
 	it("requires explicit package ABV for a regulated alcohol label", async () => {

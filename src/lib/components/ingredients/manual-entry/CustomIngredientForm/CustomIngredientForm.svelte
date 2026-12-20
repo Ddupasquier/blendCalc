@@ -8,6 +8,14 @@
 	import { getMotionSafeScrollBehavior } from "$lib/utils/animation/motion";
 	import type { BarcodeScanResult } from "$lib/utils/barcode/types";
 	import type { FoodCategoryPickerOption } from "$lib/utils/food/categories/categoryPicker";
+	import BarcodeScanReviewCard from "$lib/components/ingredients/manual-entry/BarcodeScanReviewCard/BarcodeScanReviewCard.svelte";
+	import type {
+		BarcodeScanReviewStatus,
+		BarcodeScanReviewValue,
+	} from "$lib/components/ingredients/manual-entry/BarcodeScanReviewCard/types";
+	import { getBarcodeProductSourceDisplayLabel } from "$lib/utils/barcode/productLookup";
+	import { NUTRIENT_IDS } from "$lib/utils/food/types";
+	import { formatNutrientUnitNameForDisplay } from "$lib/utils/food/nutrients/nutrientUnitNames";
 	import BarcodeScannerDialog from "$lib/components/ingredients/barcode/BarcodeScannerDialog/BarcodeScannerDialog.svelte";
 	import ManualEntryFormShell from "$lib/components/ingredients/manual-entry/ManualEntryFormShell/ManualEntryFormShell.svelte";
 	import ManualEntryStepContent from "$lib/components/ingredients/manual-entry/ManualEntryStepContent/ManualEntryStepContent.svelte";
@@ -66,6 +74,9 @@
 		scanSignal = 0,
 		onScannerClose,
 		onEnterBarcodeManually,
+		onScanDetected,
+		onScanAgain,
+		onScanReviewTitleChange,
 		moveConfirmationRouteOpen = false,
 		onMoveConfirmationOpen,
 		onMoveConfirmationClose,
@@ -130,6 +141,7 @@
 		form,
 		validation,
 		onScannerClose: () => onScannerClose?.(),
+		onScanDetected: () => (onScanDetected ?? onScannerClose)?.(),
 		onLookupStateChange: (lookingUp) => onLookupStateChange(lookingUp),
 		onError: setSubmissionError,
 		getAllowAutofill: () => allowBarcodeAutofill && !isGuest,
@@ -224,6 +236,7 @@
 	};
 
 	const resetForm = () => {
+		scanReview = null;
 		validation.clearStepWarning();
 		barcode.reset();
 		form.reset();
@@ -432,8 +445,128 @@
 		await focusBarcodeField();
 	};
 
+	// A scan result stands in for the form until the person saves it, chooses
+	// to change it or scans again. Corrections keep the form in view.
+	let scanReview = $state<"pending" | "found" | "not-found" | "error" | null>(
+		null,
+	);
+	const scanReviewStatus = $derived<BarcodeScanReviewStatus | null>(
+		scanReview === "found" && validation.blockingValidation
+			? "incomplete"
+			: scanReview,
+	);
+	const scanReviewTitles: Record<BarcodeScanReviewStatus, string> = {
+		pending: "Finding your product",
+		found: "Is this your product?",
+		incomplete: "Is this your product?",
+		"not-found": "We don't have this one yet",
+		error: "We couldn't look this up",
+	};
+	$effect(() => {
+		onScanReviewTitleChange?.(
+			scanReviewStatus ? scanReviewTitles[scanReviewStatus] : null,
+		);
+	});
+
+	const toScanReviewValue = (
+		field: ManualEntryNutrientDefinition,
+	): BarcodeScanReviewValue => ({
+		// The card shows the unit beside the amount, so a label never repeats it.
+		label: field.label.replace(/\s*\([^)]*\)\s*$/, ""),
+		value: form.getNutrientValue(field),
+		unit:
+			field.nutrientId === NUTRIENT_IDS.CALORIES
+				? ""
+				: formatNutrientUnitNameForDisplay(field.unitName),
+	});
+	const scanReviewCoreValues = $derived(
+		[
+			NUTRIENT_IDS.CALORIES,
+			NUTRIENT_IDS.FAT,
+			NUTRIENT_IDS.CARBS,
+			NUTRIENT_IDS.PROTEIN,
+		].flatMap((nutrientId) => {
+			const field = validation.nutrientFields.find(
+				(item) => item.nutrientId === nutrientId,
+			);
+			return field ? [toScanReviewValue(field)] : [];
+		}),
+	);
+	const scanReviewAllValues = $derived.by(() => {
+		const fieldIds = new Set(
+			validation.nutrientFields.map((field) => field.nutrientId),
+		);
+		return [
+			...validation.nutrientFields.map(toScanReviewValue),
+			// Values the source reported that the form has no field for yet.
+			...form.data.importedNutrients
+				.filter((nutrient) => !fieldIds.has(Number(nutrient.nutrientId)))
+				.map((nutrient) => ({
+					label: nutrient.nutrientName,
+					value: Number.isFinite(nutrient.value) ? nutrient.value : null,
+					unit: formatNutrientUnitNameForDisplay(nutrient.unitName),
+				})),
+		];
+	});
+	const scanReviewServingSummary = $derived(
+		form.data.usesInternal100GramBasis
+			? "Per 100 g"
+			: `Per serving · ${form.getResolvedServingLabel()}`,
+	);
+
+	// The card names the list a new product goes to; a move, a duplicate or a
+	// reviewed update keeps the wording the form uses.
+	const scanReviewActionLabel = $derived(
+		!onUseFood && displayedDestinationAction.kind === "add"
+			? `Add to ${getDestinationLabel(outcome.state.saveDestination)}`
+			: displayedDestinationAction.label,
+	);
+
+	const showScannedProductInForm = async (
+		focusTarget: "name" | "destination" = "name",
+	) => {
+		scanReview = null;
+		await tick();
+		await scrollToManualReview(focusTarget);
+	};
+
+	const fixScannedProduct = async () => {
+		const blocking = validation.blockingValidation;
+		if (scanReview === "found" && blocking) {
+			validation.markAllValidationAttempted();
+			validation.revealSection(blocking.step);
+		}
+		await showScannedProductInForm("name");
+	};
+
+	// One tap saves a complete product. Anything the save still needs, such as
+	// a photo for sharing or a move between lists, is asked for in the form.
+	const addScannedProduct = async () => {
+		await barcode.settleDefaultSharing();
+		await handleDestinationSubmit();
+		if (scanReview && !submission.state.saving) {
+			await showScannedProductInForm("destination");
+		}
+	};
+
+	const scanAgain = () => {
+		if (onScanAgain) {
+			onScanAgain();
+			return;
+		}
+		barcode.state.scannerOpen = canScan;
+	};
+
 	const handleBarcodeDetected = async (result: BarcodeScanResult) => {
+		const reviewsScan = !catalogSubmissionOnly;
+		if (reviewsScan) scanReview = "pending";
 		const completion = await barcode.handleBarcodeDetected(result);
+		if (completion.status === "superseded") return;
+		if (reviewsScan && completion.status !== "blocked") {
+			scanReview = completion.status;
+			return;
+		}
+		scanReview = null;
 		await scrollToManualReview(completion.focusTarget);
 	};
 
@@ -744,6 +877,7 @@
 		onSaveDestinationControl: (element) => {
 			saveDestinationControl = element;
 		},
+		actionsHidden: Boolean(scanReviewStatus),
 		onSubmit: handleDestinationSubmit,
 		onSavePrivately: handleSavePrivately,
 		onAddBarcodeToShare: () => void focusBarcodeField(),
@@ -869,7 +1003,37 @@
 		? "Correct product information"
 		: "Add custom ingredient"}
 >
-	<div class="custom-ingredient__options">
+	{#if scanReviewStatus}
+		<BarcodeScanReviewCard
+			status={scanReviewStatus}
+			name={validation.normalizedName}
+			brandOwner={form.data.brandOwner}
+			category={form.data.category}
+			barcode={form.data.barcode}
+			image={barcode.trustedProductImage}
+			servingSummary={scanReviewServingSummary}
+			coreValues={scanReviewCoreValues}
+			allValues={scanReviewAllValues}
+			sourceLabel={form.data.barcodeReferenceSourceDraft
+				? getBarcodeProductSourceDisplayLabel(
+						form.data.barcodeReferenceSourceDraft,
+					)
+				: ""}
+			message={form.data.barcodeMessage}
+			safetyAlerts={form.data.barcodeSafetyAlerts}
+			actionLabel={scanReviewActionLabel}
+			actionDisabled={displayedDestinationAction.disabled ||
+				displayedDestinationAction.kind === "checking"}
+			actionMessage={displayedDestinationAction.message}
+			error={submission.state.error}
+			saving={submission.state.saving || form.data.validatingBarcodeShare}
+			canScanAgain={canScan}
+			onAdd={() => void addScannedProduct()}
+			onFix={() => void fixScannedProduct()}
+			onScanAgain={scanAgain}
+		/>
+	{/if}
+	<div class="custom-ingredient__options" hidden={Boolean(scanReviewStatus)}>
 		<ManualEntryFormShell
 			saving={submission.state.saving}
 			lookingUpBarcode={barcode.state.lookingUpBarcode}

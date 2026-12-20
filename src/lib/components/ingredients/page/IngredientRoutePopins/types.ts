@@ -64,6 +64,10 @@ export type IngredientRoutePopinsProps = {
 	onCloseBarcodeScanner: () => void;
 	/** Leave a failed scanner for the manual entry barcode field. */
 	onEnterBarcodeManually: () => void;
+	/** A barcode was read: show its result in manual entry. */
+	onBarcodeDetected: () => void;
+	/** Reopen the scanner from a scan result. */
+	onScanAgain: () => void;
 	moveConfirmationRouteOpen: boolean;
 	onOpenMoveConfirmation: () => void;
 	onCloseMoveConfirmation: () => void;

@@ -1670,6 +1670,11 @@
 		barcodeScannerReturnFocusTarget = null;
 		openManualEntry();
 	}}
+	onBarcodeDetected={() => {
+		barcodeScannerReturnFocusTarget = null;
+		openManualEntry();
+	}}
+	onScanAgain={() => startBarcodeScan()}
 	moveConfirmationRouteOpen={ingredientRouteState.modal ===
 		INGREDIENT_ROUTE_MODALS.moveIngredient}
 	onOpenMoveConfirmation={openMoveConfirmation}
