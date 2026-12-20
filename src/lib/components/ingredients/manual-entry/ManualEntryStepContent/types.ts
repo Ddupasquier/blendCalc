@@ -5,10 +5,16 @@ import type { ServingsStepProps } from "../steps/ServingsStep/types";
 import type { ShareStepProps } from "../steps/ShareStep/types";
 
 export type ManualEntryStepContentProps = {
-	activeStep: ManualEntryStepId;
 	identity: IdentityStepProps;
 	servings: ServingsStepProps;
 	macros: NutrientStepProps;
 	extended: NutrientStepProps;
 	share: ShareStepProps;
+	/** Whether the collapsed label details are open. */
+	moreOpen: boolean;
+	/** Names the first groups behind the collapsed row, from the database. */
+	moreSummary: string;
+	warningMessage?: string;
+	warningStep?: ManualEntryStepId | null;
+	onMoreOpenChange: (open: boolean) => void;
 };

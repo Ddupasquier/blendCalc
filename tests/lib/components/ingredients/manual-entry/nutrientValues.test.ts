@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
 	buildSaveNutrients,
 	getPopulatedNutrientGroupCount,
-	getSummaryItems,
 	setManualNutrientState,
 } from "$lib/components/ingredients/manual-entry/utils/nutrientValues";
 import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
@@ -159,13 +158,5 @@ describe("manual-entry nutrient values", () => {
 				}),
 			]),
 		);
-	});
-	it("keeps missing summary values missing", () => {
-		expect(
-			getSummaryItems({
-				requiredFields: [proteinField],
-				getValue: () => null,
-			}),
-		).toEqual([expect.objectContaining({ value: null })]);
 	});
 });

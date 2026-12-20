@@ -7,6 +7,8 @@ export type FoodCategoryPickerProps = {
 	productName: string;
 	sourceCategories: string[];
 	warningMessage?: string;
+	/** Picks the best match for the typed name until the person chooses one. */
+	autoSelectFromName?: boolean;
 	onChange: (option: FoodCategoryPickerOption) => void;
 	onStatusChange?: (status: FoodCategoryPickerStatus) => void;
 };

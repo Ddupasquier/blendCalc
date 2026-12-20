@@ -3,11 +3,7 @@ import type { FoodTrackedField } from "$lib/utils/food/types";
 import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
 import type { NutritionLabelOcrApplyPayload } from "$lib/components/ingredients/manual-entry/formTypes";
 import { buildManualEntrySaveNutrients } from "$lib/components/ingredients/manual-entry/utils/customFoodPayload";
-import {
-	getOptionalNutrientCount,
-	getSummaryItems,
-	setManualNutrientState,
-} from "$lib/components/ingredients/manual-entry/utils/nutrientValues";
+import { setManualNutrientState } from "$lib/components/ingredients/manual-entry/utils/nutrientValues";
 import { getManualEntryFormResetState } from "$lib/components/ingredients/manual-entry/utils/formState";
 import { isVolumeOrCountServingMeasureUnit } from "$lib/utils/serving/servingMeasureCatalog";
 
@@ -36,14 +32,7 @@ export const createManualEntryFormState = () => {
 		});
 	};
 
-	const clearAutomaticCatalogSharing = () => {
-		if (data.shareSelectionSource !== "automatic") return;
-		data.shareWithCatalog = false;
-		data.shareSelectionSource = "none";
-	};
-
 	const markFieldAsUserEntered = (field: FoodTrackedField) => {
-		clearAutomaticCatalogSharing();
 		data.fieldProvenance = {
 			...data.fieldProvenance,
 			[field]: {
@@ -144,20 +133,6 @@ export const createManualEntryFormState = () => {
 			manualTouchedNutrientIds: data.manualTouchedNutrientIds,
 		});
 
-	const getOptionalNutrientTotal = (
-		nutrientFields: ManualEntryNutrientDefinition[],
-		requiredFields: ManualEntryNutrientDefinition[],
-	) =>
-		getOptionalNutrientCount(getSaveNutrients(nutrientFields), requiredFields);
-
-	const getSummaryNutrients = (
-		requiredFields: ManualEntryNutrientDefinition[],
-	) =>
-		getSummaryItems({
-			requiredFields,
-			getValue: getNutrientValue,
-		});
-
 	const getResolvedServingLabel = () =>
 		data.usesInternal100GramBasis
 			? "100g nutrition basis"
@@ -176,14 +151,11 @@ export const createManualEntryFormState = () => {
 		data,
 		reset,
 		restore,
-		clearAutomaticCatalogSharing,
 		markFieldAsUserEntered,
 		setNutrientValue,
 		getNutrientValue,
 		applyNutritionLabelOcr,
 		getSaveNutrients,
-		getOptionalNutrientTotal,
-		getSummaryNutrients,
 		getResolvedServingLabel,
 	};
 };

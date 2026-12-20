@@ -170,21 +170,12 @@
 				role="tab"
 				class="segmented-control__button"
 				class:segmented-control__button--active={isActive(option)}
-				class:segmented-control__button--completed={variant === "progress" &&
-					index <= activeIndex}
 				aria-selected={isActive(option)}
-				aria-current={variant === "progress" && isActive(option)
-					? "step"
-					: undefined}
 				aria-controls={option.controlsId}
 				tabindex={isActive(option) ? 0 : -1}
 				onclick={() => handleButtonClick(option, index)}
 				onkeydown={(event) => handleKeydown(event, index)}
 			>
-				{#if variant === "progress"}
-					<span class="segmented-control__progress-indicator" aria-hidden="true"
-					></span>
-				{/if}
 				<span class="segmented-control__label">{option.label}</span>
 				{#if option.count !== undefined}
 					<span class="segmented-control__count">{option.count}</span>

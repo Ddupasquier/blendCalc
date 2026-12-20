@@ -5,6 +5,7 @@ import type { Database } from "$lib/types/database.types";
 import { hasValidGtinCheckDigit } from "$lib/utils/barcode/barcode";
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import { createLocalQaServiceRoleDatabaseClient } from "./support/localQaDatabase";
+import { openMoreFromLabel } from "./support/ingredientEntry";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -261,12 +262,13 @@ test("guest product review uses real qualification, private evidence and an acto
 		expect(rejectedSubmissions.data).toEqual([]);
 
 		const dialog = page.getByRole("dialog", {
-			name: "Enter from a label",
+			name: "Type it in",
 			exact: true,
 		});
 		await dialog
 			.getByRole("textbox", { name: "Food name", exact: true })
 			.fill(productName);
+		await openMoreFromLabel(dialog);
 		await dialog
 			.getByRole("textbox", { name: /^UPC \/ Barcode/ })
 			.fill(barcode);
@@ -278,11 +280,7 @@ test("guest product review uses real qualification, private evidence and an acto
 			.getByRole("button", { name: "Protein Bars", exact: true })
 			.first()
 			.click();
-		await dialog.getByRole("button", { name: "Continue", exact: true }).click();
-		await dialog
-			.getByRole("spinbutton", { name: /^Gram weight \(g\)/ })
-			.fill("100");
-		await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+		await dialog.getByRole("spinbutton", { name: /^Grams/ }).fill("100");
 		for (const { label, value } of [
 			{ label: /^Calories \(kcal\)/, value: "185" },
 			{ label: /^Total Fat \(g\)/, value: "5" },
@@ -291,8 +289,6 @@ test("guest product review uses real qualification, private evidence and an acto
 			{ label: /^Sodium.*\(mg\)/, value: "100" },
 		])
 			await dialog.getByLabel(label).fill(value);
-		await dialog.getByRole("button", { name: "Continue", exact: true }).click();
-		await dialog.getByRole("button", { name: "Continue", exact: true }).click();
 		const share = dialog.getByRole("switch", {
 			name: "Submit product for review",
 			exact: true,

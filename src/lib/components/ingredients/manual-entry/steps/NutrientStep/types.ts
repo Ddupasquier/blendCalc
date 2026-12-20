@@ -13,7 +13,6 @@ export type NutrientStepProps = {
 	loading: boolean;
 	error: string;
 	helper: string;
-	sourceMessage?: string;
 	validationItems?: ManualEntryValidationItem[];
 	accordion?: boolean;
 	defaultOpenFirst?: boolean;
@@ -28,6 +27,4 @@ export type NutrientStepProps = {
 	onValueChange: (field: ManualEntryNutrientDefinition, value: string) => void;
 	isRequired: (field: ManualEntryNutrientDefinition) => boolean;
 	getGroupBadge?: (group: ManualEntryNutrientGroup) => string | undefined;
-	onBack: () => void;
-	onNext: () => void;
 };

@@ -4,7 +4,6 @@ import type {
 } from "$lib/utils/food/images/types";
 import type { FoodImageAsset, FoodSafetyAlert } from "$lib/utils/food/types";
 import type { IngredientListKey } from "$lib/utils/storage/client/ingredientLists";
-import type { ProductRegulatoryDisclosureProfile } from "$lib/utils/food/quality/nutritionCompletenessCatalog";
 import type { ManualEntryDestinationAction } from "$lib/components/ingredients/manual-entry/utils/listMembership";
 import type { ManualEntryCatalogMessageTone } from "$lib/components/ingredients/manual-entry/utils/submitFlow";
 import type {
@@ -16,7 +15,6 @@ import type { ProductEvidenceRole } from "$lib/utils/products/productEvidenceReq
 import type {
 	ManualEntryBarcodeShareMismatch,
 	ManualEntryStepId,
-	ManualEntrySummaryItem,
 	ManualEntryValidationItem,
 } from "../../formTypes";
 
@@ -24,9 +22,6 @@ export type ShareStepProps = {
 	normalizedName: string;
 	brandOwner: string;
 	activeCategory: string;
-	summaryNutrients: ManualEntrySummaryItem[];
-	optionalNutrientCount: number;
-	hasAcceptedBarcodeNutrients: boolean;
 	validationItems: ManualEntryValidationItem[];
 	barcodeMessage: string;
 	barcodeSafetyAlerts: FoodSafetyAlert[];
@@ -45,9 +40,6 @@ export type ShareStepProps = {
 	nutritionPhoto: File | null;
 	barcodePhoto: File | null;
 	imagePlacement: CardImagePlacementValue;
-	regulatoryDisclosureProfile: ProductRegulatoryDisclosureProfile | null;
-	alcoholByVolumePercent: number | null;
-	packageQuantityLabel: string;
 	usesNonstandardNutritionDisclosure: boolean;
 	saveDestination: IngredientListKey;
 	destinationAction: ManualEntryDestinationAction;
@@ -61,6 +53,8 @@ export type ShareStepProps = {
 	error: string;
 	/** Set when Save is blocked only by sharing: the step that holds the requirement. */
 	privateSaveOffer?: ManualEntryStepId | null;
+	/** Shows the photo slots once Save and share has asked for them. */
+	sharingDetailsOpen?: boolean;
 	placementMessage: string;
 	catalogMessage: string;
 	catalogMessageTone: ManualEntryCatalogMessageTone;
@@ -79,10 +73,10 @@ export type ShareStepProps = {
 	onNutritionPhotoChange: (file: File | null) => void;
 	onBarcodePhotoChange: (file: File | null) => void;
 	onSaveDestinationChange: (destination: IngredientListKey) => void;
-	onBack: () => void;
 	onSubmit: () => void | Promise<void>;
 	onSavePrivately?: () => void | Promise<void>;
-	onReviewSharingRequirement?: () => void;
+	/** Sharing needs a barcode; this takes the person to its field. */
+	onAddBarcodeToShare?: () => void;
 	onCatalogSubmissionComplete: () => void;
 	onConfirmMove: () => void | Promise<void>;
 	onCancelMove: () => void | Promise<void>;

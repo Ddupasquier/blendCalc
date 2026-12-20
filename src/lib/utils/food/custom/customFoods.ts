@@ -1,7 +1,7 @@
 import type { CloudDataContext } from "$lib/utils/storage/supabase/shared";
 import {
 	DEFAULT_MILLILITERS_PER_VOLUME_MEASURE,
-	SERVING_MEASURE_OPTIONS,
+	formatServingMeasureUnit,
 	getServingMeasureOption,
 	type ServingMeasureUnit,
 } from "$lib/utils/serving/servingMeasureCatalog";
@@ -202,12 +202,6 @@ const formatServingNumber = (value: number) => {
 	return String(Number(value.toFixed(2)));
 };
 
-const getServingUnitDisplay = (unit: ServingMeasureUnit) => {
-	const option = SERVING_MEASURE_OPTIONS.find((item) => item.value === unit);
-	const abbreviatedLabel = option?.label.match(/\(([^)]+)\)/)?.[1];
-	return abbreviatedLabel ?? option?.value ?? unit;
-};
-
 export const buildCustomServingLabel = ({
 	servingLabel,
 	servingWeightGrams,
@@ -226,7 +220,7 @@ export const buildCustomServingLabel = ({
 		servingMeasureQuantity > 0 &&
 		servingMeasureUnit
 	) {
-		return `${formatServingNumber(servingMeasureQuantity)} ${getServingUnitDisplay(servingMeasureUnit)}`;
+		return `${formatServingNumber(servingMeasureQuantity)} ${formatServingMeasureUnit(servingMeasureUnit, servingMeasureQuantity)}`;
 	}
 	if (servingWeightGrams && servingWeightGrams > 0) {
 		return `${formatServingNumber(servingWeightGrams)}g serving`;

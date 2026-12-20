@@ -1,5 +1,4 @@
 import type { FoodCategoryPickerOption } from "$lib/utils/food/categories/categoryPicker";
-import type { FoodSafetyAlert } from "$lib/utils/food/types";
 import type {
 	FoodCategoryPickerStatus,
 	ManualEntryBarcodeSuggestion,
@@ -13,8 +12,6 @@ export type IdentityStepProps = {
 	barcode: string;
 	categoryWarningMessage: string;
 	categorySourceValues: string[];
-	barcodeMessage: string;
-	barcodeSafetyAlerts: FoodSafetyAlert[];
 	barcodeValidationMessage: string;
 	checkingBarcodeReference: boolean;
 	barcodeSuggestion: ManualEntryBarcodeSuggestion;
@@ -30,5 +27,6 @@ export type IdentityStepProps = {
 	onKeepManualBarcodeEntry: () => void;
 	onReportBarcodeIssue: () => void;
 	onNameInput?: (element: HTMLInputElement) => void;
-	onNext: () => void | Promise<void>;
+	/** `main` is the name and category; `details` is the brand and barcode. */
+	part?: "all" | "main" | "details";
 };

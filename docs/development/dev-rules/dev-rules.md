@@ -824,7 +824,7 @@ building, and styling. Do not let one file become the home for every new behavio
 
 - <a id="rule-manual-entry-shells"></a>Shared flow chrome belongs in shell components.
   `ManualEntryFormShell.svelte` owns common layout concerns such as the sheet/form
-  frame, title area, step tabs, warning placement, body slot, action row, and repeated
+  frame, title area, warning placement, body slot, action row, and repeated
   flow structure. Future multi-step flows should use the same pattern instead of
   rebuilding headers, tabs, warning rows, and buttons inside every feature.
 
@@ -844,13 +844,13 @@ building, and styling. Do not let one file become the home for every new behavio
 - <a id="rule-manual-entry-display-components"></a>Repeated or self-contained visual
   pieces should be child components, not inline parent markup. Examples from manual
   entry include barcode autofill suggestions, scan options, validation lists, outcome
-  messages, nutrient fields, step tabs, and toggles. If a block has its own title, card
+  messages, nutrient fields, and toggles. If a block has its own title, card
   shape, repeated controls, or conditional rendering, consider a component.
 
 - <a id="rule-manual-entry-utils"></a>Reusable logic belongs in `utils/` files with
   plain names that describe the job. Examples from manual entry: `barcodeFlow.ts`,
   `barcodeScanFlow.ts`, `customFoodPayload.ts`, `formState.ts`, `listOutcome.ts`,
-  `nutrientValues.ts`, `stepNavigation.ts`, `submitFlow.ts`, `submitValidation.ts`, and
+  `nutrientValues.ts`, `submitFlow.ts`, `submitValidation.ts`, and
   `validationItems.ts`. Put calculations, defaults, comparisons, payload shaping,
   navigation decisions, and validation builders there instead of inside Svelte markup.
 

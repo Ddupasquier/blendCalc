@@ -1,0 +1,19 @@
+@use "../../../../../styles/variables" as *;
+
+.manual-entry-sections,
+.manual-entry-sections__part,
+.manual-entry-sections__more {
+	display: grid;
+	gap: $app-gap-md;
+	min-width: 0;
+}
+
+// A revealed section clears the sticky save buttons.
+.manual-entry-sections__part {
+	scroll-margin-block: $app-gap-md;
+}
+
+// See ShareStep: its parts are laid out by the form so the save buttons pin.
+.manual-entry-sections__part--flat {
+	display: contents;
+}

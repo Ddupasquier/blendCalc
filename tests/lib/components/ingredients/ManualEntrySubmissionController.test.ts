@@ -76,7 +76,6 @@ const createController = (
 		validation: {
 			blockingValidation: null,
 			nutrientFields: [],
-			markValidationAttempted: vi.fn(),
 			showNavigationStepWarning: vi.fn(),
 		} as never,
 		barcode: {

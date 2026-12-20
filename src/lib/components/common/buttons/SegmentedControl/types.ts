@@ -17,7 +17,7 @@ export type SegmentedControlButtonOption = SegmentedControlOptionBase & {
 export type SegmentedControlOption =
 	SegmentedControlLinkOption | SegmentedControlButtonOption;
 
-type SegmentedControlVariant = "pill" | "compact" | "progress";
+type SegmentedControlVariant = "pill" | "compact";
 
 type SegmentedControlBaseProps = {
 	label: string;
