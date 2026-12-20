@@ -1,6 +1,6 @@
 begin;
 
-select plan(27);
+select plan(33);
 
 insert into auth.users (id, aud, role, email)
 values (
@@ -239,29 +239,126 @@ select ok(
 	'omitted core nutrition values stay absent instead of becoming zero'
 );
 
-select is(
-	public.save_custom_food(
-		-730006,
-		pg_temp.qa_custom_food(-730006, 'Backend QA Unreported Nutrition', 0, 0)
-			|| jsonb_build_object('foodNutrients', '[]'::jsonb)
-	),
-	'saved',
-	'a private custom food whose label reports no nutrition values saves'
+select throws_ok(
+	$$
+		select public.save_custom_food(
+			-730006,
+			pg_temp.qa_custom_food(-730006, 'Backend QA Unreported Nutrition', 0, 0)
+				|| jsonb_build_object('foodNutrients', '[]'::jsonb)
+		)
+	$$,
+	'22023',
+	'Required nutrition value is missing: calories.',
+	'a personal food with no nutrition values is rejected for its missing Calories'
 );
 
-select ok(
+select throws_ok(
+	$$
+		select public.save_custom_food(
+			-730008,
+			pg_temp.qa_custom_food(-730008, 'Backend QA Protein Only', 0, 0)
+				|| jsonb_build_object(
+					'foodNutrients',
+					jsonb_build_array(jsonb_build_object('nutrientId', 1003, 'value', 12))
+				)
+		)
+	$$,
+	'22023',
+	'Required nutrition value is missing: calories.',
+	'other reported nutrition does not stand in for Calories'
+);
+
+select is(
 	(
-		select jsonb_array_length(food.food -> 'foodNutrients') = 0
-			and not exists (
-				select 1
-				from public.food_nutrients nutrient
-				where nutrient.custom_food_id = food.id
-			)
+		select count(*)::integer
 		from public.custom_foods food
 		where food.user_id = auth.uid()
-			and food.fdc_id = -730006
+			and food.fdc_id in (-730006, -730008)
 	),
-	'unreported nutrition stays unknown instead of becoming zero'
+	0,
+	'a save rejected for missing Calories creates no custom-food row'
+);
+
+select is(
+	public.save_custom_food(
+		-730009,
+		pg_temp.qa_custom_food(-730009, 'Backend QA Zero Calories', 0, 0)
+			|| jsonb_build_object(
+				'foodNutrients',
+				jsonb_build_array(jsonb_build_object('nutrientId', 1008, 'value', 0))
+			)
+	),
+	'saved',
+	'a reported zero counts as a Calories value'
+);
+
+select is(
+	public.save_custom_food(
+		-730010,
+		pg_temp.qa_custom_food(-730010, 'Backend QA Alcohol Label', 0, 0)
+			|| jsonb_build_object(
+				'foodNutrients',
+				'[]'::jsonb,
+				'regulatoryDisclosure',
+				jsonb_build_object('profileKey', 'us-ttb-alcohol-beverage-v1')
+			)
+	),
+	'saved',
+	'a label format that may lawfully omit nutrition still saves without Calories'
+);
+
+select throws_ok(
+	$$
+		select public.save_custom_food(
+			-730011,
+			pg_temp.qa_custom_food(-730011, 'Backend QA Standard Label', 0, 0)
+				|| jsonb_build_object(
+					'foodNutrients',
+					'[]'::jsonb,
+					'regulatoryDisclosure',
+					jsonb_build_object('profileKey', 'us-standard-nutrition-facts-v1')
+				)
+		)
+	$$,
+	'22023',
+	'Required nutrition value is missing: calories.',
+	'a standard Nutrition Facts label needs Calories'
+);
+
+select throws_ok(
+	$$
+		select public.save_custom_food(
+			-730012,
+			pg_temp.qa_custom_food(-730012, 'Backend QA Unknown Label', 0, 0)
+				|| jsonb_build_object(
+					'foodNutrients',
+					'[]'::jsonb,
+					'regulatoryDisclosure',
+					jsonb_build_object('profileKey', 'unknown-label-context-v1')
+				)
+		)
+	$$,
+	'22023',
+	'Required nutrition value is missing: calories.',
+	'an unknown label format is not an exemption from Calories'
+);
+
+select throws_ok(
+	$$
+		select public.save_custom_food(
+			-730013,
+			pg_temp.qa_custom_food(-730013, 'Backend QA Invented Label', 0, 0)
+				|| jsonb_build_object(
+					'foodNutrients',
+					'[]'::jsonb,
+					'regulatoryDisclosure',
+					jsonb_build_object('profileKey', 'not-a-real-label-format')
+				)
+		)
+	$$,
+	'22023',
+	'Required nutrition value is missing: calories.',
+	'an unrecognized label format is not an exemption from Calories'
 );
 
 select throws_ok(
