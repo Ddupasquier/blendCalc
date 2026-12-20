@@ -5,3 +5,7 @@
 	display: grid;
 	gap: $app-gap-md;
 }
+
+.custom-ingredient__options[hidden] {
+	display: none;
+}

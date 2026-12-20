@@ -32,6 +32,8 @@ type ManualEntryBarcodeControllerOptions = {
 	form: ManualEntryFormState;
 	validation: ManualEntryValidationController;
 	onScannerClose?: () => void;
+	/** A barcode was read: leave the scanner for its result. */
+	onScanDetected?: () => void;
 	onLookupStateChange: (lookingUp: boolean) => void;
 	onError: (message: string) => void;
 	getAllowAutofill?: () => boolean;
@@ -42,12 +44,15 @@ type ManualEntryBarcodeControllerOptions = {
 
 type BarcodeScanCompletion = {
 	focusTarget: "name" | "destination";
+	/** What the lookup found; `blocked` means no lookup ran. */
+	status: "found" | "not-found" | "error" | "blocked" | "superseded";
 };
 
 export const createManualEntryBarcodeController = ({
 	form,
 	validation,
 	onScannerClose,
+	onScanDetected,
 	onLookupStateChange,
 	onError,
 	getAllowAutofill = () => true,
@@ -64,6 +69,7 @@ export const createManualEntryBarcodeController = ({
 	let lookupGeneration = 0;
 	let shareValidationGeneration = 0;
 	let defaultShareAttemptKey = "";
+	let defaultShareCheck: Promise<void> = Promise.resolve();
 
 	const normalizedBarcode = $derived(normalizeBarcode(form.data.barcode));
 	const barcodeReferenceLookupPending = $derived(
@@ -620,10 +626,11 @@ export const createManualEntryBarcodeController = ({
 	const handleBarcodeDetected = async (
 		result: BarcodeScanResult,
 	): Promise<BarcodeScanCompletion> => {
-		closeBarcodeScanner();
+		state.scannerOpen = false;
+		(onScanDetected ?? onScannerClose)?.();
 		if (!getCanScan()) {
 			onError("Sign in to continue scanning. Your current Mix is still here.");
-			return { focusTarget: "name" };
+			return { focusTarget: "name", status: "blocked" };
 		}
 		const generation = ++lookupGeneration;
 		state.lookingUpBarcode = true;
@@ -645,7 +652,9 @@ export const createManualEntryBarcodeController = ({
 				result,
 				manualEntryNutrientFields: validation.nutrientFields,
 			});
-			if (generation !== lookupGeneration) return { focusTarget };
+			if (generation !== lookupGeneration) {
+				return { focusTarget, status: "superseded" };
+			}
 
 			focusTarget = outcome.focusTarget;
 			form.data.barcodeMessage = outcome.message;
@@ -653,7 +662,7 @@ export const createManualEntryBarcodeController = ({
 			if (outcome.status === "found") {
 				form.data.barcodeReferenceDraft = outcome.draft;
 				applyBarcodeProductDraft(outcome.draft);
-				return { focusTarget };
+				return { focusTarget, status: "found" };
 			}
 
 			validation.revealSection("identity");
@@ -676,7 +685,7 @@ export const createManualEntryBarcodeController = ({
 			form.data.regulatoryDisclosure = undefined;
 			form.data.sourceMetadata = undefined;
 			form.data.categories = [];
-			return { focusTarget };
+			return { focusTarget, status: outcome.status };
 		} finally {
 			if (generation === lookupGeneration) {
 				state.lookingUpBarcode = false;
@@ -744,11 +753,33 @@ export const createManualEntryBarcodeController = ({
 		const attemptKey = `${candidateKey}|${name}`;
 		if (attemptKey === defaultShareAttemptKey) return;
 		const timer = setTimeout(() => {
+			if (attemptKey === defaultShareAttemptKey) return;
 			defaultShareAttemptKey = attemptKey;
-			void validateCatalogSharing("automatic");
+			defaultShareCheck = validateCatalogSharing("automatic");
 		}, 300);
 		return () => clearTimeout(timer);
 	});
+
+	// A save pressed straight after a scan must not race the default sharing
+	// check: this starts the check now when it is still waiting, then waits for
+	// its answer.
+	const settleDefaultSharing = async () => {
+		const candidateKey = defaultSharingCandidateKey;
+		const name = validation.normalizedName;
+		const selectionSource = form.data.shareSelectionSource;
+		const attemptKey = `${candidateKey}|${name}`;
+		if (
+			candidateKey &&
+			name.length >= 3 &&
+			selectionSource !== "declined" &&
+			selectionSource !== "user" &&
+			attemptKey !== defaultShareAttemptKey
+		) {
+			defaultShareAttemptKey = attemptKey;
+			defaultShareCheck = validateCatalogSharing("automatic");
+		}
+		await defaultShareCheck;
+	};
 
 	return {
 		state,
@@ -807,6 +838,7 @@ export const createManualEntryBarcodeController = ({
 		applyVerifiedBarcodeForSharing,
 		detachMismatchedBarcodeForPrivateSave,
 		handleBarcodeDetected,
+		settleDefaultSharing,
 		getReferenceReviewFlags,
 		beginBarcodeCorrection,
 		beginBarcodeCorrectionForSharing,

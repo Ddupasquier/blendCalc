@@ -53,6 +53,8 @@
 		onCloseIngredientSheet,
 		onCloseBarcodeScanner,
 		onEnterBarcodeManually,
+		onBarcodeDetected,
+		onScanAgain,
 		moveConfirmationRouteOpen,
 		onOpenMoveConfirmation,
 		onCloseMoveConfirmation,
@@ -126,6 +128,8 @@
 	onClose={onCloseIngredientSheet}
 	onScannerClose={onCloseBarcodeScanner}
 	{onEnterBarcodeManually}
+	onScanDetected={onBarcodeDetected}
+	{onScanAgain}
 	{moveConfirmationRouteOpen}
 	onMoveConfirmationOpen={onOpenMoveConfirmation}
 	onMoveConfirmationClose={onCloseMoveConfirmation}

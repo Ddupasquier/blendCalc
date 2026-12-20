@@ -279,6 +279,7 @@
 		if (mode === "manual-move") onModeChange("manual");
 	}}
 	onScannerClose={() => onModeChange("manual")}
+	onScanAgain={() => onModeChange("barcode")}
 	onClose={() => onModeChange("choose")}
 	onCreate={async (food) => {
 		await pick(food);

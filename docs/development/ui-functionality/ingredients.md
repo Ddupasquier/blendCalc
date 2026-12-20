@@ -65,12 +65,24 @@ the baseline for other views.
 - Use the browser-native detector when available and the supported scanner fallback
   otherwise.
 - Look up the normalized identifier immediately after a valid scan.
-- While a scanned identifier is being resolved, replace the pre-share summary,
-  validation, and source result area with one announced shared-spinner status. Keep
-  `Share with community` visible but disabled until the check finishes so the form
-  never appears frozen or prematurely shareable.
-- On success, fill the review form and move focus to the next required decision.
-- On failure or incomplete data, preserve the user's work and offer manual completion.
+- A read barcode leaves the scanner for one result card that stands in for Type it in,
+  whichever screen the scan started from. The sheet title names the result. While the
+  lookup runs the card shows one announced shared-spinner status.
+- A found product shows its photo with attribution, name, brand, category, barcode,
+  serving, the Calories, fat, carbohydrate and protein values under their database
+  labels, one line naming the source, and a row that expands every reported value in
+  place. Recall and safety notices stay on the card.
+- The card's actions sit in the sheet footer: the save for the route's destination
+  (`Add to Fridge`, `Add to Shopping List`, `Add to Mix`, or the move and already-saved
+  wording the form uses), `Fix something`, and `Scan again`. The save waits for the
+  default sharing check and saves in one tap when nothing else is needed. When the
+  save still needs something, such as a photo for sharing or a confirmed move, the
+  filled-in form opens with that request.
+- A product missing a required detail offers `Finish it`, which opens the form at what
+  is missing. A barcode with no match, or a failed lookup, keeps the barcode and offers
+  `Type it in` and `Scan again`.
+- `Fix something` opens the filled-in form with focus on the food name. Product
+  corrections skip the card and keep the form in view with its own lookup status.
 - When the camera cannot start or stops with an error, the scanner offers Enter barcode
   beside the error. It stops the camera, closes the scanner and focuses the barcode
   field of Type it in, which keeps the route's destination.

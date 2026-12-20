@@ -13,6 +13,8 @@
 		onClose,
 		onScannerClose,
 		onEnterBarcodeManually,
+		onScanDetected,
+		onScanAgain,
 		moveConfirmationRouteOpen = false,
 		onMoveConfirmationOpen,
 		onMoveConfirmationClose,
@@ -30,9 +32,13 @@
 		ingredientListIndex,
 	}: ManualEntrySheetProps = $props();
 	let closingAfterSuccessfulCreate = $state(false);
+	let scanReviewTitle = $state<string | null>(null);
 
 	$effect(() => {
-		if (!open) closingAfterSuccessfulCreate = false;
+		if (!open) {
+			closingAfterSuccessfulCreate = false;
+			scanReviewTitle = null;
+		}
 	});
 
 	const handleClose = () => {
@@ -66,7 +72,7 @@
 	open={open && !closingAfterSuccessfulCreate}
 	title={submissionIntent === "catalog_correction"
 		? "Correct product information"
-		: "Type it in"}
+		: (scanReviewTitle ?? "Type it in")}
 	titleId="manual-entry-sheet-title"
 	label={submissionIntent === "catalog_correction"
 		? "Submit corrected product information for review"
@@ -89,6 +95,9 @@
 		onClose={handleClose}
 		{onScannerClose}
 		{onEnterBarcodeManually}
+		{onScanDetected}
+		{onScanAgain}
+		onScanReviewTitleChange={(title) => (scanReviewTitle = title)}
 		{moveConfirmationRouteOpen}
 		{onMoveConfirmationOpen}
 		{onMoveConfirmationClose}

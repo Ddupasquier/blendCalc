@@ -1,0 +1,222 @@
+@use "../../../../../styles/variables" as *;
+
+.scan-review {
+	display: grid;
+	gap: $app-gap-md;
+	min-width: 0;
+
+	// Focus lands here only from script, to read the result out.
+	&:focus {
+		outline: none;
+	}
+
+	p {
+		margin: 0;
+	}
+}
+
+.scan-review__pending {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: $app-gap-md;
+	padding: $app-shell-card-padding;
+	border-radius: $app-shell-radius-card;
+	background: $app-shell-surface-soft;
+	color: $app-shell-text-accent;
+
+	p {
+		color: $app-shell-text-primary;
+		font-size: $app-font-size-sm;
+		font-weight: $app-font-weight-medium;
+		line-height: $app-line-height-ui;
+	}
+}
+
+.scan-review__identity {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: $app-gap-md;
+}
+
+.scan-review__photo {
+	width: 5.5rem;
+	height: 5.5rem;
+	overflow: hidden;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: 50%;
+	background: $app-shell-surface-soft;
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+}
+
+.scan-review__names {
+	display: grid;
+	gap: $app-gap-2xs;
+	min-width: 0;
+
+	strong {
+		color: $app-shell-text-primary;
+		font-size: $app-font-size-lg;
+		font-weight: $app-font-weight-bold;
+		line-height: $app-line-height-ui;
+		overflow-wrap: anywhere;
+	}
+
+	span {
+		color: $app-shell-text-muted;
+		font-size: $app-font-size-sm;
+		font-weight: $app-font-weight-medium;
+		overflow-wrap: anywhere;
+	}
+}
+
+.scan-review__nutrition {
+	display: grid;
+	gap: $app-gap-sm;
+}
+
+.scan-review__serving,
+.scan-review__tile dt {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-2xs;
+	font-weight: $app-font-weight-bold;
+	letter-spacing: $app-letter-spacing-label;
+	text-transform: uppercase;
+}
+
+.scan-review__tiles {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: $app-gap-sm;
+	margin: 0;
+}
+
+.scan-review__tile {
+	display: grid;
+	justify-items: center;
+	gap: $app-gap-2xs;
+	min-width: 0;
+	padding: $app-gap-sm $app-gap-xs;
+	border-radius: $app-shell-radius-control;
+	background: $app-shell-surface-soft;
+	text-align: center;
+
+	dd {
+		margin: 0;
+		color: $app-shell-text-primary;
+		font-size: $app-font-size-xl;
+		font-weight: $app-font-weight-heavy;
+		line-height: $app-line-height-heading;
+
+		span {
+			margin-left: $app-gap-micro;
+			color: $app-shell-text-muted;
+			font-size: $app-font-size-xs;
+			font-weight: $app-font-weight-bold;
+		}
+	}
+
+	dt {
+		overflow-wrap: anywhere;
+	}
+}
+
+.scan-review__tile--lead {
+	background: $app-shell-accent-soft;
+}
+
+.scan-review__values {
+	display: grid;
+	gap: $app-gap-sm;
+}
+
+.scan-review__value-list {
+	display: grid;
+	gap: 0;
+	margin: 0;
+	padding: 0 $app-gap-sm;
+
+	> div {
+		display: flex;
+		justify-content: space-between;
+		gap: $app-gap-md;
+		padding: $app-gap-xs 0;
+		border-bottom: 1px solid $app-shell-border-subtle;
+		font-size: $app-font-size-sm;
+
+		&:last-child {
+			border-bottom: 0;
+		}
+	}
+
+	dt {
+		color: $app-shell-text-primary;
+		font-weight: $app-font-weight-medium;
+	}
+
+	dd {
+		margin: 0;
+		color: $app-shell-text-muted;
+		font-weight: $app-font-weight-bold;
+		white-space: nowrap;
+	}
+}
+
+.scan-review__barcode {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-medium;
+}
+
+.scan-review__actions-slot {
+	display: contents;
+}
+
+.scan-review__actions {
+	padding-block: $app-gap-sm 0;
+	border-top: 1px solid $app-shell-border-subtle;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: $app-gap-sm $app-gap-md;
+}
+
+.scan-review__rescan {
+	display: flex;
+	align-items: center;
+	gap: $app-gap-xs;
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-medium;
+}
+
+.scan-review__buttons {
+	display: flex;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: $app-gap-sm;
+}
+
+@media (max-width: $app-breakpoint-xs) {
+	.scan-review__tiles {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.scan-review__buttons {
+		flex-basis: 100%;
+
+		> :global(*) {
+			flex: 1 1 0;
+		}
+	}
+}
