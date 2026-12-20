@@ -7,10 +7,14 @@ import {
 	isNutritionLabelOcrJobResult,
 	type NutritionLabelOcrJobResult,
 } from "../../utils/food/ocr/nutritionLabelOcrJobs.js";
-import { readNutritionLabelOcrMappings } from "../../utils/food/ocr/nutritionLabelOcrMappings.js";
+import {
+	readNutritionLabelOcrMappings,
+	type NutritionLabelOcrMapping,
+} from "../../utils/food/ocr/nutritionLabelOcrMappings.js";
 import { createServerTesseractWorkerOptions } from "./serverTesseractCache.server.js";
 import { createOwnedTesseractWorker } from "./createOwnedTesseractWorker.server.js";
 import { prepareNutritionLabelImageForRecognition } from "./nutritionLabelImagePreparation.server.js";
+import { readNutritionLabelWithModel } from "./nutritionLabelModelReader.server.js";
 
 export const NUTRITION_LABEL_OCR_TEMPORARY_BUCKET =
 	"nutrition-label-ocr-temporary";
@@ -119,9 +123,46 @@ const recognizeNutritionLabel = async (imageBytes: Uint8Array) => {
 	return recognition;
 };
 
+/**
+ * Reads the label with the hosted model when a key is configured. Text
+ * recognition is the reader without a key, and the backup whenever the model
+ * is unavailable, declines or answers in a form that cannot be trusted.
+ */
+const readNutritionLabel = async ({
+	imageBytes,
+	mappings,
+	modelReaderApiKey,
+}: {
+	imageBytes: Uint8Array;
+	mappings: NutritionLabelOcrMapping[];
+	modelReaderApiKey: string | null;
+}) => {
+	if (modelReaderApiKey) {
+		try {
+			return await readNutritionLabelWithModel({
+				apiKey: modelReaderApiKey,
+				imageBytes,
+				mappings,
+			});
+		} catch {
+			console.warn("[nutrition label OCR] Model reading unavailable", {
+				phase: "recognition",
+				reason: "model-reading-failed",
+			});
+		}
+	}
+	const recognition = await recognizeNutritionLabel(imageBytes);
+	return parseNutritionLabelText({
+		text: recognition.text,
+		confidence: recognition.confidence,
+		mappings,
+	});
+};
+
 export const processNutritionLabelOcrJobWithClient = async (
 	jobId: string,
 	admin: NutritionLabelOcrAdminClient,
+	{ modelReaderApiKey = null }: { modelReaderApiKey?: string | null } = {},
 ) => {
 	const claimToken = randomUUID();
 	const { data: claimed, error: claimError } = await admin.rpc(
@@ -144,13 +185,10 @@ export const processNutritionLabelOcrJobWithClient = async (
 		if (downloadError || !image) throw new Error("ocr-image-unavailable");
 		if (!mappings?.length) throw new Error("ocr-mappings-unavailable");
 
-		const recognition = await recognizeNutritionLabel(
-			new Uint8Array(await image.arrayBuffer()),
-		);
-		const parsed = parseNutritionLabelText({
-			text: recognition.text,
-			confidence: recognition.confidence,
+		const parsed = await readNutritionLabel({
+			imageBytes: new Uint8Array(await image.arrayBuffer()),
 			mappings,
+			modelReaderApiKey,
 		});
 		const result: NutritionLabelOcrJobResult = {
 			candidates: parsed.candidates.map(

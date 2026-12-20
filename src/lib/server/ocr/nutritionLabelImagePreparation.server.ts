@@ -23,14 +23,11 @@ const readTiltDegrees = async (uprightImage: Sharp) => {
 };
 
 /**
- * Turns an uploaded label crop into the image text recognition reads: upright by
- * its stored orientation, levelled when the photo was taken at a tilt, bounded,
- * and contrast-stretched in grayscale. Recognition reads level rows far better
- * than slanted ones.
+ * Decodes an uploaded label crop upright by its stored orientation, levelled
+ * when the photo was taken at a tilt, and bounded to the job's largest side.
+ * Level rows read far better than slanted ones.
  */
-export const prepareNutritionLabelImageForRecognition = async (
-	imageBytes: Uint8Array,
-) => {
+export const levelNutritionLabelImage = async (imageBytes: Uint8Array) => {
 	// Decoded once: the tilt reading and the final image share the same pixels.
 	const upright = await sharp(imageBytes, { failOn: "warning" })
 		.rotate()
@@ -49,16 +46,24 @@ export const prepareNutritionLabelImageForRecognition = async (
 		tiltDegrees === 0
 			? readUprightImage()
 			: readUprightImage().rotate(tiltDegrees, { background: "#ffffff" });
-	return levelImage
-		.resize({
-			width: NUTRITION_LABEL_OCR_JOB_MAX_DIMENSION,
-			height: NUTRITION_LABEL_OCR_JOB_MAX_DIMENSION,
-			fit: "inside",
-			withoutEnlargement: true,
-		})
+	return levelImage.resize({
+		width: NUTRITION_LABEL_OCR_JOB_MAX_DIMENSION,
+		height: NUTRITION_LABEL_OCR_JOB_MAX_DIMENSION,
+		fit: "inside",
+		withoutEnlargement: true,
+	});
+};
+
+/**
+ * Turns an uploaded label crop into the image text recognition reads: levelled,
+ * bounded, and contrast-stretched in grayscale.
+ */
+export const prepareNutritionLabelImageForRecognition = async (
+	imageBytes: Uint8Array,
+) =>
+	(await levelNutritionLabelImage(imageBytes))
 		.grayscale()
 		.normalize()
 		.sharpen()
 		.png()
 		.toBuffer();
-};

@@ -76,6 +76,7 @@ const expectedEnvironmentKeys = {
 	"config/environments/vercel.example.env": [
 		"API_ALERT_EMAIL_FROM",
 		"API_ALERT_EMAIL_TO",
+		"ANTHROPIC_API_KEY",
 		"BLENDCALC_ADVERTISING_APPROVED",
 		"BLENDCALC_ADVERTISING_MODE",
 		"BLENDCALC_API_READ_MODE",

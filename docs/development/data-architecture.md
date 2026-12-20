@@ -147,7 +147,13 @@ when the print is tilted, bounds, and sharpens. The browser polls a bounded stat
 response and remains usable throughout; cancellation is an authenticated owner action.
 The worker reads DB-backed mappings, persists only structured suggestions, and deletes
 the temporary crop. Raw recognized text, OCR image bytes, and moderation evidence never
-enter the background handoff or job result. One Tesseract worker is used at a time
+enter the background handoff or job result. When `ANTHROPIC_API_KEY` is configured,
+`src/lib/server/ocr/nutritionLabelModelReader.server.ts` sends the levelled, bounded
+crop to the hosted model and
+`src/lib/utils/food/ocr/nutritionLabelModelReading.ts` maps its answer onto the same
+DB-backed mappings; the request carries the image and fixed instructions only, never
+an account identifier. Text recognition is the reader without a key and the backup
+when the model call fails. One Tesseract worker is used at a time
 within each function runtime, reused briefly for a nearby scan, and terminated after a
 short idle period to release memory.
 

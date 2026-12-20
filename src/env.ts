@@ -3,6 +3,7 @@ import { defineEnvVars } from "@sveltejs/kit/env";
 const optionalString = (value: string | undefined) => value;
 
 export const variables = defineEnvVars({
+	ANTHROPIC_API_KEY: { schema: optionalString },
 	API_ALERT_EMAIL_FROM: { schema: optionalString },
 	API_ALERT_EMAIL_TO: { schema: optionalString },
 	BLENDCALC_ADVERTISING_APPROVED: { schema: optionalString },
