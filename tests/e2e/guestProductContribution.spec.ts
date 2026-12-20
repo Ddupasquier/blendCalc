@@ -297,8 +297,7 @@ test("guest product review uses real qualification, private evidence and an acto
 			name: "Submit product for review",
 			exact: true,
 		});
-		await expect(share).not.toBeChecked();
-		await share.click();
+		// Community sharing starts on; the guest only has to leave it that way.
 		await expect(share).toBeChecked();
 		await dialog
 			.getByRole("button", { name: "Add to Mix", exact: true })
