@@ -143,6 +143,7 @@ const foodMetadataMocks = vi.hoisted(() => {
 			sort: 10,
 			label: "Calories (kcal)",
 			requiredForManualEntry: true,
+			requiredForPrivateSave: true,
 		},
 		{
 			dedupeKey: "macros:required-basics:total-fat-g",
@@ -157,6 +158,7 @@ const foodMetadataMocks = vi.hoisted(() => {
 			sort: 20,
 			label: "Total Fat (g)",
 			requiredForManualEntry: true,
+			requiredForPrivateSave: false,
 		},
 		{
 			dedupeKey: "macros:required-basics:total-carbohydrates-g",
@@ -171,6 +173,7 @@ const foodMetadataMocks = vi.hoisted(() => {
 			sort: 30,
 			label: "Total Carbohydrates (g)",
 			requiredForManualEntry: true,
+			requiredForPrivateSave: false,
 		},
 		{
 			dedupeKey: "macros:carbohydrate-details:dietary-fiber-g",
@@ -185,6 +188,7 @@ const foodMetadataMocks = vi.hoisted(() => {
 			sort: 40,
 			label: "Dietary Fiber (g)",
 			requiredForManualEntry: false,
+			requiredForPrivateSave: false,
 		},
 		{
 			dedupeKey: "macros:carbohydrate-details:total-sugars-g",
@@ -199,6 +203,7 @@ const foodMetadataMocks = vi.hoisted(() => {
 			sort: 50,
 			label: "Total Sugars (g)",
 			requiredForManualEntry: false,
+			requiredForPrivateSave: false,
 		},
 		{
 			dedupeKey: "macros:carbohydrate-details:added-sugars-g",
@@ -213,6 +218,7 @@ const foodMetadataMocks = vi.hoisted(() => {
 			sort: 55,
 			label: "Sugars, added (g)",
 			requiredForManualEntry: false,
+			requiredForPrivateSave: false,
 		},
 		{
 			dedupeKey: "macros:required-basics:protein-g",
@@ -227,6 +233,7 @@ const foodMetadataMocks = vi.hoisted(() => {
 			sort: 60,
 			label: "Protein (g)",
 			requiredForManualEntry: true,
+			requiredForPrivateSave: false,
 		},
 		{
 			dedupeKey: "macros:required-basics:sodium-mg",
@@ -241,6 +248,7 @@ const foodMetadataMocks = vi.hoisted(() => {
 			sort: 70,
 			label: "Sodium (mg)",
 			requiredForManualEntry: true,
+			requiredForPrivateSave: false,
 		},
 	];
 
@@ -790,7 +798,9 @@ describe("CustomIngredientForm", () => {
 		expect(
 			screen.getByText(/legally omit standard nutrition/i),
 		).toBeInTheDocument();
+		expect(screen.getByLabelText(/calories/i)).not.toBeRequired();
 		await continueToNextStep();
+		expect(screen.queryByText("Calories is required")).not.toBeInTheDocument();
 		await continueToNextStep();
 		await fireEvent.click(
 			screen.getByRole("button", { name: /add ingredient/i }),
@@ -840,10 +850,12 @@ describe("CustomIngredientForm", () => {
 		);
 	});
 
-	it("allows a private save to continue after a previously entered nutrient is removed", async () => {
+	it("lets a private save continue without the sharing-only nutrients but not without Calories", async () => {
 		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
 
 		await openEmptyMacrosStep();
+		expect(screen.getByLabelText(/calories/i)).toBeRequired();
+		expect(screen.getByLabelText(/total fat/i)).not.toBeRequired();
 		for (const [label, value] of [
 			[/calories/i, "50"],
 			[/total fat/i, "0"],
@@ -857,11 +869,40 @@ describe("CustomIngredientForm", () => {
 		}
 		await continueToNextStep();
 		await goToStep(/macros/i);
+		await fireEvent.input(screen.getByLabelText(/total fat/i), {
+			target: { value: "" },
+		});
+		await continueToNextStep();
+		expect(screen.queryByText("Total fat is required")).not.toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"All fields on this step are optional. Fill what you know.",
+			),
+		).toBeInTheDocument();
+
+		await goToStep(/macros/i);
 		await fireEvent.input(screen.getByLabelText(/calories/i), {
 			target: { value: "" },
 		});
+		await continueToNextStep();
+		expect(screen.getByText("Calories is required")).toBeInTheDocument();
+		expect(
+			screen.queryByText(
+				"All fields on this step are optional. Fill what you know.",
+			),
+		).not.toBeInTheDocument();
+	});
 
-		expect(screen.queryByText("Calories is required")).not.toBeInTheDocument();
+	it("accepts a reported zero as the Calories value of a private save", async () => {
+		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
+
+		await openEmptyMacrosStep();
+		await continueToNextStep();
+		expect(screen.getByText("Calories is required")).toBeInTheDocument();
+
+		await fireEvent.input(screen.getByLabelText(/calories/i), {
+			target: { value: "0" },
+		});
 		await continueToNextStep();
 		expect(screen.queryByText("Calories is required")).not.toBeInTheDocument();
 		expect(

@@ -4,6 +4,7 @@ import type { Database } from "$lib/types/database.types";
 type ExpectedManualEntryNutrientField = {
 	label: string;
 	required: boolean;
+	requiredForPrivateSave: boolean;
 };
 
 export type ExpectedManualEntryNutrientGroup = {
@@ -49,7 +50,9 @@ export const readApprovedManualEntryNutrientCatalog = async (
 				.eq("classification_status", "approved"),
 			supabase
 				.from("nutrient_manual_entry_required_nutrients")
-				.select("nutrient_id, group_id, field_sort_order")
+				.select(
+					"nutrient_id, group_id, field_sort_order, required_for_private_save",
+				)
 				.eq("enabled", true),
 		]);
 
@@ -110,6 +113,8 @@ export const readApprovedManualEntryNutrientCatalog = async (
 						nutrient.default_unit_name,
 					),
 				required: Boolean(requiredNutrient),
+				requiredForPrivateSave:
+					requiredNutrient?.required_for_private_save ?? false,
 			},
 		];
 	});
@@ -163,7 +168,11 @@ export const readApprovedManualEntryNutrientCatalog = async (
 						left.fieldSort - right.fieldSort ||
 						left.nutrientName.localeCompare(right.nutrientName),
 				)
-				.map((field) => ({ label: field.label, required: field.required })),
+				.map((field) => ({
+					label: field.label,
+					required: field.required,
+					requiredForPrivateSave: field.requiredForPrivateSave,
+				})),
 		}));
 	}
 

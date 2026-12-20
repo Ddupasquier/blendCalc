@@ -53,8 +53,9 @@ Submitting is optional. A failed catalog submission never discards the current M
 rolls back a separately saved private ingredient. Submission pauses only affect shared
 catalog contributions. Calculator use remains available, and signed-in users retain
 their private foods and inventory.
-Private saves may omit catalog-required nutrient values and product evidence; those
-unknowns remain absent rather than becoming zero. While community sharing is on, the
+Private saves need Calories and may omit the other catalog-required nutrient values
+and product evidence; those unknowns remain absent rather than becoming zero. Label
+formats that may lawfully omit nutrition save without Calories. While community sharing is on, the
 catalog nutrient and evidence requirements block Save, which offers a one-tap private
 save instead, and the server independently rejects incomplete submissions.
 Private saves never create catalog intake. The Share step starts sharing on for every

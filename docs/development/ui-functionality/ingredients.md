@@ -121,10 +121,11 @@ Required behavior:
   available ingredient/allergen metadata;
 - select package-label context on Servings before nutrition validation. Standard labels
   retain the required serving fields, and their core nutrient fields are required only
-  to share the label. A private save may leave any nutrient blank, including all of
-  them. Reviewed alcohol, kombucha, exempt, and case-specific profiles allow legal
-  omissions to remain unknown; regulated alcohol still requires the explicit package
-  ABV;
+  to share the label. A private save needs only Calories, which the Macros step marks
+  required and names when it is missing; a reported zero counts and every other
+  nutrient may stay blank. Reviewed alcohol, kombucha, exempt, and case-specific
+  profiles allow legal omissions, including Calories, to remain unknown; regulated
+  alcohol still requires the explicit package ABV;
 - report a save the database refuses as details that need review, never as a
   connection problem;
 - present one package serving as a readable sequence: optional printed gram weight,

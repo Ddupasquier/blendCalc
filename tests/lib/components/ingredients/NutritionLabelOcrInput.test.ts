@@ -43,6 +43,7 @@ const nutrientField = (
 	sort: nutrientId,
 	label,
 	requiredForManualEntry: false,
+	requiredForPrivateSave: false,
 });
 
 const nutrientFields = [

@@ -324,9 +324,15 @@ const reachManualEntryExtendedStep = async (dialog: Locator) => {
 
 	const macroInputs = dialog.locator(".manual-nutrients__fields input");
 	await expect(macroInputs.first()).toBeVisible();
-	await expect(
-		dialog.locator('.manual-nutrients__fields input[aria-required="true"]'),
-	).toHaveCount(0);
+	const requiredMacroInputs = dialog.locator(
+		'.manual-nutrients__fields input[aria-required="true"]',
+	);
+	await expect(requiredMacroInputs).toHaveCount(1);
+	await expect(dialog.getByLabel(/^Calories \(kcal\)/)).toHaveAttribute(
+		"aria-required",
+		"true",
+	);
+	await dialog.getByLabel(/^Calories \(kcal\)/).fill("200");
 	await dialog.getByRole("button", { name: "Continue" }).click();
 	await expect(dialog.getByRole("tab", { name: "Extended" })).toHaveAttribute(
 		"aria-current",

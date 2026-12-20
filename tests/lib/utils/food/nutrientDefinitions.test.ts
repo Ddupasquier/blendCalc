@@ -23,6 +23,7 @@ const makeDefinition = (
 	sort: 10,
 	label: "Calories (kcal)",
 	requiredForManualEntry: false,
+	requiredForPrivateSave: false,
 	...override,
 });
 
