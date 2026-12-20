@@ -6,8 +6,7 @@
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
 	import ViewHeader from "$lib/components/common/view/ViewHeader/ViewHeader.svelte";
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
-	import BarcodeScanButton from "$lib/components/ingredients/barcode/BarcodeScanButton/BarcodeScanButton.svelte";
-	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
+	import AddIngredientMethods from "$lib/components/ingredients/search/AddIngredientMethods/AddIngredientMethods.svelte";
 	import type { IngredientSearchViewProps } from "./types";
 	import { getIngredientListLabel } from "$lib/utils/ingredients/ingredientListUi";
 	import { MIX_STORAGE_KEYS } from "$lib/utils/storage/storageKeys";
@@ -38,6 +37,8 @@
 	const destinationListLabel = $derived(
 		getIngredientListLabel(destinationListKey),
 	);
+	// The other ways to add are cards while the search is idle, then one row.
+	let searchActive = $state(false);
 </script>
 
 <ViewFrame className="ingredient-search-view">
@@ -55,17 +56,6 @@
 				titleId="ingredient-search-view-title"
 				subtitle={`Find food for your ${destinationListLabel}.`}
 			/>
-		</div>
-		<div
-			class="ingredient-search-view__methods"
-			aria-label="Ways to add an ingredient"
-		>
-			<BarcodeScanButton {scanning} onclick={onScan} />
-			{#if onManualEntry}
-				<RoundedActionButton variant="outline" onclick={onManualEntry}
-					>Enter from a label</RoundedActionButton
-				>
-			{/if}
 		</div>
 	</ViewTop>
 
@@ -86,7 +76,11 @@
 			{favoritesOnly}
 			{favoriteSort}
 			onSearchFocus={() => {}}
+			onActiveChange={(active) => (searchActive = active)}
 		>
+			{#snippet idle()}
+				<AddIngredientMethods {scanning} {onScan} {onManualEntry} />
+			{/snippet}
 			{#snippet actions()}
 				<IconControlButton
 					class="ingredient-search-view__filter"
@@ -101,6 +95,11 @@
 			{/snippet}
 		</IngredientSearch>
 	</ViewBody>
+	{#if searchActive}
+		<div class="ingredient-search-view__more-ways">
+			<AddIngredientMethods compact {scanning} {onScan} {onManualEntry} />
+		</div>
+	{/if}
 </ViewFrame>
 
 <style lang="scss">

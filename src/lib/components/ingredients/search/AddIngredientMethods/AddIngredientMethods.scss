@@ -1,0 +1,166 @@
+@use "../../../../../styles/variables" as *;
+@use "../../../../utils/animation/motion" as motion;
+
+.add-ingredient-methods {
+	display: grid;
+	gap: $app-gap-md;
+	min-width: 0;
+}
+
+.add-ingredient-methods__title {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: $app-gap-md;
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-medium;
+	text-align: center;
+
+	&::before,
+	&::after {
+		height: 1px;
+		background: $app-shell-border-subtle;
+		content: "";
+	}
+}
+
+.add-ingredient-methods__list {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+	gap: $app-gap-md;
+	min-width: 0;
+}
+
+.add-ingredient-methods__method {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-areas:
+		"icon name"
+		"icon detail"
+		"icon tag";
+	align-content: start;
+	column-gap: $app-gap-md;
+	row-gap: $app-gap-2xs;
+	min-width: 0;
+	min-height: $app-shell-control-height;
+	padding: $app-gap-md;
+	color: $app-shell-text-primary;
+	background: $app-shell-surface-panel;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-card;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	transition:
+		background-color motion.$duration-state motion.$easing-standard,
+		border-color motion.$duration-state motion.$easing-standard;
+
+	&:hover:not(:disabled) {
+		border-color: $app-shell-accent-primary;
+	}
+
+	&:focus-visible {
+		outline: $app-focus-outline;
+		outline-offset: $app-focus-outline-offset;
+	}
+
+	&:disabled {
+		cursor: progress;
+	}
+}
+
+.add-ingredient-methods__method--primary {
+	background: $app-shell-surface-control;
+	border-color: $app-shell-accent-primary;
+}
+
+.add-ingredient-methods__icon {
+	display: grid;
+	grid-area: icon;
+	place-items: center;
+	width: $app-shell-control-height;
+	height: $app-shell-control-height;
+	color: $app-shell-text-accent;
+	background: $app-shell-surface-panel;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-control;
+}
+
+.add-ingredient-methods__name {
+	grid-area: name;
+	font-size: $app-font-size-md;
+	font-weight: $app-font-weight-bold;
+	line-height: $app-line-height-compact;
+}
+
+.add-ingredient-methods__detail {
+	grid-area: detail;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+	line-height: $app-line-height-ui;
+}
+
+.add-ingredient-methods__tag {
+	grid-area: tag;
+	margin-top: $app-gap-2xs;
+	color: $app-shell-text-accent;
+	font-size: $app-font-size-xs;
+	font-weight: $app-font-weight-bold;
+	letter-spacing: $app-letter-spacing-label;
+	text-transform: uppercase;
+}
+
+// With results on screen the cards give way to one quiet row.
+.add-ingredient-methods--compact {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: $app-gap-sm $app-gap-md;
+
+	.add-ingredient-methods__title {
+		display: block;
+		text-align: left;
+
+		&::before,
+		&::after {
+			content: none;
+		}
+	}
+
+	.add-ingredient-methods__list {
+		// The row moves under the title as one piece before its buttons wrap.
+		display: flex;
+		flex: 0 0 auto;
+		flex-wrap: wrap;
+		gap: $app-gap-sm;
+		max-width: 100%;
+	}
+
+	.add-ingredient-methods__method {
+		grid-template-areas: "icon name";
+		align-items: center;
+		column-gap: $app-gap-xs;
+		min-height: $app-shell-control-height-narrow;
+		padding: $app-gap-2xs $app-gap-md $app-gap-2xs $app-gap-xs;
+		border-radius: $app-shell-radius-pill;
+	}
+
+	.add-ingredient-methods__icon {
+		width: $app-shell-control-height-narrow;
+		height: $app-shell-control-height-narrow;
+		background: transparent;
+		border: 0;
+	}
+
+	.add-ingredient-methods__name {
+		font-size: $app-font-size-sm;
+	}
+
+	.add-ingredient-methods__detail,
+	.add-ingredient-methods__tag {
+		display: none;
+	}
+}

@@ -38,6 +38,8 @@
 		favoritesOnly = false,
 		favoriteSort = "recent",
 		actions,
+		idle,
+		onActiveChange,
 	}: IngredientSearchProps = $props();
 	let activeResultIndex = $state(-1);
 	let searchWrapElement = $state<HTMLDivElement | null>(null);
@@ -81,6 +83,16 @@
 		searchRequest.state.query.trim().length > 0 ||
 			searchRequest.state.results.length > 0,
 	);
+	const showIdleContent = $derived(
+		Boolean(idle) &&
+			!hasActiveSearch &&
+			!favoritesOnly &&
+			!searchRequest.state.loading &&
+			!searchRequest.state.error,
+	);
+	$effect(() => {
+		onActiveChange?.(!showIdleContent);
+	});
 	const showEmptySearchMessage = $derived(
 		searchRequest.state.completed &&
 			searchRequest.state.completedQuery === searchRequest.state.query.trim() &&
@@ -314,6 +326,9 @@
 				? "No favorite foods match these controls. Star a food to keep it here, or change the filters."
 				: `We couldn't find a match for “${searchRequest.state.completedQuery}”. Try another name, brand, category, ingredient, or barcode.`}
 		/>
+	{/if}
+	{#if showIdleContent && idle}
+		<div class="search-idle">{@render idle()}</div>
 	{/if}
 	<SearchDropdown
 		results={sortedResults()}

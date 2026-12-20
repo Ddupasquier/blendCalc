@@ -28,4 +28,8 @@ export type IngredientSearchProps = {
 	favoritesOnly?: boolean;
 	favoriteSort?: FoodListSort;
 	actions?: Snippet;
+	/** Shown under the field while nothing is being searched or browsed. */
+	idle?: Snippet;
+	/** Reports whether a query or a result list is on screen. */
+	onActiveChange?: (active: boolean) => void;
 };
