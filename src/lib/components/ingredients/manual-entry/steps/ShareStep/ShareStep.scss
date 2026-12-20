@@ -1,10 +1,14 @@
 @use "../../../../../../styles/variables" as *;
 
-.share-step__summary,
+// The save area's parts join the form's own flow, so the save buttons can stay
+// pinned to the bottom of the scrolling form.
+.share-step {
+	display: contents;
+}
+
 .share-step__lookup-status,
 .share-step__evidence,
-.share-step__move-confirmation,
-.share-step__private-save {
+.share-step__move-confirmation {
 	display: grid;
 	gap: $app-gap-md;
 	min-width: 0;
@@ -24,8 +28,7 @@
 	font-weight: $app-font-weight-bold;
 }
 
-.share-step__move-confirmation p,
-.share-step__private-save p {
+.share-step__move-confirmation p {
 	margin: 0;
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
@@ -39,8 +42,54 @@
 	gap: $app-gap-sm;
 }
 
-.share-step__private-save .share-step__move-actions {
-	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+// Both saves stay within reach while the form scrolls: stacked on a phone,
+// side by side with the main action last on wider screens. Inside a bottom
+// sheet they dock in its footer, below the scrolling content; elsewhere they
+// stick to the bottom of the scroll area.
+.share-step__save-slot {
+	display: contents;
+}
+
+.share-step__save-actions {
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
+	display: grid;
+	gap: $app-gap-sm;
+	padding-block: $app-gap-sm;
+	background: $app-shell-surface-panel;
+	border-top: 1px solid $app-shell-border-subtle;
+
+	// Covers the sheet's own bottom padding so nothing scrolls into view beneath.
+	&::after {
+		position: absolute;
+		top: 100%;
+		right: 0;
+		left: 0;
+		height: $app-shell-control-height;
+		background: $app-shell-surface-panel;
+		content: "";
+	}
+
+	// The attribute is set by `sheetFooter` at run time.
+	&:global([data-sheet-docked]) {
+		position: static;
+		padding-bottom: 0;
+
+		&::after {
+			content: none;
+		}
+	}
+}
+
+@media (min-width: $app-breakpoint-sm) {
+	.share-step__save-actions:not(.share-step__save-actions--single) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		> :global(:first-child) {
+			order: 2;
+		}
+	}
 }
 
 .share-step__lookup-status {
@@ -68,27 +117,6 @@
 	line-height: $app-line-height-ui;
 }
 
-.share-step__summary strong {
-	margin: 0;
-	color: $app-shell-text-primary;
-	font-size: $app-font-size-lg;
-	font-weight: $app-font-weight-bold;
-}
-
-.share-step__summary > div:first-child {
-	display: grid;
-	gap: $app-gap-xs;
-}
-
-.share-step__summary > div:first-child span {
-	width: fit-content;
-	padding: $app-text-badge-padding-y $app-text-badge-padding-x;
-	color: $app-shell-text-primary;
-	background: $app-shell-surface-panel;
-	border-radius: $app-shell-radius-pill;
-	font-size: $app-font-size-xs;
-}
-
 .share-step__trusted-image {
 	display: grid;
 	justify-items: center;
@@ -96,7 +124,6 @@
 	min-width: 0;
 }
 
-.share-step__summary p,
 .share-step__evidence p {
 	margin: 0;
 	color: $app-shell-text-muted;
@@ -109,35 +136,8 @@
 	margin-top: $app-gap-xs;
 }
 
-.share-step__macro-row {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: $app-gap-sm;
-}
-
-.share-step__macro-row span {
-	display: grid;
-	justify-items: center;
-	gap: $app-gap-xs;
-	padding: $app-gap-sm;
-	background: $app-shell-surface-panel;
-	border-radius: $app-shell-radius-card;
-}
-
-.share-step__macro-row strong {
-	font-size: $app-font-size-md;
-	line-height: $app-line-height-tight;
-}
-
-.share-step__macro-row small {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-medium;
-}
-
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
-	.share-step__summary,
 	.share-step__lookup-status,
 	.share-step__evidence,
 	.share-step__move-confirmation {
@@ -145,23 +145,9 @@
 		padding: $app-gap-sm;
 	}
 
-	.share-step__summary strong {
-		font-size: $app-font-size-md;
-	}
-
-	.share-step__summary p,
 	.share-step__lookup-status p,
 	.share-step__evidence p,
 	.share-step__move-confirmation p {
 		font-size: $app-font-size-xs;
-	}
-
-	.share-step__macro-row {
-		gap: $app-gap-xs;
-	}
-
-	.share-step__macro-row span {
-		gap: $app-gap-2xs;
-		padding: $app-gap-xs;
 	}
 }

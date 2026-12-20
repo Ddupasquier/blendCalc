@@ -13,7 +13,8 @@ function createProps() {
 		servingMeasureUnit: "tbsp" as const,
 		servingMeasureOptions: [
 			{ value: "tbsp", label: "tablespoons (tbsp)" },
-			{ value: "item", label: "items" },
+			{ value: "item", label: "Items", shortLabel: "item" },
+			{ value: "cup", label: "cups", shortLabel: "cup" },
 		],
 		regulatoryDisclosureProfiles: [],
 		regulatoryDisclosureProfileError: "",
@@ -27,29 +28,25 @@ function createProps() {
 		onServingMeasureUnitChange: vi.fn(),
 		onRegulatoryDisclosureChange: vi.fn(),
 		onAlcoholByVolumeChange: vi.fn(),
-		onBack: vi.fn(),
-		onNext: vi.fn(),
 	};
 }
 
 describe("ServingsStep", () => {
-	it("keeps the optional package measure collapsed until requested", async () => {
+	it("turns the package measure on when an amount is entered", async () => {
 		const props = createProps();
 		render(ServingsStep, { props });
 
-		expect(
-			screen.getByLabelText("Gram weight (g) optional"),
-		).toBeInTheDocument();
+		expect(screen.getByLabelText(/^grams/i)).toBeInTheDocument();
 		expect(
 			screen.getByText("BlendCalc will save one serving as 30g."),
 		).toHaveAttribute("aria-live", "polite");
 		expect(
-			screen.queryByLabelText("Package wording (optional)"),
+			screen.queryByLabelText("Serving wording on the package (optional)"),
 		).not.toBeInTheDocument();
 
-		await fireEvent.click(
-			screen.getByRole("switch", { name: "Volume or item amount" }),
-		);
+		await fireEvent.input(screen.getByLabelText(/^amount/i), {
+			target: { value: "2" },
+		});
 		expect(props.onUseServingMeasureChange).toHaveBeenCalledWith(true);
 	});
 
@@ -86,5 +83,29 @@ describe("ServingsStep", () => {
 		expect(
 			screen.queryByText(/with an exact measure/i),
 		).not.toBeInTheDocument();
+	});
+
+	it.each([
+		[1, "cup", "1 cup (240g)"],
+		[0.5, "cup", "0.5 cup (240g)"],
+		[2, "cup", "2 cups (240g)"],
+		[1, "item", "1 item (240g)"],
+		[3, "item", "3 items (240g)"],
+		[1, "tbsp", "1 tbsp (240g)"],
+		[2, "tbsp", "2 tbsp (240g)"],
+	])("words %s %s as %s", (quantity, unit, expected) => {
+		render(ServingsStep, {
+			props: {
+				...createProps(),
+				servingWeightGrams: 240,
+				useServingMeasure: true,
+				servingMeasureQuantity: quantity,
+				servingMeasureUnit: unit,
+			},
+		});
+
+		expect(
+			screen.getByText(`BlendCalc will save one serving as ${expected}.`),
+		).toBeInTheDocument();
 	});
 });

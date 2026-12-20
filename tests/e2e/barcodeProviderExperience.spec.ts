@@ -1,5 +1,6 @@
 import { expect, test, waitForAppReady } from "./support/browserTest";
 import { getLocalQaAccountForWorker } from "./support/localQaAccounts";
+import { openMoreFromLabel } from "./support/ingredientEntry";
 
 type BarcodeDraftResponse = {
 	status: "found";
@@ -42,7 +43,6 @@ const representativeBarcodeExperiences = [
 		brand: "Walker Foods Inc.",
 		expectedAlcoholByVolume: null,
 		expectedAllergen: null,
-		expectedAutofillStep: "Share",
 		expectedSourceServing: true,
 		minimumNutrientCount: 15,
 	},
@@ -52,7 +52,6 @@ const representativeBarcodeExperiences = [
 		brand: "Safeway, Inc.",
 		expectedAlcoholByVolume: null,
 		expectedAllergen: null,
-		expectedAutofillStep: "Share",
 		expectedSourceServing: true,
 		minimumNutrientCount: 10,
 	},
@@ -62,7 +61,6 @@ const representativeBarcodeExperiences = [
 		brand: "QA Pantry",
 		expectedAlcoholByVolume: null,
 		expectedAllergen: null,
-		expectedAutofillStep: "Share",
 		expectedSourceServing: false,
 		minimumNutrientCount: 5,
 	},
@@ -72,7 +70,6 @@ const representativeBarcodeExperiences = [
 		brand: "Sempio Foods Company",
 		expectedAlcoholByVolume: null,
 		expectedAllergen: "wheat",
-		expectedAutofillStep: "Share",
 		expectedSourceServing: true,
 		expectedNutrients: [
 			{ nutrientId: 2000, value: 5 },
@@ -86,7 +83,6 @@ const representativeBarcodeExperiences = [
 		brand: "blendCalc QA Beverage Lab",
 		expectedAlcoholByVolume: 5.2,
 		expectedAllergen: null,
-		expectedAutofillStep: "Share",
 		expectedSourceServing: false,
 		minimumNutrientCount: 1,
 	},
@@ -96,7 +92,6 @@ const representativeBarcodeExperiences = [
 		brand: "blendCalc QA Beverage Lab",
 		expectedAlcoholByVolume: 5.4,
 		expectedAllergen: "wheat",
-		expectedAutofillStep: "Share",
 		expectedSourceServing: false,
 		minimumNutrientCount: 3,
 	},
@@ -106,7 +101,6 @@ const representativeBarcodeExperiences = [
 		brand: "blendCalc QA Beverage Lab",
 		expectedAlcoholByVolume: null,
 		expectedAllergen: null,
-		expectedAutofillStep: "Share",
 		expectedSourceServing: false,
 		minimumNutrientCount: 1,
 	},
@@ -127,7 +121,8 @@ test("representative DB-first barcode results produce consistent manual-entry ex
 			await page.goto("/ingredients/fridge/manual-entry");
 			await waitForAppReady(page);
 
-			const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+			const dialog = page.getByRole("dialog", { name: "Type it in" });
+			await openMoreFromLabel(dialog);
 			const barcodeInput = dialog.getByLabel("UPC / Barcode");
 			const responsePromise = page.waitForResponse(
 				(response) =>
@@ -189,25 +184,14 @@ test("representative DB-first barcode results produce consistent manual-entry ex
 			await expect(
 				dialog.getByText("Sugars, added cannot exceed total sugars."),
 			).toBeHidden();
-			await expect(
-				dialog.getByRole("tab", { name: expectedProduct.expectedAutofillStep }),
-			).toHaveAttribute("aria-selected", "true");
-			if (expectedProduct.expectedAutofillStep === "Share") {
-				await expect(
-					dialog.getByText(expectedProduct.name, { exact: true }).first(),
-				).toBeVisible();
-			} else {
-				await dialog.getByRole("tab", { name: "Identity" }).click();
-				await expect(dialog.getByLabel("Food name")).toHaveValue(
-					expectedProduct.name,
-				);
-				await expect(dialog.getByLabel("Brand")).toHaveValue(
-					expectedProduct.brand,
-				);
-			}
+			await expect(dialog.getByLabel("Food name")).toHaveValue(
+				expectedProduct.name,
+			);
+			await expect(dialog.getByLabel("Brand")).toHaveValue(
+				expectedProduct.brand,
+			);
 
 			if (expectedProduct.expectedAlcoholByVolume !== null) {
-				await dialog.getByRole("tab", { name: "Servings" }).click();
 				await expect(dialog.getByLabel("Label format optional")).toHaveText(
 					"Alcohol beverage label",
 				);
@@ -227,7 +211,8 @@ test("representative DB-first barcode results produce consistent manual-entry ex
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
 	const missingBarcode = "04006381333931";
 	await page.route(
 		`**/api/products/barcode/${missingBarcode}`,
@@ -279,7 +264,8 @@ test("manual entry expands a printed UPC-E before provider lookup", async ({
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
 	const responsePromise = page.waitForResponse((response) =>
 		response.url().endsWith(`/api/products/barcode/${canonicalUpcA}`),
 	);
@@ -347,7 +333,8 @@ test("manual entry shows an exact recall when product details are unavailable", 
 
 	await page.goto("/ingredients/fridge/manual-entry");
 	await waitForAppReady(page);
-	const dialog = page.getByRole("dialog", { name: "Enter from a label" });
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
 	const barcodeInput = dialog.getByLabel("UPC / Barcode");
 	await barcodeInput.fill(requestedBarcode);
 	await barcodeInput.press("Tab");

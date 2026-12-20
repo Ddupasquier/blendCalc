@@ -66,7 +66,7 @@
 	open={open && !closingAfterSuccessfulCreate}
 	title={submissionIntent === "catalog_correction"
 		? "Correct product information"
-		: "Enter from a label"}
+		: "Type it in"}
 	titleId="manual-entry-sheet-title"
 	label={submissionIntent === "catalog_correction"
 		? "Submit corrected product information for review"

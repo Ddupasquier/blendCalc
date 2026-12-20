@@ -148,12 +148,12 @@ describe("sparse alcohol barcode form state", () => {
 		expect(message).toContain(
 			"2 nutrition values were accepted and retained from the source",
 		);
-		expect(message).toContain("Review 2 in Macros");
+		expect(message).not.toContain("in Macros");
 		expect(message).not.toContain("vitamin or mineral");
 		expect(message).toContain("Missing values remain unknown");
 	});
 
-	it("reports the exact Manual Entry locations for the investigated UPC", () => {
+	it("counts every accepted value for the investigated UPC without naming form steps", () => {
 		const macroIds = [
 			1008, 1003, 1004, 1005, 1079, 2000, 1235, 1093, 1258, 1257, 1293, 1292,
 			1253,
@@ -183,7 +183,7 @@ describe("sparse alcohol barcode form state", () => {
 		expect(message).toContain(
 			"17 nutrition values were accepted and retained from the source",
 		);
-		expect(message).toContain("Review 13 in Macros and 4 in Extended");
+		expect(message).not.toMatch(/in Macros|in Extended/);
 		expect(message).not.toContain("additional vitamin or mineral");
 	});
 

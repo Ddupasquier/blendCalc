@@ -30,6 +30,16 @@ export const openManualIngredientEntry = async (page: Page) => {
 	await method.click();
 };
 
+/** Open the form's collapsed row for brand, barcode, label format and the other nutrients. */
+export const openMoreFromLabel = async (dialog: Locator) => {
+	const summary = dialog
+		.locator("summary")
+		.filter({ hasText: "More from the label" });
+	const details = summary.locator("xpath=..");
+	if ((await details.getAttribute("open")) === null) await summary.click();
+	await expect(details).toHaveAttribute("open", "");
+};
+
 /**
  * Start selection the way a user does without a long press: open a card's
  * actions and choose Select item. The card starts selected.

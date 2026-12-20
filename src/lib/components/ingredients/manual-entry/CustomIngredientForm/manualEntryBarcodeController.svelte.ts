@@ -444,7 +444,7 @@ export const createManualEntryBarcodeController = ({
 		applyBarcodeProductDraft(draft);
 		form.data.barcodeReferenceDraft = null;
 		await tick();
-		await validation.goToStep("share");
+		validation.revealSection("share");
 		await waitForReferenceData();
 		form.data.barcodeMessage = getBarcodeImportMessage(
 			draft,
@@ -543,6 +543,9 @@ export const createManualEntryBarcodeController = ({
 				form.data.barcodeReferenceSourceDraft = result.draft;
 			}
 			form.data.barcodeShareValidation = result;
+			// The check can reveal that the product is already shared. Changing a
+			// shared product is a correction, which stays an explicit choice.
+			if (automatic && hasSharedCatalogReference) return;
 			form.data.shareWithCatalog = true;
 			form.data.shareSelectionSource = selectionSource;
 		} catch (error) {
@@ -595,8 +598,7 @@ export const createManualEntryBarcodeController = ({
 			defaultSharingAllowed: false,
 			requiresCatalogEvidence: validationResult.requiresCatalogEvidence,
 		};
-		form.data.shareWithCatalog =
-			draft.source !== "shared-catalog" && form.data.activeStep === "share";
+		form.data.shareWithCatalog = draft.source !== "shared-catalog";
 		form.data.shareSelectionSource = form.data.shareWithCatalog
 			? "user"
 			: "none";
@@ -635,7 +637,7 @@ export const createManualEntryBarcodeController = ({
 		form.data.barcodeReferenceDraft = null;
 		form.data.barcodeReferenceAcceptedBarcode = "";
 		form.data.barcodeSafetyAlerts = [];
-		form.data.activeStep = "share";
+		validation.revealSection("share");
 
 		let focusTarget: BarcodeScanCompletion["focusTarget"] = "name";
 		try {
@@ -654,7 +656,7 @@ export const createManualEntryBarcodeController = ({
 				return { focusTarget };
 			}
 
-			form.data.activeStep = "identity";
+			validation.revealSection("identity");
 			form.data.barcodeSource = "manual";
 			form.data.barcodeReferenceDraft = null;
 			form.data.barcodeReferenceAcceptedBarcode = "";
@@ -724,18 +726,28 @@ export const createManualEntryBarcodeController = ({
 		}
 	});
 
+	// The whole form is one screen, so the default check waits for a usable name
+	// and a short pause in typing, and runs again when the name or the product's
+	// edits change. A declined or deliberate choice is never replaced.
 	$effect(() => {
 		const candidateKey = defaultSharingCandidateKey;
+		const name = validation.normalizedName;
+		const selectionSource = form.data.shareSelectionSource;
 		if (
-			form.data.activeStep !== "share" ||
 			!candidateKey ||
-			candidateKey === defaultShareAttemptKey ||
-			form.data.shareSelectionSource !== "none"
+			name.length < 3 ||
+			selectionSource === "declined" ||
+			selectionSource === "user"
 		) {
 			return;
 		}
-		defaultShareAttemptKey = candidateKey;
-		void validateCatalogSharing("automatic");
+		const attemptKey = `${candidateKey}|${name}`;
+		if (attemptKey === defaultShareAttemptKey) return;
+		const timer = setTimeout(() => {
+			defaultShareAttemptKey = attemptKey;
+			void validateCatalogSharing("automatic");
+		}, 300);
+		return () => clearTimeout(timer);
 	});
 
 	return {

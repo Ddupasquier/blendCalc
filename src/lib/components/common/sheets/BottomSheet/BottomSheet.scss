@@ -107,6 +107,16 @@ $bottom-sheet-handle-target-size: 2.75rem;
 	-webkit-overflow-scrolling: touch;
 }
 
+// Holds actions docked by `sheetFooter`; it takes no room while it is empty.
+.bottom-sheet__footer {
+	flex: 0 0 auto;
+	min-width: 0;
+
+	&:empty {
+		display: none;
+	}
+}
+
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
 	.bottom-sheet,

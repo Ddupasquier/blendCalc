@@ -64,6 +64,8 @@ export const createManualEntrySubmissionController = ({
 		evidenceProgress: SharedProductSubmissionProgress | null;
 		/** The step a sharing-only requirement points to when Save can go private instead. */
 		privateSaveOffer: ManualEntryStepId | null;
+		/** Stays open once Save and share has asked for values or photos. */
+		sharingDetailsOpen: boolean;
 	}>({
 		error: "",
 		catalogMessage: "",
@@ -71,6 +73,7 @@ export const createManualEntrySubmissionController = ({
 		saving: false,
 		evidenceProgress: null,
 		privateSaveOffer: null,
+		sharingDetailsOpen: false,
 	});
 
 	const setError = (message: string) => {
@@ -122,8 +125,15 @@ export const createManualEntrySubmissionController = ({
 			barcodePhoto: form.data.barcodePhoto,
 		});
 		if (submitState.block) {
-			validation.markValidationAttempted(submitState.block.step);
-			state.error = submitState.block.message;
+			validation.markAllValidationAttempted();
+			// A requirement the form already lists beside its section updates as it
+			// is fixed; repeating it here would leave a stale copy behind.
+			const blockMessage = submitState.block.message;
+			state.error = validation.validationItems.some(
+				(item) => item.message === blockMessage,
+			)
+				? ""
+				: blockMessage;
 			// Sharing is on by default, so a requirement that only sharing adds is
 			// offered with a one-tap private save instead of moving the person away.
 			if (
@@ -133,10 +143,13 @@ export const createManualEntrySubmissionController = ({
 				(submitState.block.sharingOnly ||
 					validation.blockingValidationNeedsSharing)
 			) {
+				// Show what sharing still needs on the same screen.
 				state.privateSaveOffer = submitState.block.step;
+				state.sharingDetailsOpen = true;
+				validation.revealSection(submitState.block.step);
 				return;
 			}
-			form.data.activeStep = submitState.block.step;
+			validation.revealSection(submitState.block.step);
 			validation.showNavigationStepWarning(
 				submitState.block.message,
 				submitState.block.step,
@@ -273,17 +286,9 @@ export const createManualEntrySubmissionController = ({
 		}
 	};
 
-	const reviewSharingRequirement = () => {
-		const step = state.privateSaveOffer;
-		if (!step) return;
-		form.data.activeStep = step;
-		validation.showNavigationStepWarning(state.error, step);
-	};
-
 	return {
 		state,
 		setError,
 		handleSubmit,
-		reviewSharingRequirement,
 	};
 };

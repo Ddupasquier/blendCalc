@@ -23,6 +23,6 @@ export type ServingsStepProps = {
 	onServingMeasureUnitChange: (value: ServingMeasureUnit) => void;
 	onRegulatoryDisclosureChange: (profileKey: string) => void;
 	onAlcoholByVolumeChange: (percent: number | null) => void;
-	onBack: () => void;
-	onNext: () => void;
+	/** `serving` is the package serving; `format` is the label format and ABV. */
+	part?: "all" | "serving" | "format";
 };

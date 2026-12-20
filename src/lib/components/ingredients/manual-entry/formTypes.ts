@@ -23,12 +23,6 @@ export type StepValidationItem = ManualEntryValidationItem & {
 	showImmediately?: boolean;
 };
 
-export type ManualEntrySummaryItem = {
-	label: string;
-	value: number | null;
-	unitName: string;
-};
-
 export type ManualEntryBarcodeSuggestion = {
 	name: string;
 	brandOwner: string;
@@ -56,6 +50,7 @@ export type ManualEntryStep = {
 export type ManualEntryServingMeasureOption = {
 	value: ServingMeasureUnit;
 	label: string;
+	shortLabel?: string;
 };
 
 export type ManualEntryListMovePromptState = {
@@ -88,4 +83,4 @@ export const emptyManualEntryNutrientGroups: ManualEntryNutrientGroupsByStep = {
 };
 
 export const servingMeasureAmountRequiredMessage =
-	"Enter the amount printed on the package or turn off Volume or item amount.";
+	"Enter the serving amount printed on the package, or clear it and use grams.";

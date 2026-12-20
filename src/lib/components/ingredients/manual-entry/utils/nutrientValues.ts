@@ -4,10 +4,7 @@ import type {
 	ManualEntryNutrientGroupsByStep,
 } from "$lib/utils/food/nutrients/nutrientDefinitions";
 import type { FoodNutrient } from "$lib/utils/food/types";
-import type {
-	ManualEntrySummaryItem,
-	NutrientValueState,
-} from "$lib/components/ingredients/manual-entry/formTypes";
+import type { NutrientValueState } from "$lib/components/ingredients/manual-entry/formTypes";
 import { toFiniteNonnegativeNumber } from "$lib/utils/numbers/finiteNumbers";
 
 export const getManualNutrientValuesById = (values: NutrientValueState) => {
@@ -165,26 +162,3 @@ export const buildSaveNutrients = ({
 
 	return [...nutrientsById.values()];
 };
-
-export const getOptionalNutrientCount = (
-	saveNutrients: FoodNutrient[],
-	requiredFields: ManualEntryNutrientDefinition[],
-) => {
-	const requiredIds = new Set(requiredFields.map((field) => field.nutrientId));
-	return saveNutrients.filter(
-		(nutrient) => !requiredIds.has(nutrient.nutrientId),
-	).length;
-};
-
-export const getSummaryItems = ({
-	requiredFields,
-	getValue,
-}: {
-	requiredFields: ManualEntryNutrientDefinition[];
-	getValue: (field: ManualEntryNutrientDefinition) => number | null;
-}): ManualEntrySummaryItem[] =>
-	requiredFields.slice(0, 4).map((field) => ({
-		label: stripUnitFromNutrientLabel(field.label),
-		value: getValue(field),
-		unitName: field.unitName,
-	}));

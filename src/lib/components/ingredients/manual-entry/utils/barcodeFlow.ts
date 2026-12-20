@@ -352,26 +352,14 @@ export const getBarcodeImportMessage = (
 				: [];
 		}),
 	);
-	const fieldStepByNutrientId = new Map(
-		manualEntryNutrientFields.map((field) => [field.nutrientId, field.step]),
+	const editableNutrientIds = new Set(
+		manualEntryNutrientFields.map((field) => field.nutrientId),
 	);
-	let macrosCount = 0;
-	let extendedCount = 0;
 	let unavailableFieldCount = 0;
 	for (const nutrientId of acceptedNutrientIds) {
-		const step = fieldStepByNutrientId.get(nutrientId);
-		if (step === "macros") macrosCount += 1;
-		else if (step === "extended") extendedCount += 1;
-		else unavailableFieldCount += 1;
+		if (!editableNutrientIds.has(nutrientId)) unavailableFieldCount += 1;
 	}
 	const acceptedNutrientCount = acceptedNutrientIds.size;
-	const reviewLocations = [
-		macrosCount > 0 ? `${macrosCount} in Macros` : "",
-		extendedCount > 0 ? `${extendedCount} in Extended` : "",
-	].filter(Boolean);
-	const reviewSummary = reviewLocations.length
-		? ` Review ${reviewLocations.join(" and ")}.`
-		: "";
 	const unavailableSummary =
 		unavailableFieldCount > 0
 			? ` ${unavailableFieldCount} accepted and retained ${unavailableFieldCount === 1 ? "value does" : "values do"} not yet have an editable Manual Entry field.`
@@ -379,7 +367,7 @@ export const getBarcodeImportMessage = (
 	const nutrientSummary =
 		acceptedNutrientCount === 0
 			? " No nutrition values from this source could be accepted and retained. Missing values remain unknown."
-			: ` ${acceptedNutrientCount} nutrition ${acceptedNutrientCount === 1 ? "value was" : "values were"} accepted and retained from the source.${reviewSummary}${unavailableSummary} Missing values remain unknown.`;
+			: ` ${acceptedNutrientCount} nutrition ${acceptedNutrientCount === 1 ? "value was" : "values were"} accepted and retained from the source.${unavailableSummary} Missing values remain unknown.`;
 	const volumeSummary = draft.volumeEquivalent
 		? " The package's volume-to-weight serving was also included."
 		: draft.hasSourceServing === false

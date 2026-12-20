@@ -87,6 +87,27 @@ export const getDefaultServingMeasureUnit = (
 export const getServingMeasureOption = (unit: ServingMeasureUnit) =>
 	SERVING_MEASURE_OPTIONS.find((option) => option.value === unit) ?? null;
 
+/**
+ * Wording for a unit beside an amount. An abbreviation from the catalog label
+ * never changes; a unit spelled as a word uses the catalog's singular short
+ * label for one or less, and its plural label above one.
+ */
+export const formatServingMeasureUnit = (
+	unit: ServingMeasureUnit,
+	quantity: number,
+	options: ReadonlyArray<
+		Pick<ServingMeasureOption, "value" | "label"> & { shortLabel?: string }
+	> = SERVING_MEASURE_OPTIONS,
+) => {
+	const option = options.find((item) => item.value === unit);
+	if (!option) return unit;
+	const abbreviation = option.label.match(/\(([^)]+)\)/)?.[1];
+	if (abbreviation) return abbreviation;
+	const singular = option.shortLabel?.trim() || option.value;
+	const plural = option.label.trim().toLowerCase() || singular;
+	return quantity > 1 ? plural : singular;
+};
+
 export const isVolumeOrCountServingMeasureUnit = (
 	unit: ServingMeasureUnit | null | undefined,
 ) => {

@@ -73,7 +73,7 @@ the baseline for other views.
 - On failure or incomplete data, preserve the user's work and offer manual completion.
 - When the camera cannot start or stops with an error, the scanner offers Enter barcode
   beside the error. It stops the camera, closes the scanner and focuses the barcode
-  field of Enter from a label, which keeps the route's destination.
+  field of Type it in, which keeps the route's destination.
 - Never leave the user in an error-only state.
 
 Preserve every source-supported field that the application can legally retain:
@@ -97,7 +97,7 @@ actual uncertainty or changed field families.
 Front-package evidence becomes usable as soon as the file is selected. Automatic card
 placement is optional background assistance: it uses one bounded, downscaled recognition
 pass, never enlarges the source photo, stops after a short time limit, and provides an
-immediate Stop action. It must not disable Share-step scrolling, evidence inputs,
+immediate Stop action. It must not disable form scrolling, evidence inputs,
 placement controls, navigation, or submission. Replacing the photo, editing placement,
 leaving the surface, or completing the submission cancels unfinished recognition and
 late results never replace the user's newer choice.
@@ -116,37 +116,66 @@ and position remain card-only placement.
 
 ## Manual Entry
 
-Manual entry stays closed until the user chooses it. Its route-backed form preserves
-unfinished state until the user closes or completes it.
+Manual entry stays closed until the user chooses it. Its route-backed form, titled
+Type it in, preserves unfinished state until the user closes or completes it.
+
+The form is one screen with no steps, in this order: food name; category; one serving
+(amount, unit and the grams it equals); the collapsed label-photo reader; the core
+nutrition group, which holds Calories; one collapsed `More from the label` row; then
+the share choice, the destination and the save actions, which stay docked in the
+sheet footer below the scrolling form. The serving summary and the saved serving
+label word the unit from the catalog: an abbreviation as it is, a spelled-out unit in
+the singular for an amount of one or less and the plural above one (`1 cup`,
+`2 cups`). `More from the label` holds brand, barcode, label format, the
+package's serving wording and every other nutrient group. It opens by itself once it
+holds a value, and its summary names what is inside. Every nutrient group title and
+field label comes from the database.
 
 Required behavior:
+
+- pick the category from the name after a short pause in typing when the catalog has a
+  confident match and the person has not chosen one, say that it was picked from the
+  name, and keep the picker as the way to change it. A category that came with a
+  barcode product or that the person chose is never replaced;
+- offer two saves. `Save just for me` saves privately in one tap from this screen.
+  `Save and share` is the main action while sharing is on. Without a barcode a product
+  cannot be shared, so the main action is `Save just for me` and `Add a barcode to
+share` opens `More from the label` on the barcode field. Mix-only labels, reviewed
+  updates, moves and moderator corrections keep their own action names;
+- keep what sharing needs out of the way until it is asked for. Sharing that is on by
+  default shows the package photo slots only after `Save and share` is pressed or a
+  photo is chosen; turning sharing on by hand shows them at once;
 
 - collect food name, optional brand, category, DB-reviewed package-label context,
   source-backed serving data, reported nutrition, optional extended nutrients, and
   available ingredient/allergen metadata;
-- select package-label context on Servings before nutrition validation. Standard labels
+- select package-label context under `More from the label`. Standard labels
   retain the required serving fields, and their core nutrient fields are required only
-  to share the label. A private save needs only Calories, which the Macros step marks
+  to share the label. A private save needs only Calories, which the form marks
   required and names when it is missing; a reported zero counts and every other
   nutrient may stay blank. Reviewed alcohol, kombucha, exempt, and case-specific
-  profiles allow legal omissions, including Calories, to remain unknown; regulated
-  alcohol still requires the explicit package ABV;
+  profiles allow legal omissions, including Calories, to remain unknown, and the
+  nutrition group says that the label may omit them; regulated alcohol still requires
+  the explicit package ABV;
 - report a save the database refuses as details that need review, never as a
   connection problem;
-- present one package serving as a readable sequence: optional printed gram weight,
-  optional volume-or-item amount and unit, then optional package wording. Keep the
-  wording field after the structured measure, explain that blank wording uses the
-  selected amount and unit, and show a plain-language summary of the exact serving that
-  will be saved before the user continues. A source-reported weight unit such as ounces
-  remains package wording rather than activating the volume-or-item controls, and the
-  summary never repeats a gram weight already present in that wording;
+- present one package serving as one row: amount, unit, then the grams it equals.
+  Entering an amount uses the amount and unit; clearing it goes back to grams alone.
+  Show a plain-language summary of the exact serving that will be saved under the row.
+  The optional package wording sits under `More from the label` once an amount is
+  used and explains that blank wording uses the entered amount and unit. A
+  source-reported weight unit such as ounces remains package wording rather than
+  becoming the amount and unit, and the summary never repeats a gram weight already
+  present in that wording;
 - keep a provider's technical per-100g normalization basis internal when no package
   serving was reported. Never display it as a package serving, and require an exact gram
   serving before normalizing any new user-entered nutrient value;
 - keep volume conversion off unless an exact source or the user supplies both weight
   and volume;
-- validate the current step only after a forward attempt through Continue or the step
-  progress control;
+- show no requirement message before a save is attempted. A refused save names every
+  missing requirement beside the save actions, shows the first one beside its own
+  section, scrolls that section into view and opens `More from the label` when the
+  problem is inside it. A listed requirement disappears as soon as it is met;
 - accept explicit reported zero without treating an empty field as zero;
 - after accepted barcode autofill, label nutrient groups with returned values `From
 barcode` and source-empty groups `Not provided`. Keep source omissions blank and
@@ -155,33 +184,36 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   nutrients the source omitted;
 - use the searchable DB-backed category picker when no canonical category is known;
 - show the shared spinner inside the barcode input as soon as a complete valid barcode
-  queues a lookup, keep it visible through the request, and block forward navigation
-  until that lookup settles;
+  queues a lookup and keep it visible through the request. Leaving the field starts the
+  lookup at once, and a save waits for it. The lookup's result and any safety alert
+  appear once, beside the save actions;
 - claim one submit lock before the final barcode confirmation begins, keep that lock
   through the authoritative save, and recover with editable input after failure;
-- show the selected trusted package image and its attribution in the Share summary after
-  barcode autofill is accepted, so the person can confirm the exact cached product image
-  before saving without triggering another provider request; when the evidence flow
-  already shows that image for comparison, do not duplicate it in the summary; when a
+- show the selected trusted package image and its attribution above the share choice
+  after barcode autofill is accepted, so the person can confirm the exact cached product
+  image before saving without triggering another provider request; when the evidence
+  flow already shows that image for comparison, do not show it twice; when a
   nutrition-only correction has an eligible trusted image, use that image and its saved
   placement by default while offering `Replace product image`; selecting a replacement
   exposes its editable card placement;
 - allow destination choice between Fridge and Shopping List;
 - start shared-catalog submission on for every shareable product (a valid barcode that
   is not an unchanged shared-catalog match), guests and Mix-only labels included. Keep
-  an immediate opt-out that sticks: validation, edits, step changes and late barcode
-  checks never turn it back on. An edit to an autofilled product re-checks it and asks
-  for the package evidence a changed product needs. A verified-name mismatch leaves
-  sharing off and shows the verified-product choices. A correction to an existing
-  shared product remains the explicit `Update and share` choice. Treat submission
+  an immediate opt-out that sticks: validation, edits and late barcode checks never turn
+  it back on. The default check waits for a name of three characters and a short pause
+  in typing, and runs again when the name, the barcode or the product's edits change,
+  so later edits leave the default on. An edit to an autofilled product re-checks it
+  and asks for the package evidence a changed product needs. A verified-name mismatch
+  leaves sharing off and shows the verified-product choices. A correction to an
+  existing shared product remains the explicit `Update and share` choice, including
+  when the default check is what finds the shared product. Treat submission
   consent separately from the server's canonical-publication and source-licensing
   decision;
-- when Save is blocked only by sharing (missing package photos or core label
-  nutrients), keep the person on Share with the requirement, `Save just for me`
-  (`Add without sharing` for a Mix-only label), and `Add missing details` when the
-  requirement lives on another step. The private action turns sharing off and saves in
-  one step. Sharing-only requirements never block step navigation;
-- show an accepted trusted product image in the Share step with editable card-placement
+- when `Save and share` is blocked only by sharing (missing package photos or core
+  label nutrients), expand what is missing in place: mark the missing values, open the
+  photo slots and keep `Save just for me` (`Add without sharing` for a Mix-only label)
+  beside it. The private action turns sharing off and saves in one tap;
+- show an accepted trusted product image beside the share choice with editable card-placement
   controls before submission. Persist the chosen placement even when the user keeps the
   source image instead of uploading a replacement;
 - prepare a bounded display copy of each newly chosen product image in a dedicated
@@ -242,7 +274,7 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
 - while the community-sharing check for a barcode runs, show its status in the share
   row and keep the final add or submit action disabled until the check answers, so a
   food is never saved under a sharing choice the check is about to change;
-- confirm cross-list moves inside the Share step rather than opening a nested dialog;
+- confirm cross-list moves in place of the save actions rather than opening a nested dialog;
   name both the current and destination lists, focus Cancel first, keep Cancel and Move
   visible at compact heights, and change list membership exactly once only after Move;
   after success, close manual entry and its confirmation together; a late confirmation
@@ -484,7 +516,7 @@ sheet starts from the current canonical record, carries the changed field famili
 the initiating review, and requests only the evidence roles needed to prove those
 changes. An unchanged trusted catalog image continues to satisfy front-package evidence,
 and the canonical GTIN continues to satisfy product identity. When every changed field
-also has an eligible provider observation, the Share step explains that the existing
+also has an eligible provider observation, the form explains that the existing
 records cover the correction and requests no duplicate photos. If a field has no usable
 provider evidence, the sheet requests only that field family's evidence role. The server
 derives the required roles again from the submitted differences and provider matches and
