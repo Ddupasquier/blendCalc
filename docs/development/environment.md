@@ -521,8 +521,10 @@ Vercel-owned operations. Configure each value in the narrowest required environm
   Environment Variables are enabled.
 - Nutrition-label OCR uses Vercel's request-scoped `waitUntil` background boundary so
   the job route returns without waiting for recognition. Local development schedules
-  the same durable job processor asynchronously in the local Node process. Neither path
-  requires a new application secret. Do not add a top-level Vercel `api/` function for
+  the same durable job processor asynchronously in the local Node process. The optional
+  server-only `ANTHROPIC_API_KEY` turns on the hosted label reader in a deployment;
+  without it label reading uses text recognition and needs no secret. Preview and
+  local test stacks leave it unset. Do not add a top-level Vercel `api/` function for
   this work because that deployment shape shadows parameterized SvelteKit API routes.
 - Pulls into `.env.vercel.*.local` are snapshots for local verification, not a mechanism
   for changing Vercel.

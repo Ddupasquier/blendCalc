@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	createWorker: vi.fn(),
+	getNutritionLabelModelReaderApiKey: vi.fn(),
 	getSupabaseAdminClient: vi.fn(),
 	parseNutritionLabelText: vi.fn(),
 	prepareNutritionLabelImageForRecognition: vi.fn(),
 	readNutritionLabelOcrMappings: vi.fn(),
+	readNutritionLabelWithModel: vi.fn(),
 }));
 
 vi.mock("tesseract.js", () => ({
@@ -18,6 +20,18 @@ vi.mock("$lib/server/ocr/createOwnedTesseractWorker.server", () => ({
 vi.mock("$lib/server/ocr/nutritionLabelImagePreparation.server", () => ({
 	prepareNutritionLabelImageForRecognition:
 		mocks.prepareNutritionLabelImageForRecognition,
+}));
+
+vi.mock(
+	"$lib/server/ocr/nutritionLabelModelReaderConfiguration.server",
+	() => ({
+		getNutritionLabelModelReaderApiKey:
+			mocks.getNutritionLabelModelReaderApiKey,
+	}),
+);
+
+vi.mock("$lib/server/ocr/nutritionLabelModelReader.server", () => ({
+	readNutritionLabelWithModel: mocks.readNutritionLabelWithModel,
 }));
 
 vi.mock("$lib/supabase/admin.server", () => ({
@@ -69,6 +83,7 @@ describe("nutrition label OCR background processor", () => {
 				})),
 			},
 		});
+		mocks.getNutritionLabelModelReaderApiKey.mockReturnValue(null);
 		mocks.readNutritionLabelOcrMappings.mockResolvedValue([
 			{
 				alias: "calories",
@@ -141,6 +156,80 @@ describe("nutrition label OCR background processor", () => {
 		expect(storedCandidate).not.toHaveProperty("sourceLine");
 		expect(storedCandidate).not.toHaveProperty("alias");
 		expect(remove).toHaveBeenCalledWith([`owner/${jobId}.webp`]);
+	});
+
+	it("never calls the hosted model when no key is configured", async () => {
+		const { processNutritionLabelOcrJob } =
+			await import("$lib/server/ocr/nutritionLabelOcrJobs.server");
+
+		await processNutritionLabelOcrJob(jobId);
+
+		expect(mocks.readNutritionLabelWithModel).not.toHaveBeenCalled();
+		expect(recognize).toHaveBeenCalledTimes(1);
+	});
+
+	it("reads with the hosted model first when a key is configured", async () => {
+		mocks.getNutritionLabelModelReaderApiKey.mockReturnValue("configured");
+		mocks.readNutritionLabelWithModel.mockResolvedValue({
+			candidates: [
+				{
+					nutrientId: 1008,
+					nutrientName: "Calories",
+					value: 25,
+					unitName: "KCAL",
+				},
+			],
+			qualitativeFacts: [],
+			serving: { label: "2 Tbsp", gramWeight: 30 },
+			confidence: 95,
+		});
+		const { processNutritionLabelOcrJob } =
+			await import("$lib/server/ocr/nutritionLabelOcrJobs.server");
+
+		await expect(processNutritionLabelOcrJob(jobId)).resolves.toEqual({
+			status: "completed",
+		});
+		expect(mocks.readNutritionLabelWithModel).toHaveBeenCalledWith(
+			expect.objectContaining({
+				apiKey: "configured",
+				mappings: [expect.objectContaining({ alias: "calories" })],
+			}),
+		);
+		expect(recognize).not.toHaveBeenCalled();
+		expect(rpc.mock.calls[1][1].p_result).toEqual({
+			candidates: [
+				{
+					nutrientId: 1008,
+					nutrientName: "Calories",
+					value: 25,
+					unitName: "KCAL",
+				},
+			],
+			qualitativeFacts: [],
+			serving: { label: "2 Tbsp", gramWeight: 30 },
+			confidence: 95,
+		});
+		expect(remove).toHaveBeenCalledWith([`owner/${jobId}.webp`]);
+	});
+
+	it("falls back to text recognition when the hosted model fails", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		mocks.getNutritionLabelModelReaderApiKey.mockReturnValue("configured");
+		mocks.readNutritionLabelWithModel.mockRejectedValue(
+			new Error("service unavailable with private detail"),
+		);
+		const { processNutritionLabelOcrJob } =
+			await import("$lib/server/ocr/nutritionLabelOcrJobs.server");
+
+		await expect(processNutritionLabelOcrJob(jobId)).resolves.toEqual({
+			status: "completed",
+		});
+		expect(recognize).toHaveBeenCalledTimes(1);
+		expect(rpc.mock.calls[1][1].p_result.candidates).toEqual([
+			expect.objectContaining({ value: 120 }),
+		]);
+		expect(JSON.stringify(warn.mock.calls)).not.toContain("private detail");
+		warn.mockRestore();
 	});
 
 	it("briefly reuses one serial worker for consecutive jobs", async () => {

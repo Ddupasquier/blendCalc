@@ -71,7 +71,7 @@ const MASS_UNIT_GRAMS: Record<string, number> = {
 	UG: 0.000001,
 };
 
-const normalizeUnit = (value: string) =>
+export const normalizeNutritionLabelUnit = (value: string) =>
 	UNIT_ALIASES[value.trim().toUpperCase()] ?? value.trim().toUpperCase();
 
 const normalizeLine = (value: string) =>
@@ -118,7 +118,7 @@ const REFERENCE_INTAKE_LINE_PATTERN =
 const escapeRegExp = (value: string) =>
 	value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
-const convertAmount = ({
+export const convertNutritionLabelAmount = ({
 	value,
 	fromUnit,
 	toUnit,
@@ -129,8 +129,8 @@ const convertAmount = ({
 	toUnit: string;
 	conversionMultiplier: number | null;
 }) => {
-	const normalizedFrom = normalizeUnit(fromUnit);
-	const normalizedTo = normalizeUnit(toUnit);
+	const normalizedFrom = normalizeNutritionLabelUnit(fromUnit);
+	const normalizedTo = normalizeNutritionLabelUnit(toUnit);
 	if (normalizedFrom === normalizedTo) return value;
 	if (conversionMultiplier !== null) return value * conversionMultiplier;
 
@@ -327,7 +327,8 @@ const isPackageAmountLineBeforeServing = ({
 		otherSecondAmounts.length === 0 &&
 		!packageAmount.isUpperBound &&
 		!servingAmount.isUpperBound &&
-		normalizeUnit(packageAmount.unit) === normalizeUnit(servingAmount.unit) &&
+		normalizeNutritionLabelUnit(packageAmount.unit) ===
+			normalizeNutritionLabelUnit(servingAmount.unit) &&
 		servingAmount.value > 0 &&
 		servingAmount.value < packageAmount.value &&
 		Math.abs(packageAmount.value - servingAmount.value * servingCount) <=
@@ -386,18 +387,23 @@ const findCandidateForMatch = ({
 	previousEnd: number;
 	nextStart: number;
 }): NutritionLabelOcrCandidate | null => {
-	const expectedSourceUnit = normalizeUnit(match.mapping.sourceUnitName);
+	const expectedSourceUnit = normalizeNutritionLabelUnit(
+		match.mapping.sourceUnitName,
+	);
 	const amount = chooseAmount({
 		before: line.slice(previousEnd, match.start),
 		after: line.slice(match.end, nextStart),
 		sourceUnit: expectedSourceUnit,
 	});
 	if (!amount || amount.isUpperBound) return null;
-	if (amount.unit && normalizeUnit(amount.unit) !== expectedSourceUnit) {
+	if (
+		amount.unit &&
+		normalizeNutritionLabelUnit(amount.unit) !== expectedSourceUnit
+	) {
 		return null;
 	}
 
-	const convertedValue = convertAmount({
+	const convertedValue = convertNutritionLabelAmount({
 		value: amount.value,
 		fromUnit: expectedSourceUnit,
 		toUnit: match.mapping.targetUnitName,
@@ -429,11 +435,13 @@ const findUpperBoundFactForMatch = ({
 	);
 	if (!amount) return null;
 	const parsedUnit = amount.unit
-		? normalizeUnit(amount.unit)
-		: normalizeUnit(match.mapping.sourceUnitName);
-	const expectedSourceUnit = normalizeUnit(match.mapping.sourceUnitName);
+		? normalizeNutritionLabelUnit(amount.unit)
+		: normalizeNutritionLabelUnit(match.mapping.sourceUnitName);
+	const expectedSourceUnit = normalizeNutritionLabelUnit(
+		match.mapping.sourceUnitName,
+	);
 	if (amount.unit && parsedUnit !== expectedSourceUnit) return null;
-	const maximumAmount = convertAmount({
+	const maximumAmount = convertNutritionLabelAmount({
 		value: amount.value,
 		fromUnit: expectedSourceUnit,
 		toUnit: match.mapping.targetUnitName,
@@ -575,7 +583,9 @@ export const parseNutritionLabelText = ({
 			isPackageAmountLineBeforeServing({
 				firstLine: nextLine,
 				secondLine: lineAfterNext,
-				sourceUnit: normalizeUnit(lastMatch.mapping.sourceUnitName),
+				sourceUnit: normalizeNutritionLabelUnit(
+					lastMatch.mapping.sourceUnitName,
+				),
 				servingCount: packageColumnServingCount,
 			})
 				? lineAfterNext

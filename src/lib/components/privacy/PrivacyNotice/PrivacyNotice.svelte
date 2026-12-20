@@ -8,7 +8,7 @@
 <LegalNoticeShell>
 	<header>
 		<h1>Privacy &amp; advertising</h1>
-		<p>Last updated December 19, 2026</p>
+		<p>Last updated December 20, 2026</p>
 	</header>
 	<p>
 		{APP_NAME} is operated by ModernCraft LLC, Oregon. Contact
@@ -43,9 +43,10 @@
 			</li>
 			<li>
 				Searches, barcodes and images you submit are processed to find or review
-				food information. Nutrition-label recognition can process uploaded
-				images on our servers. Include only the food label or product you want
-				reviewed.
+				food information. When you ask BlendCalc to read a nutrition label
+				photo, the cropped photo is processed on our servers and can be sent to
+				an AI service that reads the values. Include only the food label or
+				product you want reviewed.
 			</li>
 			<li>
 				Technical information, including network addresses, request logs,
@@ -60,7 +61,10 @@
 			Supabase provides account authentication, database and file storage.
 			Vercel hosts the app and provides analytics and performance measurements.
 			Resend delivers application email. Google sign-in and Cloudflare's sign-in
-			protection process information when you use those features. These services
+			protection process information when you use those features. Anthropic
+			provides the AI model that reads a nutrition label photo when you use that
+			feature; it receives the cropped photo, not your name or account details,
+			and we delete our temporary copy after the label is read. These services
 			may receive technical information as part of handling requests.
 		</p>
 		<p>

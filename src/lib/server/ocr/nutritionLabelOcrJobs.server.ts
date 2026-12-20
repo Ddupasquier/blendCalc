@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import type { Database } from "$lib/types/database.types";
+import { getNutritionLabelModelReaderApiKey } from "$lib/server/ocr/nutritionLabelModelReaderConfiguration.server";
 import { normalizeImageUpload } from "$lib/server/uploads/normalizeImageUpload.server";
 import {
 	NUTRITION_LABEL_OCR_TEMPORARY_BUCKET,
@@ -200,7 +201,9 @@ export const cancelNutritionLabelOcrJob = async ({
 
 export const processNutritionLabelOcrJob = async (jobId: string) => {
 	const admin = getSupabaseAdminClient();
-	return processNutritionLabelOcrJobWithClient(jobId, admin);
+	return processNutritionLabelOcrJobWithClient(jobId, admin, {
+		modelReaderApiKey: getNutritionLabelModelReaderApiKey(),
+	});
 };
 
 export const failNutritionLabelOcrJobScheduling = async (jobId: string) => {

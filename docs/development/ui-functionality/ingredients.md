@@ -291,10 +291,20 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   releases resources and removes the temporary crop. Show honest preparation, upload,
   queued, and recognition progress, allow an immediate Stop action, retain the chosen
   photo and manual-entry fallback, and apply no recognized value until the user reviews
-  and confirms the suggestions. Do not add OpenCV or remote generative image analysis
-  without a measured need and separate approval;
-- use Tesseract sparse-text page segmentation for the bounded grayscale/contrast
-  nutrition crop. Before recognition the server levels a crop whose print is tilted by
+  and confirms the suggestions. Do not add OpenCV, and add no further remote
+  generative image analysis without a measured need and separate approval;
+- read the label with the hosted AI model when the deployment has its key (owner
+  approval, December 20, 2026): the server sends only the levelled, bounded crop, the
+  answer may name only DB-approved label nutrients, a photo that is not a nutrition
+  panel yields no suggestions, and no amount is accepted unless it is printed,
+  non-negative and in a convertible unit. Text recognition is the reader without a
+  key and the backup whenever the model is unavailable, declines or answers in a form
+  that cannot be trusted. The form looks and reads the same whichever reader is
+  active: no badge or point-of-use wording names the reader (owner decision, December
+  20, 2026); the privacy notice states that a label photo can be sent to the AI
+  service that reads it;
+- for text recognition, use Tesseract sparse-text page segmentation for the bounded
+  grayscale/contrast nutrition crop. Before recognition the server levels a crop whose print is tilted by
   up to 15 degrees and leaves a level crop unchanged. When a label prints a serving
   column beside a whole-package column and the two amounts arrive package first, the
   stated servings per container decide which amount is the serving's. Recognition is
