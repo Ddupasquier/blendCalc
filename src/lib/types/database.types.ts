@@ -5955,6 +5955,7 @@ export type Database = {
 					observation_count: number;
 					provenance: NonNullable<Json>;
 					reason: string;
+					required_for_private_save: boolean;
 					requirement_key: string;
 					source: string;
 					source_count: number;
@@ -5971,6 +5972,7 @@ export type Database = {
 					observation_count?: number;
 					provenance?: NonNullable<Json>;
 					reason: string;
+					required_for_private_save?: boolean;
 					requirement_key: string;
 					source: string;
 					source_count?: number;
@@ -5986,6 +5988,7 @@ export type Database = {
 					observation_count?: number;
 					provenance?: NonNullable<Json>;
 					reason?: string;
+					required_for_private_save?: boolean;
 					requirement_key?: string;
 					source?: string;
 					source_count?: number;
