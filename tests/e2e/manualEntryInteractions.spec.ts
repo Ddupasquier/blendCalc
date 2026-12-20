@@ -237,7 +237,15 @@ const expectRenderedManualEntryNutrientGroups = async (
 
 	await expect
 		.poll(() => readRenderedManualEntryNutrientGroups(dialog))
-		.toEqual(expectedGroups);
+		.toEqual(
+			expectedGroups.map((group) => ({
+				title: group.title,
+				fields: group.fields.map(({ label, required }) => ({
+					label,
+					required,
+				})),
+			})),
+		);
 };
 
 const expectManualEntryNutrientGroupOpenStates = async (
@@ -873,7 +881,13 @@ test("a source product can save privately without optional photos", async ({
 		}
 		await expect(shareTab).toHaveAttribute("aria-selected", "true");
 		await expect(
-			dialog.getByText("17 barcode nutrients filled", { exact: true }),
+			dialog.getByText("16 barcode nutrients filled", { exact: true }),
+		).toBeVisible();
+		// Calories is required for every save, so the summary names it on its own.
+		await expect(
+			dialog
+				.getByRole("region", { name: "Ingredient summary" })
+				.getByText("110.0kcal", { exact: true }),
 		).toBeVisible();
 		return dialog;
 	};
@@ -1599,8 +1613,17 @@ test("manual entry renders every approved DB nutrient group and field", async ({
 	await dialog.getByRole("button", { name: "Continue" }).click();
 	const privateMacroGroups = nutrientCatalog.macros.map((group) => ({
 		...group,
-		fields: group.fields.map((field) => ({ ...field, required: false })),
+		fields: group.fields.map((field) => ({
+			...field,
+			required: field.requiredForPrivateSave,
+		})),
 	}));
+	expect(
+		privateMacroGroups
+			.flatMap((group) => group.fields)
+			.filter((field) => field.required)
+			.map((field) => field.label),
+	).toEqual(["Calories (kcal)"]);
 
 	await expectManualEntryNutrientGroupOpenStates(
 		dialog,
@@ -1617,6 +1640,14 @@ test("manual entry renders every approved DB nutrient group and field", async ({
 	).toHaveCount(0);
 	await expect(dialog.getByLabel(/^Total Sugars \(g\)/)).toHaveCount(1);
 
+	await dialog.getByRole("button", { name: "Continue" }).click();
+	// The refusal is shown where the person is looking, not above the visible fields.
+	await expect(dialog.getByText("Calories is required")).toBeInViewport();
+	await expect(dialog.getByRole("tab", { name: "Macros" })).toHaveAttribute(
+		"aria-current",
+		"step",
+	);
+	await dialog.getByLabel(/^Calories \(kcal\)/).fill("120");
 	await dialog.getByRole("button", { name: "Continue" }).click();
 	await expect(dialog.getByRole("tab", { name: "Extended" })).toHaveAttribute(
 		"aria-current",

@@ -23,6 +23,7 @@ const nutrientField = (
 	sort: nutrientId,
 	label: `Nutrient ${nutrientId}`,
 	requiredForManualEntry: false,
+	requiredForPrivateSave: false,
 });
 
 const makeSparseDraft = (

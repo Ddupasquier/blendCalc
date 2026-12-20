@@ -20,6 +20,7 @@ const proteinField = {
 	sort: 40,
 	label: "Protein (g)",
 	requiredForManualEntry: true,
+	requiredForPrivateSave: false,
 } satisfies ManualEntryNutrientDefinition;
 
 describe("manual-entry nutrient values", () => {
