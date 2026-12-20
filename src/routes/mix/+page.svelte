@@ -416,6 +416,7 @@
 			guided={guidedStart}
 			optionsOpen={routes.isOpen(MIX_ROUTE_OVERLAYS.options)}
 			onSave={recipeSave.openDialog}
+			onAddIngredient={reorganizeMode ? undefined : picker.open}
 			onOpenOptions={() =>
 				routes.navigate({ overlay: MIX_ROUTE_OVERLAYS.options })}
 		/>
@@ -506,13 +507,6 @@
 					/>
 				{:else}
 					<section class="mix-panel" aria-label="Mix builder">
-						<!-- Start new Mix and Open saved recipe live in Mix options (…). -->
-						<div class="mix-entry-actions" aria-label="Recipe actions">
-							<RoundedActionButton
-								variant={guidedStart ? "outline" : "primary"}
-								onclick={picker.open}>Add ingredient</RoundedActionButton
-							>
-						</div>
 						{#if isGuest && composition.selectedFoods.length === 0 && !firstMixProgress?.state.active}
 							<div class="mix-empty-guidance">
 								<RoundedActionButton

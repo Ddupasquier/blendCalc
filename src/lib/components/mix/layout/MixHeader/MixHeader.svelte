@@ -16,6 +16,7 @@
 		guided = false,
 		optionsOpen = false,
 		onSave,
+		onAddIngredient = undefined,
 		onOpenOptions,
 	}: MixHeaderProps = $props();
 </script>
@@ -53,6 +54,18 @@
 		>
 			<DotsHorizontal size={20} />
 		</CircleIconButton>
+		{#if onAddIngredient}
+			<!-- Start new Mix and Open saved recipe live in Mix options (…). An
+			     empty recipe leads with Add ingredient; once it can be saved,
+			     Save recipe leads. -->
+			<span class="mix-entry-actions">
+				<RoundedActionButton
+					className="mix-header__add"
+					variant={guided || canSave ? "outline" : "primary"}
+					onclick={onAddIngredient}>Add ingredient</RoundedActionButton
+				>
+			</span>
+		{/if}
 		<RoundedActionButton
 			className="mix-header__save"
 			variant={guided ? "outline" : "primary"}

@@ -54,6 +54,11 @@
 	max-width: 100%;
 }
 
+.mix-entry-actions {
+	display: contents;
+}
+
+:global(.mix-header__add.rounded-action-button),
 :global(.mix-header__save.rounded-action-button) {
 	min-height: $app-shell-control-height-narrow;
 	padding-inline: $app-gap-md;

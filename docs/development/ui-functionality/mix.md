@@ -109,8 +109,8 @@ Keep calculation precision separate from restrained, shared display precision.
 ## Header
 
 - Show the recipe name or `New Mix`, concise supporting copy, unsaved/loaded state, one circular options
-  action, and a Save action whose accessible name is its visible text, `Save recipe`. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. The workspace keeps Add ingredient as its one
-  action button, and the empty builder leads with it. Start new Mix and Open saved
+  action, and a Save action whose accessible name is its visible text, `Save recipe`. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. Add ingredient sits in the header beside Save recipe, so it stays in reach on wide layouts
+  without anything pinned over the scrolling workspace, and on compact phones it retracts and returns with the header; it leads while the recipe cannot be saved and steps back to the outline style once Save recipe can lead. It is left out while sections are reorganized. Start new Mix and Open saved
   recipe are the first actions in Mix options, beside the other whole-Mix actions.
 - When enlarged text leaves no room beside the title, status and supporting copy, the
   options and Save actions wrap below the copy, and Save moves below the options action
@@ -119,7 +119,7 @@ Keep calculation precision separate from restrained, shared display precision.
 - On short windows, omit the repeated header paragraph while retaining the recipe,
   temporary draft/24-hour label and Save action. Contextual Help retains the detailed
   recovery lifetime and account benefit.
-- The recipe-action row stays visible at the top of the Mix scroll surface. Mix owns
+- Nothing is pinned over the Mix scroll surface; the recipe actions live in the header. Mix owns
   its scrolling pane; the surrounding document stays within the viewport while Mix is mounted.
 - On compact phones and short screens, only the main Mix scroll surface controls header
   retraction. Downward scrolling hides it; a short upward scroll reveals it before the
@@ -140,7 +140,7 @@ does not rewrite those preferences. The account Add ingredients section contains
 the selected editor and stays above analysis. Its stable identifier and disclosure
 preference are retained. The organizer represents both as fixed workspace rows above
 the movable analysis panels.
-The guest uses the workspace Add ingredient action instead of a duplicate empty panel.
+The guest uses the header Add ingredient action instead of a duplicate empty panel.
 Every visible section uses the shared collapse. Section titles are level-two headings,
 so Mix headings descend one level at a time: the recipe title is the page `h1`, each
 section title is an `h2`, and ingredient cards and the summary's inner collapse are `h3`.
@@ -349,7 +349,7 @@ remain in status summaries and accessible text.
   same inline Mix chooser.
 - Keep the inline account chooser's stable disclosure ID and persisted section identifier and current controls.
   Its open state follows the saved preference; Add ingredient can reveal it. The guest
-  calculator keeps its workspace Add ingredient action and public picker. The following collection controls apply to
+  calculator keeps its header Add ingredient action and public picker. The following collection controls apply to
   the inline inventory chooser:
 
 - Switch between Fridge and Shopping List with the shared animated segmented control.
