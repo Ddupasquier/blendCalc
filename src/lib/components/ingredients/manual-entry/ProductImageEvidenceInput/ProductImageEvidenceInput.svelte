@@ -29,6 +29,7 @@
 		onPlacementChange,
 		onPlacementProcessingStateChange,
 		onGeometryChange,
+		onPreviewUrlChange,
 	}: ProductImageEvidenceInputProps = $props();
 
 	let selectedPreviewUrl = $state("");
@@ -75,7 +76,14 @@
 		});
 	});
 
-	onDestroy(clearActivePreview);
+	$effect(() => {
+		onPreviewUrlChange?.(selectedPreviewUrl);
+	});
+
+	onDestroy(() => {
+		clearActivePreview();
+		onPreviewUrlChange?.("");
+	});
 
 	const trustedImageUrl = $derived(pickFoodFullImageUrl(trustedImage));
 	const showPhotoInput = $derived(

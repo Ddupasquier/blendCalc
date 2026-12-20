@@ -108,6 +108,12 @@ const readCapturedEntryAnimation = async (page: Page) => {
 	);
 };
 
+// Type it in is a centered dialog from the desktop breakpoint up and a bottom
+// sheet below it.
+const DESKTOP_DIALOG_MIN_WIDTH = 1024;
+const showsTypeItInAsDesktopDialog = (page: Page) =>
+	(page.viewportSize()?.width ?? 0) >= DESKTOP_DIALOG_MIN_WIDTH;
+
 const expectBottomSheetPlacement = async (
 	page: Page,
 	dialog: Locator,
@@ -574,13 +580,19 @@ test("short and filled bottom sheets honor shared responsive height bounds", asy
 		expect(sortHeight).toBeGreaterThan(0);
 		expect(sortHeight).toBeLessThan(sharedMaximumHeight - 1);
 		expect(bounds!.panelHeight).toBeGreaterThan(sortHeight);
-		expect(
-			Math.abs(bounds!.panelHeight - sharedMaximumHeight),
-		).toBeLessThanOrEqual(2);
 		expect(bounds!.panelTop).toBeGreaterThanOrEqual(bounds!.headerBottom - 1);
-		expect(
-			Math.abs(bounds!.panelBottom - bounds!.workspaceBottom),
-		).toBeLessThanOrEqual(2);
+		if (viewport.width >= DESKTOP_DIALOG_MIN_WIDTH) {
+			// The desktop dialog floats between the header and the viewport bottom.
+			expect(bounds!.panelBottom).toBeLessThan(bounds!.workspaceBottom);
+			expect(bounds!.panelHeight).toBeLessThanOrEqual(availableShellHeight + 1);
+		} else {
+			expect(
+				Math.abs(bounds!.panelHeight - sharedMaximumHeight),
+			).toBeLessThanOrEqual(2);
+			expect(
+				Math.abs(bounds!.panelBottom - bounds!.workspaceBottom),
+			).toBeLessThanOrEqual(2);
+		}
 		await manualEntryDialog
 			.getByRole("button", { name: "Close sheet" })
 			.click();
@@ -1165,13 +1177,20 @@ test("shared ingredient bottom sheets enter from below and preserve app chrome b
 	await page.goto("/ingredients/fridge");
 	await waitForAppReady(page);
 
-	await expectBottomSheetPlacement(
-		page,
-		page.getByRole("dialog", { name: "Type it in" }),
-		async () => {
-			await openManualIngredientEntry(page);
-		},
-	);
+	if (showsTypeItInAsDesktopDialog(page)) {
+		await openManualIngredientEntry(page);
+		await expect(
+			page.getByRole("dialog", { name: "Type it in" }),
+		).toBeVisible();
+	} else {
+		await expectBottomSheetPlacement(
+			page,
+			page.getByRole("dialog", { name: "Type it in" }),
+			async () => {
+				await openManualIngredientEntry(page);
+			},
+		);
+	}
 	await page.getByRole("button", { name: "Close sheet" }).click();
 	await expect(page).toHaveURL(/\/ingredients\/fridge$/);
 
@@ -1223,11 +1242,16 @@ test("shared ingredient bottom sheets render identical chrome", async ({
 	await page.goto("/ingredients/fridge");
 	await waitForAppReady(page);
 
-	await openManualIngredientEntry(page);
-	const manualEntryChrome = await readBottomSheetChrome(
-		page.getByRole("dialog", { name: "Type it in" }),
-	);
-	await page.getByRole("button", { name: "Close sheet" }).click();
+	let manualEntryChrome: Awaited<
+		ReturnType<typeof readBottomSheetChrome>
+	> | null = null;
+	if (!showsTypeItInAsDesktopDialog(page)) {
+		await openManualIngredientEntry(page);
+		manualEntryChrome = await readBottomSheetChrome(
+			page.getByRole("dialog", { name: "Type it in" }),
+		);
+		await page.getByRole("button", { name: "Close sheet" }).click();
+	}
 
 	await page
 		.getByRole("button", { name: "Filter and sort saved ingredients" })
@@ -1258,9 +1282,10 @@ test("shared ingredient bottom sheets render identical chrome", async ({
 		page.getByRole("dialog", { name: "Rename ingredient" }),
 	);
 
-	expectMatchingBottomSheetChrome(sortChrome, manualEntryChrome);
-	expectMatchingBottomSheetChrome(actionChrome, manualEntryChrome);
-	expectMatchingBottomSheetChrome(renameChrome, manualEntryChrome);
+	const referenceChrome = manualEntryChrome ?? sortChrome;
+	expectMatchingBottomSheetChrome(sortChrome, referenceChrome);
+	expectMatchingBottomSheetChrome(actionChrome, referenceChrome);
+	expectMatchingBottomSheetChrome(renameChrome, referenceChrome);
 });
 
 test("inside interactions and browser focus changes keep routed overlays open", async ({

@@ -20,5 +20,7 @@ export type ProductImageEvidenceInputProps = {
 	onFrontPhotoChange: (file: File | null) => void;
 	onPlacementChange: (value: CardImagePlacementValue) => void;
 	onPlacementProcessingStateChange?: (busy: boolean) => void;
+	/** Reports the prepared preview of the chosen photo, or "" without one. */
+	onPreviewUrlChange?: (url: string) => void;
 	onGeometryChange?: (geometry: ImagePlacementGeometry) => void;
 };

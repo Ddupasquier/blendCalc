@@ -1,0 +1,39 @@
+@use "../../../../../styles/variables" as *;
+
+.list-card-preview {
+	display: grid;
+	gap: $app-gap-sm;
+	min-width: 0;
+
+	h3,
+	p {
+		margin: 0;
+		color: $app-shell-text-muted;
+		font-size: $app-font-size-sm;
+		font-weight: $app-font-weight-medium;
+		line-height: $app-line-height-ui;
+	}
+
+	h3 {
+		font-weight: $app-font-weight-bold;
+	}
+}
+
+.list-card-preview__symbol {
+	display: grid;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	place-items: center;
+	font-size: $app-font-size-xl;
+	line-height: $app-line-height-tight;
+	text-align: center;
+}
+
+// The detail line carries the Calories, so it wraps where a saved card would
+// cut its category short.
+.list-card-preview :global(.image-placement-card-preview__copy small) {
+	overflow: visible;
+	text-overflow: clip;
+	white-space: normal;
+}

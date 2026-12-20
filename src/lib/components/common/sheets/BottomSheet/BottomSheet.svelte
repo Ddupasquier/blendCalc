@@ -13,6 +13,7 @@
 		aboveNav = true,
 		fill = false,
 		comfortable = false,
+		desktopDialog = false,
 		returnFocusTarget,
 		titleAccessory,
 		children,
@@ -29,6 +30,7 @@
 	{aboveNav}
 	{fill}
 	{comfortable}
+	{desktopDialog}
 	{returnFocusTarget}
 	{onClose}
 >

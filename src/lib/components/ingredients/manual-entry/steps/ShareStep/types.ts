@@ -68,6 +68,7 @@ export type ShareStepProps = {
 	onDetachBarcodeForPrivateSave: () => void;
 	onSubmitBarcodeCorrection: () => void;
 	onFrontPhotoChange: (file: File | null) => void;
+	onFrontPhotoPreviewChange?: (url: string) => void;
 	onImagePlacementChange: (value: CardImagePlacementValue) => void;
 	onImagePlacementGeometryChange?: (geometry: ImagePlacementGeometry) => void;
 	onNutritionPhotoChange: (file: File | null) => void;
