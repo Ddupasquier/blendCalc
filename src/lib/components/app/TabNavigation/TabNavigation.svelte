@@ -4,9 +4,8 @@
 	import Bookmark from "$lib/assets/icons/Bookmark/Bookmark.svelte";
 	import Leaf from "$lib/assets/icons/Leaf/Leaf.svelte";
 	import User from "$lib/assets/icons/User/User.svelte";
-	import Info from "$lib/assets/icons/Info/Info.svelte";
 	import type { TabNavigationProps } from "./types";
-	let { guest = false, onHelp }: TabNavigationProps = $props();
+	let { onHelp }: TabNavigationProps = $props();
 
 	const tabData = [
 		{
@@ -16,7 +15,7 @@
 			icon: "leaf",
 		},
 		{
-			label: "Mix",
+			label: "Recipe",
 			href: "/mix",
 			section: "/mix",
 			icon: "bolt",
@@ -42,48 +41,34 @@
 
 <nav class="tab-nav" aria-label="Main navigation">
 	<div class="tab-nav__inner">
-		{#if guest}
-			<a class="tab-btn active" href="/mix" aria-current="page">
-				<Bolt class="tab-btn__icon" /><span>Calculator</span>
+		{#each tabData as tab}
+			<a
+				class="tab-btn"
+				class:active={isActive(tab.section)}
+				class:tab-btn--desktop={tab.icon === "user"}
+				aria-current={isActive(tab.section) ? "page" : undefined}
+				href={tab.href}
+			>
+				{#if tab.icon === "leaf"}
+					<Leaf class="tab-btn__icon" />
+				{:else if tab.icon === "bolt"}
+					<Bolt class="tab-btn__icon" />
+				{:else if tab.icon === "bookmark"}
+					<Bookmark class="tab-btn__icon" />
+				{:else}
+					<User class="tab-btn__icon" />
+				{/if}
+				<span>{tab.label}</span>
 			</a>
-			{#if onHelp}
-				<button type="button" class="tab-btn" onclick={onHelp}>
-					<Info class="tab-btn__icon" /><span>Help</span>
-				</button>
-			{/if}
-			<a class="tab-btn" href="/auth?next=%2Fmix">
-				<User class="tab-btn__icon" /><span>Sign in</span>
-			</a>
+		{/each}
+		{#if onHelp}
+			<button type="button" class="tab-nav__guide" onclick={onHelp}
+				>Recipe help</button
+			>
 		{:else}
-			{#each tabData as tab}
-				<a
-					class="tab-btn"
-					class:active={isActive(tab.section)}
-					class:tab-btn--desktop={tab.icon === "user"}
-					aria-current={isActive(tab.section) ? "page" : undefined}
-					href={tab.href}
-				>
-					{#if tab.icon === "leaf"}
-						<Leaf class="tab-btn__icon" />
-					{:else if tab.icon === "bolt"}
-						<Bolt class="tab-btn__icon" />
-					{:else if tab.icon === "bookmark"}
-						<Bookmark class="tab-btn__icon" />
-					{:else}
-						<User class="tab-btn__icon" />
-					{/if}
-					<span>{tab.label}</span>
-				</a>
-			{/each}
-			{#if onHelp}
-				<button type="button" class="tab-nav__guide" onclick={onHelp}
-					>Recipe help</button
-				>
-			{:else}
-				<a class="tab-nav__guide" href="/profile/tutorial"
-					>Make your first Mix</a
-				>
-			{/if}
+			<a class="tab-nav__guide" href="/profile/tutorial"
+				>Make your first recipe</a
+			>
 		{/if}
 	</div>
 </nav>

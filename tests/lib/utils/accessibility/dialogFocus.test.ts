@@ -51,6 +51,22 @@ describe("dialog focus management", () => {
 		expect(title).toHaveFocus();
 	});
 
+	it("prefers a start named by the content over the dialog title", async () => {
+		const dialog = document.createElement("div");
+		const title = document.createElement("h2");
+		const search = document.createElement("input");
+		dialog.tabIndex = -1;
+		title.tabIndex = -1;
+		title.dataset.dialogInitialFocus = "";
+		search.dataset.dialogInitialFocus = "";
+		dialog.append(title, search);
+		document.body.append(dialog);
+
+		manageDialogFocus(dialog);
+		await Promise.resolve();
+		expect(search).toHaveFocus();
+	});
+
 	it("preserves intentional outside focus while a nonmodal dialog finishes closing", async () => {
 		const trigger = document.createElement("button");
 		const outsideControl = document.createElement("input");

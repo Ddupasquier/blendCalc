@@ -31,7 +31,7 @@
 	<p>
 		Get a copy of what this account holds: your profile, food and email
 		preferences, saved recipes with their ingredients and nutrition totals,
-		custom foods, Fridge and Shopping List, Mix goals and presets, and the
+		custom foods, Fridge and Shopping List, recipe goals and presets, and the
 		products you submitted with their review status.
 	</p>
 	<div class="profile-account-data-export__format">

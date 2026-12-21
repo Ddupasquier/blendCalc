@@ -1,12 +1,12 @@
 # blendCalc documentation
 
 [Open the calculator](https://www.blendcalc.food/mix) to estimate nutrition for
-a recipe without an account, or follow the [first Mix walkthrough](user/README.md#make-your-first-mix).
+a recipe without an account, or follow the [first recipe walkthrough](user/README.md#make-your-first-recipe).
 
 | I want to…                               | Guide                                                                       |
 | ---------------------------------------- | --------------------------------------------------------------------------- |
 | Scan a barcode or organize food          | [Ingredients](user/README.md#ingredients)                                   |
-| Adjust amounts, portions or goals        | [Mix](user/README.md#mix)                                                   |
+| Adjust amounts, portions or goals        | [Recipe](user/README.md#recipe)                                             |
 | Save, reuse or share a recipe            | [Saved Recipes](user/README.md#saved-recipes)                               |
 | Choose units or food preferences         | [Profile](user/README.md#profile)                                           |
 | Understand missing nutrition or an alert | [Warnings and data confidence](user/README.md#warnings-and-data-confidence) |

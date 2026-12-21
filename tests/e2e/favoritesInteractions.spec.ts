@@ -435,7 +435,7 @@ test(
 				chooser.getByRole("tab", { name: "Search foods", exact: true }),
 			).toHaveCount(0);
 			await chooser.getByRole("tab", { name: /^Fridge\b/ }).click();
-			const list = chooser.getByLabel("Mix fridge ingredients", {
+			const list = chooser.getByLabel("Recipe fridge ingredients", {
 				exact: true,
 			});
 			await expect(list.locator(".mix-ingredient-option")).toHaveCount(

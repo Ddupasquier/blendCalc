@@ -57,8 +57,8 @@ function renderHero(base) {
 				<p class="eyebrow">A little clarity. A better blend.</p>
 				<h1 id="hero-title">BlendCalc,<br />well documented.</h1>
 				<p class="hero-description">
-					Make your first Mix, understand its nutrition, and save a recipe you
-					can use again.
+					Make your first recipe, understand its nutrition, and save a recipe
+					you can use again.
 				</p>
 				<div class="hero-actions">
 					<a class="button button--primary" href="${base}user/"
@@ -94,9 +94,9 @@ function renderHero(base) {
 				<h2 id="pathways-title">Quick links</h2>
 			</div>
 			<div class="pathway-grid">
-				<a class="pathway" href="${base}user/#make-your-first-mix"
+				<a class="pathway" href="${base}user/#make-your-first-recipe"
 					><span class="pathway-icon">${icon("leaf")}</span>
-					<h3>Make your first Mix</h3>
+					<h3>Make your first recipe</h3>
 					<p>Add foods, set amounts, and see the nutrition.</p>
 					<span class="pathway-action">View guide ${icon("arrow")}</span></a
 				>

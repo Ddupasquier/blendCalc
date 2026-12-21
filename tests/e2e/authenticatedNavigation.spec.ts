@@ -15,7 +15,7 @@ test(
 			return identity;
 		});
 
-		await page.getByRole("link", { name: "Mix", exact: true }).click();
+		await page.getByRole("link", { name: "Recipe", exact: true }).click();
 		await expect(page).toHaveURL(/\/mix(?:[/?#]|$)/);
 		await expect(page.locator(".mix-header h1")).toBeVisible();
 

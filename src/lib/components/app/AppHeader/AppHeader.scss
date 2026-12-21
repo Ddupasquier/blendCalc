@@ -54,6 +54,25 @@
 	line-height: $app-line-height-heading;
 }
 
+/* Guest links join the header only where there is room beside the wordmark.*/
+.app-header__links {
+	display: none;
+	gap: $app-gap-lg;
+	margin-inline-start: $app-gap-lg;
+	a {
+		color: $app-shell-text-muted;
+		font-weight: $app-font-weight-semibold;
+		text-decoration: none;
+	}
+	a[aria-current="page"] {
+		color: $app-shell-text-primary;
+	}
+	a:focus-visible {
+		outline: $app-focus-outline;
+		outline-offset: 2px;
+	}
+}
+
 .app-header__actions {
 	display: flex;
 	align-items: center;
@@ -108,6 +127,15 @@
 @media (min-width: $app-breakpoint-md) {
 	.app-header__inner {
 		padding-inline: $app-shell-padding-x;
+	}
+
+	.app-header__links {
+		display: flex;
+	}
+
+	/* The guest calculator is wider than the signed-in phone column.*/
+	.app-header--guest .app-header__inner {
+		width: min(100%, $app-desktop-content-max-width);
 	}
 }
 

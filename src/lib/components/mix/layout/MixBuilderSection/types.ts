@@ -16,8 +16,7 @@ export type MixBuilderSectionProps = {
 	guideSection: MixSectionId | null;
 	disclosureState: MixSectionDisclosureState;
 	onDisclosureChange: (sectionId: MixSectionId, open: boolean) => void;
-	guest: boolean;
-	/** Guests and imported guest drafts calculate without account goals. */
+	/** An imported guest draft calculates without account goals. */
 	calculatorOnly: boolean;
 	goalSetupRequested: boolean;
 	routes: MixRouteController;

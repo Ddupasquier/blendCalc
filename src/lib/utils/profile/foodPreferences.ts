@@ -176,7 +176,7 @@ export const getFoodPreferencesValidationError = (
 		values.defaultMixServingSize.trim() &&
 		(!servingSizeGrams || servingSizeGrams > DEFAULT_SERVING_SIZE_MAX_GRAMS)
 	) {
-		return "Default Mix serving size must be greater than 0 and no more than 5,000g.";
+		return "Default recipe serving size must be greater than 0 and no more than 5,000g.";
 	}
 
 	return "";

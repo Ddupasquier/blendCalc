@@ -226,7 +226,7 @@ describe("MixSectionOrganizer", () => {
 				fixedSections: ["selected-ingredients", "add-ingredients"],
 				unavailableSections: {
 					"suggested-adjustments":
-						"No goal-safe adjustments are available for this Mix.",
+						"No goal-safe adjustments are available for this recipe.",
 				},
 				onOrderChange,
 				onOrderCommit,
@@ -246,7 +246,7 @@ describe("MixSectionOrganizer", () => {
 		);
 		expect(
 			unavailable.getByText(
-				"No goal-safe adjustments are available for this Mix.",
+				"No goal-safe adjustments are available for this recipe.",
 			),
 		).toBeInTheDocument();
 		expect(unavailable.queryByRole("button")).not.toBeInTheDocument();

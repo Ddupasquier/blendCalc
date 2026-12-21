@@ -17,7 +17,7 @@
 	</StatusMessage>
 {/if}
 {#if importingGuestDraft}
-	<StatusMessage tone="info" title="Your guest Mix is ready to save">
+	<StatusMessage tone="info" title="Your guest recipe is ready to save">
 		Your previous account draft is still kept. Save this recipe when you’re
 		ready; your ingredient lists will stay as you left them.
 	</StatusMessage>
@@ -27,7 +27,7 @@
 		title="Temporary recovery unavailable">{recoveryError}</StatusMessage
 	>{/if}
 {#if draftSaveError}
-	<StatusMessage tone="warning" title="Latest Mix changes not saved">
+	<StatusMessage tone="warning" title="Latest recipe changes not saved">
 		{draftSaveError}
 	</StatusMessage>
 {/if}

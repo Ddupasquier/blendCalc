@@ -108,7 +108,7 @@
 							<strong>Set a target for {pendingNutrient.label}</strong>
 							<small>
 								There is no reviewed default for this nutrient. Enter the target
-								you want Mix to track.
+								you want your recipe to track.
 							</small>
 						</div>
 						<div class="nutrient-picker__goal-controls">

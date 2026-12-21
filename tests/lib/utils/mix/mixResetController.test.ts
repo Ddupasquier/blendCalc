@@ -15,7 +15,7 @@ const food: FoodItem = {
 };
 
 const SAVE_FAILED =
-	"Those changes could not be saved. Your current Mix is still open so you can try again.";
+	"Those changes could not be saved. Your current recipe is still open so you can try again.";
 
 const createReset = ({
 	overlay = MIX_ROUTE_OVERLAYS.clearIngredients as MixRouteOverlay | null,
@@ -56,9 +56,7 @@ const createReset = ({
 		state: { pendingSave: true },
 		clear: vi.fn(),
 	};
-	const example = {
-		cancelGuideExample: vi.fn(),
-	};
+	const cancelStarter = vi.fn();
 	const persist = vi.fn(async () => {
 		if (loseOwnershipWhileSaving) current = false;
 		return saved;
@@ -82,7 +80,7 @@ const createReset = ({
 		getDefaultMixState: () => getDefaultMixState([1008]),
 		persist,
 		restoreStoredDraft,
-		example,
+		cancelStarter,
 		guestRecovery: guestRecovery as never,
 		detachRecipe,
 		markRecipeDirty,
@@ -91,8 +89,8 @@ const createReset = ({
 
 	return {
 		composition,
+		cancelStarter,
 		detachRecipe,
-		example,
 		goals,
 		guestRecovery,
 		markRecipeDirty,
@@ -110,7 +108,7 @@ describe("Mix reset controller", () => {
 
 		await setup.reset.confirm();
 
-		expect(setup.example.cancelGuideExample).toHaveBeenCalledOnce();
+		expect(setup.cancelStarter).toHaveBeenCalledOnce();
 		expect(setup.composition.state.selectedFoodIds).toEqual([food.fdcId]);
 		expect(setup.restoreStoredDraft).toHaveBeenCalledWith(
 			expect.objectContaining({ selectedFoodIds: [food.fdcId] }),
@@ -129,7 +127,7 @@ describe("Mix reset controller", () => {
 		expect(setup.composition.state.recipeName).toBe("");
 		expect(setup.guestRecovery.state.pendingSave).toBe(false);
 		expect(setup.guestRecovery.clear).toHaveBeenCalledOnce();
-		expect(setup.example.cancelGuideExample).toHaveBeenCalledOnce();
+		expect(setup.cancelStarter).toHaveBeenCalledOnce();
 		expect(setup.detachRecipe).toHaveBeenCalledOnce();
 		expect(setup.restoreStoredDraft).not.toHaveBeenCalled();
 		expect(setup.routes.close).toHaveBeenCalledOnce();
@@ -140,7 +138,7 @@ describe("Mix reset controller", () => {
 		const setup = createReset({ overlay: MIX_ROUTE_OVERLAYS.newMix });
 
 		expect(setup.reset.pendingAction).toBe("ingredients");
-		expect(setup.reset.dialogContent.title).toBe("Start a new Mix?");
+		expect(setup.reset.dialogContent.title).toBe("Start a new recipe?");
 		await setup.reset.confirm();
 
 		expect(setup.composition.state.selectedFoodIds).toEqual([]);

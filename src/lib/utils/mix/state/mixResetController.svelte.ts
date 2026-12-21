@@ -1,7 +1,6 @@
 import { areMixGoalsEqual, type MixGoalMap } from "$lib/utils/mix/goals/types";
 import type { MixRouteController } from "$lib/utils/mix/navigation/mixRouteController.svelte";
 import { MIX_ROUTE_OVERLAYS } from "$lib/utils/mix/navigation/mixRouteState";
-import type { FirstMixExampleController } from "$lib/utils/mix/state/firstMixExampleController.svelte";
 import type { GuestMixRecoveryController } from "$lib/utils/mix/state/guestMixRecoveryController.svelte";
 import type { MixGoalConfigurationController } from "$lib/utils/mix/state/mixGoalConfigurationController.svelte";
 import type { MixRecipeCompositionController } from "$lib/utils/mix/state/mixRecipeCompositionController.svelte";
@@ -31,7 +30,8 @@ type MixResetControllerOptions = {
 	persist: () => Promise<boolean>;
 	/** Restores the browser copy of an account draft after a failed save. */
 	restoreStoredDraft: (snapshot: MixStateSnapshot) => void;
-	example: Pick<FirstMixExampleController, "cancelGuideExample">;
+	/** Stops a guest starter that is still loading. */
+	cancelStarter: () => void;
 	guestRecovery: Pick<GuestMixRecoveryController, "state" | "clear">;
 	detachRecipe: () => void;
 	markRecipeDirty: () => void;
@@ -56,7 +56,7 @@ export const createMixResetController = ({
 	getDefaultMixState,
 	persist,
 	restoreStoredDraft,
-	example,
+	cancelStarter,
 	guestRecovery,
 	detachRecipe,
 	markRecipeDirty,
@@ -77,10 +77,10 @@ export const createMixResetController = ({
 	const dialogContent = $derived.by(() => {
 		if (routes.state.overlay === MIX_ROUTE_OVERLAYS.newMix) {
 			return {
-				title: "Start a new Mix?",
+				title: "Start a new recipe?",
 				description:
 					"Replace this draft’s ingredients and amounts? Saved recipes and your nutrition goals will stay available.",
-				confirmLabel: "Start new Mix",
+				confirmLabel: "Start new recipe",
 			};
 		}
 		if (pendingAction === "goals") {
@@ -99,7 +99,7 @@ export const createMixResetController = ({
 			};
 		}
 		return {
-			title: "Reset the entire mix?",
+			title: "Reset the entire recipe?",
 			description:
 				"Restore default nutrients and goals, and remove all selected ingredients?",
 			confirmLabel: "Reset all",
@@ -131,7 +131,7 @@ export const createMixResetController = ({
 	};
 
 	const clearIngredients = async () => {
-		example.cancelGuideExample();
+		cancelStarter();
 		const previousMixState = composition.snapshot();
 		composition.clearFoods();
 		const saved = await persist();
@@ -191,7 +191,7 @@ export const createMixResetController = ({
 			return;
 		}
 		state.error =
-			"Those changes could not be saved. Your current Mix is still open so you can try again.";
+			"Those changes could not be saved. Your current recipe is still open so you can try again.";
 	};
 
 	return {

@@ -1,4 +1,4 @@
-import type { IngredientPickerMode } from "$lib/components/mix/ingredients/IngredientPicker/types";
+import type { IngredientPickerMode } from "$lib/utils/mix/navigation/ingredientPickerMode";
 import {
 	GUEST_BARCODE_TRIAL_CHANGED_EVENT,
 	readGuestBarcodeTrialAvailability,

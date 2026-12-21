@@ -1,0 +1,109 @@
+@use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
+
+.guest-recipe-food {
+	border-bottom: 1px solid $app-shell-border-subtle;
+}
+
+.guest-recipe-food--open {
+	background: $app-shell-accent-soft;
+	border-radius: $app-shell-radius-card;
+	border-bottom-color: transparent;
+}
+
+.guest-recipe-food__summary {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: $app-gap-md;
+	width: 100%;
+	padding: $app-gap-sm;
+	color: $app-shell-text-primary;
+	font: inherit;
+	text-align: start;
+	background: none;
+	border: 0;
+	border-radius: $app-shell-radius-card;
+	cursor: pointer;
+	&:focus-visible {
+		outline: $app-focus-outline;
+		outline-offset: $app-focus-outline-offset;
+	}
+}
+
+:global(.guest-recipe-food__media) {
+	--circular-media-frame-size: #{$app-shell-leading-icon-size-narrow};
+	--circular-media-frame-background: #{$app-shell-surface-soft};
+}
+
+.guest-recipe-food__copy {
+	@include patterns.stack($gap: $app-gap-2xs);
+}
+
+.guest-recipe-food__name {
+	font-weight: $app-font-weight-semibold;
+	overflow-wrap: anywhere;
+}
+
+.guest-recipe-food__amount {
+	@include patterns.help-text;
+	@include patterns.wrap-row($gap: $app-gap-xs);
+}
+
+.guest-recipe-food__portion {
+	padding: $app-gap-2xs $app-gap-sm;
+	color: $app-shell-text-primary;
+	background: $app-shell-surface-soft;
+	border-radius: $app-shell-radius-pill;
+}
+
+.guest-recipe-food--open .guest-recipe-food__portion {
+	background: $app-shell-surface-panel;
+}
+
+.guest-recipe-food__energy {
+	display: grid;
+	justify-items: end;
+	gap: $app-gap-xs;
+}
+
+.guest-recipe-food__calories {
+	font-weight: $app-font-weight-semibold;
+	white-space: nowrap;
+}
+
+.guest-recipe-food__bar {
+	width: 3rem;
+	height: $app-gap-xs;
+	background: linear-gradient(
+		to right,
+		$app-shell-accent-primary calc(var(--guest-recipe-food-share) * 100%),
+		$app-shell-border-subtle 0
+	);
+	border-radius: $app-shell-radius-pill;
+}
+
+.guest-recipe-food__editor {
+	@include patterns.wrap-row;
+	padding: 0 $app-gap-sm $app-gap-sm;
+}
+
+.guest-recipe-food__stepper {
+	display: inline-flex;
+	align-items: center;
+	gap: $app-gap-xs;
+	:global(.guest-recipe-food__quantity) {
+		@include patterns.quantity-input;
+		width: 4.5rem;
+	}
+}
+
+.guest-recipe-food__unit,
+.guest-recipe-food__grams {
+	@include patterns.help-text;
+}
+
+.guest-recipe-food__editor-actions {
+	@include patterns.wrap-row;
+	margin-inline-start: auto;
+}

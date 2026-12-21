@@ -6,20 +6,22 @@ vi.mock("$app/state", () => ({
 	page: { url: new URL("https://example.test/mix") },
 }));
 
-describe("navigation help availability", () => {
-	it("omits the guest help button when no action can provide information", () => {
-		render(TabNavigation, { props: { guest: true } });
+describe("account navigation", () => {
+	it("names the recipe workspace Recipe and marks it current on /mix", () => {
+		render(TabNavigation);
+		expect(screen.getByRole("link", { name: "Recipe" })).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+		expect(screen.queryByRole("link", { name: "Mix" })).not.toBeInTheDocument();
 		expect(
-			screen.queryByRole("button", { name: /^Help$/ }),
-		).not.toBeInTheDocument();
-		expect(
-			screen.getByRole("link", { name: /^Calculator$/ }),
-		).toBeInTheDocument();
+			screen.getByRole("link", { name: "Make your first recipe" }),
+		).toHaveAttribute("href", "/profile/tutorial");
 	});
-	it("connects a visible help button to its supplied action", async () => {
+	it("connects Recipe help to its supplied action", async () => {
 		const onHelp = vi.fn();
-		render(TabNavigation, { props: { guest: true, onHelp } });
-		await fireEvent.click(screen.getByRole("button", { name: /^Help$/ }));
+		render(TabNavigation, { props: { onHelp } });
+		await fireEvent.click(screen.getByRole("button", { name: "Recipe help" }));
 		expect(onHelp).toHaveBeenCalledOnce();
 	});
 });

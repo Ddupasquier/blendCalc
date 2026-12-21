@@ -38,7 +38,7 @@ describe("Mix section reorganization architecture", () => {
 		expect(organizer).toContain("Move ${getMixSectionLabel(sectionId)} down");
 	});
 
-	it("opens from Mix options with fixed workspace and separate analysis controls", () => {
+	it("opens from Recipe options with fixed workspace and separate analysis controls", () => {
 		const organizerComposition = mixPage.match(
 			/<MixSectionOrganizer\b[\s\S]*?\/>/,
 		)?.[0];

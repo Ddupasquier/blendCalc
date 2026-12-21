@@ -220,7 +220,7 @@ export const createProfileFoodPreferenceFormState = (
 					? "US display"
 					: null,
 			form.defaultServingSize
-				? `${form.defaultServingSize} ${form.defaultServingUnit} Mix start`
+				? `${form.defaultServingSize} ${form.defaultServingUnit} recipe start`
 				: null,
 		]
 			.filter(Boolean)

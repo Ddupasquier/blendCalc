@@ -43,14 +43,15 @@ An unfinished, account-scoped Mix draft may survive navigation through the appro
 temporary-state boundary. Durable goals, section preferences, and saved recipes remain
 database-owned.
 
-Guests use the same builder, public food search, amounts and nutrition controls. They
-cannot open private inventory, goal presets or Saved. One successful barcode product
+Guests use the [guest calculator](#guest-calculator) over the same recipe state, public
+food search, serving conversion and nutrition calculation. They cannot open private
+inventory, goal presets or Saved. One successful barcode product
 lookup is available per browser; cancel, denied camera access, not-found and failed
 lookups do not spend it. Subsequent scans require an account. An accepted result stays
 editable after the trial is spent. An unavailable trial service leaves search and label
 entry usable.
 
-Guest recovery is bounded browser-local state with a 24-hour expiry. Clear Mix removes
+Guest recovery is bounded browser-local state with a 24-hour expiry. Start over removes
 it; blocked or full storage leaves the current in-memory Mix usable with an honest
 recovery warning. Only an explicit guest Save request carries the recipe and its name
 through authentication. Show an unsaved preview and require explicit Save afterward;
@@ -62,18 +63,64 @@ Mix draft saves are serialized in edit order so a slower older request cannot re
 newer change. A failed latest save remains visible without discarding the open draft.
 Goal-preset, reset, and recipe actions expose one pending state, reject duplicate
 triggers, preserve recoverable input, and keep their dialog open when the authoritative
-write fails. A Start new Mix or reset confirmation opened from Mix options keeps focus
-while the options sheet finishes closing, then returns focus to Open mix options. The goal-preset delete
+write fails. A Start new recipe or reset confirmation opened from Recipe options keeps focus
+while the options sheet finishes closing, then returns focus to Open recipe options. The goal-preset delete
 confirmation returns focus to Delete preset, or to the preset picker once the preset is
 gone.
+
+## Guest Calculator
+
+A signed-out visitor gets one page that scrolls as one list, with no side or bottom
+navigation and no guided tutorial. On-screen wording says recipe; the routes stay under
+`/mix`.
+
+- **Start.** Until the guest chooses, the page asks `What are you making?` and offers six
+  starters (Smoothie, Protein shake, Overnight oats, Salad, Burrito bowl, Pasta) and
+  Start from scratch. Nothing is added or counted before that choice. Salad loads the
+  editable vegan chopped salad. The choice is remembered for the browser session; a
+  recovered recipe or a direct add-food link counts as having started. Start over
+  confirms, clears the recipe and returns here.
+- **Starters and popular foods.** A starter template owns search terms, name patterns
+  and amounts only. Every food is resolved from a canonical generic national-dataset
+  record, preferring one whose common nutrients can be calculated; never invent
+  nutrient facts or substitute a branded or near-match record. A starter applies to an
+  empty recipe all at once with its name and serving count. If any food cannot be
+  resolved or the recipe cannot be kept, nothing is added and the start screen offers
+  retry or Start from scratch. A starter never replaces foods the guest already chose.
+- **Adding.** One add bar opens Add a food, a route-backed sheet at
+  `/mix/ingredients/add` (a centered dialog on desktop) with search, Scan beside the bar
+  and Type in a label inside the sheet. The sheet opens with the cursor in its search
+  field, because the add bar that opens it reads as a search field. Each result shows the portion it starts with,
+  its grams and its calories, and stays open for more additions. Five popular foods add
+  with one tap. A product with a current recall says so in the results and offers its
+  recall notice in the recipe.
+- **Amounts.** A food shows a friendly portion with its grams, such as `1 medium` and
+  `118 g`, only when the food's source reports a gram weight for that portion and the
+  amount is a tidy number of it; otherwise it shows grams. No portion weight is
+  estimated. Tapping a food opens its editor inline and closes any other: a stepper, the
+  food's own portion units and grams, the gram equivalent, and Remove. Amounts are kept
+  in grams. A food whose facts cannot be read per gram keeps its own serving unit.
+- **Numbers.** Calories, protein, carbs and fat stay visible with fiber, sugar and
+  sodium, rounded to whole numbers (one decimal below ten grams). Per serving or Whole
+  recipe and the serving count are always in reach. A value no food reports shows a
+  dash; when some foods report none, the card says the real number may be higher. See
+  the full nutrition label lists every default nutrient.
+- **Saving.** There is one Save recipe action: in the numbers card from `680px`, and in
+  the bar pinned to the bottom on phones. It opens the ordinary save review and account
+  handoff. A three-step strip (Add your foods, Set the amounts, Save it) shows progress.
+- **Layout.** From `64rem` the food list sits beside a sticky numbers card. Below that the
+  numbers card comes first. On phones the numbers card stays pinned under the header
+  while the list scrolls beneath it, and the Save bar replaces the bottom navigation.
+  The pinned card keeps to four short rows so the list keeps most of the screen: the
+  view switch with a Full label link, calories beside protein, carbs and fat, the macro
+  bar, and servings. Fiber, sugar and sodium are in the full label there. Nothing
+  scrolls sideways down to `320px`.
 
 ## Desktop Workspace
 
 At `64rem`, use persistent navigation and an adaptive editor/nutrition split. Size the
 summary from the available workspace rather than introducing a second later desktop
-breakpoint. Ingredient amounts stay the primary working surface. The account inventory chooser stays inline after the amount editor. The guest
-public picker uses the contextual column; the editor retains a compact live overview while
-picking. Smaller windows use that same compact overview above the editor. Summary grids
+breakpoint. Ingredient amounts stay the primary working surface. The account inventory chooser stays inline after the amount editor. Smaller windows use a compact live overview above the editor. Summary grids
 wrap to their own available width and grow to show every tracked value. On wider
 layouts each nutrient's label, value and note share rows with its neighbours, so values
 line up across the grid.
@@ -83,7 +130,7 @@ choices and Goals share one tracked nutrient list; targets remain optional.
 On compact phones, the normalized Total Carbohydrates overview label is shortened to
 Carbs; its full accessible name and title, desktop label and settings name remain
 Total Carbohydrates. Keep the four default values aligned in one row.
-Serving count, Whole Mix/Per serving and additional nutrient choices live in the
+Serving count, Whole recipe/Per serving and additional nutrient choices live in the
 labelled nutrition settings disclosure; recipe serving count is a positive integer.
 Common choices use the existing reviewed display profiles before the searchable full
 catalog. Scientific names and units remain available and wrap instead of disappearing
@@ -108,10 +155,10 @@ Keep calculation precision separate from restrained, shared display precision.
 
 ## Header
 
-- Show the recipe name or `New Mix`, concise supporting copy, unsaved/loaded state, one circular options
-  action, and a Save action whose accessible name is its visible text, `Save recipe`. Guest recovery uses a short header line directing Save through the explicit account handoff, not a persistent alert or a duplicate sign-in action. Add ingredient sits in the header beside Save recipe, so it stays in reach on wide layouts
-  without anything pinned over the scrolling workspace, and on compact phones it retracts and returns with the header; it leads while the recipe cannot be saved and steps back to the outline style once Save recipe can lead. It is left out while sections are reorganized. Start new Mix and Open saved
-  recipe are the first actions in Mix options, beside the other whole-Mix actions.
+- Show the recipe name or `New recipe`, concise supporting copy, unsaved/loaded state, one circular options
+  action, and a Save action whose accessible name is its visible text, `Save recipe`. Add ingredient sits in the header beside Save recipe, so it stays in reach on wide layouts
+  without anything pinned over the scrolling workspace, and on compact phones it retracts and returns with the header; it leads while the recipe cannot be saved and steps back to the outline style once Save recipe can lead. It is left out while sections are reorganized. Start new recipe and Open saved
+  recipe are the first actions in Recipe options, beside the other whole-Mix actions.
 - When enlarged text leaves no room beside the title, status and supporting copy, the
   options and Save actions wrap below the copy, and Save moves below the options action
   if the row is still too narrow. Header actions never cover the copy or leave the
@@ -140,7 +187,6 @@ does not rewrite those preferences. The account Add ingredients section contains
 the selected editor and stays above analysis. Its stable identifier and disclosure
 preference are retained. The organizer represents both as fixed workspace rows above
 the movable analysis panels.
-The guest uses the header Add ingredient action instead of a duplicate empty panel.
 Every visible section uses the shared collapse. Section titles are level-two headings,
 so Mix headings descend one level at a time: the recipe title is the page `h1`, each
 section title is an `h2`, and ingredient cards and the summary's inner collapse are `h3`.
@@ -150,10 +196,9 @@ section title is an `h2`, and ingredient cards and the summary's inner collapse 
 - Later open/closed choices persist across sessions.
 - Users may hide optional information sections and reveal them again in the organizer.
   A current danger warning remains visible even when Warnings was hidden.
-- The first-Mix guide temporarily reveals amount/nutrition sections without changing
-  their saved disclosure preferences; ordinary user choices retain their owner. Account
-  guidance uses existing inventory and does not seed catalog examples. The guest
-  calculator retains the editable example.
+- The first-recipe guide temporarily reveals amount/nutrition sections without changing
+  their saved disclosure preferences; ordinary user choices retain their owner. The guide
+  uses existing inventory and does not seed catalog examples.
 - Empty conditional warning, suggestion, and contribution sections stay absent from the
   normal view.
 - A closed section occupies only the shared summary height and boundary. Body padding
@@ -186,7 +231,7 @@ available` preference; a checked preference must not imply that an empty panel i
   handle.
 - A pending order save never disables the reorder or visibility controls. Saves run in
   sequence and the last one stores the final order; `Done` shows the pending save.
-- Opening the organizer from Mix options transfers focus into its controls. The closing
+- Opening the organizer from Recipe options transfers focus into its controls. The closing
   options sheet must not reclaim focus from an organizer control the user has chosen.
 - Announce the new position in one polite live region.
 - Persist the complete validated set with the fixed ingredient identifier first when
@@ -280,7 +325,7 @@ Render three layers:
 
 1. the containing boundary;
 2. one dotted goal outline;
-3. the current Mix shape.
+3. the current recipe shape.
 
 The containing boundary stays visually distinct from the interior grid. The dotted goal
 outline is a unit-safe target silhouette: each configured nutrient target is divided by
@@ -292,7 +337,7 @@ target is its reference rather than borrowing a value from another nutrient or u
 The goal outline is equilateral only when every configured target is proportionally
 identical to its same-nutrient reviewed reference.
 
-The current Mix uses the same per-nutrient references and the same shared scale. A
+The current recipe uses the same per-nutrient references and the same shared scale. A
 current point meets the dotted point exactly when its measured amount reaches that
 configured goal. Values above the visible boundary remain communicated through point
 color, status summaries, warnings, and the accessible chart description rather than
@@ -330,26 +375,24 @@ remain in status summaries and accessible text.
   Add ingredient reveals and focuses that chooser. An empty chooser links to Ingredients,
   which owns catalog search, barcode scanning and manual food creation for accounts.
 - Account scan/manual-entry deep links return to the inline chooser before those controls
-  mount. The guest calculator retains its separate public picker, catalog search, barcode
-  trial and label entry; the public guides under `/guides`
-  continues to link to that calculator.
+  mount. The guest calculator has its own Add a food sheet with catalog search, the
+  barcode trial and label entry; the public guides under `/guides` link to that
+  calculator.
 - Adding any food selects a recipe-owned snapshot immediately without saving or moving
   inventory. Search text and results stay open for multiple additions. Editing recipe
   amounts does not edit a saved ingredient. Saving a food to Fridge or Shopping is a
   separate explicit account action; Fridge means HAVE and Shopping means NEED.
-- Guest calculator label entry's Add to Mix uses the same temporary path. Sharing a valid barcoded product
+- Guest calculator label entry's Add to recipe uses the same temporary path. Sharing a valid barcoded product
   is a separate unchecked Submit product for review choice, with retained evidence
   disclosed. A failed submission keeps editable input and offers retry or use without
   sharing; the server independently qualifies every submission.
-- Start new Mix confirms before clearing an existing draft's foods/amounts, keeps goals
-  and saved recipes, and reveals the inline chooser after successful persistence. The
-  guest calculator opens its public picker. Open saved recipe, offered to accounts only,
-  replaces the Mix options history entry with Saved and `next=add-ingredients`, so
+- Start new recipe confirms before clearing an existing draft's foods/amounts, keeps goals
+  and saved recipes, and reveals the inline chooser after successful persistence. Open saved recipe
+  replaces the Recipe options history entry with Saved and `next=add-ingredients`, so
   browser Back returns to Mix rather than the sheet; loading a recipe then reveals the
   same inline Mix chooser.
 - Keep the inline account chooser's stable disclosure ID and persisted section identifier and current controls.
-  Its open state follows the saved preference; Add ingredient can reveal it. The guest
-  calculator keeps its header Add ingredient action and public picker. The following collection controls apply to
+  Its open state follows the saved preference; Add ingredient can reveal it. The following collection controls apply to
   the inline inventory chooser:
 
 - Switch between Fridge and Shopping List with the shared animated segmented control.
@@ -370,10 +413,9 @@ remain in status summaries and accessible text.
 - If both account lists are empty, explain that foods must first be saved on Ingredients
   and offer Go to Ingredients. The guest calculator receives public search and makes no
   private inventory requests.
-- Guest manual and barcode sheets receive keyboard focus while open. Closing a sheet keeps
-  the picker and draft in place and returns focus to its launcher. Direct manual-entry
-  links use the connected label-entry button as their return target. Closing the
-  barcode scanner leaves label entry open with focus inside it.
+- Guest manual and barcode sheets receive keyboard focus while open. Closing a sheet
+  returns to Add a food with the recipe in place. Closing the barcode scanner leaves
+  label entry open with focus inside it.
 
 ## Selected Ingredients
 

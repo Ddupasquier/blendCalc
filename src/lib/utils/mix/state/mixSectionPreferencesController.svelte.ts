@@ -89,11 +89,11 @@ export const createMixSectionPreferencesController = ({
 			.then((saved) => {
 				state.disclosureSaveError = saved
 					? ""
-					: "Your section layout could not be saved. Your current Mix is still safe.";
+					: "Your section layout could not be saved. Your current recipe is still safe.";
 			})
 			.catch(() => {
 				state.disclosureSaveError =
-					"Your section layout could not be saved. Your current Mix is still safe.";
+					"Your section layout could not be saved. Your current recipe is still safe.";
 			});
 	};
 

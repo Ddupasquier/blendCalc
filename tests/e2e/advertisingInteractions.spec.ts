@@ -167,10 +167,10 @@ test("one completed save can reach the usage checkpoint without interrupting edi
 		await page.goto("/mix");
 		await waitForAppReady(page);
 		await mixHeaderSaveButton(page).click();
-		const dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
+		const dialog = page.getByRole("dialog", { name: "Review & Save Recipe" });
 		await expect(dialog).toBeVisible();
 		await expect(page.locator(".app-advertising")).toHaveCount(0);
-		await dialog.getByLabel("Mix name", { exact: true }).fill(name);
+		await dialog.getByLabel("Recipe name", { exact: true }).fill(name);
 		await dialog
 			.getByRole("button", { name: "Save recipe", exact: true })
 			.click();

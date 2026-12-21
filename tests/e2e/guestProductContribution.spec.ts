@@ -185,12 +185,6 @@ test("guest product review uses real qualification, private evidence and an acto
 			if (key) successfulKey = key;
 		}
 	});
-	await page.addInitScript(() =>
-		sessionStorage.setItem(
-			"blendcalc-guest-guide-v1",
-			JSON.stringify({ dismissedAt: Date.now() }),
-		),
-	);
 	try {
 		await page.goto("/mix/ingredients/manual-entry");
 		await waitForAppReady(page);
@@ -296,7 +290,7 @@ test("guest product review uses real qualification, private evidence and an acto
 		// Community sharing starts on; the guest only has to leave it that way.
 		await expect(share).toBeChecked();
 		await dialog
-			.getByRole("button", { name: "Add to Mix", exact: true })
+			.getByRole("button", { name: "Add to recipe", exact: true })
 			.click();
 		await expect(
 			dialog.getByText(/Add .*before sharing this product\./).first(),
@@ -324,7 +318,7 @@ test("guest product review uses real qualification, private evidence and an acto
 				response.request().method() === "POST",
 		);
 		await dialog
-			.getByRole("button", { name: "Add to Mix", exact: true })
+			.getByRole("button", { name: "Add to recipe", exact: true })
 			.click();
 		const response = await intakeResponse;
 		expect(response.status()).toBe(201);

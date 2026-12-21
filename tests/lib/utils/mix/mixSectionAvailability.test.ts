@@ -53,7 +53,7 @@ describe("Mix section availability", () => {
 		};
 		expect(
 			getUnavailableMixSections(noSuggestions)["suggested-adjustments"],
-		).toBe("No ingredient amount adjustments are suggested for this Mix.");
+		).toBe("No ingredient amount adjustments are suggested for this recipe.");
 		expect(
 			getUnavailableMixSections({ ...noSuggestions, hasAdjustmentUndo: true })[
 				"suggested-adjustments"
@@ -69,7 +69,7 @@ describe("Mix section availability", () => {
 		});
 		expect(unavailable["nutrient-contributions"]).toBeTruthy();
 		expect(unavailable.warnings).toBe(
-			"There are no current warnings for this Mix.",
+			"There are no current warnings for this recipe.",
 		);
 	});
 });
@@ -116,7 +116,7 @@ describe("displayed Mix sections", () => {
 		expect(sections).toContain("add-ingredients");
 	});
 
-	it("reveals a hidden panel for the first-Mix guide or a danger warning", () => {
+	it("reveals a hidden panel for the first-recipe guide or a danger warning", () => {
 		expect(
 			displayed({ hiddenSections: ["goals"], guideSection: "goals" }),
 		).toContain("goals");

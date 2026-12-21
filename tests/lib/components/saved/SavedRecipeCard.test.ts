@@ -132,7 +132,7 @@ describe("SavedRecipeCard", () => {
 		expect(screen.getByText("1 serving")).toBeVisible();
 		expect(screen.getByText(/Goal match \d+%/)).toBeVisible();
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Open Morning Green in Mix" }),
+			screen.getByRole("button", { name: "Open Morning Green as your recipe" }),
 		);
 		expect(onLoad).toHaveBeenCalledWith(recipe);
 		expect(

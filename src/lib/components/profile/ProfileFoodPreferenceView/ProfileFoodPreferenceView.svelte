@@ -27,7 +27,7 @@
 			<ViewHeader
 				title="Food preferences"
 				titleId="profile-food-preferences-view-title"
-				subtitle="Fine-tune warnings, serving defaults, and Mix guidance."
+				subtitle="Fine-tune warnings, serving defaults, and recipe guidance."
 			/>
 		</div>
 	</ViewTop>

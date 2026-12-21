@@ -34,7 +34,7 @@
 	<StatusMessage
 		tone="warning"
 		title="This cannot be undone"
-		message="Your profile, Fridge and Shopping List items, custom foods, saved recipes, Mix goals and preferences are deleted right away, and every device is signed out."
+		message="Your profile, Fridge and Shopping List items, custom foods, saved recipes, recipe goals and preferences are deleted right away, and every device is signed out."
 	/>
 	<div class="profile-account-data-deletion__retention">
 		<p>

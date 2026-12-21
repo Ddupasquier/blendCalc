@@ -1,6 +1,7 @@
 import { mixHeaderSaveButton } from "./support/mixHeader";
 import { openSavedRecipeInMix } from "./support/savedRecipeNavigation";
-import type { Locator, Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import {
 	emulateWebKitClickFocus,
 	expect,
@@ -28,15 +29,6 @@ import {
 // Keep quota partitioning and browser error enforcement; omit account bootstrapping.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const excludeAutomaticGuide = async (page: Page) => {
-	await page.addInitScript(() => {
-		sessionStorage.setItem(
-			"blendcalc-guest-guide-v1",
-			JSON.stringify({ dismissedAt: Date.now() }),
-		);
-	});
-};
-
 const trackPrivateRequests = (page: Page) => {
 	const requests: string[] = [];
 	page.on("request", (request) => {
@@ -51,54 +43,22 @@ const trackPrivateRequests = (page: Page) => {
 	return requests;
 };
 
-const addCatalogFood = async (page: Page) => {
-	await page.goto("/mix/ingredients/add");
-	await waitForAppReady(page);
-	const picker = page.getByRole("dialog", {
-		name: "Add ingredients",
-		exact: true,
-	});
-	await picker
-		.getByRole("combobox", { name: "Search ingredients" })
-		.fill("romaine");
-	const result = picker
-		.getByRole("row")
-		.filter({
-			has: page.getByRole("button", { name: /^Add to Mix:.*romaine/i }),
-		})
-		.first();
-	const name = (await result.locator("strong").first().innerText()).trim();
-	await result.getByRole("button", { name: /^Add to Mix:/ }).click();
-	await expect(
-		picker.getByText(`${name} is in your Mix.`, { exact: true }),
-	).toBeVisible();
-	await picker
-		.getByRole("button", { name: "Done · 1 ingredient", exact: true })
-		.click();
-	await expect(page).toHaveURL(/\/mix$/);
-	return name;
-};
+const startScreen = (page: Page) =>
+	page.getByRole("region", { name: "What are you making?", exact: true });
 
-const visibleSummary = (page: Page) =>
+const addFoodSheet = (page: Page) =>
+	page.getByRole("dialog", { name: "Add a food", exact: true });
+
+const numbers = (page: Page) =>
+	page.getByRole("region", { name: "Your numbers", exact: true });
+
+const foodRows = (page: Page) =>
 	page
-		.getByRole("complementary", {
-			name: /^(?:Recipe summary|Live nutrition overview)$/,
-		})
-		.filter({ visible: true })
-		.first();
+		.getByRole("list", { name: "Foods in this recipe" })
+		.getByRole("listitem");
 
-const firstNutrientAmount = async (summary: Locator) => {
-	const text = await summary
-		.locator(".mix-summary__nutrients dd")
-		.first()
-		.innerText();
-	const value = Number(text.match(/[\d,.]+/)?.[0].replaceAll(",", ""));
-	expect(
-		Number.isFinite(value),
-		`Expected a numeric nutrition total: ${text}`,
-	).toBe(true);
-	return value;
-};
+const foodRow = (page: Page, name: string) =>
+	foodRows(page).filter({ hasText: name }).first();
 
 const quantityFor = (page: Page, name: string) =>
 	page.getByRole("spinbutton", {
@@ -106,34 +66,106 @@ const quantityFor = (page: Page, name: string) =>
 		exact: true,
 	});
 
-test("guest search changes live nutrition without touching private account features @mobile @compatibility", async ({
+/** The Save action a guest can reach: the numbers card, or the phone Save bar. */
+const guestSaveButton = (page: Page) =>
+	page
+		.getByRole("button", { name: "Save recipe", exact: true })
+		.filter({ visible: true })
+		.first();
+
+/** Opening the add-food address is a choice to start, so no start screen shows. */
+const addCatalogFood = async (page: Page) => {
+	await page.goto("/mix/ingredients/add");
+	await waitForAppReady(page);
+	const sheet = addFoodSheet(page);
+	await sheet.getByRole("searchbox", { name: "Search foods" }).fill("romaine");
+	const result = sheet
+		.getByRole("list", { name: "Foods found" })
+		.getByRole("listitem")
+		.filter({ hasText: /romaine/i })
+		.first();
+	const name = (
+		await result.locator(".guest-add-food__name").innerText()
+	).trim();
+	// Every result names a portion and its calories before it is added.
+	await expect(result).toContainText(/g\)? · [\d,]+ cal/);
+	await result
+		.getByRole("button", { name: `Add ${name}`, exact: true })
+		.click();
+	await expect(
+		sheet.getByText(`${name} is in your recipe.`, { exact: true }),
+	).toBeVisible();
+	await sheet.getByRole("button", { name: "Done", exact: true }).click();
+	await expect(page).toHaveURL(/\/mix$/);
+	return name;
+};
+
+const openFood = async (page: Page, name: string) => {
+	const summary = foodRow(page, name).getByRole("button").first();
+	if ((await summary.getAttribute("aria-expanded")) !== "true")
+		await summary.click();
+	await expect(quantityFor(page, name)).toBeVisible();
+};
+
+/** Sets one food's amount in grams through its own editor. */
+const setGrams = async (page: Page, name: string, grams: number) => {
+	await openFood(page, name);
+	const unit = page.getByRole("combobox", {
+		name: `Unit for ${name}`,
+		exact: true,
+	});
+	if ((await unit.count()) && (await unit.innerText()).trim() !== "g") {
+		await unit.click();
+		await page.getByRole("option", { name: "g", exact: true }).click();
+	}
+	const quantity = quantityFor(page, name);
+	await quantity.fill(String(grams));
+	await quantity.blur();
+	await expect(foodRow(page, name)).toContainText(`${grams} g`);
+};
+
+const readCalories = async (page: Page) => {
+	const text = await numbers(page)
+		.locator(".guest-recipe-numbers__calories strong")
+		.innerText();
+	const value = Number(text.replaceAll(",", ""));
+	expect(Number.isFinite(value), `Expected numeric calories: ${text}`).toBe(
+		true,
+	);
+	return value;
+};
+
+const startSalad = async (page: Page) => {
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	await startScreen(page)
+		.getByRole("button", { name: /^Salad/ })
+		.click();
+	await expect(foodRows(page)).toHaveCount(10);
+};
+
+test("guest search changes live numbers without touching private account features @mobile @compatibility", async ({
 	page,
 }) => {
-	await excludeAutomaticGuide(page);
 	const privateRequests = trackPrivateRequests(page);
 	const name = await addCatalogFood(page);
-	await expect(
-		page.getByRole("link", { name: "Profile", exact: true }),
-	).toHaveCount(0);
-	await expect(
-		page.getByRole("link", { name: "Saved", exact: true }),
-	).toHaveCount(0);
-	await expect(
-		page.getByRole("tab", { name: "Your ingredients", exact: true }),
-	).toHaveCount(0);
-	const summary = visibleSummary(page);
-	const initialAmount = await firstNutrientAmount(summary);
-	expect(initialAmount).toBeGreaterThan(0);
-	const quantity = quantityFor(page, name);
-	const initialQuantity = Number(await quantity.inputValue());
-	await quantity.fill(String(initialQuantity * 2));
-	await quantity.blur();
+	for (const link of ["Profile", "Saved", "Ingredients"])
+		await expect(
+			page.getByRole("link", { name: link, exact: true }),
+		).toHaveCount(0);
+	await expect(page.locator(".tab-nav")).toHaveCount(0);
+	// A food just added opens its own editor.
+	await expect(quantityFor(page, name)).toBeVisible();
+	await setGrams(page, name, 300);
+	const initialCalories = await readCalories(page);
+	expect(initialCalories).toBeGreaterThan(0);
+	await setGrams(page, name, 600);
 	await expect
-		.poll(() => firstNutrientAmount(summary))
-		.toBeCloseTo(initialAmount * 2, 0);
-	await expect(
-		page.getByRole("button", { name: "Open mix options", exact: true }),
-	).toBeVisible();
+		.poll(async () =>
+			Math.abs((await readCalories(page)) - initialCalories * 2),
+		)
+		.toBeLessThanOrEqual(1);
+	await expect(guestSaveButton(page)).toBeEnabled();
 	expect(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -142,222 +174,296 @@ test("guest search changes live nutrition without touching private account featu
 	expect(privateRequests).toEqual([]);
 });
 
-test("phone nutrition keeps each number beside its unit for a large batch @mobile", async ({
+test("a first visit asks what the guest is making and counts nothing until a choice @mobile", async ({
 	page,
-}) => {
-	await excludeAutomaticGuide(page);
-	const name = await addCatalogFood(page);
-	const quantity = quantityFor(page, name);
-	// A large batch gives four-digit calories, the longest value a phone row holds.
-	await quantity.fill("7300");
-	await quantity.blur();
-	const summary = visibleSummary(page);
-	const grid = summary.locator(".mix-summary__nutrients");
-	const values = grid.locator(".mix-summary__value-text");
-	await expect(values.first()).toHaveText(
-		/^\d{1,3}(?:,\d{3})+(?:\.\d+)? kcal$/,
-	);
-	// Each value must keep one line inside the grid; `top` tells which row it is in.
-	const readLayout = () =>
-		grid.evaluate((element) => {
-			const bounds = element.getBoundingClientRect();
-			return [...element.querySelectorAll(".mix-summary__value-text")].map(
-				(value) => {
-					const box = value.getBoundingClientRect();
-					return {
-						value: value.textContent,
-						top: Math.round(
-							value
-								.closest(".mix-summary__nutrients > div")!
-								.getBoundingClientRect().top,
-						),
-						lines: value.getClientRects().length,
-						inside:
-							box.left >= bounds.left - 1 &&
-							box.right <= bounds.right + 1 &&
-							box.right <= innerWidth + 1,
-					};
-				},
-			);
-		});
-	const expectWholeValues = (
-		layout: Awaited<ReturnType<typeof readLayout>>,
-		width: number,
-	) => {
-		for (const { value, lines, inside } of layout)
-			expect({ lines, inside }, `${value} at ${width}px`).toEqual({
-				lines: 1,
-				inside: true,
-			});
-	};
-	for (const width of [320, 360, 412]) {
-		await page.setViewportSize({ width, height: 740 });
-		await expect(values).toHaveCount(4);
-		const layout = await readLayout();
-		expectWholeValues(layout, width);
-		// The narrowest phones may move a value that cannot fit to a second row.
-		if (width >= 360)
-			expect(
-				new Set(layout.map(({ top }) => top)).size,
-				`The four default values share one row at ${width}px`,
-			).toBe(1);
-	}
-	// A fifth tracked nutrient starts a second row instead of squeezing the first.
-	const choices = summary.getByText("Servings and nutrition choices", {
-		exact: true,
-	});
-	await choices.click();
-	await summary.getByText("Add nutrient", { exact: true }).click();
-	await summary
-		.getByRole("searchbox", { name: "Find a nutrient" })
-		.fill("dietary fiber");
-	await summary
-		.getByRole("button", { name: /^Dietary Fiber\b/ })
-		.first()
-		.click();
-	await choices.click();
-	await expect(values).toHaveCount(5);
-	const layout = await readLayout();
-	expectWholeValues(layout, 412);
-	expect(new Set(layout.slice(0, 4).map(({ top }) => top)).size).toBe(1);
-	expect(layout[4].top).toBeGreaterThan(layout[0].top);
-});
-
-test("a new guest recipe starts empty and the sample salad is optional @mobile", async ({
-	page,
-}) => {
+}, info) => {
 	await page.goto("/mix");
 	await waitForAppReady(page);
-	const guide = page.locator(".first-mix-guide");
+	const start = startScreen(page);
+	await expect(start.getByRole("listitem")).toHaveCount(6);
+	for (const title of [
+		"Smoothie",
+		"Protein shake",
+		"Overnight oats",
+		"Salad",
+		"Burrito bowl",
+		"Pasta",
+	])
+		await expect(
+			start.getByRole("button", { name: new RegExp(`^${title}`) }),
+		).toBeVisible();
 	await expect(
-		guide.getByRole("heading", { name: "Build your Mix", exact: true }),
+		start.getByText(
+			"No account needed. Your numbers show up as soon as you pick.",
+			{ exact: true },
+		),
 	).toBeVisible();
-	const amounts = page.getByRole("spinbutton", { name: /^Quantity for / });
-	await expect(amounts).toHaveCount(0);
-	// Skip closes the guide without adding the sample to the guest's recipe.
-	await guide
-		.getByRole("button", { name: "Skip for now", exact: true })
-		.click();
-	await expect(guide).toHaveCount(0);
-	await expect(amounts).toHaveCount(0);
+	await expect(numbers(page)).toHaveCount(0);
+	await expect(page.locator(".tab-nav")).toHaveCount(0);
+	// Leaving without choosing keeps the question for the next visit.
 	await page.reload();
 	await waitForAppReady(page);
-	await expect(amounts).toHaveCount(0);
+	await expect(start).toBeVisible();
+	await start
+		.getByRole("button", { name: "Start from scratch", exact: true })
+		.click();
+	await expect(
+		page.getByRole("heading", { level: 1, name: "New recipe", exact: true }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("list", { name: "Three steps to a saved recipe" }),
+	).toBeVisible();
+	await expect(foodRows(page)).toHaveCount(0);
+	await expect(
+		numbers(page).getByText("Add a food to see your numbers.", { exact: true }),
+	).toBeVisible();
+	await expect(guestSaveButton(page)).toBeDisabled();
+	await page.reload();
+	await waitForAppReady(page);
+	await expect(start).toHaveCount(0);
+	await expect(foodRows(page)).toHaveCount(0);
 	// One chosen food is the only food counted.
 	const name = await addCatalogFood(page);
-	await expect(amounts).toHaveCount(1);
-	await expect(quantityFor(page, name)).toBeVisible();
-	await expect(visibleSummary(page)).toContainText("1 ingredient");
+	await expect(foodRows(page)).toHaveCount(1);
+	await expect(foodRow(page, name)).toBeVisible();
+	await expect(
+		page
+			.locator(".guest-calculator__total")
+			.getByText("1 food", { exact: true }),
+	).toBeVisible();
+	const saveBar = page.locator(".guest-calculator__save-bar");
+	if (info.project.name.startsWith("mobile")) {
+		await expect(saveBar).toContainText("1 food");
+		await expect(saveBar).toContainText("Not saved yet");
+	} else await expect(saveBar).toBeHidden();
 });
 
-test("the sample salad starts over only after the guest confirms", async ({
+test("phone guests keep pinned numbers and a Save bar while the page scrolls as one list @mobile", async ({
+	page,
+}, info) => {
+	test.skip(
+		!info.project.name.startsWith("mobile"),
+		"Phone projects own the pinned numbers and Save bar.",
+	);
+	await startSalad(page);
+	const list = page.getByRole("list", { name: "Foods in this recipe" });
+	expect(
+		await list.evaluate((element) => {
+			const { overflowY } = getComputedStyle(element);
+			return (
+				overflowY === "visible" &&
+				element.scrollHeight <= element.clientHeight + 1
+			);
+		}),
+		"The food list does not scroll inside its own box.",
+	).toBe(true);
+	await foodRows(page).last().scrollIntoViewIfNeeded();
+	const pinned = page.locator(".guest-calculator__numbers");
+	const saveBar = page.locator(".guest-calculator__save-bar");
+	await expect(pinned).toBeInViewport();
+	await expect(numbers(page)).toContainText(/\d\s*cal/);
+	await expect(saveBar).toBeInViewport();
+	await expect(saveBar).toContainText("10 foods");
+	await expect(
+		saveBar.getByRole("button", { name: "Save recipe", exact: true }),
+	).toBeEnabled();
+	// The pinned numbers leave the last food and the add bar reachable.
+	const [pinnedBox, barBox, lastBox] = await Promise.all([
+		pinned.boundingBox(),
+		saveBar.boundingBox(),
+		foodRows(page).last().boundingBox(),
+	]);
+	expect(lastBox!.y).toBeGreaterThanOrEqual(
+		pinnedBox!.y + pinnedBox!.height - 1,
+	);
+	expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(barBox!.y + 1);
+	await expect(page.locator(".tab-nav")).toHaveCount(0);
+});
+
+test("the guest start screen and recipe have no automatically detectable structural WCAG A or AA violations @mobile", async ({
+	page,
+}, info) => {
+	test.skip(
+		!["desktop-chromium", "mobile-chromium"].includes(info.project.name),
+		"Automated semantic scans run at desktop and phone sizes in Chromium.",
+	);
+	const scan = async () =>
+		(
+			await new AxeBuilder({ page })
+				.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+				.disableRules(["color-contrast"])
+				.analyze()
+		).violations;
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	await expect(startScreen(page)).toBeVisible();
+	expect(await scan()).toEqual([]);
+	await startScreen(page)
+		.getByRole("button", { name: /^Salad/ })
+		.click();
+	await expect(foodRows(page)).toHaveCount(10);
+	await foodRows(page).first().getByRole("button").first().click();
+	await expect(
+		page.getByRole("spinbutton", { name: /^Quantity for / }),
+	).toBeVisible();
+	expect(await scan()).toEqual([]);
+	const outline = await new AxeBuilder({ page })
+		.withRules(["label-content-name-mismatch", "heading-order"])
+		.analyze();
+	expect(outline.violations).toEqual([]);
+	await page.getByRole("button", { name: /^Add a food/ }).click();
+	await expect(addFoodSheet(page)).toBeVisible();
+	expect(await scan()).toEqual([]);
+});
+
+test("a popular food is one tap away and opens its own amount", async ({
+	page,
+}) => {
+	// The local seed has no national-dataset banana, so this answers the lookup
+	// with the seeded one, presented as a plain food. The page still picks and adds it.
+	await page.route("**/api/foods/search?*", async (route) => {
+		const url = new URL(route.request().url());
+		url.searchParams.set("source", "all");
+		const response = await route.fetch({ url: url.toString() });
+		const body = await response.json();
+		for (const food of body.foods) {
+			food.brandOwner = "";
+			delete food.barcode;
+			delete food.gtinUpc;
+		}
+		await route.fulfill({ response, json: body });
+	});
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	await startScreen(page)
+		.getByRole("button", { name: "Start from scratch", exact: true })
+		.click();
+	await page.getByRole("button", { name: "Add Banana", exact: true }).click();
+	await expect(foodRows(page)).toHaveCount(1);
+	await expect(foodRows(page).first()).toContainText(/banana/i);
+	await expect(
+		page.getByRole("spinbutton", { name: /^Quantity for .*banana/i }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Banana is in your recipe", exact: true }),
+	).toBeDisabled();
+	expect(await readCalories(page)).toBeGreaterThan(0);
+});
+
+test("the Salad starter starts over only after the guest confirms", async ({
 	page,
 }, info) => {
 	test.skip(
 		info.project.name !== "desktop-chromium",
-		"One desktop scenario owns the sample salad start-over flow.",
+		"One desktop scenario owns the starter start-over flow.",
 	);
-	await page.goto("/mix");
-	await waitForAppReady(page);
-	const guide = page.locator(".first-mix-guide");
-	await guide
-		.getByRole("button", { name: "Try a sample salad", exact: true })
-		.click();
-	const summary = visibleSummary(page);
-	await expect(summary).toContainText("10 ingredients");
-	await guide.getByRole("button", { name: "Start over", exact: true }).click();
+	await startSalad(page);
+	const startOver = page.getByRole("button", {
+		name: "Start over",
+		exact: true,
+	});
+	await startOver.click();
 	const confirmation = page.getByRole("alertdialog", {
-		name: "Clear selected ingredients?",
+		name: "Start a new recipe?",
 		exact: true,
 	});
 	await expect(confirmation).toBeVisible();
 	await confirmation
 		.getByRole("button", { name: "Cancel", exact: true })
 		.click();
-	await expect(summary).toContainText("10 ingredients");
-	await guide.getByRole("button", { name: "Start over", exact: true }).click();
+	await expect(foodRows(page)).toHaveCount(10);
+	await startOver.click();
 	await confirmation
-		.getByRole("button", { name: "Clear ingredients", exact: true })
+		.getByRole("button", { name: "Start new recipe", exact: true })
 		.click();
-	await expect(
-		page.getByRole("spinbutton", { name: /^Quantity for / }),
-	).toHaveCount(0);
-	await expect(
-		guide.getByRole("button", { name: "Try a sample salad", exact: true }),
-	).toBeVisible();
+	await expect(startScreen(page)).toBeVisible();
+	await page.reload();
+	await waitForAppReady(page);
+	await expect(startScreen(page)).toBeVisible();
+	await expect(foodRows(page)).toHaveCount(0);
 });
 
-test("the editable vegan example loads ten catalog foods including its dressing", async ({
+test("the Salad starter loads the editable vegan chopped salad with its dressing", async ({
 	page,
 }, info) => {
 	test.skip(
 		info.project.name !== "desktop-chromium",
-		"One desktop scenario owns the full lesson corpus.",
+		"One desktop scenario owns the full starter corpus.",
 	);
 	const privateRequests = trackPrivateRequests(page);
-	await page.goto("/mix");
-	await waitForAppReady(page);
-	const guide = page.getByRole("region", {
-		name: /Make this salad your own|Build your Mix/,
-	});
-	await expect(guide).toBeVisible();
-	await guide
-		.getByRole("button", { name: "Try a sample salad", exact: true })
+	await startSalad(page);
+	await expect(
+		page.getByRole("heading", {
+			level: 1,
+			name: "Vegan chopped salad",
+			exact: true,
+		}),
+	).toBeVisible();
+	for (const food of [/tahini/i, /lemon juice/i, /olive/i, /water/i])
+		await expect(
+			foodRows(page).filter({ hasText: food }).first(),
+		).toBeVisible();
+	await expect(
+		page.locator(".guest-calculator__total").getByText("10 foods", {
+			exact: true,
+		}),
+	).toBeVisible();
+	// Tapping a food edits only that food.
+	const first = foodRows(page).first();
+	const second = foodRows(page).nth(1);
+	const secondBefore = await second.innerText();
+	await first.getByRole("button").first().click();
+	await expect(
+		page.getByRole("spinbutton", { name: /^Quantity for / }),
+	).toHaveCount(1);
+	const firstName = (
+		await first.locator(".guest-recipe-food__name").innerText()
+	).trim();
+	await setGrams(page, firstName, 125);
+	expect(await second.innerText()).toBe(secondBefore);
+	// The starter makes two servings and shows per-serving numbers first.
+	const card = numbers(page);
+	await expect(
+		card.getByRole("tab", { name: "Per serving", exact: true }),
+	).toHaveAttribute("aria-selected", "true");
+	await expect(card.getByRole("status")).toContainText("2 servings");
+	for (const label of ["Protein", "Carbs", "Fat", "Fiber", "Sugar", "Sodium"])
+		await expect(card.getByText(label, { exact: true })).toBeVisible();
+	const perServing = await readCalories(page);
+	await card.getByRole("tab", { name: "Whole recipe", exact: true }).click();
+	await expect(card).toContainText("calories in all");
+	const whole = await readCalories(page);
+	expect(Math.abs(whole - perServing * 2)).toBeLessThanOrEqual(1);
+	await card.getByRole("tab", { name: "Per serving", exact: true }).click();
+	await card
+		.getByRole("button", { name: "More servings", exact: true })
 		.click();
-	const summary = visibleSummary(page);
-	await expect(summary).toContainText("10 ingredients");
-	await expect(summary).toContainText("Vegan chopped salad");
-	await guide
-		.getByRole("button", { name: "Adjust amounts", exact: true })
+	await expect(card.getByRole("status")).toContainText("3 servings");
+	await expect
+		.poll(async () => Math.abs((await readCalories(page)) - whole / 3))
+		.toBeLessThanOrEqual(1);
+	await card
+		.getByRole("button", { name: "See the full nutrition label", exact: true })
 		.click();
-	const ingredients = page.getByRole("region", {
-		name: "Selected ingredients",
+	const label = page.getByRole("dialog", {
+		name: "Full nutrition label",
 		exact: true,
 	});
-	const selectedSearch = ingredients.getByRole("searchbox", {
-		name: "Find selected ingredients",
-	});
-	for (const food of ["Tahini", "Lemon juice, raw", "Olive oil", "Water"]) {
-		await selectedSearch.fill(food);
-		await expect(
-			ingredients.getByText(new RegExp(`^${food}$`, "i")),
-		).toBeVisible();
-	}
-	await selectedSearch.fill("");
-	const quantity = ingredients
-		.getByRole("spinbutton", { name: /^Quantity for / })
-		.first();
-	await quantity.fill("125");
-	await quantity.blur();
-	await expect(quantity).toHaveValue("125");
-	const wholeAmount = await firstNutrientAmount(summary);
-	expect(wholeAmount).toBeGreaterThan(0);
-	await summary
-		.getByText("Servings and nutrition choices", { exact: true })
-		.click();
-	await summary
-		.getByRole("spinbutton", { name: "Number of recipe servings" })
-		.fill("2");
-	await summary.getByRole("tab", { name: "Per serving", exact: true }).click();
-	await expect(summary.getByText(/Per serving · 2 servings/)).toBeVisible();
-	await expect
-		.poll(() => firstNutrientAmount(summary))
-		.toBeCloseTo(wholeAmount / 2, 0);
-	await summary.getByRole("tab", { name: "Whole Mix", exact: true }).click();
-	await expect
-		.poll(() => firstNutrientAmount(summary))
-		.toBeCloseTo(wholeAmount, 0);
+	await expect(
+		label.getByText("Per serving · this recipe makes 3", { exact: true }),
+	).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(label).toBeHidden();
 	expect(privateRequests).toEqual([]);
 });
 
-test("guest label entry adds directly to the Mix without private saving or product submission", async ({
+test("guest label entry adds directly to the recipe without private saving or product submission", async ({
 	page,
 }, info) => {
 	test.skip(
 		info.project.name !== "desktop-chromium",
 		"One desktop scenario owns the manual wizard journey.",
 	);
-	await excludeAutomaticGuide(page);
 	const privateRequests = trackPrivateRequests(page);
 	const submissions: string[] = [];
 	page.on("request", (request) => {
@@ -378,8 +484,8 @@ test("guest label entry adds directly to the Mix without private saving or produ
 		name: "Close sheet",
 		exact: true,
 	});
-	const addToMix = dialog.getByRole("button", {
-		name: "Add to Mix",
+	const addToRecipe = dialog.getByRole("button", {
+		name: "Add to recipe",
 		exact: true,
 	});
 	// The save actions end the sheet's tab order.
@@ -393,7 +499,7 @@ test("guest label entry adds directly to the Mix without private saving or produ
 		exact: true,
 	});
 	await expect(title).toBeFocused();
-	await expect(addToMix).toBeVisible();
+	await expect(addToRecipe).toBeVisible();
 	await lastAction.focus();
 	await page.keyboard.press("Tab");
 	await expect(close).toBeFocused();
@@ -402,17 +508,14 @@ test("guest label entry adds directly to the Mix without private saving or produ
 	await page.keyboard.press("Escape");
 	await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
 	await expect(dialog).toBeHidden();
-	const picker = page.getByRole("dialog", {
-		name: "Add ingredients",
-		exact: true,
-	});
-	const labelEntry = picker.getByRole("button", {
-		name: "Type it in",
-		exact: true,
-	});
-	await expect(picker).toBeVisible();
-	await expect(labelEntry).toBeFocused();
-	await labelEntry.click();
+	const sheet = addFoodSheet(page);
+	await expect(sheet).toBeVisible();
+	await expect
+		.poll(() => sheet.evaluate((node) => node.contains(document.activeElement)))
+		.toBe(true);
+	await sheet
+		.getByRole("button", { name: "Type in a label", exact: true })
+		.click();
 	await expect(page).toHaveURL(/\/mix\/ingredients\/manual-entry$/);
 	await expect(title).toBeFocused();
 	const name = "QA Guest label experiment";
@@ -448,65 +551,56 @@ test("guest label entry adds directly to the Mix without private saving or produ
 			exact: true,
 		}),
 	).not.toBeChecked();
-	await dialog.getByRole("button", { name: "Add to Mix", exact: true }).click();
+	await addToRecipe.click();
 	await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
-	await expect(labelEntry).toBeFocused();
-	await page
-		.getByRole("button", { name: "Done · 1 ingredient", exact: true })
+	await sheet.getByRole("button", { name: "Done", exact: true }).click();
+	await expect(foodRow(page, name)).toBeVisible();
+	await setGrams(page, name, 100);
+	await numbers(page)
+		.getByRole("tab", { name: "Whole recipe", exact: true })
 		.click();
-	await expect(quantityFor(page, name)).toBeVisible();
-	await expect(visibleSummary(page)).toContainText("200");
+	expect(await readCalories(page)).toBe(200);
 	expect(privateRequests).toEqual([]);
 	expect(submissions).toEqual([]);
 });
 
-test("temporary Mix recovery survives refresh and a second tab, then Clear Mix removes it @compatibility", async ({
+test("temporary recipe recovery survives refresh and a second tab, then Start over removes it @compatibility", async ({
 	page,
 	context,
 }) => {
-	await excludeAutomaticGuide(page);
 	const name = await addCatalogFood(page);
-	await quantityFor(page, name).fill("137");
-	await quantityFor(page, name).blur();
+	await setGrams(page, name, 137);
 	await page.reload();
 	await waitForAppReady(page);
-	await expect(quantityFor(page, name)).toHaveValue("137");
+	await expect(foodRow(page, name)).toContainText("137 g");
 	const secondTab = await context.newPage();
 	try {
 		await secondTab.goto("/mix");
 		await waitForAppReady(secondTab);
-		await expect(quantityFor(secondTab, name)).toHaveValue("137");
+		await expect(foodRow(secondTab, name)).toContainText("137 g");
 	} finally {
 		await secondTab.close();
 	}
+	await page.getByRole("button", { name: "Start over", exact: true }).click();
 	await page
-		.getByRole("button", { name: "Open mix options", exact: true })
+		.getByRole("alertdialog", { name: "Start a new recipe?", exact: true })
+		.getByRole("button", { name: "Start new recipe", exact: true })
 		.click();
-	await page
-		.getByRole("button", { name: "Clear all ingredients", exact: true })
-		.click();
-	const confirmation = page.getByRole("alertdialog", {
-		name: "Clear selected ingredients?",
-		exact: true,
-	});
-	await confirmation
-		.getByRole("button", { name: "Clear ingredients", exact: true })
-		.click();
-	await expect(quantityFor(page, name)).toHaveCount(0);
+	await expect(startScreen(page)).toBeVisible();
 	await page.reload();
 	await waitForAppReady(page);
-	await expect(quantityFor(page, name)).toHaveCount(0);
+	await expect(startScreen(page)).toBeVisible();
+	await expect(foodRows(page)).toHaveCount(0);
 });
 
-test("expired, future-dated and corrupt temporary drafts are discarded without a broken workspace", async ({
+test("expired, future-dated and corrupt temporary drafts are discarded without a broken calculator", async ({
 	page,
 }, info) => {
 	test.skip(
 		info.project.name !== "desktop-chromium",
 		"One desktop scenario owns persisted-state invalidation.",
 	);
-	await excludeAutomaticGuide(page);
-	const name = await addCatalogFood(page);
+	await addCatalogFood(page);
 	const original = await page.evaluate(
 		(key) => localStorage.getItem(key),
 		GUEST_MIX_DRAFT_STORAGE_KEY,
@@ -534,11 +628,9 @@ test("expired, future-dated and corrupt temporary drafts are discarded without a
 		);
 		await page.reload();
 		await waitForAppReady(page);
-		await expect(quantityFor(page, name)).toHaveCount(0);
+		await expect(foodRows(page)).toHaveCount(0);
 		await expect(
-			page
-				.locator(".mix-entry-actions")
-				.getByRole("button", { name: "Add ingredient", exact: true }),
+			page.getByRole("button", { name: /^Add a food/ }),
 		).toBeVisible();
 	}
 });
@@ -559,33 +651,19 @@ test("blocked browser storage keeps the guest calculator usable in memory", asyn
 				},
 			});
 	});
-	await page.goto("/mix");
-	await waitForAppReady(page);
-	const guide = page.getByRole("region", {
-		name: /Make this salad your own|Build your Mix/,
-	});
-	await guide
-		.getByRole("button", { name: "Try a sample salad", exact: true })
-		.click();
-	await expect(visibleSummary(page)).toContainText("10 ingredients");
-	await guide
-		.getByRole("button", { name: "Adjust amounts", exact: true })
-		.click();
+	await startSalad(page);
 	await expect(
-		page.getByText("Temporary recovery unavailable", { exact: true }),
+		page.getByText(/^Temporary recovery is unavailable in this browser\./),
 	).toBeVisible();
-	const quantity = page
-		.getByRole("spinbutton", { name: /^Quantity for / })
-		.first();
-	await quantity.fill("135");
-	await quantity.blur();
-	await expect(quantity).toHaveValue("135");
-	await page
-		.getByRole("region", { name: "Adjust ingredient amounts", exact: true })
-		.getByRole("button", { name: "Skip for now", exact: true })
+	const name = (
+		await foodRows(page).first().locator(".guest-recipe-food__name").innerText()
+	).trim();
+	await setGrams(page, name, 135);
+	await numbers(page)
+		.getByRole("button", { name: "More servings", exact: true })
 		.click();
-	await expect(page.locator(".first-mix-guide")).toHaveCount(0);
-	await expect(quantity).toHaveValue("135");
+	await expect(foodRow(page, name)).toContainText("135 g");
+	await expect(foodRows(page)).toHaveCount(10);
 });
 
 test("guest Save returns through real email sign-in for explicit saving while preserving the account draft and lists", async ({
@@ -619,10 +697,8 @@ test("guest Save returns through real email sign-in for explicit saving while pr
 	const recipeName = `${prefix} recipe`;
 	try {
 		await deleteLocalQaSavedRecipesByNamePrefix(info.parallelIndex, prefix);
-		await excludeAutomaticGuide(page);
 		const name = await addCatalogFood(page);
-		await quantityFor(page, name).fill("137");
-		await quantityFor(page, name).blur();
+		await setGrams(page, name, 137);
 		const guestState = await page.evaluate(
 			(key) => JSON.parse(localStorage.getItem(key)!).mixState,
 			GUEST_MIX_DRAFT_STORAGE_KEY,
@@ -638,13 +714,13 @@ test("guest Save returns through real email sign-in for explicit saving while pr
 		const preservedAccountMix = await captureLocalQaMixGoalConfiguration(
 			info.parallelIndex,
 		);
-		await mixHeaderSaveButton(page).click();
+		await guestSaveButton(page).click();
 		const save = page.getByRole("dialog", {
-			name: "Review & Save Mix",
+			name: "Review & Save Recipe",
 			exact: true,
 		});
 		await expect(
-			save.getByText("Whole Mix nutrition · estimates", { exact: true }),
+			save.getByText("Whole recipe nutrition · estimates", { exact: true }),
 		).toBeVisible();
 		await save.getByText("Review ingredient amounts", { exact: true }).click();
 		await expect(save.getByText(name, { exact: true })).toBeVisible();
@@ -655,7 +731,7 @@ test("guest Save returns through real email sign-in for explicit saving while pr
 				{ exact: true },
 			),
 		).toHaveCount(0);
-		await save.getByLabel("Mix name", { exact: true }).fill(recipeName);
+		await save.getByLabel("Recipe name", { exact: true }).fill(recipeName);
 		await save
 			.getByRole("button", { name: "Sign in to save", exact: true })
 			.click();
@@ -669,11 +745,11 @@ test("guest Save returns through real email sign-in for explicit saving while pr
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
 		await expect(page).toHaveURL(/\/mix\/save$/);
 		await expect(save).toBeVisible();
-		await expect(save.getByLabel("Mix name", { exact: true })).toHaveValue(
+		await expect(save.getByLabel("Recipe name", { exact: true })).toHaveValue(
 			recipeName,
 		);
 		await expect(
-			page.getByText("Your guest Mix is ready to save", { exact: true }),
+			page.getByText("Your guest recipe is ready to save", { exact: true }),
 		).toBeVisible();
 		expect(
 			await readLocalQaSavedRecipesByNamePrefix(info.parallelIndex, prefix),
@@ -717,7 +793,7 @@ test("guest Save returns through real email sign-in for explicit saving while pr
 	}
 });
 
-test("fresh registration confirms in a new tab and returns to the guest Mix for explicit saving", async ({
+test("fresh registration confirms in a new tab and returns to the guest recipe for explicit saving", async ({
 	page,
 	context,
 }, info) => {
@@ -725,10 +801,8 @@ test("fresh registration confirms in a new tab and returns to the guest Mix for 
 		info.project.name !== "desktop-chromium",
 		"One local scenario owns signup, captured mail and its disposable account.",
 	);
-	await excludeAutomaticGuide(page);
 	const foodName = await addCatalogFood(page);
-	await quantityFor(page, foodName).fill("149");
-	await quantityFor(page, foodName).blur();
+	await setGrams(page, foodName, 149);
 	const registration = await createLocalQaRegistration(
 		new URL(page.url()).origin,
 	);
@@ -736,12 +810,12 @@ test("fresh registration confirms in a new tab and returns to the guest Mix for 
 	const recipeName = "QA New Account Guest Mix";
 	let confirmationTab: Page | null = null;
 	try {
-		await mixHeaderSaveButton(page).click();
+		await guestSaveButton(page).click();
 		const save = page.getByRole("dialog", {
-			name: "Review & Save Mix",
+			name: "Review & Save Recipe",
 			exact: true,
 		});
-		await save.getByLabel("Mix name", { exact: true }).fill(recipeName);
+		await save.getByLabel("Recipe name", { exact: true }).fill(recipeName);
 		await save
 			.getByRole("button", { name: "Sign in to save", exact: true })
 			.click();
@@ -831,11 +905,11 @@ test("fresh registration confirms in a new tab and returns to the guest Mix for 
 			true,
 		);
 		const returnedSave = confirmationTab.getByRole("dialog", {
-			name: "Review & Save Mix",
+			name: "Review & Save Recipe",
 			exact: true,
 		});
 		await expect(
-			returnedSave.getByLabel("Mix name", { exact: true }),
+			returnedSave.getByLabel("Recipe name", { exact: true }),
 		).toHaveValue(recipeName);
 		expect(await readRecipes()).toEqual([]);
 		await returnedSave
@@ -871,13 +945,9 @@ test("fresh registration confirms in a new tab and returns to the guest Mix for 
 test("closing the guest barcode scanner moves focus into manual entry, not behind it", async ({
 	page,
 }) => {
-	await excludeAutomaticGuide(page);
 	await page.goto("/mix/ingredients/add");
 	await waitForAppReady(page);
-	const picker = page.getByRole("dialog", {
-		name: "Add ingredients",
-		exact: true,
-	});
+	const picker = addFoodSheet(page);
 	await expect(picker).toBeVisible();
 	await emulateWebKitClickFocus(page);
 	await picker
@@ -906,7 +976,6 @@ test("closing the guest barcode scanner moves focus into manual entry, not behin
 test("the real guest barcode API allows one successful lookup and then requires an account", async ({
 	page,
 }) => {
-	await excludeAutomaticGuide(page);
 	await page.goto("/mix");
 	await waitForAppReady(page);
 	const endpoint = "/api/products/barcode/00021130462506";

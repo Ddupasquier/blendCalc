@@ -50,7 +50,7 @@ export const getNutrientGoalWarnings = (
 		const differenceLabel = formatMixQuantity(Math.abs(difference), { unit });
 		const warningDetails: MixWarningDetail[] = [
 			{
-				label: nutrient.knownSubtotalOnly ? "Known subtotal" : "Current Mix",
+				label: nutrient.knownSubtotalOnly ? "Known subtotal" : "Current recipe",
 				value: formatMixQuantity(total, { unit }),
 			},
 			{

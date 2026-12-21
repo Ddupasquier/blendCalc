@@ -34,13 +34,13 @@
 
 <TextInputDialog
 	{open}
-	title="Review & Save Mix"
+	title="Review & Save Recipe"
 	description={guest
-		? "An account keeps your recipes and ingredients. Sign in or create an account, then return here to finish saving this Mix."
+		? "An account keeps your recipes and ingredients. Sign in or create an account, then return here to finish saving this recipe."
 		: nutrition.hasConfiguredGoals
 			? "Review your nutrition totals and name this recipe."
 			: "Give this recipe a name so you can make it again."}
-	label="Mix name"
+	label="Recipe name"
 	placeholder="Post-workout, Low sugar, High fiber…"
 	initialValue={composition.state.recipeName || saving.loaded?.name || ""}
 	error={saving.recipes.state.error || recoveryError}
@@ -79,7 +79,7 @@
 		<p>
 			{composition.state.nutritionView === "per_serving"
 				? "Nutrition per serving"
-				: "Whole Mix nutrition"} · estimates
+				: "Whole recipe nutrition"} · estimates
 		</p>
 		<dl class="mix-save-nutrition">
 			{#each nutrition.summaryRows as row (row.id)}

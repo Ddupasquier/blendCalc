@@ -327,7 +327,7 @@ export const submitProductForCatalog = async (
 	if (identityValidation.disposition === "reject") {
 		return {
 			status: "source-mismatch",
-			message: `This barcode belongs to “${identityValidation.blockingRecord?.productName ?? "another product"}”. It was not shared. You can keep working on your Mix.`,
+			message: `This barcode belongs to “${identityValidation.blockingRecord?.productName ?? "another product"}”. It was not shared. You can keep working on your recipe.`,
 			evidenceAccepted: false,
 		};
 	}

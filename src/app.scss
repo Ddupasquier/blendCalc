@@ -70,8 +70,7 @@ p {
 	background: $app-shell-surface-page;
 }
 
-.app-main--authed,
-.app-main--calculator {
+.app-main--authed {
 	width: min(100%, $app-max-width);
 	min-height: calc(100vh - $app-shell-header-height);
 	min-height: calc(100dvh - $app-shell-header-height);
@@ -100,8 +99,7 @@ p {
 }
 
 @media (min-width: $app-breakpoint-desktop) {
-	.app-main--authed,
-	.app-main--calculator {
+	.app-main--authed {
 		width: calc(100% - #{$app-desktop-nav-width});
 		max-width: none;
 		margin-inline-start: $app-desktop-nav-width;
@@ -116,8 +114,7 @@ p {
 
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
-	.app-main--authed,
-	.app-main--calculator {
+	.app-main--authed {
 		min-height: calc(100vh - $app-shell-header-height-compact);
 		min-height: calc(100dvh - $app-shell-header-height-compact);
 		padding: $app-gap-md max($app-gap-sm, env(safe-area-inset-right))

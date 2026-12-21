@@ -32,14 +32,14 @@ draft or device state described in [Data Architecture](data-architecture.md).
 
 ## View Contracts
 
-| Area                                                                      | Contract                                                                                               |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| App shell, authentication, and tutorial                                   | [`ui-functionality/app-shell-and-authentication.md`](ui-functionality/app-shell-and-authentication.md) |
-| Ingredients, search, barcode scanning, lists, and nutrition details       | [`ui-functionality/ingredients.md`](ui-functionality/ingredients.md)                                   |
-| Mix goals, ingredients, nutrient shape, warnings, suggestions, and saving | [`ui-functionality/mix.md`](ui-functionality/mix.md)                                                   |
-| Saved Recipes                                                             | [`ui-functionality/saved-recipes.md`](ui-functionality/saved-recipes.md)                               |
-| Profile and food preferences                                              | [`ui-functionality/profile.md`](ui-functionality/profile.md)                                           |
-| Moderation and catalog review                                             | [`ui-functionality/moderation.md`](ui-functionality/moderation.md)                                     |
+| Area                                                                         | Contract                                                                                               |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| App shell, authentication, and tutorial                                      | [`ui-functionality/app-shell-and-authentication.md`](ui-functionality/app-shell-and-authentication.md) |
+| Ingredients, search, barcode scanning, lists, and nutrition details          | [`ui-functionality/ingredients.md`](ui-functionality/ingredients.md)                                   |
+| recipe goals, ingredients, nutrient shape, warnings, suggestions, and saving | [`ui-functionality/mix.md`](ui-functionality/mix.md)                                                   |
+| Saved Recipes                                                                | [`ui-functionality/saved-recipes.md`](ui-functionality/saved-recipes.md)                               |
+| Profile and food preferences                                                 | [`ui-functionality/profile.md`](ui-functionality/profile.md)                                           |
+| Moderation and catalog review                                                | [`ui-functionality/moderation.md`](ui-functionality/moderation.md)                                     |
 
 ## Shared Requirements
 

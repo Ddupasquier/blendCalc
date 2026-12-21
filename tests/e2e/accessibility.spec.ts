@@ -54,7 +54,7 @@ test(
 		// The recipe title is the page h1, every section title is an h2 and the
 		// summary's inner collapse is an h3, so the outline descends one level at a time.
 		await expect(
-			page.getByRole("heading", { level: 1, name: "New Mix" }),
+			page.getByRole("heading", { level: 1, name: "New recipe" }),
 		).toBeVisible();
 		await expect(
 			page.getByRole("heading", { level: 2, name: /^Selected ingredients/u }),

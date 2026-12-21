@@ -30,10 +30,9 @@
 		<h2 id="the-service">The service</h2>
 		<p>
 			{APP_NAME} helps you organize food and shopping lists, review available nutrition,
-			allergen and recall information, build Mixes, save and reuse recipes, and manage
-			favorites and optional food preferences. These consumer terms do not provide
-			developer API access or permission to redistribute third-party catalog data
-			or images.
+			allergen and recall information, build, save and reuse recipes, and manage favorites
+			and optional food preferences. These consumer terms do not provide developer
+			API access or permission to redistribute third-party catalog data or images.
 		</p>
 	</section>
 	<section aria-labelledby="accounts">

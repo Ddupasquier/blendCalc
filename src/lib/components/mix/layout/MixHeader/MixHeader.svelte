@@ -9,7 +9,6 @@
 	let {
 		loadedName = null,
 		recipeName = null,
-		guest = false,
 		delightMessage = null,
 		isDirty = false,
 		canSave,
@@ -23,18 +22,13 @@
 
 <header class="mix-header">
 	<div class="mix-header__copy">
-		<h1>{recipeName || loadedName || "New Mix"}</h1>
+		<h1>{recipeName || loadedName || "New recipe"}</h1>
 		{#if isDirty}
 			<div class="mix-header__status">
-				<MetadataPill
-					label={guest ? "Temporary draft · 24h" : "Unsaved changes"}
-					tone={guest ? "neutral" : "warning"}
-				/>
+				<MetadataPill label="Unsaved changes" tone="warning" />
 			</div>
 		{/if}
-		{#if guest}
-			<p>Use Save recipe to keep this draft in an account.</p>
-		{:else if loadedName}
+		{#if loadedName}
 			<p>
 				Fine-tune <strong>{loadedName}</strong> and make it work for you.
 			</p>
@@ -46,7 +40,7 @@
 	<div class="mix-header__actions">
 		<CircleIconButton
 			class="mix-header__action"
-			label="Open mix options"
+			label="Open recipe options"
 			variant={optionsOpen ? "primary" : "soft"}
 			size="small"
 			aria-expanded={optionsOpen}
@@ -55,7 +49,7 @@
 			<DotsHorizontal size={20} />
 		</CircleIconButton>
 		{#if onAddIngredient}
-			<!-- Start new Mix and Open saved recipe live in Mix options (…). An
+			<!-- Start new recipe and Open saved recipe live in Recipe options (…). An
 			     empty recipe leads with Add ingredient; once it can be saved,
 			     Save recipe leads. -->
 			<span class="mix-entry-actions">

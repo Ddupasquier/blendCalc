@@ -2,6 +2,8 @@
 	import { goto } from "$app/navigation";
 	import BrandCup from "$lib/assets/icons/BrandCup/BrandCup.svelte";
 	import Info from "$lib/assets/icons/Info/Info.svelte";
+	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
+	import RoundedActionLink from "$lib/components/common/buttons/RoundedActionLink/RoundedActionLink.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import PrivilegedActionBadge from "$lib/components/common/badges/PrivilegedActionBadge/PrivilegedActionBadge.svelte";
 	import CircularMediaFrame from "$lib/components/common/images/CircularMediaFrame/CircularMediaFrame.svelte";
@@ -81,7 +83,7 @@
 	};
 </script>
 
-<header class="app-header">
+<header class="app-header" class:app-header--guest={guest}>
 	<div class="app-header__inner" bind:this={innerElement}>
 		<a
 			class="app-header__brand"
@@ -97,8 +99,25 @@
 			<span class="app-header__title">{APP_NAME}</span>
 		</a>
 
-		<!-- Guest navigation already offers Help and Sign in once. -->
-		{#if !guest}
+		{#if guest}
+			<nav class="app-header__links" aria-label="Main navigation">
+				<a href="/mix" aria-current="page">Calculator</a>
+				<a href="/guides">Guides</a>
+			</nav>
+			<div class="app-header__actions">
+				{#if onHelp}
+					<CircleIconButton
+						label="How the calculator works"
+						variant="soft"
+						size="small"
+						onclick={onHelp}><Info /></CircleIconButton
+					>
+				{/if}
+				<RoundedActionLink variant="outline" href="/auth?next=%2Fmix"
+					>Sign in</RoundedActionLink
+				>
+			</div>
+		{:else}
 			<div class="app-header__actions">
 				{#if onHelp}
 					<RoundedActionButton

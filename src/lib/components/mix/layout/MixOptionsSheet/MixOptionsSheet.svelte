@@ -26,10 +26,10 @@
 	}: MixOptionsSheetProps = $props();
 </script>
 
-<BottomSheet {open} title="Mix options" {returnFocusTarget} {onClose}>
+<BottomSheet {open} title="Recipe options" {returnFocusTarget} {onClose}>
 	<div class="mix-options-sheet__actions">
 		<BottomSheetAction
-			label="Start new Mix"
+			label="Start new recipe"
 			disabled={startNewMixDisabled}
 			onSelect={onStartNewMix}
 		>

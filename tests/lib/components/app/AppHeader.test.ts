@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -90,16 +90,32 @@ describe("AppHeader", () => {
 		).toBeNull();
 	});
 
-	it("leaves guest Help and Sign in to the calculator navigation", () => {
+	it("gives guests Calculator, Guides, help and Sign in", async () => {
+		const onHelp = vi.fn();
 		render(AppHeader, {
-			props: { displayName: "Guest", guest: true, onHelp: vi.fn() },
+			props: { displayName: "Guest", guest: true, onHelp },
 		});
 
 		expect(
 			screen.getByRole("link", { name: "Open blendCalc home" }),
 		).toHaveAttribute("href", "/");
+		expect(screen.getByRole("link", { name: "Calculator" })).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+		expect(screen.getByRole("link", { name: "Guides" })).toHaveAttribute(
+			"href",
+			"/guides",
+		);
+		expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+			"href",
+			"/auth?next=%2Fmix",
+		);
 		expect(screen.queryByRole("button", { name: "Recipe help" })).toBeNull();
-		expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+		await fireEvent.click(
+			screen.getByRole("button", { name: "How the calculator works" }),
+		);
+		expect(onHelp).toHaveBeenCalledOnce();
 	});
 
 	it("keeps Help beside the profile for account users", () => {

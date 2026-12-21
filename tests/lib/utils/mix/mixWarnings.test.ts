@@ -71,7 +71,7 @@ describe("Mix warnings", () => {
 		]);
 
 		expect(enrichedWarning.details).toEqual([
-			{ label: "Current Mix", value: "33 g" },
+			{ label: "Current recipe", value: "33 g" },
 			{ label: "Goal", value: "≤25 g" },
 			{ label: "Overage", value: "8 g" },
 			{ label: "From Banana, Raw", value: "12 g from 120 g" },
@@ -96,7 +96,7 @@ describe("Mix warnings", () => {
 				message: "Protein is under target by 12 g.",
 				detailSummary: "13 g / ≥25 g",
 				details: [
-					{ label: "Current Mix", value: "13 g" },
+					{ label: "Current recipe", value: "13 g" },
 					{ label: "Goal", value: "≥25 g" },
 					{ label: "Shortfall", value: "12 g" },
 				],

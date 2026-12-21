@@ -43,13 +43,13 @@
 		allergens: {
 			title: "Allergens",
 			description:
-				"Applies to search ranking, warning frames, Nutrition details, and Mix checks. New wording stays saved while its match is reviewed.",
+				"Applies to search ranking, warning frames, Nutrition details, and recipe checks. New wording stays saved while its match is reviewed.",
 			customEntryLabel: "Add a specific allergen",
 		},
 		dietaryRestrictions: {
 			title: "Dietary restrictions",
 			description:
-				"Applies to search ranking, warning frames, Nutrition details, and Mix checks without blocking a food from being added.",
+				"Applies to search ranking, warning frames, Nutrition details, and recipe checks without blocking a food from being added.",
 			customEntryLabel: "Add a specific restriction",
 		},
 	};
@@ -120,8 +120,8 @@
 					preferenceFormState.setSectionOpen("measurements", open)}
 			>
 				<p class="profile-food-preference-settings__description">
-					Choose display units separately from the amount a newly selected Mix
-					ingredient starts with when no exact serving exists.
+					Choose display units separately from the amount a newly selected
+					recipe ingredient starts with when no exact serving exists.
 				</p>
 				<ProfileMeasurementDefaults
 					unitSystem={preferenceFormState.form.unitSystem}
@@ -201,8 +201,8 @@
 					preferenceFormState.setSectionOpen("priorityNutrients", open)}
 			>
 				<p class="profile-food-preference-settings__description">
-					Sets the default display order for tracked Mix nutrients. It does not
-					create or change nutrition goals.
+					Sets the default display order for tracked recipe nutrients. It does
+					not create or change nutrition goals.
 				</p>
 				<ProfileNutrientPrioritySettings
 					options={priorityNutrientOptions}

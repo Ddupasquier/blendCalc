@@ -22,6 +22,7 @@
 		multiline = false,
 		rows = 4,
 		labelVisibility = "visible",
+		dialogInitialFocus = false,
 		"aria-describedby": externalDescribedBy = undefined,
 		"aria-invalid": ariaInvalid = undefined,
 		oninput,
@@ -95,6 +96,7 @@
 				{autocomplete}
 				aria-describedby={describedBy}
 				aria-invalid={ariaInvalid}
+				data-dialog-initial-focus={dialogInitialFocus || undefined}
 				value={value ?? ""}
 				oninput={handleInput}
 				{onkeydown}

@@ -34,19 +34,19 @@ export const getUnavailableMixSections = ({
 	}
 	if (calculatorOnly || !hasConfiguredGoals) {
 		unavailable["nutrient-shape"] =
-			"Set nutrition goals to compare this Mix with them.";
+			"Set nutrition goals to compare this recipe with them.";
 		unavailable["suggested-adjustments"] =
 			"Ingredient adjustments become available when nutrition goals are set.";
 	} else if (adjustmentSuggestionCount === 0 && !hasAdjustmentUndo) {
 		unavailable["suggested-adjustments"] =
-			"No ingredient amount adjustments are suggested for this Mix.";
+			"No ingredient amount adjustments are suggested for this recipe.";
 	}
 	if (contributionBreakdownCount === 0) {
 		unavailable["nutrient-contributions"] =
-			"No ingredient contribution data is available for this Mix.";
+			"No ingredient contribution data is available for this recipe.";
 	}
 	if (warningCount === 0) {
-		unavailable.warnings = "There are no current warnings for this Mix.";
+		unavailable.warnings = "There are no current warnings for this recipe.";
 	}
 	return unavailable;
 };

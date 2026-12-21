@@ -105,7 +105,7 @@ describe("Mix persistence controller", () => {
 		await expect(persistence.saveDraft()).resolves.toBe(false);
 
 		expect(persistence.draft.state.error).toBe(
-			"Your latest Mix changes could not be saved. Check your connection and try again.",
+			"Your latest recipe changes could not be saved. Check your connection and try again.",
 		);
 	});
 
