@@ -31,6 +31,7 @@
 		error,
 		saving,
 		canScanAgain,
+		labelReader,
 		onAdd,
 		onFix,
 		onScanAgain,
@@ -60,6 +61,7 @@
 	const reportedValues = $derived(
 		allValues.filter((item) => item.value !== null),
 	);
+	const hasCoreValue = $derived(coreValues.some((item) => item.value !== null));
 	const moreValues = $derived(
 		reportedValues.filter(
 			(item) => !coreValues.some((core) => core.label === item.label),
@@ -134,25 +136,40 @@
 				/>
 			{/if}
 
-			<div class="scan-review__nutrition">
-				<p class="scan-review__serving">{servingSummary}</p>
-				<dl class="scan-review__tiles">
-					{#each coreValues as item, index (item.label)}
-						<div
-							class="scan-review__tile"
-							class:scan-review__tile--lead={index === 0}
-						>
-							<dd>
-								{formatValue(
-									item.value,
-								)}{#if item.unit && item.value !== null}<span>{item.unit}</span
-									>{/if}
-							</dd>
-							<dt>{item.label}</dt>
-						</div>
-					{/each}
-				</dl>
-			</div>
+			{#if hasCoreValue || !labelReader}
+				<div class="scan-review__nutrition">
+					<p class="scan-review__serving">{servingSummary}</p>
+					<dl class="scan-review__tiles">
+						{#each coreValues as item, index (item.label)}
+							<div
+								class="scan-review__tile"
+								class:scan-review__tile--lead={index === 0}
+							>
+								<dd>
+									{formatValue(
+										item.value,
+									)}{#if item.unit && item.value !== null}<span
+											>{item.unit}</span
+										>{/if}
+								</dd>
+								<dt>{item.label}</dt>
+							</div>
+						{/each}
+					</dl>
+				</div>
+			{/if}
+
+			{#if status === "incomplete"}
+				<StatusMessage
+					tone="warning"
+					message={labelReader
+						? "A few details are still missing. Take one photo of the nutrition label to fill them in, or finish them yourself."
+						: "A few details are still missing. Finish them from your package to save this product."}
+				/>
+			{/if}
+			{#if labelReader}
+				<div class="scan-review__label-reader">{@render labelReader()}</div>
+			{/if}
 
 			<StatusMessage message={sourceLine} />
 
@@ -183,13 +200,6 @@
 						</dl>
 					{/if}
 				</div>
-			{/if}
-
-			{#if status === "incomplete"}
-				<StatusMessage
-					tone="warning"
-					message="A few details are still missing. Finish them from your package to save this product."
-				/>
 			{/if}
 		{:else}
 			<p class="scan-review__barcode">Barcode {barcode}</p>
@@ -228,7 +238,10 @@
 							onclick={onAdd}>{actionLabel}</RoundedActionButton
 						>
 					{:else if status === "incomplete"}
-						<RoundedActionButton onclick={onFix}>Finish it</RoundedActionButton>
+						<RoundedActionButton
+							variant={labelReader ? "outline" : "primary"}
+							onclick={onFix}>Finish it</RoundedActionButton
+						>
 					{:else}
 						<RoundedActionButton onclick={onFix}>Type it in</RoundedActionButton
 						>

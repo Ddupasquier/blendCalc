@@ -5,10 +5,12 @@
 	import PhotoUploadInput from "$lib/components/common/forms/PhotoUploadInput/PhotoUploadInput.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import type { NutritionLabelOcrInputProps } from "./types";
-	import type { NormalizedImageCrop } from "$lib/utils/food/images/selectedImagePreview";
 	import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
 	import { formatNutrientUnitNameForDisplay } from "$lib/utils/food/nutrients/nutrientUnitNames";
-	import { findNutritionLabelCalorieMismatch } from "$lib/utils/food/ocr/nutritionLabelCalorieMismatch";
+	import {
+		findNutritionLabelDoubts,
+		type NutritionLabelDoubt,
+	} from "$lib/utils/food/ocr/nutritionLabelPlausibility";
 	import {
 		cancelNutritionLabelOcrJob,
 		runNutritionLabelOcrJob,
@@ -23,6 +25,10 @@
 		mappings,
 		nutrientFields,
 		photo,
+		relationshipRules = [],
+		idPrefix = "custom-ingredient-label-ocr",
+		caloriesMayExceedMacros = false,
+		hideHeading = false,
 		runJob = runNutritionLabelOcrJob,
 		onPhotoChange,
 		onApply,
@@ -36,22 +42,16 @@
 	let error = $state("");
 	let appliedMessage = $state("");
 	let abortController = $state<AbortController | null>(null);
-	let previewUrl = $state("");
-	let cropLeft = $state(0);
-	let cropTop = $state(0);
-	let cropRight = $state(100);
-	let cropBottom = $state(100);
-	const crop = $derived<NormalizedImageCrop>({
-		left: cropLeft / 100,
-		top: cropTop / 100,
-		right: cropRight / 100,
-		bottom: cropBottom / 100,
-	});
 	let activeJobId = $state("");
+	// The whole photo is read; the reader finds and levels the panel itself.
+	const WHOLE_PHOTO = { left: 0, top: 0, right: 1, bottom: 1 };
+	const CORE_NUTRIENT_IDS = [
+		NUTRIENT_IDS.CALORIES,
+		NUTRIENT_IDS.FAT,
+		NUTRIENT_IDS.CARBS,
+		NUTRIENT_IDS.PROTEIN,
+	];
 
-	const servingOptionId = "serving";
-	const qualitativeOptionId = (nutrientId: number) =>
-		`qualitative:${nutrientId}`;
 	const formatValue = (value: number) =>
 		new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(
 			value,
@@ -87,27 +87,58 @@
 			formNameByNutrientId.has(fact.nutrientId),
 		) ?? [],
 	);
-	const calorieMismatch = $derived(
-		findNutritionLabelCalorieMismatch(candidates),
+	// Values that cannot be true as read wait for the person; the rest fill the form.
+	const doubts = $derived(
+		findNutritionLabelDoubts({
+			candidates,
+			servingGramWeight: result?.serving?.gramWeight ?? null,
+			rules: relationshipRules,
+			caloriesMayExceedMacros,
+		}),
 	);
-	const options = $derived([
-		...(result?.serving
-			? [
-					{
-						id: servingOptionId,
-						label: `Serving: ${result.serving.label} · ${formatValue(result.serving.gramWeight)}g`,
-					},
-				]
-			: []),
-		...candidates.map((candidate) => ({
-			id: candidate.nutrientId,
-			label: `${formNameByNutrientId.get(candidate.nutrientId)}: ${formatAmount(candidate.value, candidate.unitName)}`,
-		})),
-		...qualitativeFacts.map((fact) => ({
-			id: qualitativeOptionId(fact.nutrientId),
-			label: `${formNameByNutrientId.get(fact.nutrientId)}: ${fact.maximumAmount === undefined ? "Not a significant source" : `<${formatAmount(fact.maximumAmount, fact.unitName)}`}`,
-		})),
-	]);
+	const doubtByNutrientId = $derived(
+		new Map(doubts.map((doubt) => [doubt.nutrientId, doubt])),
+	);
+	const describeDoubt = (doubt: NutritionLabelDoubt, unitName: string) => {
+		const related =
+			doubt.relatedNutrientId === undefined
+				? ""
+				: (formNameByNutrientId.get(doubt.relatedNutrientId) ?? "its total");
+		switch (doubt.kind) {
+			case "calories-disagree-with-macros":
+				return `the fat, carbohydrate and protein on this label add up to about ${formatAmount(doubt.comparedAmount ?? 0, "KCAL")}`;
+			case "part-exceeds-total":
+				return `more than ${related}, ${formatAmount(doubt.comparedAmount ?? 0, unitName)}`;
+			case "part-without-total":
+				return `${related} was not read`;
+			case "amount-exceeds-serving":
+				return `more than the ${formatAmount(doubt.comparedAmount ?? 0, "G")} serving`;
+		}
+	};
+	const heldOptions = $derived(
+		candidates.flatMap((candidate) => {
+			const doubt = doubtByNutrientId.get(candidate.nutrientId);
+			return doubt
+				? [
+						{
+							id: candidate.nutrientId,
+							label: `${formNameByNutrientId.get(candidate.nutrientId)}: ${formatAmount(candidate.value, candidate.unitName)} (${describeDoubt(doubt, candidate.unitName)})`,
+						},
+					]
+				: [];
+		}),
+	);
+	const unreadCoreNames = $derived(
+		result
+			? CORE_NUTRIENT_IDS.filter(
+					(nutrientId) =>
+						formNameByNutrientId.has(nutrientId) &&
+						!candidates.some(
+							(candidate) => candidate.nutrientId === nutrientId,
+						),
+				).map((nutrientId) => formNameByNutrientId.get(nutrientId) ?? "")
+			: [],
+	);
 
 	const clearScan = ({ cancelJob = false } = {}) => {
 		abortController?.abort();
@@ -126,11 +157,8 @@
 
 	const handlePhotoChange = (file: File | null) => {
 		clearScan({ cancelJob: true });
-		cropLeft = 0;
-		cropTop = 0;
-		cropRight = 100;
-		cropBottom = 100;
 		onPhotoChange(file);
+		if (file) void scanPhoto(file);
 	};
 
 	const readStatus = (status: NutritionLabelOcrJobStatus) => {
@@ -155,16 +183,16 @@
 		progressStatus = "";
 	};
 
-	const scanPhoto = async () => {
-		if (!photo || scanning || mappings.length === 0) return;
+	const scanPhoto = async (file: File | null = photo) => {
+		if (!file || scanning || mappings.length === 0) return;
 		clearScan();
 		scanning = true;
 		progressStatus = "Preparing the label image…";
 		abortController = new AbortController();
 		try {
 			const completed = await runJob({
-				file: photo,
-				crop,
+				file,
+				crop: WHOLE_PHOTO,
 				signal: abortController.signal,
 				onPrepared: () => {
 					progressStatus = "Uploading the prepared label…";
@@ -178,21 +206,22 @@
 				},
 			});
 			result = completed.result;
-			// Calories that disagree with the label's own macros wait for the person to check them.
-			selected = [
-				...(result.serving ? [servingOptionId] : []),
-				...candidates
-					.filter(
-						(candidate) =>
-							!calorieMismatch ||
-							candidate.nutrientId !== NUTRIENT_IDS.CALORIES,
-					)
-					.map((candidate) => candidate.nutrientId),
-				...qualitativeFacts.map((fact) => qualitativeOptionId(fact.nutrientId)),
-			];
-			if (options.length === 0) {
+			selected = [];
+			const filled = candidates.filter(
+				(candidate) => !doubtByNutrientId.has(candidate.nutrientId),
+			);
+			const filledCount =
+				filled.length + qualitativeFacts.length + (result.serving ? 1 : 0);
+			if (filledCount > 0) {
+				onApply({
+					candidates: filled,
+					qualitativeFacts,
+					serving: result.serving,
+				});
+				appliedMessage = `Filled in ${filledCount} ${filledCount === 1 ? "value" : "values"} from your photo. Compare them with the package.`;
+			} else if (heldOptions.length === 0) {
 				error =
-					"No safe nutrition values were found. Enter the label values manually.";
+					"No nutrition values could be read from this photo. Retake it, or type the values below.";
 			}
 		} catch (scanError) {
 			if (
@@ -200,12 +229,12 @@
 				scanError.name === "TimeoutError"
 			) {
 				error =
-					"The label scan took too long and was stopped. Adjust the crop or enter the values manually.";
+					"Reading the label took too long and was stopped. Retake the photo, or type the values below.";
 			} else if (!(
 				scanError instanceof DOMException && scanError.name === "AbortError"
 			)) {
 				error =
-					"The label could not be read. Try a clearer, straight-on photo or enter the values manually.";
+					"The label could not be read. Retake a clearer, straight-on photo, or type the values below.";
 			}
 		} finally {
 			scanning = false;
@@ -216,33 +245,14 @@
 		}
 	};
 
-	$effect(() => {
-		const selectedPhoto = photo;
-		if (!selectedPhoto) {
-			previewUrl = "";
-			return;
-		}
-		const nextUrl = URL.createObjectURL(selectedPhoto);
-		previewUrl = nextUrl;
-		return () => URL.revokeObjectURL(nextUrl);
-	});
-
-	const applySelected = () => {
-		if (!result) return;
-		const selectedNutrientIds = new Set(
-			selected.filter((value): value is number => typeof value === "number"),
+	const applyHeld = () => {
+		const chosen = candidates.filter((candidate) =>
+			selected.includes(candidate.nutrientId),
 		);
-		onApply({
-			candidates: candidates.filter((candidate) =>
-				selectedNutrientIds.has(candidate.nutrientId),
-			),
-			qualitativeFacts: qualitativeFacts.filter((fact) =>
-				selected.includes(qualitativeOptionId(fact.nutrientId)),
-			),
-			serving: selected.includes(servingOptionId) ? result.serving : null,
-		});
-		appliedMessage =
-			"Selected label values were added. Review them before continuing.";
+		if (chosen.length === 0) return;
+		onApply({ candidates: chosen, qualitativeFacts: [], serving: null });
+		appliedMessage = `Added ${chosen.length} more ${chosen.length === 1 ? "value" : "values"} you checked.`;
+		selected = [];
 	};
 
 	onDestroy(() => {
@@ -254,87 +264,26 @@
 
 <section
 	class="nutrition-label-ocr"
-	aria-labelledby="nutrition-label-ocr-title"
+	aria-labelledby={hideHeading ? undefined : `${idPrefix}-title`}
+	aria-label={hideHeading ? "Read a label photo" : undefined}
 >
-	<div class="nutrition-label-ocr__heading">
-		<strong id="nutrition-label-ocr-title">Scan nutrition label</strong>
-		<span>optional</span>
-	</div>
+	{#if !hideHeading}
+		<div class="nutrition-label-ocr__heading">
+			<strong id={`${idPrefix}-title`}>Read a label photo</strong>
+			<span>optional</span>
+		</div>
+	{/if}
 	<PhotoUploadInput
-		id="custom-ingredient-label-ocr-photo"
-		name="custom-ingredient-label-ocr-photo"
+		id={`${idPrefix}-photo`}
+		name={`${idPrefix}-photo`}
 		prompt="Nutrition facts photo"
-		description="Use a clear label photo to suggest values. Nothing is added until you review and confirm it."
+		description="Take a clear, straight-on photo of the nutrition facts. It is read as soon as you choose it, and the values fill in for you to check."
 		photoCount={1}
 		files={photo ? [photo] : []}
 		capture="environment"
+		disabled={mappings.length === 0}
 		onFilesChange={(files) => handlePhotoChange(files[0] ?? null)}
 	/>
-	{#if previewUrl}
-		<div class="nutrition-label-ocr__crop" aria-label="Nutrition label crop">
-			<div class="nutrition-label-ocr__crop-preview">
-				<img src={previewUrl} alt="Selected nutrition label crop preview" />
-				<div
-					class="nutrition-label-ocr__crop-frame"
-					style={`left:${cropLeft}%;top:${cropTop}%;width:${cropRight - cropLeft}%;height:${cropBottom - cropTop}%`}
-				></div>
-			</div>
-			<p>
-				Move the four edges around the nutrition facts panel before reading.
-			</p>
-			<div class="nutrition-label-ocr__crop-controls">
-				<label>
-					<span>Left edge</span>
-					<input
-						type="range"
-						min="0"
-						max={cropRight - 10}
-						bind:value={cropLeft}
-					/>
-				</label>
-				<label>
-					<span>Right edge</span>
-					<input
-						type="range"
-						min={cropLeft + 10}
-						max="100"
-						bind:value={cropRight}
-					/>
-				</label>
-				<label>
-					<span>Top edge</span>
-					<input
-						type="range"
-						min="0"
-						max={cropBottom - 10}
-						bind:value={cropTop}
-					/>
-				</label>
-				<label>
-					<span>Bottom edge</span>
-					<input
-						type="range"
-						min={cropTop + 10}
-						max="100"
-						bind:value={cropBottom}
-					/>
-				</label>
-			</div>
-		</div>
-	{/if}
-
-	{#if scanning}
-		<RoundedActionButton variant="neutral" onclick={stopScan}>
-			Stop label scan
-		</RoundedActionButton>
-	{:else}
-		<RoundedActionButton
-			onclick={scanPhoto}
-			disabled={!photo || mappings.length === 0}
-		>
-			Read label
-		</RoundedActionButton>
-	{/if}
 
 	{#if scanning}
 		<div
@@ -347,45 +296,51 @@
 			{:else}
 				<progress max="1" value={uploadProgress}></progress>
 			{/if}
-			<span>{progressStatus || "Preparing label scan…"}</span>
+			<span>{progressStatus || "Preparing the label photo…"}</span>
 		</div>
+		<RoundedActionButton variant="neutral" onclick={stopScan}>
+			Stop reading
+		</RoundedActionButton>
+	{:else if photo && !result}
+		<RoundedActionButton variant="outline" onclick={() => scanPhoto()}>
+			Read this photo again
+		</RoundedActionButton>
 	{/if}
 
-	{#if result && options.length > 0}
+	{#if appliedMessage}
+		<StatusMessage tone="success" message={appliedMessage} />
+	{/if}
+	{#if result && unreadCoreNames.length > 0}
+		<StatusMessage
+			tone="info"
+			message={`Not read from the photo: ${unreadCoreNames.join(", ")}. Type ${unreadCoreNames.length === 1 ? "it" : "them"} from the package.`}
+		/>
+	{/if}
+	{#if result && heldOptions.length > 0}
 		<fieldset class="nutrition-label-ocr__review">
-			<legend>Review suggestions</legend>
-			<p>Uncheck anything that does not match the package label.</p>
-			{#if calorieMismatch}
-				<StatusMessage tone="warning" title="Check the calories">
-					{formNameByNutrientId.get(NUTRIENT_IDS.CALORIES)} read as
-					{formatAmount(calorieMismatch.labelCalories, "KCAL")}, but the fat,
-					carbohydrate and protein read from this label add up to about
-					{formatAmount(calorieMismatch.macroCalories, "KCAL")}. Compare them
-					with the package before using them.
-				</StatusMessage>
-			{/if}
+			<legend>Check these on the package</legend>
+			<p>
+				These were read but cannot be right as read, so they were left out. Tick
+				one only if it matches the package.
+			</p>
 			<CheckboxGroup
-				{options}
+				options={heldOptions}
 				{selected}
 				onChange={(values) => (selected = values)}
 			/>
 		</fieldset>
 		<RoundedActionButton
-			onclick={applySelected}
+			variant="outline"
+			onclick={applyHeld}
 			disabled={selected.length === 0}
 		>
-			Use selected values
+			Use checked values
 		</RoundedActionButton>
 	{/if}
 
 	{#if error}
-		<StatusMessage tone="danger" title="Label scan needs attention"
+		<StatusMessage tone="danger" title="Label photo needs attention"
 			>{error}</StatusMessage
-		>
-	{/if}
-	{#if appliedMessage}
-		<StatusMessage tone="success" title="Suggestions applied"
-			>{appliedMessage}</StatusMessage
 		>
 	{/if}
 </section>

@@ -1,3 +1,4 @@
+import type { Snippet } from "svelte";
 import type { FoodImageAsset, FoodSafetyAlert } from "$lib/utils/food/types";
 
 export type BarcodeScanReviewStatus =
@@ -30,6 +31,8 @@ export type BarcodeScanReviewCardProps = {
 	error: string;
 	saving: boolean;
 	canScanAgain: boolean;
+	/** Reads a nutrition label photo to fill what the scan left out. */
+	labelReader?: Snippet;
 	onAdd: () => void;
 	onFix: () => void;
 	onScanAgain: () => void;

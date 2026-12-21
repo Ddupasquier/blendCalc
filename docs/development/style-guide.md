@@ -827,11 +827,12 @@ photo` actions. Only the camera action carries the rear-camera hint; cancelling 
   and offer `Replace product image`; only a selected replacement unlocks the shared
   placement editor. Blocking evidence feedback names only the photo roles that are
   actually missing.
-- Nutrition-label recognition uses an explicit `Read label` action after photo and crop
-  selection. Show real upload progress when available, an indeterminate queued/running
-  state afterward, and a visible Stop action without locking the sheet, scrolling, or
-  unrelated controls. Present only structured suggestions with opt-out checkboxes and
-  require `Use selected values` before changing the form.
+- Nutrition-label recognition starts when the photo is chosen; its photo control says
+  so, and there is no crop step. Show real upload progress when available, an
+  indeterminate queued/running state afterward, and a visible `Stop reading` action
+  without locking the sheet, scrolling, or unrelated controls. Say in one success line
+  how many values were filled. Values held back as implausible appear as unticked
+  checkboxes with their reason and need `Use checked values` before changing the form.
 
 ### Nutrition Details
 

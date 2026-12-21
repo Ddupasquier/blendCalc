@@ -79,7 +79,12 @@ the baseline for other views.
   save still needs something, such as a photo for sharing or a confirmed move, the
   filled-in form opens with that request.
 - A product missing a required detail offers `Finish it`, which opens the form at what
-  is missing. A barcode with no match, or a failed lookup, keeps the barcode and offers
+  is missing. When the missing detail is a serving or a nutrition value, the card also
+  asks for one photo of the nutrition label directly under the product, in place of
+  empty nutrition tiles, and `Finish it` becomes the secondary action: the photo is read at once, its values fill
+  the product, values the scan gave per 100 g move to the label's serving, and the card
+  returns to its one-tap save once nothing required is missing. A missing name or
+  category never offers the label photo. A barcode with no match, or a failed lookup, keeps the barcode and offers
   `Type it in` and `Scan again`.
 - `Fix something` opens the filled-in form with focus on the food name. Product
   corrections skip the card and keep the form in view with its own lookup status.
@@ -264,18 +269,29 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
 - keep expected OCR progress and engine chatter out of the error console; a genuine
   failure records one privacy-safe phase and reason code while leaving the complete
   image and manual controls usable;
-- prepare a bounded, user-adjustable nutrition-label crop outside the main interface,
-  then upload it to an owner-scoped private background-recognition job only after the
-  user selects `Read label`. Keep the form scrollable and interactive, show upload then
-  queued/running state, provide cancellation, and return only structured serving and
-  nutrient suggestions. Nothing changes until the user reviews and applies selected
-  suggestions; raw recognized text and the temporary OCR crop are not retained;
+- read a nutrition-label photo as soon as the person takes or chooses it (owner
+  decision, December 20, 2026): prepare a bounded copy of the whole photo outside the
+  main interface and upload it to an owner-scoped private background-recognition job.
+  The control says the photo is read as soon as it is chosen; there is no crop step and
+  no separate `Read label` action. Keep the form scrollable and interactive, show
+  upload then queued/running state, and provide `Stop reading`. Values that pass the
+  checks below fill the form at once with one line saying how many were filled and to
+  compare them with the package; nothing is saved until the person saves. Raw
+  recognized text and the temporary OCR copy are not retained;
+- hold back a value that cannot be true as read instead of filling it: Calories that
+  disagree with the label's own macros, a part larger than its total under the
+  DB-backed nutrient relationship rules, a part whose required total was not read, and
+  a gram amount heavier than the serving. Held values appear under `Check these on the
+package`, each with its reason, unticked; only `Use checked values` applies the ones
+  the person ticks. Name any of Calories, Total Fat, Total Carbohydrates and Protein
+  the photo did not give so the person types them. An alcoholic drink's Calories may
+  exceed its macros without being held;
 - name each label suggestion as its form field is named and offer only nutrients the
   form has a field for. The daily-reference footnote (`2,000 calories a day`) is never
   a Calories suggestion. When the Calories read from a label differ from the energy of
   its fat, carbohydrate and protein (9, 4 and 4 kcal per gram) by more than the larger
-  of 20 kcal and 25%, leave Calories unchecked and show both figures above the
-  suggestions so the person compares them with the package before using them;
+  of 20 kcal and 25%, hold Calories back with the macro figure beside it so the person
+  compares it with the package before using it;
 - close the form after a successful add instead of opening another blank form, then open
   the new food's details with one status line naming the list it joined, such as
   `Added to Fridge.`; for a shared food the line first says it is being sent for
@@ -306,16 +322,18 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
 - offer separate native `Take photo` and `Choose existing photo` actions for package
   front, nutrition-label reading/evidence, barcode evidence, and package-warning
   evidence; only the camera action requests the rear camera, and neither choice uploads,
-  analyzes, or persists the selection before its existing explicit action;
+  analyzes, or persists the selection before its existing explicit action. The
+  nutrition-label reader is the one exception: its control says the photo is read as
+  soon as it is chosen, so choosing the photo is that action;
 - keep nutrition-label reading separate from the lower-resolution package-placement
-  analysis: let the user frame the nutrition panel, prepare at most a 1600-pixel
-  grayscale/contrast copy in the existing image worker, and upload only that bounded
-  crop to the private durable job. Process recognition serially in the background,
+  analysis: prepare at most a 1600-pixel grayscale/contrast copy of the chosen photo
+  in the existing image worker, and upload only that bounded copy to the private
+  durable job. Process recognition serially in the background,
   reuse its Tesseract worker only briefly, then release it; cancellation or timeout
   releases resources and removes the temporary crop. Show honest preparation, upload,
   queued, and recognition progress, allow an immediate Stop action, retain the chosen
-  photo and manual-entry fallback, and apply no recognized value until the user reviews
-  and confirms the suggestions. Do not add OpenCV, and add no further remote
+  photo and manual-entry fallback, and fill only values that pass the plausibility
+  checks; a held value is applied only when the person ticks it. Do not add OpenCV, and add no further remote
   generative image analysis without a measured need and separate approval;
 - read the label with the hosted AI model when the deployment has its key (owner
   approval, December 20, 2026): the server sends only the levelled, bounded crop, the

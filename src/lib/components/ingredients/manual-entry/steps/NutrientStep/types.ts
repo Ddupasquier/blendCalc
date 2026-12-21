@@ -1,3 +1,4 @@
+import type { NutrientRelationshipRule } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
 import type {
 	ManualEntryNutrientDefinition,
 	ManualEntryNutrientGroup,
@@ -20,6 +21,8 @@ export type NutrientStepProps = {
 	labelOcrMappings?: NutritionLabelOcrMapping[];
 	labelOcrNutrientFields?: ManualEntryNutrientDefinition[];
 	labelOcrMappingError?: string;
+	labelOcrRelationshipRules?: NutrientRelationshipRule[];
+	labelOcrCaloriesMayExceedMacros?: boolean;
 	nutritionPhoto?: File | null;
 	onNutritionPhotoChange?: (file: File | null) => void;
 	onApplyNutritionLabelOcr?: (payload: NutritionLabelOcrApplyPayload) => void;

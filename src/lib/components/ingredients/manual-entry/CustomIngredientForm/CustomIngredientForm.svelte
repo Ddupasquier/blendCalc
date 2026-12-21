@@ -8,6 +8,7 @@
 	import { getMotionSafeScrollBehavior } from "$lib/utils/animation/motion";
 	import type { BarcodeScanResult } from "$lib/utils/barcode/types";
 	import type { FoodCategoryPickerOption } from "$lib/utils/food/categories/categoryPicker";
+	import NutritionLabelOcrInput from "$lib/components/ingredients/manual-entry/NutritionLabelOcrInput/NutritionLabelOcrInput.svelte";
 	import BarcodeScanReviewCard from "$lib/components/ingredients/manual-entry/BarcodeScanReviewCard/BarcodeScanReviewCard.svelte";
 	import type {
 		BarcodeScanReviewStatus,
@@ -457,6 +458,30 @@
 			? "incomplete"
 			: scanReview,
 	);
+	// A scan that leaves gaps asks for one label photo on the card. The reader
+	// stays once used, so what it filled in is still shown on the one-tap card.
+	let scanLabelReaderUsed = $state(false);
+	$effect(() => {
+		if (scanReview !== "found") scanLabelReaderUsed = false;
+	});
+	const labelCaloriesMayExceedMacros = $derived(
+		validation.disclosurePolicy.requiresAlcoholByVolume ||
+			Boolean(form.data.alcoholByVolume),
+	);
+	// A label photo can supply a serving and nutrition values, nothing else.
+	const scanNeedsLabelValues = $derived(
+		validation.validationItems.some(
+			(item) =>
+				item.tone === "error" &&
+				(item.step === "macros" || item.step === "servings"),
+		),
+	);
+	const showsScanLabelReader = $derived(
+		!isGuest &&
+			referenceData.state.nutritionLabelOcrMappings.length > 0 &&
+			((scanReviewStatus === "incomplete" && scanNeedsLabelValues) ||
+				(scanReviewStatus !== null && scanLabelReaderUsed)),
+	);
 	const scanReviewTitles: Record<BarcodeScanReviewStatus, string> = {
 		pending: "Finding your product",
 		found: "Is this your product?",
@@ -775,6 +800,8 @@
 			? undefined
 			: referenceData.state.nutritionLabelOcrMappings,
 		labelOcrNutrientFields: validation.nutrientFields,
+		labelOcrRelationshipRules: referenceData.state.nutrientRelationshipRules,
+		labelOcrCaloriesMayExceedMacros: labelCaloriesMayExceedMacros,
 		labelOcrMappingError: isGuest
 			? undefined
 			: referenceData.state.nutritionLabelOcrMappingError,
@@ -1056,6 +1083,24 @@
 		? "Correct product information"
 		: "Add custom ingredient"}
 >
+	{#snippet scanLabelReader()}
+		<NutritionLabelOcrInput
+			idPrefix="scan-review-label-ocr"
+			hideHeading
+			mappings={referenceData.state.nutritionLabelOcrMappings}
+			nutrientFields={validation.nutrientFields}
+			relationshipRules={referenceData.state.nutrientRelationshipRules}
+			caloriesMayExceedMacros={labelCaloriesMayExceedMacros}
+			photo={form.data.nutritionPhoto}
+			onPhotoChange={(file) => {
+				form.data.nutritionPhoto = file;
+			}}
+			onApply={(payload) => {
+				scanLabelReaderUsed = true;
+				form.applyNutritionLabelOcr(payload, validation.nutrientFields);
+			}}
+		/>
+	{/snippet}
 	{#if scanReviewStatus}
 		<BarcodeScanReviewCard
 			status={scanReviewStatus}
@@ -1081,6 +1126,7 @@
 			error={submission.state.error}
 			saving={submission.state.saving || form.data.validatingBarcodeShare}
 			canScanAgain={canScan}
+			labelReader={showsScanLabelReader ? scanLabelReader : undefined}
 			onAdd={() => void addScannedProduct()}
 			onFix={() => void fixScannedProduct()}
 			onScanAgain={scanAgain}

@@ -1701,17 +1701,21 @@ classification.
 #### Rule 30j — Confirmed Label OCR
 
 Nutrition-label text recognition is an optional data-entry aid, not an authority. Run
-recognition only after the user deliberately selects a label photo and starts the
-action. Prepare a bounded user-reviewed crop without blocking the browser, upload that
-crop to an owner-scoped private temporary job, and keep the form usable while the
+recognition only after the user deliberately takes or chooses a label photo in a
+control that says the photo is read as soon as it is chosen (owner decision,
+December 20, 2026). Prepare a bounded copy without blocking the browser, upload that
+copy to an owner-scoped private temporary job, and keep the form usable while the
 background worker runs. Show upload and recognition state, allow cancellation, and
 retry only through the bounded job contract. Delete the temporary crop after completion,
 cancellation, terminal failure, or expiry cleanup, and retain only bounded structured
 suggestions—never raw recognized text. Parse against database-backed nutrient aliases
-and conversions, show the recognized amounts and serving for review, and apply only
-values the user explicitly confirms. Never mistake `% Daily Value` for a nutrient
-amount, never turn unreadable text into zero, and never publish unconfirmed recognition
-output. Confirmed values remain `user-label` data with user-reported confidence. A
+and conversions. Fill the form only with values that pass the plausibility checks
+(Calories against the label's macros, parts against their totals, gram amounts against
+the serving), say how many were filled and ask the user to compare them with the
+package; hold every other value back until the user explicitly ticks it. Nothing is
+saved until the user saves the food, which is the confirmation. Never mistake
+`% Daily Value` for a nutrient amount, never turn unreadable text into zero, and never
+publish unconfirmed recognition output. Confirmed values remain `user-label` data with user-reported confidence. A
 separately selected nutrition-label evidence photo remains private moderation evidence
 under the image rules; the temporary OCR crop is not moderation evidence.
 

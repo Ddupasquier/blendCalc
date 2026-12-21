@@ -20,6 +20,8 @@
 		labelOcrMappings,
 		labelOcrNutrientFields,
 		labelOcrMappingError = "",
+		labelOcrRelationshipRules = [],
+		labelOcrCaloriesMayExceedMacros = false,
 		nutritionPhoto = null,
 		onNutritionPhotoChange,
 		onApplyNutritionLabelOcr,
@@ -40,6 +42,8 @@
 			<NutritionLabelOcrInput
 				mappings={labelOcrMappings}
 				nutrientFields={labelOcrNutrientFields}
+				relationshipRules={labelOcrRelationshipRules}
+				caloriesMayExceedMacros={labelOcrCaloriesMayExceedMacros}
 				photo={nutritionPhoto}
 				onPhotoChange={onNutritionPhotoChange}
 				onApply={onApplyNutritionLabelOcr}
