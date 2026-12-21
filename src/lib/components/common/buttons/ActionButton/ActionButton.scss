@@ -103,14 +103,14 @@
 	opacity: 0.65;
 }
 
-.action-button__label {
-	@include patterns.truncate;
-}
-
 :global(.action-button__icon) {
 	flex: 0 0 auto;
 	width: 1em;
 	height: 1em;
+}
+
+.action-button__label {
+	@include patterns.truncate;
 }
 
 @media (max-width: $app-breakpoint-xs),

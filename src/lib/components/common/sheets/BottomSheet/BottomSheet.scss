@@ -37,6 +37,7 @@ $bottom-sheet-focus-clearance: $app-gap-2xs;
 /* The visible bar stays small; the transparent button around it gives pointers a*/
 /* 44px target without adding height to the sheet chrome.*/
 $bottom-sheet-handle-target-size: 2.75rem;
+
 /* Height the handle row takes in the sheet, on standard and compact screens.*/
 $bottom-sheet-handle-row-height: 1.5rem;
 $bottom-sheet-handle-row-height-compact: 1rem;
@@ -81,16 +82,16 @@ $bottom-sheet-handle-row-height-compact: 1rem;
 	}
 }
 
-.bottom-sheet__header :global(.bottom-sheet__close) {
-	flex: 0 0 auto;
-	margin-inline-start: auto;
-}
-
 .bottom-sheet__title-accessory {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	flex: 0 0 auto;
+}
+
+.bottom-sheet__header :global(.bottom-sheet__close) {
+	flex: 0 0 auto;
+	margin-inline-start: auto;
 }
 
 .bottom-sheet__content {

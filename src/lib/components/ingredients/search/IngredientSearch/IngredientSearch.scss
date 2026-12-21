@@ -20,13 +20,6 @@
 	grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.search-actions {
-	display: inline-flex;
-	align-items: center;
-	gap: $app-gap-md;
-	min-width: 0;
-}
-
 .search-row {
 	position: relative;
 	display: grid;
@@ -85,6 +78,13 @@
 	display: inline-flex;
 	align-items: center;
 	gap: $app-gap-inline-compact;
+	min-width: 0;
+}
+
+.search-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: $app-gap-md;
 	min-width: 0;
 }
 

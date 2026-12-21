@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .profile-privileged-tool-link {
 	display: grid;
@@ -63,10 +64,7 @@
 }
 
 .profile-privileged-tool-link__copy span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-body;
+	@include patterns.help-text($margin: null);
 }
 
 .profile-privileged-tool-link__copy strong,

@@ -1,5 +1,11 @@
 @use "../../../../../styles/variables" as *;
 
+.nutrition-preference-conflict {
+	display: grid;
+	gap: $app-gap-sm;
+	min-width: 0;
+}
+
 .preference-conflict__summary-list,
 .preference-conflict__detail-list {
 	display: grid;
@@ -93,9 +99,4 @@
 	.preference-conflict__item {
 		gap: $app-gap-sm;
 	}
-}
-.nutrition-preference-conflict {
-	display: grid;
-	gap: $app-gap-sm;
-	min-width: 0;
 }

@@ -1,5 +1,6 @@
 @use "../../../../../styles/variables" as *;
 @use "../../../../utils/animation/motion" as motion;
+@use "../../../../../styles/patterns" as patterns;
 
 .add-ingredient-methods {
 	display: grid;
@@ -96,10 +97,8 @@
 }
 
 .add-ingredient-methods__detail {
+	@include patterns.help-text($margin: null);
 	grid-area: detail;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	line-height: $app-line-height-ui;
 }
 
 .add-ingredient-methods__tag {
@@ -112,7 +111,7 @@
 	text-transform: uppercase;
 }
 
-// With results on screen the cards give way to one quiet row.
+/* With results on screen the cards give way to one quiet row.*/
 .add-ingredient-methods--compact {
 	display: flex;
 	flex-wrap: wrap;
@@ -131,7 +130,7 @@
 	}
 
 	.add-ingredient-methods__list {
-		// The row moves under the title as one piece before its buttons wrap.
+		/* The row moves under the title as one piece before its buttons wrap.*/
 		display: flex;
 		flex: 0 0 auto;
 		flex-wrap: wrap;

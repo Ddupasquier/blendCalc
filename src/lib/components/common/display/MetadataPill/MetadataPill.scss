@@ -19,6 +19,25 @@
 	vertical-align: middle;
 }
 
+:global(.metadata-pill[data-tone="soft"]) {
+	background: $app-shell-surface-soft;
+}
+
+:global(.metadata-pill[data-tone="success"]) {
+	color: $app-shell-text-accent;
+	background: $app-success-bg;
+}
+
+:global(.metadata-pill[data-tone="warning"]) {
+	color: $app-warning-strong;
+	background: $app-status-warning-bg;
+}
+
+:global(.metadata-pill[data-tone="danger"]) {
+	color: $app-status-error-text;
+	background: $app-status-error-bg;
+}
+
 :global(.metadata-pill__leading),
 :global(.metadata-pill__trailing) {
 	display: inline-grid;
@@ -37,25 +56,6 @@
 	font-weight: $app-font-weight-heavy;
 	line-height: inherit;
 	white-space: nowrap;
-}
-
-:global(.metadata-pill[data-tone="soft"]) {
-	background: $app-shell-surface-soft;
-}
-
-:global(.metadata-pill[data-tone="success"]) {
-	color: $app-shell-text-accent;
-	background: $app-success-bg;
-}
-
-:global(.metadata-pill[data-tone="warning"]) {
-	color: $app-warning-strong;
-	background: $app-status-warning-bg;
-}
-
-:global(.metadata-pill[data-tone="danger"]) {
-	color: $app-status-error-text;
-	background: $app-status-error-bg;
 }
 
 @media (max-width: $app-breakpoint-xs),

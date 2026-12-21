@@ -68,22 +68,6 @@
 	text-transform: uppercase;
 }
 
-.email-form {
-	display: grid;
-	gap: $app-gap-md;
-}
-
-.email-form__credentials,
-.email-form__password {
-	display: grid;
-	gap: $app-gap-sm;
-}
-
-.quick-qa-form {
-	display: grid;
-	gap: $app-gap-md;
-}
-
 .local-qa-mode {
 	display: grid;
 	gap: $app-gap-sm;
@@ -104,6 +88,22 @@
 	letter-spacing: $app-letter-spacing-wide;
 	line-height: $app-line-height-ui;
 	text-transform: uppercase;
+}
+
+.quick-qa-form {
+	display: grid;
+	gap: $app-gap-md;
+}
+
+.email-form {
+	display: grid;
+	gap: $app-gap-md;
+}
+
+.email-form__credentials,
+.email-form__password {
+	display: grid;
+	gap: $app-gap-sm;
 }
 
 .local-qa-mode__toggle {
@@ -162,18 +162,6 @@
 	}
 }
 
-.email-form__actions {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: $app-gap-sm;
-	margin-top: $app-gap-inline-compact;
-}
-
-.password-reset-action {
-	justify-self: start;
-	margin-top: -$app-gap-sm;
-}
-
 .google-button__icon {
 	display: inline-grid;
 	flex: 0 0 auto;
@@ -182,6 +170,18 @@
 	height: 1.5rem;
 	background: $app-brand-google-surface;
 	border-radius: $app-shell-radius-pill;
+}
+
+.password-reset-action {
+	justify-self: start;
+	margin-top: -$app-gap-sm;
+}
+
+.email-form__actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: $app-gap-sm;
+	margin-top: $app-gap-inline-compact;
 }
 
 .auth-divider {

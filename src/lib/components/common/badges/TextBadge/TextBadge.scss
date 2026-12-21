@@ -26,14 +26,6 @@
 	border-radius: $app-radius-pill;
 }
 
-:global(.text-badge__label) {
-	display: block;
-	max-width: 100%;
-	overflow: hidden;
-	line-height: inherit;
-	text-overflow: ellipsis;
-}
-
 :global(.text-badge[data-tone="custom"]) {
 	color: $app-custom-strong;
 	background: color-mix(in srgb, $app-custom-bg 55%, $app-shell-surface-panel);
@@ -52,6 +44,14 @@
 :global(.text-badge[data-tone="neutral"]) {
 	color: $app-shell-text-muted;
 	background: $app-shell-surface-control;
+}
+
+:global(.text-badge__label) {
+	display: block;
+	max-width: 100%;
+	overflow: hidden;
+	line-height: inherit;
+	text-overflow: ellipsis;
 }
 
 @media (max-width: $app-breakpoint-xs),

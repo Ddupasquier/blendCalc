@@ -7,6 +7,12 @@
 	min-width: 0;
 }
 
+.preference-empty {
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+}
+
 .preference-reviewed-options,
 .preference-custom-entry,
 .preference-selections,
@@ -14,12 +20,6 @@
 	display: grid;
 	gap: $app-gap-xs;
 	min-width: 0;
-}
-
-.preference-empty {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
 }
 
 .preference-reviewed-results > strong {

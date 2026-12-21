@@ -1,11 +1,3 @@
-.fruit-background {
-	position: absolute;
-	inset: 0;
-	overflow: hidden;
-	pointer-events: none;
-	user-select: none;
-}
-
 .fruit {
 	position: absolute;
 	top: 0;
@@ -14,6 +6,14 @@
 	opacity: 0.42;
 	will-change: transform;
 	filter: saturate(0.88);
+}
+
+.fruit-background {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	user-select: none;
 }
 
 .fruit :global(svg) {

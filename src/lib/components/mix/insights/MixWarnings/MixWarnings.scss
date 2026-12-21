@@ -16,15 +16,15 @@
 	border-radius: $app-shell-radius-card;
 }
 
+.mix-warning--danger {
+	border-color: $app-shell-accent-danger;
+}
+
 :global(.mix-warning__symbol) {
 	--circular-icon-frame-size: #{$app-status-icon-badge-size};
 	--circular-icon-frame-icon-size: #{$app-status-icon-badge-icon-size};
 	--circular-icon-frame-color: #{$app-warning-strong};
 	--circular-icon-frame-background: transparent;
-}
-
-.mix-warning--danger {
-	border-color: $app-shell-accent-danger;
 }
 
 .mix-warning__body {

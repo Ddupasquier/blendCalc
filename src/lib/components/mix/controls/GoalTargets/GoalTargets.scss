@@ -147,26 +147,16 @@
 	font-weight: $app-font-weight-bold;
 }
 
-.goal-input__amount {
-	display: inline-flex;
-	align-items: center;
-	gap: $app-gap-2xs;
-	min-width: 0;
-}
-
 :global(.goal-input__type) {
 	flex: 0 0 auto;
 	max-width: 8rem;
 }
 
-:global(.goal-input__slider) {
-	width: 100%;
-}
-
-.goal-input__range-divider {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-semibold;
+.goal-input__amount {
+	display: inline-flex;
+	align-items: center;
+	gap: $app-gap-2xs;
+	min-width: 0;
 }
 
 :global(.goal-input__number) {
@@ -199,10 +189,20 @@
 	outline-offset: $app-focus-outline-offset;
 }
 
+.goal-input__range-divider {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-xs;
+	font-weight: $app-font-weight-semibold;
+}
+
 .goal-unit {
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-xs;
 	font-weight: $app-font-weight-semibold;
+}
+
+:global(.goal-input__slider) {
+	width: 100%;
 }
 
 @media (max-width: $app-breakpoint-xs),

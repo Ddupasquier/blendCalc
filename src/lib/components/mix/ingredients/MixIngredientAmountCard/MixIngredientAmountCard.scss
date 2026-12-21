@@ -59,6 +59,10 @@ $amount-beside-name-min-width: 40rem;
 	}
 }
 
+.mix-ingredient-amount-card__gaps {
+	font-weight: $app-font-weight-semibold;
+}
+
 .mix-ingredient-amount-card__amount {
 	grid-area: amount;
 	position: relative;
@@ -74,16 +78,6 @@ $amount-beside-name-min-width: 40rem;
 	gap: $app-gap-xs;
 	min-width: 0;
 }
-.mix-ingredient-amount-card__gaps {
-	font-weight: $app-font-weight-semibold;
-}
-.mix-ingredient-amount-card__gap-details {
-	display: grid;
-	gap: $app-gap-xs;
-	ul {
-		padding-inline-start: $app-gap-md;
-	}
-}
 
 .mix-ingredient-amount-card__notice {
 	grid-area: notice;
@@ -96,11 +90,12 @@ $amount-beside-name-min-width: 40rem;
 	);
 }
 
-.mix-ingredient-amount-card__actions {
-	grid-area: actions;
-	@include ingredient-card-layout.action-row;
-	align-items: center;
+.mix-ingredient-amount-card__gap-details {
+	display: grid;
 	gap: $app-gap-xs;
+	ul {
+		padding-inline-start: $app-gap-md;
+	}
 }
 
 :global(.mix-ingredient-amount-card__quantity-input) {
@@ -136,6 +131,13 @@ $amount-beside-name-min-width: 40rem;
 
 :global(.mix-ingredient-amount-card__unit-select) {
 	width: 3.75rem;
+}
+
+.mix-ingredient-amount-card__actions {
+	grid-area: actions;
+	@include ingredient-card-layout.action-row;
+	align-items: center;
+	gap: $app-gap-xs;
 }
 
 .mix-ingredient-amount-card__details {

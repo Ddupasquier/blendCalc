@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .saved-recipes-empty {
 	display: grid;
@@ -38,13 +39,11 @@
 }
 
 .saved-recipes-empty p {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text($margin: null);
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.saved-recipes-empty {
 		gap: $app-gap-sm;
 		padding: $app-gap-lg $app-gap-sm;

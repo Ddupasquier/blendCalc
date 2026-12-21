@@ -1,5 +1,6 @@
 @use "../../../../styles/variables" as *;
 @use "../../../../styles/patterns" as patterns;
+
 .first-mix-guide {
 	display: grid;
 	gap: $app-gap-sm;
@@ -10,6 +11,7 @@
 	background: $app-shell-surface-panel;
 	border-bottom: 1px solid $app-shell-border-subtle;
 }
+
 .first-mix-guide__copy {
 	display: grid;
 	gap: $app-gap-xs;
@@ -26,6 +28,7 @@
 		line-height: $app-line-height-body;
 	}
 }
+
 .first-mix-guide__checklist {
 	display: flex;
 	flex-wrap: wrap;
@@ -48,18 +51,23 @@
 		color: $app-shell-text-primary;
 	}
 }
-.first-mix-guide__feedback {
-	grid-column: 1 / -1;
-}
+
 .first-mix-guide__actions {
 	@include patterns.wrap-row;
 }
-.first-mix-guide__details-toggle {
-	display: none;
-}
+
 .first-mix-guide__secondary {
 	display: contents;
 }
+
+.first-mix-guide__details-toggle {
+	display: none;
+}
+
+.first-mix-guide__feedback {
+	grid-column: 1 / -1;
+}
+
 @media (min-width: $app-breakpoint-desktop) {
 	.first-mix-guide {
 		grid-template-columns: minmax(0, 1fr) auto;

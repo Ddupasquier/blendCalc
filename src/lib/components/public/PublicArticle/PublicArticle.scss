@@ -169,9 +169,7 @@ h1 {
 }
 
 .public-article__guides span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	line-height: $app-line-height-body;
+	@include patterns.help-text($margin: null);
 }
 
 a:focus-visible {

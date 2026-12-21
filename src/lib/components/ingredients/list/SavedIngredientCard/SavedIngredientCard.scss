@@ -8,6 +8,7 @@ $selection-border-color: color-mix(
 	$app-shell-accent-primary 65%,
 	$app-primary
 );
+
 .saved-ingredient-card {
 	@include ingredient-card-layout.frame;
 	@include ingredient-card-layout.action-button;
@@ -70,6 +71,10 @@ $selection-border-color: color-mix(
 	@include ingredient-card-layout.presentation-layer;
 }
 
+.saved-ingredient-card--selection-mode .saved-ingredient-card__copy {
+	grid-column: auto;
+}
+
 .saved-ingredient-card__title-row {
 	@include ingredient-card-layout.title-row;
 }
@@ -88,13 +93,9 @@ $selection-border-color: color-mix(
 	pointer-events: none;
 }
 
-// Empty action-track space belongs to the full-card primary target.
+/* Empty action-track space belongs to the full-card primary target.*/
 .saved-ingredient-card__actions :global(button) {
 	pointer-events: auto;
-}
-
-.saved-ingredient-card--selection-mode .saved-ingredient-card__copy {
-	grid-column: auto;
 }
 
 @media (max-width: ingredient-card-layout.$card-action-reflow-breakpoint) {

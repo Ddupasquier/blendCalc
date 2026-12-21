@@ -21,15 +21,6 @@
 	gap: $app-gap-md;
 }
 
-.select-field__label {
-	@include patterns.eyebrow;
-	line-height: $app-line-height-ui;
-}
-
-.select-field__label--sr-only {
-	@include patterns.visually-hidden;
-}
-
 .select-field__control {
 	position: relative;
 	display: grid;
@@ -81,6 +72,18 @@
 	color: $app-shell-text-muted;
 	cursor: not-allowed;
 	opacity: 0.65;
+}
+
+.select-field[data-size="compact"] .select-field__trigger {
+	min-height: $app-shell-control-height-narrow;
+	padding-inline-start: $app-shell-control-padding-x-compact;
+}
+
+.select-field[data-size="small"] .select-field__trigger {
+	height: $app-control-height-sm;
+	min-height: $app-control-height-sm;
+	padding-inline: $app-gap-sm;
+	font-size: $app-font-size-xs;
 }
 
 .select-field__trigger[data-placeholder="true"] .select-field__value {
@@ -153,11 +156,6 @@
 	cursor: pointer;
 }
 
-.select-field__option > span:first-child {
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-
 .select-field__option--active,
 .select-field__option[aria-selected="true"] {
 	color: $app-shell-text-accent;
@@ -193,16 +191,18 @@
 	grid-column: 2;
 }
 
-.select-field[data-size="compact"] .select-field__trigger {
-	min-height: $app-shell-control-height-narrow;
-	padding-inline-start: $app-shell-control-padding-x-compact;
+.select-field__label {
+	@include patterns.eyebrow;
+	line-height: $app-line-height-ui;
 }
 
-.select-field[data-size="small"] .select-field__trigger {
-	height: $app-control-height-sm;
-	min-height: $app-control-height-sm;
-	padding-inline: $app-gap-sm;
-	font-size: $app-font-size-xs;
+.select-field__label--sr-only {
+	@include patterns.visually-hidden;
+}
+
+.select-field__option > span:first-child {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 @media (max-width: $app-breakpoint-xs),

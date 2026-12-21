@@ -10,6 +10,11 @@
 	height: $app-control-height-sm;
 }
 
+.toggle-switch--disabled {
+	opacity: 0.55;
+	pointer-events: none;
+}
+
 .toggle-switch__input {
 	position: absolute;
 	inset: 0;
@@ -34,6 +39,16 @@
 		border-color motion.$duration-feedback motion.$easing-standard;
 }
 
+.toggle-switch__input:checked + .toggle-switch__track {
+	background: $app-shell-accent-primary;
+	border-color: $app-shell-accent-primary;
+}
+
+.toggle-switch__input:focus-visible + .toggle-switch__track {
+	outline: $app-focus-outline;
+	outline-offset: $app-gap-xs;
+}
+
 .toggle-switch__thumb {
 	position: absolute;
 	top: 50%;
@@ -49,22 +64,7 @@
 		border-color motion.$duration-feedback motion.$easing-standard;
 }
 
-.toggle-switch__input:checked + .toggle-switch__track {
-	background: $app-shell-accent-primary;
-	border-color: $app-shell-accent-primary;
-}
-
 .toggle-switch__input:checked + .toggle-switch__track .toggle-switch__thumb {
 	border-color: $app-shell-accent-primary;
 	transform: translate(1.25rem, -50%);
-}
-
-.toggle-switch__input:focus-visible + .toggle-switch__track {
-	outline: $app-focus-outline;
-	outline-offset: $app-gap-xs;
-}
-
-.toggle-switch--disabled {
-	opacity: 0.55;
-	pointer-events: none;
 }

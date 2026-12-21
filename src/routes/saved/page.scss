@@ -20,6 +20,15 @@
 	min-width: 0;
 }
 
+.saved-page__loading {
+	display: grid;
+	place-items: center;
+	min-height: 12rem;
+	padding: $app-gap-lg;
+	color: $app-shell-text-muted;
+	text-align: center;
+}
+
 .saved-page__list {
 	@include patterns.plain-list;
 }
@@ -36,15 +45,6 @@
 		);
 		gap: $app-gap-lg;
 	}
-}
-
-.saved-page__loading {
-	display: grid;
-	place-items: center;
-	min-height: 12rem;
-	padding: $app-gap-lg;
-	color: $app-shell-text-muted;
-	text-align: center;
 }
 
 @media (max-width: $app-breakpoint-xs),

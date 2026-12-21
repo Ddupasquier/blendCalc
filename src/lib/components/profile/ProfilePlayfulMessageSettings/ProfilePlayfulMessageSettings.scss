@@ -8,7 +8,7 @@ form {
 }
 
 .profile-playful-message-settings > p {
-	@include patterns.help-text($line-height: $app-line-height-body);
+	@include patterns.help-text;
 }
 
 .profile-playful-message-settings__toggle {

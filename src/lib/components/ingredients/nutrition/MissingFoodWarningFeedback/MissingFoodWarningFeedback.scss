@@ -12,10 +12,7 @@
 
 .missing-warning-feedback__intro,
 .missing-warning-feedback__note {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	line-height: $app-line-height-body;
+	@include patterns.help-text;
 }
 
 .missing-warning-feedback__field {

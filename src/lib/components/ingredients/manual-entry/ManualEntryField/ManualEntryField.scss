@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .manual-entry-field {
 	display: grid;
@@ -66,13 +67,10 @@
 	appearance: none;
 }
 
-// Helper text stays plain so it never reads as another field.
+/* Helper text stays plain so it never reads as another field.*/
 :global(.manual-entry-field__info) {
+	@include patterns.help-text($margin: null);
 	display: block;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
 }
 
 :global(.manual-entry-field__status) {
@@ -91,8 +89,5 @@
 }
 
 :global(.manual-entry-field > small:not([class])) {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text($margin: null);
 }

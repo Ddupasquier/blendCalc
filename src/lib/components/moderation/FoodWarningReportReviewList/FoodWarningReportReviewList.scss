@@ -43,15 +43,11 @@
 
 .food-warning-report-review__review-brief span,
 .food-warning-report-review__decision-heading > span {
-	@include patterns.eyebrow($letter-spacing: $app-letter-spacing-wide);
+	@include patterns.eyebrow;
 }
 
 .food-warning-report-review__review-brief strong {
 	line-height: $app-line-height-ui;
-}
-
-.food-warning-report-review__report-facts {
-	padding: 0 $app-gap-xs;
 }
 
 .food-warning-report-review__facts {
@@ -69,6 +65,10 @@
 
 .food-warning-report-review__facts dt {
 	font-weight: $app-font-weight-bold;
+}
+
+.food-warning-report-review__report-facts {
+	padding: 0 $app-gap-xs;
 }
 
 .food-warning-report-review__facts dd {

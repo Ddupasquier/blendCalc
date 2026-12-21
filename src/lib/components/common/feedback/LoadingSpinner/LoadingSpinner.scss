@@ -21,8 +21,7 @@ $spinner-duration: 700ms;
 	flex: 0 0 auto;
 	width: 1.2rem;
 	height: 1.2rem;
-	border: 0.125rem solid
-		color-mix(in srgb, currentColor 28%, transparent);
+	border: 0.125rem solid color-mix(in srgb, currentColor 28%, transparent);
 	border-top-color: currentColor;
 	border-radius: $app-radius-circle;
 	animation: shared-loading-spin $spinner-duration linear infinite;
@@ -42,14 +41,14 @@ $spinner-duration: 700ms;
 	min-width: 0;
 }
 
-@keyframes shared-loading-spin {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
 @media (prefers-reduced-motion: reduce) {
 	.loading-spinner__ring {
 		animation-duration: calc($spinner-duration * 2);
+	}
+}
+
+@keyframes shared-loading-spin {
+	to {
+		transform: rotate(360deg);
 	}
 }

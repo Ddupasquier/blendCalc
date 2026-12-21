@@ -9,6 +9,15 @@
 	min-width: 0;
 }
 
+.ingredient-chooser__empty-guidance {
+	@include patterns.split-row;
+	flex-wrap: wrap;
+	padding: $app-gap-sm;
+	color: $app-shell-text-muted;
+	background: $app-shell-surface-soft;
+	border-radius: $app-shell-radius-control;
+}
+
 .ingredient-chooser__list {
 	display: grid;
 	grid-auto-rows: max-content;
@@ -21,26 +30,17 @@
 	overscroll-behavior-y: auto;
 }
 
+.ingredient-chooser__empty-guidance > div {
+	display: grid;
+	gap: $app-gap-2xs;
+	min-width: min(100%, 14rem);
+}
+
 .ingredient-chooser__empty {
 	padding: $app-gap-md;
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
 	text-align: center;
-}
-
-.ingredient-chooser__empty-guidance {
-	@include patterns.split-row;
-	flex-wrap: wrap;
-	padding: $app-gap-sm;
-	color: $app-shell-text-muted;
-	background: $app-shell-surface-soft;
-	border-radius: $app-shell-radius-control;
-}
-
-.ingredient-chooser__empty-guidance > div {
-	display: grid;
-	gap: $app-gap-2xs;
-	min-width: min(100%, 14rem);
 }
 
 .ingredient-chooser__empty-guidance strong {

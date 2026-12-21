@@ -43,21 +43,6 @@
 	min-width: 0;
 }
 
-@media (min-width: $app-breakpoint-desktop) {
-	.saved-ingredient-list__cards {
-		grid-template-columns: repeat(
-			auto-fit,
-			minmax(min(100%, $app-desktop-card-min-width), 1fr)
-		);
-		// Columns keep the wide gap that separates each card's image lane.
-		column-gap: $app-gap-lg;
-	}
-
-	.saved-ingredient-list__cards > :global(:not([data-food-id])) {
-		grid-column: 1 / -1;
-	}
-}
-
 .saved-ingredient-list__card--moving {
 	pointer-events: none;
 }
@@ -74,6 +59,21 @@
 	font-size: $app-font-size-md;
 	font-weight: $app-font-weight-bold;
 	text-align: center;
+}
+
+@media (min-width: $app-breakpoint-desktop) {
+	.saved-ingredient-list__cards {
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, $app-desktop-card-min-width), 1fr)
+		);
+		/* Columns keep the wide gap that separates each card's image lane.*/
+		column-gap: $app-gap-lg;
+	}
+
+	.saved-ingredient-list__cards > :global(:not([data-food-id])) {
+		grid-column: 1 / -1;
+	}
 }
 
 @media (max-width: $app-breakpoint-xs),

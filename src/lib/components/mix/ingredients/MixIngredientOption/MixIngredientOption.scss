@@ -24,13 +24,13 @@
 	@include ingredient-card-layout.primary-action-focus;
 }
 
-.mix-ingredient-option__select-status {
-	@include ingredient-card-layout.selection-indicator-layer;
-}
-
 .mix-ingredient-option__copy {
 	@include ingredient-card-layout.copy(false);
 	@include ingredient-card-layout.presentation-layer;
 
 	box-sizing: border-box;
+}
+
+.mix-ingredient-option__select-status {
+	@include ingredient-card-layout.selection-indicator-layer;
 }

@@ -10,7 +10,7 @@ form,
 }
 
 .profile-email-preferences > p {
-	@include patterns.help-text($line-height: $app-line-height-body);
+	@include patterns.help-text;
 }
 
 .profile-email-preferences__toggle {

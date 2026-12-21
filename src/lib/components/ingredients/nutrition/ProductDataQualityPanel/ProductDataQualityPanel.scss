@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .product-data-quality-panel {
 	min-width: 0;
@@ -15,19 +16,17 @@
 	gap: $app-gap-md;
 }
 
+.product-data-quality-panel__intro,
+.product-data-quality-panel__context {
+	@include patterns.help-text($margin: null);
+}
+
 .product-data-quality-panel__notices {
 	gap: $app-gap-sm;
 }
 
 .product-data-quality-panel p {
 	margin: 0;
-}
-
-.product-data-quality-panel__intro,
-.product-data-quality-panel__context {
-	font-size: $app-font-size-sm;
-	line-height: $app-line-height-body;
-	color: $app-shell-text-muted;
 }
 
 @media (max-width: $app-breakpoint-xs),

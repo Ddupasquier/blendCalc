@@ -1104,6 +1104,10 @@ Only create the SCSS or type file when the component needs it.
   `empty-note`, `fact-value`, `visually-hidden`, `split-row`, `wrap-row`, `stack`,
   `plain-list` and `soft-card`. A sheet states what an element is with
   `@include patterns.<name>` and adds only what is particular to it.
+- Quiet supporting text has one look, `help-text`: muted, `$app-font-size-sm`, medium
+  weight, `$app-line-height-ui`. Small uppercase labels have one look, `eyebrow`: muted,
+  `$app-font-size-xs`, bold, `$app-letter-spacing-label`. Do not write either out by
+  hand or vary its weight, size, line height or letter spacing per component.
 - Every style decision has one owner. Do not write out a look that a pattern already
   names, and do not copy a block of declarations into a second sheet: when a second
   component needs the same look, name it in `_patterns.scss` and include it from both.
@@ -1111,7 +1115,9 @@ Only create the SCSS or type file when the component needs it.
 - A sheet reads top to bottom: its `@use` lines, its own variables, the component root,
   then its parts in the order they appear in the markup, with size and input-mode
   overrides last. A selector is written once per sheet, never split across two blocks,
-  and a class name is styled by one sheet only.
+  and a class name is styled by one sheet only. Where two blocks set the same property
+  on the same element, their order decides the result: keep that order even when it
+  departs from markup order.
 - A component's paired SCSS owns its unique colors, dimensions, masks, radii, motion
   sequence, and layout calculations. Shared motion timing and easing come from the
   animation catalog rather than local literals.

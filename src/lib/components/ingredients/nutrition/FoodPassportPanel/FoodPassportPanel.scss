@@ -14,12 +14,6 @@
 	gap: $app-gap-lg;
 }
 
-.food-passport-panel__section,
-.food-passport-panel__rows,
-.food-passport-panel__details {
-	gap: $app-gap-sm;
-}
-
 .food-passport-panel__summary,
 .food-passport-panel__note,
 .food-passport-panel h2,
@@ -31,15 +25,19 @@
 
 .food-passport-panel__summary,
 .food-passport-panel__note {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	line-height: $app-line-height-body;
+	@include patterns.help-text($margin: null);
 }
 
 .food-passport-panel h2 {
 	color: $app-shell-text-primary;
 	font-size: $app-font-size-md;
 	font-weight: $app-font-weight-bold;
+}
+
+.food-passport-panel__section,
+.food-passport-panel__rows,
+.food-passport-panel__details {
+	gap: $app-gap-sm;
 }
 
 .food-passport-panel__row {
@@ -54,7 +52,7 @@
 }
 
 .food-passport-panel dt {
-	@include patterns.eyebrow($size: $app-font-size-sm);
+	@include patterns.eyebrow;
 }
 
 .food-passport-panel dd {

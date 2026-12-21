@@ -7,25 +7,22 @@
 // Text
 // ---------------------------------------------------------------------------
 
-// Quiet explanatory copy under a heading, field or control.
-@mixin help-text($line-height: $app-line-height-ui, $margin: 0) {
+// Quiet explanatory copy under a heading, field or control. Pass `$margin`
+// only where the copy needs space above it, or `null` to leave margin alone.
+@mixin help-text($margin: 0) {
 	margin: $margin;
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-medium;
-	line-height: $line-height;
+	line-height: $app-line-height-ui;
 }
 
 // Small uppercase label above a value, group or section.
-@mixin eyebrow(
-	$size: $app-font-size-xs,
-	$weight: $app-font-weight-bold,
-	$letter-spacing: $app-letter-spacing-label
-) {
+@mixin eyebrow {
 	color: $app-shell-text-muted;
-	font-size: $size;
-	font-weight: $weight;
-	letter-spacing: $letter-spacing;
+	font-size: $app-font-size-xs;
+	font-weight: $app-font-weight-bold;
+	letter-spacing: $app-letter-spacing-label;
 	text-transform: uppercase;
 }
 

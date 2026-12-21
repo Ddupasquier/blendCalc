@@ -68,13 +68,10 @@
 
 /* A description explains the action, so it wraps instead of being cut off.*/
 .bottom-sheet-action__label span {
+	@include patterns.help-text($margin: null);
 	min-width: 0;
 	overflow-wrap: anywhere;
-	color: $app-shell-text-muted;
 	font-family: $app-font-family-interface;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-body;
 }
 
 :global(.bottom-sheet-action__count) {
