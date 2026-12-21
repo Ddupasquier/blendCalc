@@ -156,10 +156,10 @@
 		onUseFood
 			? {
 					kind: "add" as const,
-					label: "Add to Mix",
+					label: "Add to recipe",
 					disabled: false,
 					message:
-						"Adding to this Mix does not put this food in Fridge or Shopping.",
+						"Adding to this recipe does not put this food in Fridge or Shopping.",
 					messageTone: "info" as const,
 				}
 			: getManualEntryDestinationAction({

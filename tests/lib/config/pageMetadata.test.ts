@@ -60,7 +60,7 @@ describe("page metadata", () => {
 		expect(formatDocumentTitle("Shopping List")).toBe(
 			"Shopping List · blendCalc",
 		);
-		expect(getAppDocumentTitle(url("/mix"))).toBe("Mix · blendCalc");
+		expect(getAppDocumentTitle(url("/mix"))).toBe("Recipe · blendCalc");
 		expect(getAppDocumentTitle(url("/saved"))).toBe(
 			"Saved Recipes · blendCalc",
 		);
@@ -92,12 +92,14 @@ describe("page metadata", () => {
 				"Roasted Tomato Soup",
 			),
 		).toBe("Roasted Tomato Soup Nutrition · blendCalc");
-		expect(getAppDocumentTitle(url("/mix/save"))).toBe("Save Mix · blendCalc");
+		expect(getAppDocumentTitle(url("/mix/save"))).toBe(
+			"Save Recipe · blendCalc",
+		);
 		expect(getAppDocumentTitle(url("/mix/options"))).toBe(
-			"Mix Options · blendCalc",
+			"Recipe Options · blendCalc",
 		);
 		expect(getAppDocumentTitle(url("/mix/reorganize"))).toBe(
-			"Reorganize Mix · blendCalc",
+			"Reorganize Recipe · blendCalc",
 		);
 		expect(getAppDocumentTitle(url("/profile/appearance"))).toBe(
 			"Light/Dark Mode · blendCalc",

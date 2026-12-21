@@ -20,8 +20,8 @@
 		{onOpenChange}
 	>
 		<p>
-			Ingredient contributions to the whole Mix. Known values do not fill gaps
-			in missing nutrition.
+			Ingredient contributions to the whole recipe. Known values do not fill
+			gaps in missing nutrition.
 		</p>
 		<div class="contribution-breakdown__grid">
 			{#each breakdowns as breakdown}

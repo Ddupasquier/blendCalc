@@ -308,7 +308,7 @@ const addInventoryFood = async (
 		.fill(choice.name);
 	const action = chooser.getByRole("button", {
 		name: new RegExp(
-			`^(?:Add|Remove) ${choice.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} (?:to|from) this mix(?:\\. Warning:.*)?$`,
+			`^(?:Add|Remove) ${choice.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} (?:to|from) this recipe(?:\\. Warning:.*)?$`,
 		),
 	});
 	await expect(action).toHaveAttribute("aria-pressed", "false");
@@ -428,10 +428,10 @@ for (const viewport of viewports) {
 				const expectedNutrition = await nutrition(page);
 				await mixHeaderSaveButton(page).click();
 				const save = page.getByRole("dialog", {
-					name: "Review & Save Mix",
+					name: "Review & Save Recipe",
 					exact: true,
 				});
-				await save.getByLabel("Mix name", { exact: true }).fill(prefix);
+				await save.getByLabel("Recipe name", { exact: true }).fill(prefix);
 				await save
 					.getByRole("button", { name: "Save as New", exact: true })
 					.click();
@@ -573,7 +573,7 @@ for (const viewport of viewports) {
 					).toBeVisible();
 					await expect(
 						emptyChooser.getByRole("button", {
-							name: /^(?:Add|Remove) .+ (?:to|from) this mix/,
+							name: /^(?:Add|Remove) .+ (?:to|from) this recipe/,
 						}),
 					).toHaveCount(0);
 					expect(

@@ -46,10 +46,12 @@ welcome, and guided tutorial. Auth configuration and security details remain in
 
 ## Guest Recipe Calculator
 
-- `/mix` is the working recipe calculator for guests and account users. Reuse the same
-  picker, amounts, nutrition, serving controls and save review. Guest admission is an
-  explicit set of calculator routes, not a blanket permission for every `/mix/*` path.
-  Public availability does not make private workspace routes indexable.
+- `/mix` is the recipe calculator for guests and the recipe workspace for account users.
+  Both use the same recipe state, serving conversion, nutrition calculation, recovery
+  and save review; the guest calculator has its own simpler page, described in
+  [Guest Calculator](mix.md#guest-calculator). Guest admission is an explicit set of
+  calculator routes, not a blanket permission for every `/mix/*` path. Public
+  availability does not make private workspace routes indexable.
 - Guests can search permitted catalog foods, enter label facts and experiment without
   creating a cloud recipe, personal food collection, profile or hidden account. Public
   reads hydrate only the allowed food/reference projection; Fridge, Shopping, Saved,
@@ -60,15 +62,15 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   ongoing scanning requires sign-in; search and temporary label entry remain available.
   Clearing browser data can reset this browser-based trial; do not imply person-level
   enforcement or introduce fingerprinting.
-- Add to Mix changes the recipe independently of inventory. Signed-in users can choose
+- Add to recipe changes the recipe independently of inventory. Signed-in users can choose
   explicit Fridge or Shopping actions; guests do not see personal-list controls.
 - A bounded, versioned browser-local draft provides temporary recovery for up to 24 hours
   after its last write. It retains the recipe foods, amounts, name and calculator
-  display state, with honest disclosure and Clear Mix. Invalid, oversized or expired
+  display state, with honest disclosure and Start over. Invalid, oversized or expired
   records are discarded. Clearing browser data removes recovery; tab closure alone
   must not be described as guaranteed deletion.
 - Guest Save explains the account benefit and offers registration/sign-in. Preserve the
-  current Mix and entered name, return to its review after authentication and require
+  current recipe and entered name, return to its review after authentication and require
   the explicit recipe Save. Existing account work remains separate from the temporary
   imported recipe. Cancellation or failure must not discard the pending work.
 - Guest-entered food values remain visibly unverified. Submit product for review starts
@@ -76,11 +78,13 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   ordinary validation, licensing, qualification and moderation pipeline even though
   the guest recipe is not saved. A submission or successful barcode match does not
   imply an accepted public record or a food-safety guarantee.
-- Guest chrome exposes Calculator, Help and Sign in once, in the calculator navigation;
-  the guest header shows only the brand link home. Account users retain their ordinary
-  Ingredients, Mix, Saved and Profile navigation. Identity changes remount route-owned
-  state after selecting the new browser storage scope, preventing old private foods or
-  loaded-recipe context from appearing under a guest or another account.
+- The guest header is the only guest chrome: the brand link home, Calculator and Guides
+  links from `680px`, a help button that opens How the calculator works, and Sign in.
+  Guests get no side or bottom navigation and no guided tutorial. Account users retain
+  their ordinary Ingredients, Recipe, Saved and Profile navigation. Identity changes
+  remount route-owned state after selecting the new browser storage scope, preventing
+  old private foods or loaded-recipe context from appearing under a guest or another
+  account.
 
 ## Public Guides And About
 
@@ -208,7 +212,7 @@ welcome, and guided tutorial. Auth configuration and security details remain in
 ## Authenticated Shell
 
 - Show the blendCalc identity, profile access, tutorial access, role-appropriate
-  moderation access, and primary navigation for Ingredients, Mix, and Saved.
+  moderation access, and primary navigation for Ingredients, Recipe, and Saved.
 - Use a current, accessible link preview that represents ingredient exploration,
   nutrition comparison, and saved recipes without reviving retired smoothie or drink
   terminology.
@@ -230,7 +234,7 @@ welcome, and guided tutorial. Auth configuration and security details remain in
 ## Advertising Design Foundation
 
 `AppAdvertising` owns one clearly labeled, in-flow placement through `AdPlacement`.
-It lives inside the existing Ingredients list, Mix page or Saved collection scroll
+It lives inside the existing Ingredients list, Recipe page or Saved collection scroll
 surface. It never covers navigation, blocks access, captures focus, plays media or
 requires a countdown. The larger usage-based placement is immediately dismissible.
 Profile/settings, authentication, privileged routes, empty results, tutorials, editors,
@@ -309,20 +313,11 @@ requires a separate privacy, consent and account-eligibility integration.
 
 ## Guided Tutorial
 
-- First-time calculator users receive a short, hands-on guide immediately above the
-  real Mix workspace. Keep the existing account completion version; completed account
-  users are not automatically prompted again. Guests may dismiss guidance for their
-  temporary browser session, and Help always makes it available again.
-- The introductory recipe is an editable, fully vegan chopped salad with protein foods and
-  its dressing ingredients. Its template owns search terms and gram quantities only.
-  Resolve actual canonical generic food records before loading an example, preferring usable common nutrient data among suitable matches; never
-  invent nutrient facts or substitute an unrelated branded result. If suitable records
-  are unavailable, keep the Mix unchanged and offer retry or ordinary food selection.
-- A new guest recipe starts empty; the guide never adds foods by itself. Try a
-  sample salad loads the complete example into an empty draft only when the guest
-  asks. Skip, a closed lesson or an edit made while the lookup runs leaves the draft
-  unchanged, and the sample never replaces foods the guest already chose. Start over
-  opens the ordinary Clear ingredients confirmation, so nothing is removed without it.
+- First-time account users receive a short, hands-on guide immediately above the real
+  recipe workspace. Keep the existing account completion version; completed account
+  users are not automatically prompted again. Guests do not get this guide: the guest
+  calculator's start screen and three-step strip replace it.
+- The guide uses the account's existing inventory and never adds foods by itself.
 - The compact checklist reads Add foods, Adjust amounts, Review nutrition and Save.
   Use the ordinary picker, amount controls, nutrition summary and save review. Real
   selection, amount editing and successful recipe saving drive progress; opening a
@@ -334,30 +329,25 @@ requires a separate privacy, consent and account-eligibility integration.
   trap or inert application. Amount/nutrition steps bring the real control into view;
   temporary section reveals do not overwrite saved disclosure preferences.
 - While the lesson leads (not ordinary Help), its own action is the only filled primary
-  action: Mix's Add ingredient and the header Save recipe use the outline style until
-  the lesson closes. Both stay available.
+  action: the workspace's Add ingredient and the header Save recipe use the outline
+  style until the lesson closes. Both stay available.
 - Closing an ordinary nonmodal picker restores its remembered trigger unless the user
   has deliberately focused another control. Late sheet transitions must not steal the
   guide's amount focus. Modal and explicit nested return targets retain their existing
   restoration behavior.
-- Skip for now remains available at every unfinished stage, including pending example
-  lookup. Cancellation, navigation, replay, reset and identity changes invalidate late
-  example results. A failed lookup preserves the Mix with retry or ordinary selection. Failed
-  account completion writes keep retryable guidance; unavailable guest preference
-  storage permits dismissal in memory rather than trapping the user.
-- Help is consistently labelled: account users find it in the header and navigation,
-  and guests find it once, in the calculator navigation. Ordinary Help uses contextual recipe guidance without resetting the lesson or loading example foods. Explicit Replay first-Mix guide restarts the lesson, also available through Profile. Reopening help preserves the current recipe;
-  closing help stays in the working Mix. Replay does not change the stored account
-  completion preference. Account Skip and Finish keep the ordinary authoritative
-  completion write; guest dismissal is temporary browser preference state.
+- Skip for now remains available at every unfinished stage. Failed account completion
+  writes keep retryable guidance.
+- Account Help is in the header and navigation. Ordinary Help uses contextual recipe
+  guidance without resetting the lesson. Explicit Replay first-recipe guide restarts
+  the lesson, also available through Profile. Reopening help preserves the current
+  recipe; closing help stays in the working recipe. Replay does not change the stored
+  account completion preference. Skip and Finish keep the ordinary authoritative
+  completion write.
 - Progress belongs to the active layout/identity. Ordinary guide navigation uses Mix
-  shallow routes so pending writes cannot replace the draft. A guest-to-account save
-  handoff may continue its active lesson; unrelated identity changes reset it. Route
-  children still remount so private recipe state never crosses identities.
+  shallow routes so pending writes cannot replace the draft. Identity changes reset the
+  lesson, and route children remount so private recipe state never crosses identities.
 - Narrow or short windows keep the current step and primary action visible, with
-  checklist, fuller instructions and example/replay actions behind Instructions.
-  Expanded guidance remains internally scrollable. Skip or Close remains available;
-  amount progression focuses and reveals the actual input in the workspace. Guest
-  Help explains the 24-hour recovery lifetime; short headers retain its temporary
-  draft label without a repeated recovery paragraph.
-  Preserve ordinary keyboard focus, theme, text zoom and reduced-motion behavior.
+  checklist, fuller instructions and the replay action behind Instructions. Expanded
+  guidance remains internally scrollable. Skip or Close remains available; amount
+  progression focuses and reveals the actual input in the workspace. Preserve ordinary
+  keyboard focus, theme, text zoom and reduced-motion behavior.

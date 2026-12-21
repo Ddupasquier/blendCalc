@@ -203,7 +203,7 @@ The archive holds:
 | `customFoods`                | Name, brand, barcode, category, serving, ingredients, allergens, and each nutrient value with the amount of food it describes                                               |
 | `fridge`, `shoppingList`     | Each list item as the same food summary, with the time it was added                                                                                                         |
 | `catalogSubmissions`         | Each product the account submitted: name, brand, barcode, kind, intent, review and verification status, and the submitted food summary                                      |
-| `mixGoals`, `mixGoalPresets` | Active Mix goals and saved goal presets, with nutrient names and units                                                                                                      |
+| `mixGoals`, `mixGoalPresets` | Active recipe goals and saved goal presets, with nutrient names and units                                                                                                   |
 
 Never included: moderator notes, validation reports, evidence photos and their paths,
 reviewer identities, provenance and image records inside stored food snapshots,

@@ -146,13 +146,13 @@ describe("mix route state", () => {
 	});
 
 	it("provides descriptive titles for overlay routes", () => {
-		expect(getMixRouteTitle(url("/mix"))).toBe("Mix");
-		expect(getMixRouteTitle(url("/mix/options"))).toBe("Mix Options");
-		expect(getMixRouteTitle(url("/mix/reorganize"))).toBe("Reorganize Mix");
+		expect(getMixRouteTitle(url("/mix"))).toBe("Recipe");
+		expect(getMixRouteTitle(url("/mix/options"))).toBe("Recipe Options");
+		expect(getMixRouteTitle(url("/mix/reorganize"))).toBe("Reorganize Recipe");
 		expect(getMixRouteTitle(url("/mix/ingredients/filters"))).toBe(
-			"Filter Mix Ingredients",
+			"Filter Recipe Ingredients",
 		);
-		expect(getMixRouteTitle(url("/mix/save"))).toBe("Save Mix");
+		expect(getMixRouteTitle(url("/mix/save"))).toBe("Save Recipe");
 		expect(
 			getMixRouteTitle(url("/mix/ingredients/42/conversion-details")),
 		).toBe("Serving Conversion Details");

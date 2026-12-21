@@ -170,7 +170,7 @@ test("@mobile @compatibility the public landing links the working calculator, su
 		.click();
 	await expect(page).toHaveURL(/\/mix$/);
 	await page
-		.getByRole("navigation", { name: "Main navigation" })
+		.getByRole("banner")
 		.getByRole("link", { name: "Sign in", exact: true })
 		.click();
 	await expect(page).toHaveURL(/\/auth\?next=%2Fmix$/);

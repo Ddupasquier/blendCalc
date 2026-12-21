@@ -1,0 +1,56 @@
+@use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
+
+.guest-add-food {
+	@include patterns.stack;
+}
+
+.guest-add-food__status {
+	@include patterns.help-text;
+	&:empty {
+		display: none;
+	}
+}
+
+.guest-add-food__results {
+	@include patterns.plain-list($gap: 0);
+}
+
+.guest-add-food__result {
+	@include patterns.split-row($gap: $app-gap-md);
+	padding-block: $app-gap-sm;
+	border-bottom: 1px solid $app-shell-border-subtle;
+}
+
+.guest-add-food__copy {
+	@include patterns.stack($gap: $app-gap-2xs);
+}
+
+.guest-add-food__name {
+	font-weight: $app-font-weight-semibold;
+	overflow-wrap: anywhere;
+}
+
+.guest-add-food__detail {
+	@include patterns.help-text;
+}
+
+.guest-add-food__alert {
+	color: $app-warning-text;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-bold;
+}
+
+.guest-add-food__other {
+	@include patterns.stack($gap: $app-gap-sm);
+	h3 {
+		@include patterns.eyebrow;
+	}
+	p {
+		@include patterns.help-text;
+	}
+}
+
+.guest-add-food__methods {
+	@include patterns.wrap-row;
+}

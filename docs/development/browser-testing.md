@@ -141,7 +141,7 @@ structural layout, responsive bounds, accessibility, and interaction checks; the
 platform-specific pixel comparisons rather than approving unreviewed Linux images.
 
 Tracked visual baselines currently cover the approved Ingredients composition, the
-current Mix and Saved Recipes compositions, the Profile food and email preference
+current recipe and Saved Recipes compositions, the Profile food and email preference
 panels, the password update card, and the signed-out landing hero and sign-in card in
 both themes, at desktop Chromium and the shared 360×740 phone viewport. Other Profile
 views and Moderation remain outside snapshot approval until their planned visual

@@ -44,7 +44,7 @@
 				onUnitSystemChange(value === "metric" || value === "us" ? value : "")}
 		/>
 		<p>
-			Controls the default weight unit shown for new Mix ingredients when no
+			Controls the default weight unit shown for new recipe ingredients when no
 			package serving is available.
 		</p>
 	</div>
@@ -52,12 +52,12 @@
 	<div
 		class="profile-measurement-defaults__group profile-measurement-defaults__serving"
 	>
-		<span>Default Mix starting amount</span>
+		<span>Default recipe starting amount</span>
 		<div>
 			<NumberInput
 				id="profile-default-serving-size"
 				name="defaultMixServingSize"
-				ariaLabel="Default Mix starting amount"
+				ariaLabel="Default recipe starting amount"
 				min="0"
 				step="0.01"
 				value={defaultServingSize}

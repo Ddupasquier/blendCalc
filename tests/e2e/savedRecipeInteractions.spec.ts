@@ -167,14 +167,14 @@ test("saved recipes default closed and expose their complete details on demand @
 	await expect(card.getByText(/Goal match \d+%/)).toBeVisible();
 	await expect(card.getByText(/10 ingredients/)).toBeVisible();
 	await expect(
-		card.getByRole("button", { name: "Open QA Morning Green in Mix" }),
+		card.getByRole("button", { name: "Open QA Morning Green as your recipe" }),
 	).toBeVisible();
 
 	await summary.click();
 	await expect(details).toHaveAttribute("open", "");
 	await expect(card.getByText(/10 ingredients/)).toBeVisible();
 	await expect(
-		card.getByRole("button", { name: "Open QA Morning Green in Mix" }),
+		card.getByRole("button", { name: "Open QA Morning Green as your recipe" }),
 	).toBeVisible();
 	await card.evaluate(async (element) => {
 		await Promise.all(
@@ -224,7 +224,7 @@ test("saved recipe deletion requires two deliberate activations", async ({
 	await expect(card).toBeVisible();
 });
 
-test("opening a saved recipe protects an unsaved or unreadable working Mix before writes @mobile @compatibility", async ({
+test("opening a saved recipe protects an unsaved or unreadable working recipe before writes @mobile @compatibility", async ({
 	page,
 }, info) => {
 	let malformedDraft = false;
@@ -261,15 +261,15 @@ test("opening a saved recipe protects an unsaved or unreadable working Mix befor
 	await waitForAppReady(page);
 	const before = await readBrowserDraftAndPointer(page);
 	const open = page.getByRole("button", {
-		name: "Open QA Morning Green in Mix",
+		name: "Open QA Morning Green as your recipe",
 		exact: true,
 	});
 	await open.click();
 	const confirmation = page.getByRole("alertdialog", {
-		name: "Replace your current Mix?",
+		name: "Replace your current recipe?",
 	});
 	await expect(confirmation).toBeVisible();
-	await expect(confirmation).toContainText("save it in Mix first");
+	await expect(confirmation).toContainText("save it in Recipe first");
 	await expect(
 		confirmation.getByRole("button", {
 			name: "Open saved recipe",
@@ -277,7 +277,10 @@ test("opening a saved recipe protects an unsaved or unreadable working Mix befor
 		}),
 	).toHaveAttribute("data-variant", "primary");
 	await expect(
-		confirmation.getByRole("button", { name: "Keep current Mix", exact: true }),
+		confirmation.getByRole("button", {
+			name: "Keep current recipe",
+			exact: true,
+		}),
 	).toHaveAttribute("data-variant", "neutral");
 	const initialViewport = page.viewportSize();
 	const initialScheme = await page.evaluate(() =>
@@ -300,7 +303,9 @@ test("opening a saved recipe protects an unsaved or unreadable working Mix befor
 	}
 	if (initialViewport) await page.setViewportSize(initialViewport);
 	await page.emulateMedia({ colorScheme: initialScheme });
-	await confirmation.getByRole("button", { name: "Keep current Mix" }).click();
+	await confirmation
+		.getByRole("button", { name: "Keep current recipe" })
+		.click();
 	await expect(confirmation).toBeHidden();
 	await expect(open).toBeFocused();
 	await expect(page).toHaveURL(/\/saved$/);
@@ -311,7 +316,7 @@ test("opening a saved recipe protects an unsaved or unreadable working Mix befor
 	await open.click();
 	await expect(
 		page.getByText(
-			"Your current Mix could not be checked. Open Mix to review your work, then try again.",
+			"Your current recipe could not be checked. Open Recipe to review your work, then try again.",
 		),
 	).toBeVisible();
 	await expect(confirmation).toBeHidden();
@@ -345,7 +350,7 @@ test("saved recipe restoration opens an empty or clean Mix and persists its food
 		const restoreResponse = waitForRpcResponse(page, restorePath);
 		await page
 			.getByRole("button", {
-				name: "Open QA Morning Green in Mix",
+				name: "Open QA Morning Green as your recipe",
 				exact: true,
 			})
 			.click();
@@ -361,7 +366,7 @@ test("saved recipe restoration opens an empty or clean Mix and persists its food
 		await waitForAppReady(page);
 		await expect(page.locator(".mix-header")).toContainText("QA Morning Green");
 		await expect(
-			page.getByRole("alertdialog", { name: "Replace your current Mix?" }),
+			page.getByRole("alertdialog", { name: "Replace your current recipe?" }),
 		).toBeHidden();
 		expect(writes).toEqual([restorePath]);
 
@@ -401,14 +406,14 @@ test("saved recipe restoration opens an empty or clean Mix and persists its food
 		const cleanRestore = waitForRpcResponse(page, restorePath);
 		await page
 			.getByRole("button", {
-				name: "Open QA Morning Green in Mix",
+				name: "Open QA Morning Green as your recipe",
 				exact: true,
 			})
 			.click();
 		expect(await (await cleanRestore).json()).toBe(true);
 		await expect(page).toHaveURL(/\/mix$/);
 		await expect(
-			page.getByRole("alertdialog", { name: "Replace your current Mix?" }),
+			page.getByRole("alertdialog", { name: "Replace your current recipe?" }),
 		).toBeHidden();
 		expect(writes).toEqual([restorePath, restorePath]);
 	});
@@ -437,17 +442,17 @@ test("a real draft change after the guard prevents saved-recipe replacement @com
 			await waitForAppReady(page);
 			const beforeBrowser = await readBrowserDraftAndPointer(page);
 			const open = page.getByRole("button", {
-				name: "Open QA Morning Green in Mix",
+				name: "Open QA Morning Green as your recipe",
 				exact: true,
 			});
 			const confirmation = page.getByRole("alertdialog", {
-				name: "Replace your current Mix?",
+				name: "Replace your current recipe?",
 				exact: true,
 			});
 			await open.click();
 			await expect(confirmation).toBeVisible();
 			await confirmation
-				.getByRole("button", { name: "Keep current Mix", exact: true })
+				.getByRole("button", { name: "Keep current recipe", exact: true })
 				.click();
 			await expect(confirmation).toBeHidden();
 			await expect(open).toBeFocused();
@@ -494,7 +499,7 @@ test("a real draft change after the guard prevents saved-recipe replacement @com
 			expect(intervening).toBeDefined();
 			await expect(
 				page.getByText(
-					"We could not finish opening this recipe. Your saved recipes and ingredient lists are unchanged. Review Mix before trying again.",
+					"We could not finish opening this recipe. Your saved recipes and ingredient lists are unchanged. Review your recipe before trying again.",
 					{ exact: true },
 				),
 			).toBeVisible();

@@ -20,7 +20,7 @@
 		direction: "increase" | "decrease",
 		nextServingGrams: number,
 	) => {
-		if (nextServingGrams <= 0) return "Remove from this mix";
+		if (nextServingGrams <= 0) return "Remove from this recipe";
 		return `${direction === "increase" ? "Increase" : "Reduce"} to ${formatMixQuantity(nextServingGrams, { unit: "g" })}`;
 	};
 
@@ -30,7 +30,7 @@
 	) =>
 		incrementSource === "source-serving"
 			? `Uses one reported serving: ${incrementLabel}`
-			: `Uses the standard Mix step: ${incrementLabel}`;
+			: `Uses the standard recipe step: ${incrementLabel}`;
 
 	const getImpactText = (impact: NutrientAdjustmentImpact) => {
 		return `${impact.label} ${formatMixQuantity(impact.amountChange, {
@@ -62,7 +62,7 @@
 				</div>
 			{/if}
 			<p class="nutrient-adjustments__intro">
-				Small, goal-safe changes to ingredients already in this mix.
+				Small, goal-safe changes to ingredients already in this recipe.
 			</p>
 			<div class="nutrient-adjustments__list">
 				{#each suggestions as suggestion}

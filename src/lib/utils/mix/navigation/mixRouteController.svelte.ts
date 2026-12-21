@@ -1,5 +1,5 @@
 import type { ReadonlyURL } from "$app/state";
-import type { IngredientPickerMode } from "$lib/components/mix/ingredients/IngredientPicker/types";
+import type { IngredientPickerMode } from "$lib/utils/mix/navigation/ingredientPickerMode";
 import {
 	buildMixRouteHref,
 	getActiveMixRouteHref,

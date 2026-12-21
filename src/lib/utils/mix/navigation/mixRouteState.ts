@@ -279,30 +279,30 @@ export const getMixRouteTitle = (url: ReadonlyURL) => {
 	const state = getMixRouteState(url);
 	switch (state.overlay) {
 		case MIX_ROUTE_OVERLAYS.newMix:
-			return "Start New Mix";
+			return "Start New Recipe";
 		case MIX_ROUTE_OVERLAYS.addIngredients:
-			return "Add Mix Ingredients";
+			return "Add Recipe Ingredients";
 		case MIX_ROUTE_OVERLAYS.scanIngredient:
-			return "Scan Mix Ingredient";
+			return "Scan Recipe Ingredient";
 		case MIX_ROUTE_OVERLAYS.manualIngredientMove:
 		case MIX_ROUTE_OVERLAYS.manualIngredient:
-			return "Enter Mix Ingredient";
+			return "Enter Recipe Ingredient";
 		case MIX_ROUTE_OVERLAYS.options:
-			return "Mix Options";
+			return "Recipe Options";
 		case MIX_ROUTE_OVERLAYS.reorganize:
-			return "Reorganize Mix";
+			return "Reorganize Recipe";
 		case MIX_ROUTE_OVERLAYS.ingredientFilters:
-			return "Filter Mix Ingredients";
+			return "Filter Recipe Ingredients";
 		case MIX_ROUTE_OVERLAYS.save:
-			return "Save Mix";
+			return "Save Recipe";
 		case MIX_ROUTE_OVERLAYS.resetGoals:
 			return "Reset Nutrition Goals";
 		case MIX_ROUTE_OVERLAYS.clearIngredients:
-			return "Clear Mix Ingredients";
+			return "Clear Recipe Ingredients";
 		case MIX_ROUTE_OVERLAYS.resetAll:
-			return "Reset Mix";
+			return "Reset Recipe";
 		case MIX_ROUTE_OVERLAYS.warningDetails:
-			return "Mix Warning Details";
+			return "Recipe Warning Details";
 		case MIX_ROUTE_OVERLAYS.conversionDetails:
 			return "Serving Conversion Details";
 		case MIX_ROUTE_OVERLAYS.recallNotice:
@@ -312,6 +312,6 @@ export const getMixRouteTitle = (url: ReadonlyURL) => {
 		case MIX_ROUTE_OVERLAYS.deleteGoalPreset:
 			return "Delete Goal Preset";
 		default:
-			return "Mix";
+			return "Recipe";
 	}
 };

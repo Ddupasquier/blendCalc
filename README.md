@@ -22,20 +22,22 @@ calories, protein, fiber and other nutrients add up.
   <a href="#start-developing">Start developing</a>
 </p>
 
-## Make your first Mix
+## Make your first recipe
 
-A **Mix** is the recipe you’re working on. You can calculate without an account.
+You can calculate without an account.
 
-1. **Open the [calculator](https://www.blendcalc.food/mix).** A new recipe starts
-   empty. To look around first, choose **Try a sample salad**; **Start over** clears
-   it after you confirm.
-2. **Add food and adjust amounts.** Choose **Add ingredient**, set the quantity
-   and unit, then compare the whole recipe with one serving. Signed in? Add new
-   foods to **Ingredients** first, then pick them from **Fridge** or **Shopping List**.
+1. **Open the [calculator](https://www.blendcalc.food/mix).** Answer **What are you
+   making?** with a starter such as **Smoothie** or **Salad**, or choose **Start from
+   scratch**. Nothing counts until you choose, and **Start over** asks before it
+   clears a recipe.
+2. **Add food and adjust amounts.** Use **Add a food** to search, tap a popular food
+   or scan a barcode, then tap a food to change how much goes in. Compare the whole
+   recipe with one serving. Signed in? Add new foods to **Ingredients** first, then
+   pick them from **Fridge** or **Shopping List**.
 3. **Save it if you like it.** Choose **Save recipe**. If prompted, sign in or
-   create an account, return to your Mix and confirm the save.
+   create an account, return to your recipe and confirm the save.
 
-![The Mix editor shows ingredient amounts on the left and nutrition totals for the whole recipe on the right.](tests/e2e/applicationVisualRegression.spec.ts-snapshots/mix-desktop-chromium-darwin.png)
+![The signed-in recipe editor shows ingredient amounts on the left and nutrition totals for the whole recipe on the right.](tests/e2e/applicationVisualRegression.spec.ts-snapshots/mix-desktop-chromium-darwin.png)
 
 _Change an ingredient’s amount to update the recipe totals._
 

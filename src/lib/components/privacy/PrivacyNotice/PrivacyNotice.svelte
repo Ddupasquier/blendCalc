@@ -37,7 +37,7 @@
 				profile.
 			</li>
 			<li>
-				Foods, lists, recipes, favorites, Mix drafts, nutrition goals and
+				Foods, lists, recipes, favorites, recipe drafts, nutrition goals and
 				optional food preferences support the features you choose to use. Food
 				preferences can reveal sensitive dietary or health-related information.
 			</li>
@@ -77,11 +77,11 @@
 			catalog. Do not put personal information in catalog submissions.
 		</p>
 		<p>
-			You can calculate a Mix without an account. A label you add with a barcode
-			is submitted for community review unless you turn that off; its product
-			facts and package photos are retained for qualification and moderation
-			independently of your temporary Mix. Submitting a product does not submit
-			or save your recipe.
+			You can calculate a recipe without an account. A label you add with a
+			barcode is submitted for community review unless you turn that off; its
+			product facts and package photos are retained for qualification and
+			moderation independently of your temporary recipe. Submitting a product
+			does not submit or save your recipe.
 		</p>
 		<p>
 			Analytics and performance collection include page routes and limited
@@ -105,7 +105,7 @@
 			account data is stored separately.
 		</p>
 		<p>
-			A signed-out Mix can be recovered temporarily in this browser after a
+			A signed-out recipe can be recovered temporarily in this browser after a
 			refresh or through sign-in. Recovery expires after 24 hours; an expired
 			draft is removed the next time the calculator checks it. Clear all
 			ingredients removes that recovery draft. Permanent recipe saving requires
@@ -158,11 +158,11 @@
 			You can edit your profile, preferences, saved foods and recipes in the
 			app. Profile offers <strong>Download account data</strong>, which gives
 			you a copy of your profile and profile image, preferences, saved recipes,
-			custom foods, lists, Mix goals and product submissions as one file once an
-			hour. We build the file when you ask and do not keep or email it. Profile
-			also offers
+			custom foods, lists, recipe goals and product submissions as one file once
+			an hour. We build the file when you ask and do not keep or email it.
+			Profile also offers
 			<strong>Delete account data</strong>, which immediately deletes your
-			profile, lists, custom foods, saved recipes, Mix goals, preferences and
+			profile, lists, custom foods, saved recipes, recipe goals, preferences and
 			private images, and signs out every device. Your sign-in stays so you can
 			return to an empty account. Contact
 			<a href={`mailto:${MODERNCRAFT_CONTACT_EMAIL}`}

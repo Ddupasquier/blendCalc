@@ -73,7 +73,7 @@ the baseline for other views.
   labels, one line naming the source, and a row that expands every reported value in
   place. Recall and safety notices stay on the card.
 - The card's actions sit in the sheet footer: the save for the route's destination
-  (`Add to Fridge`, `Add to Shopping List`, `Add to Mix`, or the move and already-saved
+  (`Add to Fridge`, `Add to Shopping List`, `Add to recipe`, or the move and already-saved
   wording the form uses), `Fix something`, and `Scan again`. The save waits for the
   default sharing check and saves in one tap when nothing else is needed. When the
   save still needs something, such as a photo for sharing or a confirmed move, the

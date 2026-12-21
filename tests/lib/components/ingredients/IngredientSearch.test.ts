@@ -201,8 +201,8 @@ describe("IngredientSearch", () => {
 			props: {
 				onSelect,
 				clearOnSelect: false,
-				selectionActionLabel: "Add to Mix:",
-				keyboardSelectionHint: "add to Mix",
+				selectionActionLabel: "Add to recipe:",
+				keyboardSelectionHint: "add to recipe",
 			},
 		});
 		const searchInput = screen.getByRole("combobox", {
@@ -210,12 +210,12 @@ describe("IngredientSearch", () => {
 		});
 		await fireEvent.input(searchInput, { target: { value: "raw" } });
 		const apple = await screen.findByRole("button", {
-			name: "Add to Mix: Apple, raw",
+			name: "Add to recipe: Apple, raw",
 		});
 		await fireEvent.click(apple);
 		expect(searchInput).toHaveValue("raw");
 		expect(apple).toBeInTheDocument();
-		expect(screen.getByText("↵ add to Mix")).toBeInTheDocument();
+		expect(screen.getByText("↵ add to recipe")).toBeInTheDocument();
 		await fireEvent.keyDown(searchInput, { key: "ArrowDown" });
 		await fireEvent.keyDown(searchInput, { key: "ArrowDown" });
 		await fireEvent.keyDown(searchInput, { key: "Enter" });

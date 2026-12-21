@@ -36,13 +36,15 @@ const getFocusableElements = (container: HTMLElement) =>
 	);
 
 // A dialog may name where focus starts, such as a sheet's title, so opening a form
-// announces it without moving into a field and raising a phone keyboard.
+// announces it without moving into a field and raising a phone keyboard. Content
+// that names its own start, such as a search-first sheet's field, comes later in
+// the dialog than the title and takes precedence.
 const DIALOG_INITIAL_FOCUS_SELECTOR = "[data-dialog-initial-focus]";
 
 const focusDialogStart = (dialog: HTMLElement) => {
-	const namedStart = dialog.querySelector<HTMLElement>(
-		DIALOG_INITIAL_FOCUS_SELECTOR,
-	);
+	const namedStart = Array.from(
+		dialog.querySelectorAll<HTMLElement>(DIALOG_INITIAL_FOCUS_SELECTOR),
+	).at(-1);
 	const [firstFocusableElement] = getFocusableElements(dialog);
 	(namedStart ?? firstFocusableElement ?? dialog).focus({
 		preventScroll: true,

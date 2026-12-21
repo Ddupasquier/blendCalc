@@ -66,7 +66,7 @@ describe("IngredientChooser custom filtering", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: "Custom only" }));
 
-		const fridge = screen.getByLabelText("Mix fridge ingredients");
+		const fridge = screen.getByLabelText("Recipe fridge ingredients");
 		expect(within(fridge).getByText("Purple Homebrew")).toBeInTheDocument();
 		expect(within(fridge).queryByText("Custom")).not.toBeInTheDocument();
 		expect(screen.queryByText("Catalog Jelly")).not.toBeInTheDocument();
@@ -174,7 +174,7 @@ describe("IngredientChooser favorite filtering", () => {
 		);
 		renderChooser(ingredients, true);
 		await fireEvent.click(screen.getByRole("button", { name: "Favorites" }));
-		const list = screen.getByLabelText("Mix fridge ingredients");
+		const list = screen.getByLabelText("Recipe fridge ingredients");
 		expect(within(list).getByText("Stored food 0")).toBeVisible();
 		expect(within(list).getByText("Stored food 21")).toBeVisible();
 		expect(within(list).queryByText("Stored food 20")).not.toBeInTheDocument();

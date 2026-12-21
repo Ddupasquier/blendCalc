@@ -42,7 +42,7 @@
 					.join(" · ")
 			: priorityNutrientCount
 				? `${priorityNutrientCount} nutrient priorities`
-				: "Optional warnings and Mix guidance",
+				: "Optional warnings and recipe guidance",
 	);
 </script>
 

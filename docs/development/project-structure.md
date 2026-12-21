@@ -435,8 +435,15 @@ hint; the root page server owns its verified return redirect.
 contributions and missing-value/unit/serving gap classification. Summary, analysis,
 contributions and selected ingredient details consume that same calculation boundary;
 presentation never changes canonical source data or invents conversions.
-`mix/ingredients/IngredientPicker` composes existing collection, search and manual-entry
-owners; `LazyIngredientPicker` owns its deferred contextual desktop/compact sheet shell.
+`components/mix/guest/` owns the signed-out calculator page: `GuestCalculator` composes
+the start screen, three-step strip, food rows, numbers card and Add a food sheet over the
+same recipe controllers the account workspace uses. `utils/mix/guest/` owns its pure
+rules: `recipePortions.ts` reads source-reported portions and never estimates a weight,
+`recipeFoodAmounts.ts` chooses how a recipe food is measured, `recipeNumbers.ts` rounds
+the shown numbers, `recipeStarters.ts` owns starter and popular-food search terms and
+amounts without nutrient literals, and `guestRecipeStart.ts` the session's start choice.
+`utils/mix/state/recipeStarterController.svelte.ts` resolves eligible catalog records and
+applies a starter atomically.
 `utils/mix/state/mixIngredientSelection.ts` and `mixRecipeFoods.ts` own independent recipe
 food resolution and identity. Inventory lists are optional picker sources; choosing or
 loading recipe foods does not implicitly place them in Fridge or Shopping.
@@ -444,14 +451,11 @@ loading recipe foods does not implicitly place them in Fridge or Shopping.
 and the explicit guest-to-account save handoff. Account cloud persistence and private
 recipe ownership remain with their existing server services.
 
-`utils/tutorial/firstMixProgress.svelte.ts` owns layout/identity-scoped guide progress,
-cancellable example loading and the Help callback. `firstMixExample.ts` owns editable
-salad search terms/quantities without nutrient literals, while
-`utils/mix/state/firstMixExampleController.svelte.ts` resolves actual eligible catalog
-records and applies an example atomically. `TutorialOverlay`
-renders the compact checklist and contextual instruction; `guestGuidePreference.ts`
-owns temporary guest dismissal. Durable account tutorial preferences retain their server
-owner. The retired spotlight geometry, steps and icon owner remain removed.
+`utils/tutorial/firstMixProgress.svelte.ts` owns layout/identity-scoped account guide
+progress and the Help callback. `TutorialOverlay` renders the compact checklist and
+contextual instruction for account users; guests get `app/GuestCalculatorHelp` instead.
+Durable account tutorial preferences retain their server owner. The retired spotlight
+geometry, steps and icon owner remain removed.
 
 ### Mix workspace owners
 
@@ -472,7 +476,7 @@ owner the page constructs. In `utils/mix/state/`:
   `mixRecipeSaveController` saving the Mix as a recipe through `savedRecipeController`.
 - `mixInventoryListsController` owns the Fridge and Shopping List sources,
   `mixIngredientPickerController` adding ingredients and the guest scanner trial, and
-  `mixResetController` the resets and Start new Mix.
+  `mixResetController` the resets and Start new recipe.
 
 `utils/mix/navigation/mixRouteController` owns overlay navigation over
 `mixRouteState.ts`. In `utils/mix/ui/`, `mixSectionAvailability.ts` decides which

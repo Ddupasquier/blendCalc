@@ -88,7 +88,7 @@ export const saveManualEntryCustomFood = async ({
 				return {
 					status: "error",
 					error:
-						"A valid product barcode is needed for community review. Turn off submission to use the label only in this Mix.",
+						"A valid product barcode is needed for community review. Turn off submission to use the label only in this recipe.",
 				};
 			}
 			try {
@@ -100,7 +100,7 @@ export const saveManualEntryCustomFood = async ({
 				if (submission.status === "source-mismatch") {
 					return {
 						status: "error",
-						error: `${submission.message} Check the barcode, or remove it to use your own label in this Mix.`,
+						error: `${submission.message} Check the barcode, or remove it to use your own label in this recipe.`,
 					};
 				}
 				catalogMessage = submission.message;
@@ -109,7 +109,7 @@ export const saveManualEntryCustomFood = async ({
 					status: "error",
 					error: getUserFacingErrorMessage(error, {
 						fallback:
-							"Product review could not be started. Your label is still here. Try again, or turn off submission to use it only in this Mix.",
+							"Product review could not be started. Your label is still here. Try again, or turn off submission to use it only in this recipe.",
 					}),
 				};
 			}

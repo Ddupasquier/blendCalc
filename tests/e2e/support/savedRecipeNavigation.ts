@@ -3,10 +3,10 @@ import { expect, type Page } from "@playwright/test";
 /** Follow the ordinary recipe-open action and explicitly replace a dirty draft. */
 export const openSavedRecipeInMix = async (page: Page, name: string) => {
 	await page
-		.getByRole("button", { name: `Open ${name} in Mix`, exact: true })
+		.getByRole("button", { name: `Open ${name} as your recipe`, exact: true })
 		.click();
 	const confirmation = page.getByRole("alertdialog", {
-		name: "Replace your current Mix?",
+		name: "Replace your current recipe?",
 		exact: true,
 	});
 	await expect

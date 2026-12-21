@@ -211,7 +211,7 @@ describe("mix serving state", () => {
 		expect(defaultState.servingGrams[food.fdcId]).toBeCloseTo(56.69904625);
 	});
 
-	it("stores the current Mix state contract version", () => {
+	it("stores the current recipe state contract version", () => {
 		writeStoredMixState(state);
 
 		expect(

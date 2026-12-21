@@ -19,6 +19,8 @@ export type TextFieldProps = {
 	maxlength?: number;
 	showCharacterCount?: boolean;
 	autocomplete?: HTMLInputAttributes["autocomplete"];
+	/** Starts a dialog with the cursor here instead of on its title. Single-line only. */
+	dialogInitialFocus?: boolean;
 	multiline?: boolean;
 	rows?: number;
 	labelVisibility?: "visible" | "sr-only";

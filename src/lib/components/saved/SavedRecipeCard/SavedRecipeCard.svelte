@@ -201,10 +201,10 @@
 			variant="soft"
 			busy={loading}
 			{disabled}
-			ariaLabel={`Open ${recipe.name} in Mix`}
+			ariaLabel={`Open ${recipe.name} as your recipe`}
 			onclick={() => onLoad(recipe)}
 		>
-			Open in Mix
+			Open recipe
 		</RoundedActionButton>
 	</div>
 </article>

@@ -91,7 +91,7 @@
 					title={`${index + 1}. ${nutrient.label}`}
 					description={nutrient.defaultGoal === null
 						? "Display emphasis only · no default target configured"
-						: `Default Mix target: ${nutrient.defaultGoal} ${nutrient.unit}`}
+						: `Default recipe target: ${nutrient.defaultGoal} ${nutrient.unit}`}
 				>
 					{#snippet actions()}
 						<CircleIconButton

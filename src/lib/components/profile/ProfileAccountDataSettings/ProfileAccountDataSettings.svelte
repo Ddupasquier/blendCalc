@@ -28,7 +28,7 @@
 		</ProfileSettingsSheetLauncher>
 		<ProfileSettingsSheetLauncher
 			title="Delete account data"
-			description="Profile, lists, foods, recipes, Mix and preferences"
+			description="Profile, lists, foods, recipes, recipe and preferences"
 			controls={deletionControls}
 			onOpen={onOpenDeletion}
 		>

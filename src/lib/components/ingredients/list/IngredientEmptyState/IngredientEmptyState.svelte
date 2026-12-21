@@ -28,7 +28,7 @@
 			return `No ${getIngredientListLabel(activeList).toLowerCase()} ingredients match. Try another search or clear your filters.`;
 		}
 		if (activeList === MIX_STORAGE_KEYS.fridge) {
-			return "Keep foods you have here so your next Mix is quicker to build. Add one by searching, scanning its barcode or entering it from a label.";
+			return "Keep foods you have here so your next recipe is quicker to build. Add one by searching, scanning its barcode or entering it from a label.";
 		}
 		return "Keep foods you need here. Add one by searching, scanning its barcode or entering it from a label.";
 	});

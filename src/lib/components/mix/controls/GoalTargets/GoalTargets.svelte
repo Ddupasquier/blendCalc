@@ -448,7 +448,7 @@
 		>
 		{#if configuredGoalCount === 0}
 			<MetadataPill
-				label="Set an optional goal to compare your Mix with a target"
+				label="Set an optional goal to compare your recipe with a target"
 				tone="warning"
 			/>
 		{/if}

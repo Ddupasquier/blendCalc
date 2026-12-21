@@ -46,7 +46,7 @@
 			{ingredientCount === 1 ? "ingredient" : "ingredients"} · {nutritionView ===
 			"per_serving"
 				? `Per serving · ${servingCount} ${servingCount === 1 ? "serving" : "servings"}`
-				: "Whole Mix"}
+				: "Whole recipe"}
 		</p>
 		{#if name}<p class="sr-only">{name}</p>{/if}
 	</div>
@@ -139,7 +139,7 @@
 						variant="compact"
 						value={nutritionView}
 						options={[
-							{ value: "per_mix", label: "Whole Mix" },
+							{ value: "per_mix", label: "Whole recipe" },
 							{ value: "per_serving", label: "Per serving" },
 						]}
 						onSelect={(value) =>

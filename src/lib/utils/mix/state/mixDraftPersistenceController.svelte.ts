@@ -27,14 +27,14 @@ export const createMixDraftPersistenceController = <Draft>({
 				if (requestId === latestRequestId) {
 					state.error = saved
 						? ""
-						: "Your latest Mix changes could not be saved. Check your connection and try again.";
+						: "Your latest recipe changes could not be saved. Check your connection and try again.";
 				}
 				return saved;
 			})
 			.catch(() => {
 				if (requestId === latestRequestId) {
 					state.error =
-						"Your latest Mix changes could not be saved. Check your connection and try again.";
+						"Your latest recipe changes could not be saved. Check your connection and try again.";
 				}
 				return false;
 			})

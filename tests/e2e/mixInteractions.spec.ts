@@ -168,8 +168,8 @@ const saveCurrentMixAsNew = async (
 ) => {
 	await mixHeaderSaveButton(page).click();
 	await expect(page).toHaveURL(/\/mix\/save$/);
-	const dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
-	await dialog.getByLabel("Mix name").fill(recipeName);
+	const dialog = page.getByRole("dialog", { name: "Review & Save Recipe" });
+	await dialog.getByLabel("Recipe name").fill(recipeName);
 	await dialog
 		.getByRole("button", { name: "Save recipe", exact: true })
 		.click();
@@ -190,9 +190,9 @@ const loadSavedRecipe = async (
 };
 
 const openMixOptions = async (page: import("@playwright/test").Page) => {
-	await page.getByRole("button", { name: "Open mix options" }).click();
+	await page.getByRole("button", { name: "Open recipe options" }).click();
 	await expect(page).toHaveURL(/\/mix\/options$/);
-	const dialog = page.getByRole("dialog", { name: "Mix options" });
+	const dialog = page.getByRole("dialog", { name: "Recipe options" });
 	await expect(dialog).toBeVisible();
 	return dialog;
 };
@@ -345,7 +345,7 @@ const addExplicitNutrientGoal = async ({
 	await result.click();
 	await expect(
 		goalsSection.getByText(
-			`There is no reviewed default for this nutrient. Enter the target you want Mix to track.`,
+			`There is no reviewed default for this nutrient. Enter the target you want your recipe to track.`,
 		),
 	).toBeVisible();
 	const addGoal = goalsSection.getByRole("button", { name: "Add goal" });
@@ -949,7 +949,7 @@ test("Mix preference warnings preserve evidence and clear independently", async 
 		await search.fill(query);
 		const action = chooser.getByRole("button", {
 			name: new RegExp(
-				`^(?:Add|Remove) ${escapeRegularExpression(name)} (?:to|from) this mix`,
+				`^(?:Add|Remove) ${escapeRegularExpression(name)} (?:to|from) this recipe`,
 			),
 		});
 		await expect(action).toHaveCount(1);
@@ -1292,7 +1292,7 @@ for (const viewport of [
 				.getByText("Servings and nutrition choices", { exact: true })
 				.click();
 			await nutrition
-				.getByRole("tab", { name: "Whole Mix", exact: true })
+				.getByRole("tab", { name: "Whole recipe", exact: true })
 				.click();
 			await nutrition
 				.getByText("Servings and nutrition choices", { exact: true })
@@ -1341,7 +1341,7 @@ for (const viewport of [
 				.fill(foodName);
 			const addResult = chooser.getByRole("button", {
 				name: new RegExp(
-					`^(?:Add|Remove) ${escapeRegularExpression(foodName)} (?:to|from) this mix(?:\\. Warning:.*)?$`,
+					`^(?:Add|Remove) ${escapeRegularExpression(foodName)} (?:to|from) this recipe(?:\\. Warning:.*)?$`,
 				),
 			});
 			await expect(addResult).toBeEnabled();
@@ -1422,10 +1422,10 @@ for (const viewport of [
 
 			await mixHeaderSaveButton(page).click();
 			const save = page.getByRole("dialog", {
-				name: "Review & Save Mix",
+				name: "Review & Save Recipe",
 				exact: true,
 			});
-			await save.getByLabel("Mix name", { exact: true }).fill(copyName);
+			await save.getByLabel("Recipe name", { exact: true }).fill(copyName);
 			await save
 				.getByRole("button", { name: "Save as New", exact: true })
 				.click();
@@ -1743,7 +1743,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 }, testInfo) => {
 	test.skip(
 		testInfo.project.name !== "desktop-chromium",
-		"A single deterministic browser owns this temporary Mix-state mutation.",
+		"A single deterministic browser owns this temporary recipe-state mutation.",
 	);
 
 	await page.goto("/mix");
@@ -1773,7 +1773,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 		await chooserSearch.fill(query);
 		const selectionAction = chooser.getByRole("button", {
 			name: new RegExp(
-				`^(?:Add|Remove) ${escapeRegularExpression(name)} (?:to|from) this mix`,
+				`^(?:Add|Remove) ${escapeRegularExpression(name)} (?:to|from) this recipe`,
 			),
 		});
 		const card = selectionAction.locator("..");
@@ -1932,7 +1932,7 @@ test("Mix ingredient chooser preserves selection across search, sorting, paginat
 	).toHaveAttribute("aria-selected", "true");
 	await chooserSearch.fill("broccoli");
 	const shoppingSelection = chooser.getByRole("button", {
-		name: /^(?:Add|Remove) Broccoli (?:to|from) this mix/,
+		name: /^(?:Add|Remove) Broccoli (?:to|from) this recipe/,
 	});
 	const shoppingCard = shoppingSelection.locator("..");
 	await expect(shoppingCard).toHaveCount(1);
@@ -1978,7 +1978,7 @@ test(
 			.fill("strawberry");
 		const card = chooser
 			.getByRole("button", {
-				name: /^(?:Add|Remove) Strawberry Jelly, Strawberry (?:to|from) this mix/,
+				name: /^(?:Add|Remove) Strawberry Jelly, Strawberry (?:to|from) this recipe/,
 			})
 			.locator("..");
 		await expect(card).toHaveCount(1);
@@ -2001,7 +2001,7 @@ test("selected ingredient amount typing and controls change once and restore the
 }, testInfo) => {
 	test.skip(
 		testInfo.project.name !== "desktop-chromium",
-		"A single deterministic browser owns this temporary Mix-state mutation.",
+		"A single deterministic browser owns this temporary recipe-state mutation.",
 	);
 
 	await page.goto("/mix");
@@ -2189,7 +2189,7 @@ test("safe Mix suggestions apply practical increases and reductions once and und
 }, testInfo) => {
 	test.skip(
 		testInfo.project.name !== "desktop-chromium",
-		"One isolated browser worker owns this temporary Mix-state mutation.",
+		"One isolated browser worker owns this temporary recipe-state mutation.",
 	);
 
 	const originalGoalConfiguration = await captureLocalQaMixGoalConfiguration(
@@ -2323,7 +2323,7 @@ test("Mix preserves exact grams across package, household, and weight-only servi
 }, testInfo) => {
 	test.skip(
 		testInfo.project.name !== "desktop-chromium",
-		"One isolated browser worker owns this temporary Mix-state mutation.",
+		"One isolated browser worker owns this temporary recipe-state mutation.",
 	);
 
 	const originalGoalConfiguration = await captureLocalQaMixGoalConfiguration(
@@ -2589,7 +2589,7 @@ test("Mix goal values, units, trace precision, and statuses stay synchronized ac
 }, testInfo) => {
 	test.skip(
 		testInfo.project.name !== "desktop-chromium",
-		"One isolated browser worker owns this temporary Mix-state mutation.",
+		"One isolated browser worker owns this temporary recipe-state mutation.",
 	);
 
 	const originalGoalConfiguration = await captureLocalQaMixGoalConfiguration(
@@ -2741,7 +2741,7 @@ test("Mix goal values, units, trace precision, and statuses stay synchronized ac
 			expectedStatus: "under" | "met" | "over",
 		) => {
 			await mixHeaderSaveButton(page).click();
-			const dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
+			const dialog = page.getByRole("dialog", { name: "Review & Save Recipe" });
 			await expect(dialog).toBeVisible();
 			const caloriesRow = dialog.locator(
 				'.save-goal-review__row[data-nutrient-label="Calories"]',
@@ -2984,14 +2984,14 @@ test("Mix shows available nutrition and ingredient-specific gaps across servings
 		);
 		await mixHeaderSaveButton(page).click();
 		await expect(
-			page.getByRole("dialog", { name: "Review & Save Mix" }),
+			page.getByRole("dialog", { name: "Review & Save Recipe" }),
 		).toContainText("Known subtotal 4 g");
 		await expect(
-			page.getByRole("dialog", { name: "Review & Save Mix" }),
+			page.getByRole("dialog", { name: "Review & Save Recipe" }),
 		).toContainText("Full total unknown");
 		await page.keyboard.press("Escape");
 		await expect(
-			page.getByRole("dialog", { name: "Review & Save Mix" }),
+			page.getByRole("dialog", { name: "Review & Save Recipe" }),
 		).toBeHidden();
 		await expect(page).toHaveURL(/\/mix$/);
 		await page.screenshot({
@@ -3002,10 +3002,10 @@ test("Mix shows available nutrition and ingredient-specific gaps across servings
 		await (
 			await openMixOptions(page)
 		)
-			.getByRole("button", { name: "Start new Mix", exact: true })
+			.getByRole("button", { name: "Start new recipe", exact: true })
 			.click();
 		const confirmation = page.getByRole("alertdialog", {
-			name: "Start a new Mix?",
+			name: "Start a new recipe?",
 		});
 		await expect(confirmation).toBeVisible();
 		for (const [width, scheme] of [
@@ -3020,7 +3020,7 @@ test("Mix shows available nutrition and ingredient-specific gaps across servings
 			expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
 			await expect(
 				confirmation.getByRole("button", {
-					name: "Start new Mix",
+					name: "Start new recipe",
 					exact: true,
 				}),
 			).toHaveAttribute("data-variant", "danger");
@@ -3218,9 +3218,9 @@ test("Mix organizer applies keyboard, arrow and pointer moves through reload @mo
 		await expect.poll(readSectionOrder).toEqual(initialAnalysisOrder);
 		await nutrientShapeHandle.focus();
 		// The outgoing options sheet must not reclaim focus from the new workspace.
-		await expect(page.getByRole("dialog", { name: "Mix options" })).toHaveCount(
-			0,
-		);
+		await expect(
+			page.getByRole("dialog", { name: "Recipe options" }),
+		).toHaveCount(0);
 		await expect(nutrientShapeHandle).toBeFocused();
 		expect(
 			await organizer
@@ -3236,7 +3236,7 @@ test("Mix organizer applies keyboard, arrow and pointer moves through reload @mo
 			'[data-unavailable-section-id="suggested-adjustments"]',
 		);
 		await expect(unavailableSuggestions).toContainText(
-			"No ingredient amount adjustments are suggested for this Mix.",
+			"No ingredient amount adjustments are suggested for this recipe.",
 		);
 		await expect(
 			unavailableSuggestions.getByRole("checkbox", {
@@ -3414,7 +3414,7 @@ test("the Mix save dialog accepts text and cancels without saving", async ({
 
 	const dialog = page.getByRole("dialog", { name: /Save/i });
 	await expect(dialog).toBeVisible();
-	const nameInput = dialog.getByLabel("Mix name");
+	const nameInput = dialog.getByLabel("Recipe name");
 	await nameInput.fill("Playwright draft recipe");
 	await expect(nameInput).toHaveValue("Playwright draft recipe");
 	await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -3468,12 +3468,12 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 
 		await mixHeaderSaveButton(page).click();
 		await expect(page).toHaveURL(/\/mix\/save$/);
-		let dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
+		let dialog = page.getByRole("dialog", { name: "Review & Save Recipe" });
 		await expect(dialog.locator(".save-goal-review__row")).toHaveCount(2);
 		await expect(
 			dialog.locator('.save-goal-review__row[data-nutrient-label="Protein"]'),
 		).toContainText("Goal ≥32 g");
-		await dialog.getByLabel("Mix name").fill(recipePrefix);
+		await dialog.getByLabel("Recipe name").fill(recipePrefix);
 		await dialog.getByRole("button", { name: "Cancel" }).click();
 		await expect(page).toHaveURL(/\/mix$/);
 		await expect
@@ -3527,8 +3527,8 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 			.getByRole("spinbutton", { name: "Quantity for Spinach, Raw" })
 			.fill("46");
 		await mixHeaderSaveButton(page).click();
-		dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
-		await expect(dialog.getByLabel("Mix name")).toHaveValue(recipePrefix);
+		dialog = page.getByRole("dialog", { name: "Review & Save Recipe" });
+		await expect(dialog.getByLabel("Recipe name")).toHaveValue(recipePrefix);
 		await dialog.getByRole("button", { name: "Save as New" }).click();
 		await expect(dialog.getByRole("alert")).toContainText(
 			"You already have a saved recipe with this name.",
@@ -3559,7 +3559,7 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 			.getByRole("spinbutton", { name: "Quantity for Spinach, Raw" })
 			.fill("52");
 		await mixHeaderSaveButton(page).click();
-		dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
+		dialog = page.getByRole("dialog", { name: "Review & Save Recipe" });
 		await dialog.getByRole("button", { name: "Overwrite Existing" }).click();
 		await expect(dialog).toBeHidden();
 		await expect(mixHeaderSaveButton(page)).toBeDisabled();
@@ -3578,8 +3578,8 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 			.getByRole("spinbutton", { name: "Quantity for Spinach, Raw" })
 			.fill("60");
 		await mixHeaderSaveButton(page).click();
-		dialog = page.getByRole("dialog", { name: "Review & Save Mix" });
-		await dialog.getByLabel("Mix name").fill(copiedRecipeName);
+		dialog = page.getByRole("dialog", { name: "Review & Save Recipe" });
+		await dialog.getByLabel("Recipe name").fill(copiedRecipeName);
 		await dialog.getByRole("button", { name: "Save as New" }).click();
 		await expect(dialog).toBeHidden();
 		await expect(page.locator(".mix-header")).toContainText(copiedRecipeName);
@@ -3626,7 +3626,7 @@ test("Mix reset actions cancel safely, preserve their intended state, detach sav
 }, testInfo) => {
 	test.skip(
 		testInfo.project.name !== "desktop-chromium",
-		"One isolated browser worker owns this Mix reset persistence lifecycle.",
+		"One isolated browser worker owns this recipe reset persistence lifecycle.",
 	);
 
 	const recipeName = "QA Reset Persistence Mix";
@@ -3710,7 +3710,7 @@ test("Mix reset actions cancel safely, preserve their intended state, detach sav
 		await page.goBack();
 		await expect(page).toHaveURL(/\/mix\/options$/);
 		await expect(
-			page.getByRole("dialog", { name: "Mix options" }),
+			page.getByRole("dialog", { name: "Recipe options" }),
 		).toBeVisible();
 		await page.goForward();
 		await expect(page).toHaveURL(/\/mix\/reset-goals$/);
@@ -3734,7 +3734,7 @@ test("Mix reset actions cancel safely, preserve their intended state, detach sav
 		);
 		await cancelReset(
 			"Reset everything",
-			"Reset the entire mix?",
+			"Reset the entire recipe?",
 			/\/mix\/reset-all$/,
 		);
 		await expect(page.locator(".mix-header")).toContainText(recipeName);
@@ -3770,7 +3770,7 @@ test("Mix reset actions cancel safely, preserve their intended state, detach sav
 		await loadSavedRecipe(page, recipeName);
 		await confirmReset(
 			"Reset everything",
-			"Reset the entire mix?",
+			"Reset the entire recipe?",
 			"Reset all",
 		);
 		await expect(page.locator(".mix-header")).not.toContainText(recipeName);
@@ -3780,7 +3780,7 @@ test("Mix reset actions cancel safely, preserve their intended state, detach sav
 		await page.goBack();
 		await expect(page).toHaveURL(/\/mix\/options$/);
 		await expect(
-			page.getByRole("dialog", { name: "Mix options" }),
+			page.getByRole("dialog", { name: "Recipe options" }),
 		).toBeVisible();
 		await expectSelectedIngredientCount(0);
 		await expect.poll(currentGoalSignature).toBe(resetGoalSignature);
@@ -3804,12 +3804,12 @@ test("Mix reset actions cancel safely, preserve their intended state, detach sav
 	}
 });
 
-test("Mix reset confirmations keep focus while Mix options closes and return it to the options launcher", async ({
+test("Mix reset confirmations keep focus while Recipe options closes and return it to the options launcher", async ({
 	page,
 }, testInfo) => {
 	test.skip(
 		testInfo.project.name !== "desktop-chromium",
-		"One isolated browser worker owns this Mix state.",
+		"One isolated browser worker owns this recipe state.",
 	);
 
 	const originalGoalConfiguration = await captureLocalQaMixGoalConfiguration(
@@ -3820,10 +3820,10 @@ test("Mix reset confirmations keep focus while Mix options closes and return it 
 		await page.goto("/mix");
 		await waitForAppReady(page);
 		await emulateWebKitClickFocus(page);
-		const launcher = page.getByRole("button", { name: "Open mix options" });
+		const launcher = page.getByRole("button", { name: "Open recipe options" });
 		for (const [actionLabel, dialogName] of [
 			["Clear all ingredients", "Clear selected ingredients?"],
-			["Reset everything", "Reset the entire mix?"],
+			["Reset everything", "Reset the entire recipe?"],
 		] as const) {
 			const options = await openMixOptions(page);
 			await options
@@ -4004,5 +4004,135 @@ test("reopening a Mix draft or a saved recipe re-evaluates its foods against the
 			testInfo.parallelIndex,
 			originalGoalConfiguration,
 		);
+	}
+});
+
+test("phone nutrition keeps each number beside its unit for a large batch @mobile", async ({
+	page,
+}, info) => {
+	const original = await captureLocalQaMixGoalConfiguration(info.parallelIndex);
+	const nutrient = (
+		nutrientId: number,
+		nutrientName: string,
+		value: number,
+	) => ({
+		nutrientId,
+		nutrientName,
+		nutrientNumber: String(nutrientId),
+		unitName: nutrientId === 1008 ? "KCAL" : "G",
+		value,
+	});
+	const food: FoodItem = {
+		fdcId: -9874133,
+		description: "QA large batch food",
+		foodNutrients: [
+			nutrient(1008, "Energy", 100),
+			nutrient(1003, "Protein", 10),
+			nutrient(1005, "Carbohydrate, by difference", 12),
+			nutrient(1004, "Total Fat", 3),
+			nutrient(1079, "Fiber, total dietary", 2),
+		],
+	};
+	try {
+		// Goals add their own tracked nutrients, so this account starts with none.
+		await saveLocalQaMixGoalConfiguration(info.parallelIndex, []);
+		// A large batch gives four-digit calories, the longest value a phone row holds.
+		await saveLocalQaMixState(info.parallelIndex, {
+			version: 1,
+			selected: [1008, 1003, 1005, 1004],
+			options: [
+				{ id: 1008, label: "Calories" },
+				{ id: 1003, label: "Protein" },
+				{ id: 1005, label: "Carbohydrates" },
+				{ id: 1004, label: "Total Fat" },
+			],
+			foods: [food] as unknown as Json[],
+			selectedFoodIds: [food.fdcId],
+			servingGrams: { [food.fdcId]: 7300 },
+			servingQuantities: { [food.fdcId]: 7300 },
+			servingUnits: { [food.fdcId]: "g" },
+			servingCount: 1,
+			nutritionView: "per_mix",
+		});
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		const summary = page
+			.getByRole("complementary", {
+				name: /^(?:Recipe summary|Live nutrition overview)$/,
+			})
+			.filter({ visible: true })
+			.first();
+		const grid = summary.locator(".mix-summary__nutrients");
+		const values = grid.locator(".mix-summary__value-text");
+		await expect(values.first()).toHaveText(
+			/^\d{1,3}(?:,\d{3})+(?:\.\d+)? kcal$/,
+		);
+		// Each value must keep one line inside the grid; `top` tells which row it is in.
+		const readLayout = () =>
+			grid.evaluate((element) => {
+				const bounds = element.getBoundingClientRect();
+				return [...element.querySelectorAll(".mix-summary__value-text")].map(
+					(value) => {
+						const box = value.getBoundingClientRect();
+						return {
+							value: value.textContent,
+							top: Math.round(
+								value
+									.closest(".mix-summary__nutrients > div")!
+									.getBoundingClientRect().top,
+							),
+							lines: value.getClientRects().length,
+							inside:
+								box.left >= bounds.left - 1 &&
+								box.right <= bounds.right + 1 &&
+								box.right <= innerWidth + 1,
+						};
+					},
+				);
+			});
+		const expectWholeValues = (
+			layout: Awaited<ReturnType<typeof readLayout>>,
+			width: number,
+		) => {
+			for (const { value, lines, inside } of layout)
+				expect({ lines, inside }, `${value} at ${width}px`).toEqual({
+					lines: 1,
+					inside: true,
+				});
+		};
+		for (const width of [320, 360, 412]) {
+			await page.setViewportSize({ width, height: 740 });
+			await expect(values).toHaveCount(4);
+			const layout = await readLayout();
+			expectWholeValues(layout, width);
+			// The narrowest phones may move a value that cannot fit to a second row.
+			if (width >= 360)
+				expect(
+					new Set(layout.map(({ top }) => top)).size,
+					`The four default values share one row at ${width}px`,
+				).toBe(1);
+		}
+		// A fifth tracked nutrient starts a second row instead of squeezing the first.
+		const choices = summary.getByText("Servings and nutrition choices", {
+			exact: true,
+		});
+		await choices.click();
+		await summary.getByText("Add nutrient", { exact: true }).click();
+		await summary
+			.getByRole("searchbox", { name: "Find a nutrient" })
+			.fill("dietary fiber");
+		await summary
+			.getByRole("button", { name: /^Dietary Fiber\b/ })
+			.first()
+			.click();
+		await choices.click();
+		await expect(values).toHaveCount(5);
+		const layout = await readLayout();
+		expectWholeValues(layout, 412);
+		expect(new Set(layout.slice(0, 4).map(({ top }) => top)).size).toBe(1);
+		expect(layout[4].top).toBeGreaterThan(layout[0].top);
+	} finally {
+		if (!page.isClosed()) await page.close();
+		await restoreLocalQaMixGoalConfiguration(info.parallelIndex, original);
 	}
 });

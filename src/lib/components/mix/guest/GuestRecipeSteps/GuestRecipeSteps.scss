@@ -1,0 +1,36 @@
+@use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
+
+.guest-recipe-steps {
+	@include patterns.wrap-row($gap: $app-gap-md);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.guest-recipe-steps__step {
+	@include patterns.help-text;
+	display: inline-flex;
+	align-items: center;
+	gap: $app-gap-xs;
+	&[aria-current="step"] {
+		color: $app-shell-text-primary;
+	}
+}
+
+.guest-recipe-steps__mark {
+	display: inline-grid;
+	place-items: center;
+	width: $app-shell-control-icon-size;
+	height: $app-shell-control-icon-size;
+	font-size: $app-font-size-xs;
+	font-weight: $app-font-weight-bold;
+	border: 1px solid currentColor;
+	border-radius: $app-radius-circle;
+}
+
+.guest-recipe-steps__step--done .guest-recipe-steps__mark {
+	color: $app-shell-text-on-accent;
+	background: $app-shell-accent-primary;
+	border-color: $app-shell-accent-primary;
+}

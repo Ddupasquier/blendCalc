@@ -9,9 +9,9 @@ const shallowRouteOverlayCases = [
 	},
 	{
 		baseRoute: "/mix",
-		launcherName: "Open mix options",
+		launcherName: "Open recipe options",
 		overlayRoute: "/mix/options",
-		dialogName: "Mix options",
+		dialogName: "Recipe options",
 	},
 	{
 		baseRoute: "/saved",

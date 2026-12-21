@@ -5,11 +5,11 @@
 
 <ProfileSettingsSection
 	title="Help &amp; tutorial"
-	description="Make a Mix with a short, hands-on guide."
+	description="Make a recipe with a short, hands-on guide."
 >
 	<div class="profile-tutorial-settings__action">
 		<RoundedActionLink href="/profile/tutorial"
-			>Make a Mix together</RoundedActionLink
+			>Make a recipe together</RoundedActionLink
 		>
 	</div>
 </ProfileSettingsSection>

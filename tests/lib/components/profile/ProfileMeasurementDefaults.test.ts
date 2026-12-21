@@ -22,7 +22,7 @@ describe("ProfileMeasurementDefaults", () => {
 		).toBeInTheDocument();
 		expect(
 			screen.getByRole("spinbutton", {
-				name: "Default Mix starting amount",
+				name: "Default recipe starting amount",
 			}),
 		).toBeInTheDocument();
 		expect(

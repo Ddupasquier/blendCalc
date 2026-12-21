@@ -82,13 +82,6 @@
 	@include patterns.stack;
 }
 
-.mix-empty-guidance {
-	@include patterns.help-text($margin: null);
-	display: grid;
-	justify-items: start;
-	gap: $app-gap-sm;
-}
-
 @media (min-width: $app-breakpoint-desktop) {
 	.mix-workspace {
 		display: grid;
@@ -101,11 +94,6 @@
 	}
 	.mix-page {
 		width: 100%;
-	}
-	.mix-workspace--picking {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
-		gap: $app-gap-md;
 	}
 }
 

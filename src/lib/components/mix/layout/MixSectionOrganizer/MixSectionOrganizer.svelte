@@ -320,7 +320,7 @@
 		<h3>Analysis sections</h3>
 		{#if availableOrder.length === 0}
 			<p class="mix-section-organizer__note">
-				No analysis sections are available for this Mix yet.
+				No analysis sections are available for this recipe yet.
 			</p>
 		{/if}
 		<ol
