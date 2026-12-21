@@ -1252,7 +1252,7 @@ for (const viewport of [
 			await openSavedRecipeInMix(page, recipeName);
 			await expect(page.locator(".mix-header")).toContainText(recipeName);
 			const add = page
-				.getByRole("region", { name: "Mix builder", exact: true })
+				.locator(".mix-header")
 				.getByRole("button", { name: "Add ingredient", exact: true });
 			await expect(add).toBeVisible();
 			await expect(add).toBeEnabled();

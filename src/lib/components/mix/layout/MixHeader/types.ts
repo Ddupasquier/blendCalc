@@ -9,5 +9,7 @@ export type MixHeaderProps = {
 	guided?: boolean;
 	optionsOpen?: boolean;
 	onSave: () => void;
+	/** Shows Add ingredient beside Save recipe; left out while sections are reorganized. */
+	onAddIngredient?: () => void;
 	onOpenOptions: () => void;
 };

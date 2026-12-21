@@ -16,8 +16,8 @@ export const getMixGuideSection = (
 		: null;
 
 /**
- * Opens the account inventory chooser, focuses its search and scrolls it into view
- * below the sticky recipe actions. The scroller is read after each render.
+ * Opens the account inventory chooser, focuses its search and centers it in the
+ * workspace. The scroller is read after each render.
  */
 export const revealMixIngredientChooser = async (
 	getScroller: () => HTMLElement | null,
@@ -35,21 +35,11 @@ export const revealMixIngredientChooser = async (
 	target?.focus({ preventScroll: true });
 	const scroller = getScroller();
 	if (!scroller || !target) return;
-	const toolbar = scroller.querySelector<HTMLElement>(".mix-entry-actions");
-	const toolbarInset = toolbar
-		? Math.max(
-				0,
-				Number.parseFloat(getComputedStyle(toolbar).insetBlockStart) || 0,
-			)
-		: 0;
-	const clearance = Math.min(
-		scroller.clientHeight,
-		(toolbar?.getBoundingClientRect().height ?? 0) + toolbarInset,
-	);
 	const targetBounds = target.getBoundingClientRect();
-	const targetInset =
-		clearance +
-		Math.max(0, (scroller.clientHeight - clearance - targetBounds.height) / 2);
+	const targetInset = Math.max(
+		0,
+		(scroller.clientHeight - targetBounds.height) / 2,
+	);
 	const nextScrollTop =
 		scroller.scrollTop +
 		targetBounds.top -

@@ -93,7 +93,6 @@
 				#{$app-desktop-summary-width}
 			);
 		gap: $app-gap-lg;
-		padding-bottom: $app-gap-lg;
 	}
 	.mix-page {
 		width: 100%;
@@ -102,7 +101,6 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
 		gap: $app-gap-md;
-		padding-bottom: $app-gap-md;
 	}
 }
 
@@ -117,16 +115,6 @@
 	.mix-page {
 		padding-top: 0;
 	}
-}
-
-.mix-entry-actions {
-	position: sticky;
-	z-index: 2;
-	inset-block-start: $app-focus-outline-offset;
-	display: flex;
-	flex-wrap: wrap;
-	gap: $app-gap-sm;
-	background: $app-shell-surface-page;
 }
 
 .mix-empty-guidance {
