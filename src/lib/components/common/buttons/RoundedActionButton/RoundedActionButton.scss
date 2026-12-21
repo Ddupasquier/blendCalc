@@ -128,7 +128,7 @@
 	border-color: transparent;
 	font-size: $app-font-size-sm;
 	text-decoration: underline;
-	text-underline-offset: 0.18em;
+	text-underline-offset: $app-text-underline-offset;
 
 	&:hover:not(:disabled) {
 		color: $app-shell-text-primary;

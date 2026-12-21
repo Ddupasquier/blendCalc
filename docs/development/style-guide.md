@@ -257,6 +257,10 @@ Every application `font-family`, `font-size`, `font-weight`, `line-height`, and
 inherit typography, but they do not introduce raw substitute values. Buttons use the
 shared button family, `800` weight, and `1.1` line height.
 
+Underlined links and actions set `text-underline-offset` with
+`$app-text-underline-offset` (`0.2em`), so every underline sits the same distance below
+its text.
+
 ## Spacing And Layout
 
 ### Shared Spacing Scale
@@ -274,6 +278,17 @@ shared button family, `800` weight, and `1.1` line height.
 
 `$app-gap-md` is the default repeated gap. Choose another value because the relationship
 is semantically tighter or broader—not because a screenshot is a few pixels different.
+
+Stacked ingredient cards sit one spacing token apart, measured between the visible card
+bodies. Each card leaves a small inset above and below its body for the round image, so
+a card list sets its row gap with the `stack-gap` mixin from the shared ingredient-card
+layout, which subtracts that inset: `$app-gap-md` by default and `$app-gap-sm` in compact
+lists. Do not set a raw `gap` on a list of ingredient cards.
+
+Padding, margins, gaps and radii that match a shared decision use its token, such as
+`$app-shell-control-padding-x` for control padding, `$app-text-badge-padding-*` for text
+badges and `$app-callout-accent-width` (`0.3rem`) for the accent edge of a callout panel.
+A literal stays only for geometry unique to one component, as Rule 3 allows.
 
 ### Shell Geometry
 
