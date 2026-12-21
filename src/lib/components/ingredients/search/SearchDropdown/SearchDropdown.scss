@@ -1,4 +1,6 @@
 @use "../../../../../styles/variables" as *;
+@use "../../card/IngredientCardMediaLane/IngredientCardLayout" as
+	ingredient-card-layout;
 
 .results-panel {
 	min-width: 0;
@@ -11,7 +13,7 @@
 
 .results-list {
 	display: grid;
-	gap: $app-gap-md;
+	@include ingredient-card-layout.stack-gap($app-gap-md);
 	margin: 0;
 	padding: 0 0 $app-gap-md;
 	overflow: visible;

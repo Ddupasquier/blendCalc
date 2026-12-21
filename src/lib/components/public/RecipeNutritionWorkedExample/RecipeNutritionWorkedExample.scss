@@ -37,7 +37,7 @@ p {
 }
 a {
 	color: $app-shell-text-primary;
-	text-underline-offset: 0.2em;
+	text-underline-offset: $app-text-underline-offset;
 }
 a:focus-visible {
 	outline: $app-focus-outline;

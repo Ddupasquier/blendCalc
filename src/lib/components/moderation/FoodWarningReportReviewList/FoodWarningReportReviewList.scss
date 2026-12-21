@@ -108,7 +108,7 @@
 
 .food-warning-report-review__stored-facts li {
 	display: grid;
-	gap: 0.15rem;
+	gap: $app-gap-2xs;
 	padding: $app-gap-sm;
 	background: $app-shell-surface-soft;
 	border-radius: $app-shell-radius-control;

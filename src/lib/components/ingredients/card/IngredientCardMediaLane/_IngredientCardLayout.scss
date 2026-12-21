@@ -6,10 +6,21 @@ $card-media-size-narrow: 3.75rem;
 $card-action-size-narrow: 2rem;
 $card-action-reflow-breakpoint: 320px;
 
+// The round image stands this far proud of the card body, above and below.
+$card-body-block-inset: $app-gap-2xs;
+
+// Card bodies in a stack sit exactly one spacing token apart: the list's own
+// gap gives back the transparent frame border and the inset that each card
+// already leaves around its image.
+@mixin stack-gap($visible-gap: $app-gap-md) {
+	row-gap: calc(
+		#{$visible-gap} - 2 * (#{$card-body-block-inset} + #{$card-border-width})
+	);
+}
+
 @mixin frame($favorite-ring: true) {
 	--ingredient-card-media-size: #{$card-media-size};
-	--ingredient-card-media-offset: #{$app-gap-xs};
-	--ingredient-card-body-block-inset: #{$app-gap-sm};
+	--ingredient-card-body-block-inset: #{$card-body-block-inset};
 	--ingredient-card-body-inset: calc(var(--ingredient-card-media-size) / 2);
 	--ingredient-card-action-size: #{$app-shell-action-icon-size};
 	--ingredient-card-content-inset: calc(
@@ -18,9 +29,7 @@ $card-action-reflow-breakpoint: 320px;
 	--ingredient-card-copy-start-offset: var(--ingredient-card-content-inset);
 	--ingredient-card-padding-block: #{$app-gap-sm};
 	--ingredient-card-identity-row-height: calc(
-		var(--ingredient-card-media-size) + 2 *
-			var(--ingredient-card-media-offset) - 2 *
-			var(--ingredient-card-padding-block)
+		var(--ingredient-card-media-size) - 2 * var(--ingredient-card-padding-block)
 	);
 	--ingredient-card-surface: #{$app-shell-surface-panel};
 	--ingredient-card-border-color: transparent;
@@ -33,8 +42,7 @@ $card-action-reflow-breakpoint: 320px;
 	gap: $app-gap-sm;
 	min-width: 0;
 	min-height: calc(
-		var(--ingredient-card-media-size) + 2 *
-			var(--ingredient-card-media-offset) + 2 * #{$card-border-width}
+		var(--ingredient-card-media-size) + 2 * #{$card-border-width}
 	);
 	padding: var(--ingredient-card-padding-block) #{$app-gap-sm};
 	padding-inline-start: var(--ingredient-card-content-inset);
@@ -78,7 +86,6 @@ $card-action-reflow-breakpoint: 320px;
 		(max-height: $app-breakpoint-height-compact) {
 		--ingredient-card-media-size: #{$card-media-size-narrow};
 		--ingredient-card-action-size: #{$card-action-size-narrow};
-		--ingredient-card-body-block-inset: #{$app-gap-xs};
 		--ingredient-card-padding-block: #{$app-gap-xs};
 		gap: $app-gap-xs;
 	}

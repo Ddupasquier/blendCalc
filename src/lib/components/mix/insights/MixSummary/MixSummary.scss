@@ -58,7 +58,7 @@
 		display: grid;
 		grid-row: span 3;
 		grid-template-rows: subgrid;
-		padding-block: $app-gap-xs calc(#{$app-gap-xs} + #{$app-gap-md});
+		padding-block: $app-gap-2xs $app-gap-sm;
 	}
 }
 .mix-summary__settings {
@@ -127,7 +127,7 @@
 		color: $app-shell-text-accent;
 		cursor: pointer;
 		text-decoration: underline;
-		text-underline-offset: 0.18em;
+		text-underline-offset: $app-text-underline-offset;
 		&:focus-visible {
 			outline: $app-focus-outline;
 			outline-offset: $app-focus-outline-offset;
@@ -189,13 +189,13 @@
 		}
 		dt {
 			flex: none;
-			min-block-size: calc(
-				2 * #{$app-font-size-xs} * #{$app-line-height-compact}
-			);
 			font-size: $app-font-size-xs;
 			line-height: $app-line-height-compact;
 		}
+		// Values share a baseline along the bottom of their row, so a label that
+		// wraps costs a second line only in the row where it happens.
 		dd {
+			margin-top: auto;
 			font-size: $app-font-size-md;
 			line-height: $app-line-height-ui;
 		}
