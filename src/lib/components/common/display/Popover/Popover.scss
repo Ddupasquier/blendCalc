@@ -8,7 +8,7 @@
 
 .popover__trigger {
 	min-height: $app-shell-control-height-compact;
-	padding: 0.25rem 0.55rem;
+	padding: $app-gap-xs $app-gap-sm;
 	color: $app-primary;
 	background: $app-warning-bg;
 	border: $app-warning-border;
@@ -21,7 +21,7 @@
 .popover__panel {
 	position: absolute;
 	right: 0;
-	top: calc(100% + 0.4rem);
+	top: calc(100% + #{$app-gap-xs});
 	z-index: 20;
 	width: min(20rem, calc(100vw - 2 * $app-gap-md));
 	max-height: min(24rem, calc(100vh - 2 * $app-gap-md));

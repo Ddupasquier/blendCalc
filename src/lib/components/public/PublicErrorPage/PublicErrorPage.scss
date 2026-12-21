@@ -36,7 +36,7 @@ a {
 	color: $app-shell-text-primary;
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-medium;
-	text-underline-offset: 0.2em;
+	text-underline-offset: $app-text-underline-offset;
 }
 
 a:focus-visible {

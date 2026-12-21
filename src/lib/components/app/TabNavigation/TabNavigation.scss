@@ -118,7 +118,7 @@
 		color: $app-shell-text-muted;
 		font-size: $app-font-size-sm;
 		line-height: $app-line-height-ui;
-		text-underline-offset: 0.2em;
+		text-underline-offset: $app-text-underline-offset;
 		background: transparent;
 		border: 0;
 		text-align: left;

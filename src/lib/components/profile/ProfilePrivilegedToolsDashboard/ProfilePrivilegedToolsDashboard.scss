@@ -27,7 +27,7 @@
 	padding: $app-gap-md;
 	background: $app-shell-surface-soft;
 	border: $app-border;
-	border-left: 0.3rem solid $app-primary;
+	border-left: $app-callout-accent-width solid $app-primary;
 	border-radius: $app-shell-radius-card;
 }
 

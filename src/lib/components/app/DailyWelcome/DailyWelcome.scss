@@ -17,7 +17,7 @@ $welcome-timer-duration: 4s;
 	display: grid;
 	gap: $app-gap-xs;
 	width: min(22rem, calc(100vw - 2 * $app-gap-md));
-	padding: 0.9rem 1rem 0.8rem;
+	padding: $app-shell-card-padding-compact $app-shell-card-padding;
 	overflow: hidden;
 	text-align: left;
 	color: $app-primary;
@@ -83,11 +83,11 @@ $welcome-timer-duration: 4s;
 	}
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.daily-welcome-region {
 		bottom: calc(
-			$app-shell-nav-height-compact + env(safe-area-inset-bottom) +
-				$app-gap-sm
+			$app-shell-nav-height-compact + env(safe-area-inset-bottom) + $app-gap-sm
 		);
 	}
 

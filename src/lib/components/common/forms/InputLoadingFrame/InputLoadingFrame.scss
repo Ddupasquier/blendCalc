@@ -17,13 +17,16 @@
 .input-loading-frame--loading :global(input),
 .input-loading-frame--loading :global(select),
 .input-loading-frame--loading :global(textarea) {
-	padding-inline-end: 2.4rem;
+	padding-inline-end: calc(
+		#{$app-shell-control-padding-x-compact} + #{$app-shell-control-icon-size} +
+			#{$app-gap-sm}
+	);
 }
 
 .input-loading-frame__indicator {
 	position: absolute;
 	top: 50%;
-	right: 0.75rem;
+	right: $app-shell-control-padding-x-compact;
 	display: inline-grid;
 	place-items: center;
 	color: $app-shell-accent-primary;

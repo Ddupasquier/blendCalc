@@ -21,7 +21,7 @@
 }
 .action-link:hover {
 	text-decoration: underline;
-	text-underline-offset: 0.2em;
+	text-underline-offset: $app-text-underline-offset;
 }
 .action-link:focus-visible {
 	outline: $app-focus-outline;
