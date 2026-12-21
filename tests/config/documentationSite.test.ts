@@ -106,7 +106,45 @@ describe("public static documentation", () => {
 		expect(readdirSync(join(temporaryOutput, "docs"))).not.toContain(
 			"workspace",
 		);
+		const generatedFiles = readdirSync(temporaryOutput, {
+			recursive: true,
+			encoding: "utf8",
+		}).filter((file) => file.endsWith(".html") || file.endsWith(".json"));
+		for (const file of generatedFiles) {
+			const output = readFileSync(join(temporaryOutput, file), "utf8");
+			expect(output, file).not.toContain(".local-data/blendCalc/runbooks");
+			for (const [, target] of output.matchAll(
+				/github\.com\/Ddupasquier\/blendCalc\/blob\/[^/"]+\/([^"#?]+)/g,
+			)) {
+				if (target === "README.md") continue;
+				expect(
+					repositoryOnlyDocumentation.has(target),
+					`${file} → ${target}`,
+				).toBe(false);
+			}
+		}
 	}, 30_000);
+	it("keeps operating procedures out of the tracked guides", () => {
+		const procedures: [string, RegExp][] = [
+			[
+				"docs/development/hosted-security.md",
+				/network-restrictions update|moderate_user\.mjs|--backup-dir|create_protected_hosted_backup/,
+			],
+			[
+				"docs/development/moderation.md",
+				/moderate_user\.mjs|Authentication → Hooks|Vercel Firewall/,
+			],
+			[
+				"docs/development/environment.md",
+				/add-generic-password|--confirm-project/,
+			],
+		];
+		for (const [source, procedure] of procedures) {
+			const guide = readFileSync(source, "utf8");
+			expect(guide, source).not.toMatch(procedure);
+			expect(guide, source).toContain("#private-runbooks");
+		}
+	});
 
 	it("retains GitHub-compatible heading fragments and duplicate suffixes", () => {
 		expect(headingSlug("Accounts & OAuth — 24")).toBe("accounts--oauth--24");

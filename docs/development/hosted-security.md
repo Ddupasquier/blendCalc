@@ -68,111 +68,49 @@ outstanding corrections in private operational evidence.
 
 ## Read-Only Hosted Audit
 
-Run the audit after changing Supabase settings and before promotion or release:
+Run the read-only hosted audit after changing Supabase settings and before promotion or
+release. It reports required controls as passed, failed or blocked, and its strict mode
+exits unsuccessfully while any required control fails or remains blocked. The report is
+secret-safe: it contains counts and states only, never trusted addresses, credentials,
+keys or tokens. An unavailable provider check is blocked rather than assumed to pass.
 
-```bash
-node scripts/audits/security/audit_hosted_security.mjs
-node scripts/audits/security/audit_hosted_security.mjs --strict
-```
-
-The default report is diagnostic. `--strict` exits unsuccessfully while required
-controls fail or remain blocked. Add `--json` for a secret-safe machine-readable
-snapshot. The report includes only network entry counts; it never prints trusted
-addresses, CAPTCHA secrets, SMTP passwords, service-role keys, database passwords, or
-Supabase access tokens. SMTP credentials and a non-empty protected password marker prove
-configuration only. When the configured host is Resend, the audit derives the sender
-domain from the hosted Auth sender address and checks Resend's domain inventory; the
-email control passes only when that exact domain is `verified` with sending enabled.
-An unavailable provider check is blocked, and an explicitly unready or missing domain
-fails.
-
-The script reads `SUPABASE_ACCESS_TOKEN` when provided. On macOS it can otherwise use
-the existing Supabase CLI Keychain credential. Never place an access token in a tracked
-file.
+Command syntax is listed in the [script reference](../../scripts/README.md). The
+operator steps and credential sources are in the private hosted-security runbook; see
+[Private Runbooks](#private-runbooks).
 
 ## Protected Backups
 
-Create an additional logical database and Storage backup outside the repository:
+A supplemental logical backup of the public schema, public data, migration history and
+Storage files is kept outside the repository, on the external Development volume under
+`.local-data/blendCalc/backups/`. Missing storage, redirected directories and
+internal-drive fallbacks are rejected before any provider access. The operation reads
+production and never changes it. Creating a backup needs its own operational
+authorization.
 
-```bash
-node scripts/operations/recovery/create_protected_hosted_backup.mjs
-```
+This supplemental backup does not contain Supabase Auth records or managed platform
+state. Daily managed physical backups remain authoritative for complete production
+recovery, including Auth.
 
-The default private location is:
+Backups contain user data. Do not copy them into the repository, ordinary cloud-sync
+folders, issue attachments, chat or CI artifacts. Retention is defined in the
+[Routine Schedule](#routine-schedule).
 
-```text
-<external Development>/.local-data/blendCalc/backups/<UTC timestamp>/
-```
-
-The external Development directory is resolved from the canonical Git checkout, so
-auxiliary worktrees and the compatibility Development symlink select the same storage.
-The volume must exist separately from the operating-system volume. Missing storage,
-redirected backup directories and internal-drive fallbacks are rejected before provider
-access. `--output-dir` may select a directory within this protected backup root.
-Existing backups remain in place; this changes future output only. Creating a backup
-still requires its own operational authorization.
-
-The operation writes the public schema, public data, the exact linked migration history,
-every Storage object and its available content metadata, a Storage manifest, and SHA-256
-checksums. Directories are owner-only and files deny group/public access. It reads
-production but never changes it. The database password comes from
-`SUPABASE_DB_PASSWORD` or the maintained macOS Keychain item, and the backup warns when
-that Keychain copy is empty or differs; Storage access comes from the gitignored
-moderation environment.
-
-This supplemental logical backup does not contain Supabase Auth records or managed
-platform state. Daily managed physical backups remain authoritative for complete
-production recovery, including Auth. The local drill creates non-login placeholder Auth
-rows only to prove the restored public graph and forward migrations without copying
-credentials or user identity data.
-
-Verify a backup without contacting Supabase:
-
-```bash
-node scripts/operations/recovery/verify_protected_hosted_backup.mjs \
-  "/absolute/path/to/the/backup"
-```
-
-Do not copy these backups into the repository, ordinary cloud-sync folders, issue
-attachments, chat, or CI artifacts. They contain user data.
+The creation and verification procedure is in the private hosted-security runbook; see
+[Private Runbooks](#private-runbooks).
 
 ## Recovery Drill
 
-Perform the maintained drill against disposable local Supabase only:
+The recovery drill runs against disposable local Supabase only. It must prove exact
+row-count agreement, valid foreign keys, Storage byte-size and checksum agreement,
+publication rebuild parity and generation rollback, and it must delete its temporary
+stacks even after a failure. The ordinary local QA database is never used or modified.
 
-```bash
-node scripts/operations/recovery/run_blendcalc_api_recovery_drill.mjs --backup-dir="/absolute/path/to/backup"
-```
+Never use a linked-project reset, import or restore command for the drill. A managed
+production restore is requested through the provider only after the recovery point and
+expected downtime are confirmed.
 
-Backups created before migration manifests were added must provide an independently
-verified schema cutoff, for example:
-
-```bash
-node scripts/operations/recovery/run_blendcalc_api_recovery_drill.mjs \
-  --backup-dir="/absolute/path/to/legacy-backup" \
-  --legacy-migration-cutoff=20260810120000
-```
-
-1. Create and checksum-verify a fresh protected backup.
-2. Reconstruct the backup-era application schema from its tracked migration history in
-   a fresh temporary local stack. Never import old rows directly into today's schema.
-3. Import `public-data.sql`, require exact `COPY`-block row-count agreement, create
-   non-login Auth placeholders for public foreign keys, and reject every orphan.
-4. Apply every tracked forward migration after the backup cutoff and validate foreign
-   keys again.
-5. Recreate Storage buckets and objects from the manifest and require exact byte size
-   and SHA-256 agreement.
-6. Start a second disposable Supabase stack for blendCalcAPI, build the current app
-   against the restored source, synchronize a complete publication generation, and
-   require source/target count and content-hash parity.
-7. Activate a second complete local generation and invoke the real rollback contract;
-   require the first verified generation to become active again.
-8. Stop both temporary stacks and delete their volumes and working directories even
-   after a failed drill. The ordinary local QA database is never used or modified.
-
-Never use a linked-project reset, import, or restore command for this drill. A managed
-production restore is initiated through Supabase support/dashboard tooling only after
-confirming the requested recovery point and expected downtime.
+The step-by-step drill is in the private hosted-security runbook; see
+[Private Runbooks](#private-runbooks).
 
 ## Routine Schedule
 
@@ -207,61 +145,44 @@ directories in the protected backup root.
 
 ## Emergency Procedures
 
+Emergency response is owned by a trusted operator. The tracked contract is limited to
+these outcomes:
+
 ### Trusted Network Changed
 
-If the operator's public address changes, normal app traffic continues but linked CLI
-database commands can fail. From a trusted machine with Supabase CLI access, replace
-the allowlist rather than reopening Postgres globally:
-
-```bash
-export SUPABASE_PROJECT_ID="your-project-ref"
-export TRUSTED_DATABASE_CIDR="your-current-public-ip/32"
-supabase network-restrictions update \
-  --project-ref "$SUPABASE_PROJECT_ID" \
-  --db-allow-cidr "$TRUSTED_DATABASE_CIDR" \
-  --experimental
-node scripts/audits/security/audit_hosted_security.mjs
-```
-
-Do not commit either value. Add another CIDR only when a second trusted operator or
-static deployment runner genuinely requires direct database access.
+Normal application traffic continues. Replace the trusted database network entry rather
+than reopening Postgres globally, never commit the address, and rerun the hosted audit.
 
 ### Privileged Account Compromised
 
-1. Remove the elevated role immediately:
-
-   ```bash
-   node scripts/operations/users/moderate_user.mjs role user@example.com none --user-id=<verified-user-id>
-   ```
-
-2. Ban the account if the identity itself may be compromised:
-
-   ```bash
-   node scripts/operations/users/moderate_user.mjs ban user@example.com compromised_privileged_account
-   ```
-
-3. Revoke active sessions in Supabase Auth, remove untrusted MFA factors, rotate any
-   exposed credentials, and inspect Auth plus moderation audit events.
-4. Restore access only after identity verification and fresh MFA enrollment.
+Remove the elevated role first, ban the account when the identity itself may be
+compromised, revoke sessions and untrusted factors, rotate exposed credentials, and
+restore access only after identity verification and fresh MFA enrollment.
 
 ### Suspicious Authentication Activity
 
-Review Supabase Auth logs for failed logins, recovery attempts, MFA factor changes,
-token refresh/revocation, and account deletion. Correlate by user identifier and time;
-do not copy raw IP addresses, tokens, email addresses, or user agents into tracked
-documents. Tighten rate limits or enable the already-integrated CAPTCHA path only after
-verifying legitimate users can still authenticate.
+Review hosted Auth logs by user identifier and time. Do not copy raw IP addresses,
+tokens, email addresses or user agents into tracked documents. Tighten protection only
+after verifying legitimate users can still authenticate.
 
 ### Data Loss Or Corruption
 
-1. Stop the affected write path without deleting evidence.
-2. Record the first known bad time and the last known good time.
-3. Verify the newest managed and protected backups before choosing a recovery point.
-4. Restore into disposable local Supabase first and validate representative app reads.
-5. Request the production restore only after the local evidence is sound.
-6. Restore Storage files separately when file bytes were deleted or corrupted.
-7. Rotate affected secrets, run database lint/tests and the hosted audit, then reopen
-   writes gradually.
+Stop the affected write path without deleting evidence, verify backups before choosing
+a recovery point, prove the restore in disposable local Supabase first, and reopen
+writes gradually after the audit passes.
+
+The commands and ordered steps for each case are in the private hosted-security
+runbook; see [Private Runbooks](#private-runbooks).
+
+## Private Runbooks
+
+Step-by-step recovery, emergency and privileged operating procedures are not kept in
+this public repository. They live on the operator's external Development volume in
+`<external Development>/.local-data/blendCalc/runbooks/`, outside Git, with owner-only permissions and a
+`SHA256SUMS` manifest. This document keeps the required controls and outcomes; the
+private runbook owns the procedure. Do not paste runbook content into tracked files,
+pull requests, issues or chat. Versions of this guide before the move remain readable
+in Git history.
 
 ## External References
 
