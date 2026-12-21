@@ -180,6 +180,8 @@ describe("dependency supply-chain configuration", () => {
 			["cross-spawn", [7, 1, 0]],
 			["glob", [14, 0, 6]],
 			["minimatch", [11, 0, 8]],
+			["parse5", [8, 1, 1]],
+			["plist", [5, 0, 1]],
 			["tar", [8, 0, 2]],
 			["ws", [8, 23, 0]],
 		] as const) {
@@ -458,6 +460,34 @@ describe("archive, process and WebSocket consumer compatibility", () => {
 			await extractTemplate(join(capacitorRoot, "assets", archive), output);
 			expect(await readFile(join(output, expectedFile), "utf8")).toContain(
 				expectedContent,
+			);
+		},
+	);
+
+	it.each(["@capacitor/cli", "native-run"])(
+		"reads and writes a property list through %s's plist dependency",
+		(consumer) => {
+			const consumerRequire = fromConsumer(consumer);
+			// plist 5 exports no package.json, so the lockfile names the version loaded.
+			expect(consumerRequire.resolve("plist")).toContain(
+				join("node_modules", "plist", "dist"),
+			);
+			expect(packageLock.packages["node_modules/plist"]?.version).toBe("5.2.2");
+			// Capacitor loads plist both as a default import and by named exports.
+			const loaded = consumerRequire("plist");
+			const defaultImport = loaded.default ?? loaded;
+			const entries = {
+				CFBundleDisplayName: "blendCalc",
+				CFBundleVersion: 7,
+				UIRequiresFullScreen: true,
+				UISupportedInterfaceOrientations: ["UIInterfaceOrientationPortrait"],
+				NSAppTransportSecurity: { NSAllowsArbitraryLoads: false },
+			};
+			const document = loaded.build(entries);
+			expect(document).toContain("<key>CFBundleDisplayName</key>");
+			expect(loaded.parse(document)).toEqual(entries);
+			expect(defaultImport.parse(defaultImport.build(entries))).toEqual(
+				entries,
 			);
 		},
 	);
