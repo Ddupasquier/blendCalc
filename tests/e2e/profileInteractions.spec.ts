@@ -671,6 +671,43 @@ test("food preferences use database choices and preserve exact custom wording", 
 	await expect(page).toHaveURL(/\/profile$/);
 });
 
+test("desktop Profile stacks the shorter cards beside Settings without holes", async ({
+	page,
+}, testInfo) => {
+	test.skip(
+		!testInfo.project.name.startsWith("desktop-"),
+		"The two-column Profile arrangement is a desktop-layout contract.",
+	);
+
+	await page.goto("/profile");
+	await waitForAppReady(page);
+
+	const boundsOf = async (locator: Locator) => {
+		const bounds = await locator.boundingBox();
+		if (!bounds) throw new Error("The Profile card is not rendered.");
+		return bounds;
+	};
+	const profilePage = page.locator(".profile-page");
+	const settings = await boundsOf(profilePage.locator("> :nth-child(2)"));
+	const stackedCards = profilePage.locator(".profile-page__aside > *");
+	const stacked = [];
+	for (const card of await stackedCards.all())
+		stacked.push(await boundsOf(card));
+
+	expect(stacked.length).toBeGreaterThanOrEqual(3);
+	expect(Math.abs(stacked[0].y - settings.y)).toBeLessThanOrEqual(1);
+	expect(stacked[0].x).toBeGreaterThan(settings.x + settings.width);
+	const columnGap = stacked[0].x - (settings.x + settings.width);
+	for (let index = 1; index < stacked.length; index += 1) {
+		const previous = stacked[index - 1];
+		expect(Math.abs(stacked[index].x - stacked[0].x)).toBeLessThanOrEqual(1);
+		// Cards in the stack sit one shared gap apart, the same as the columns.
+		expect(
+			Math.abs(stacked[index].y - (previous.y + previous.height) - columnGap),
+		).toBeLessThanOrEqual(1);
+	}
+});
+
 test(
 	"compact Profile header leaves and returns with main-page scroll direction",
 	{ tag: "@mobile" },

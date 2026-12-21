@@ -306,20 +306,22 @@
 				onOpen={openSettingsRoute}
 			/>
 
-			{#if data.privilegedToolAccess}
-				<ProfilePrivilegedToolsLauncher access={data.privilegedToolAccess} />
-			{/if}
+			<div class="profile-page__aside">
+				{#if data.privilegedToolAccess}
+					<ProfilePrivilegedToolsLauncher access={data.privilegedToolAccess} />
+				{/if}
 
-			<ProfileTutorialSettings />
-			<ProfileSessionSettings />
-			<ProfileAccountDataSettings
-				exportControls="profile-download-account-data-sheet"
-				deletionControls="profile-delete-account-data-sheet"
-				onOpenExport={() =>
-					openSettingsRoute(PROFILE_SETTINGS_ROUTES.downloadAccountData)}
-				onOpenDeletion={() =>
-					openSettingsRoute(PROFILE_SETTINGS_ROUTES.deleteAccountData)}
-			/>
+				<ProfileTutorialSettings />
+				<ProfileSessionSettings />
+				<ProfileAccountDataSettings
+					exportControls="profile-download-account-data-sheet"
+					deletionControls="profile-delete-account-data-sheet"
+					onOpenExport={() =>
+						openSettingsRoute(PROFILE_SETTINGS_ROUTES.downloadAccountData)}
+					onOpenDeletion={() =>
+						openSettingsRoute(PROFILE_SETTINGS_ROUTES.deleteAccountData)}
+				/>
+			</div>
 		</div>
 	</ViewBody>
 </ViewFrame>

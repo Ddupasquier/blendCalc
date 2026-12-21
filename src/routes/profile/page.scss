@@ -18,6 +18,11 @@
 	box-sizing: border-box;
 }
 
+// On phones the shorter cards flow in the page's own single column.
+.profile-page__aside {
+	display: contents;
+}
+
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
 	.profile-page {
@@ -34,5 +39,14 @@
 		> :global(:first-child) {
 			grid-column: 1 / -1;
 		}
+	}
+
+	// The tall Settings card takes one column and the shorter cards stack
+	// beside it, so neither column leaves a hole.
+	.profile-page__aside {
+		display: grid;
+		align-content: start;
+		gap: $app-gap-lg;
+		min-width: 0;
 	}
 }
