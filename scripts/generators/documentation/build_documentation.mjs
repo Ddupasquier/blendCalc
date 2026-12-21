@@ -216,6 +216,17 @@ export function buildDocumentation({
 					href,
 				)
 			) {
+				// Published sections never send readers to an internal guide; setup is the exception.
+				const linkedSource = href
+					.replace(/^.*?\/(?:blob|tree)\/main\//, "")
+					.split(/[#?]/)[0];
+				if (
+					linkedSource !== "README.md" &&
+					repositoryOnlyDocumentation.has(linkedSource)
+				)
+					throw new Error(
+						`Published section links to a repository-only guide: ${document.page.source} → ${linkedSource}`,
+					);
 				const replacement = href.replace("/main/", `/${sourceRevision}/`);
 				link.setAttribute("href", replacement);
 				document.links = document.links.map((value) =>

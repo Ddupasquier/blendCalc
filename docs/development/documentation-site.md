@@ -36,9 +36,13 @@ to terminate another process; pass `--port 4179` to choose an unused one.
    metadata, reading order and search labels.
 3. Keep links in source Markdown relative to the repository. The builder maps public
    Markdown to site routes, checks local anchors, and links other tracked source files
-   to GitHub. References to repository-only guides open their original GitHub source,
-   not a mirrored site page. This is audience separation, not access control: files in
-   a public repository remain publicly readable there. OpenAPI is copied as an asset.
+   to GitHub. A published section may not link to a repository-only guide; the build
+   fails when one does. The repository README is the one exception, for setup. This is
+   audience separation, not access control: files in a public repository remain
+   publicly readable there, so step-by-step recovery, emergency and privileged
+   procedures are kept out of Git entirely, as described in
+   [Private Runbooks](hosted-security.md#private-runbooks). OpenAPI is copied as an
+   asset.
 4. Preserve established routes and heading IDs. Source-shaped paths such as
    `docs/user/README.md/` are also generated as directory aliases, keeping
    direct links and fragments usable on static hosting with normal HTML content types.
