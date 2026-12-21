@@ -56,4 +56,14 @@ describe("scroll direction tracker", () => {
 		expect(tracker.update(12)).toBeNull();
 		expect(tracker.update(5)).toBe("up");
 	});
+
+	it("reveals at the top even while a downward hide is still settling", () => {
+		const tracker = createScrollDirectionTracker();
+		expect(tracker.update(40)).toBe("down");
+		tracker.pause(40);
+
+		expect(tracker.update(20)).toBeNull();
+		expect(tracker.update(0)).toBe("up");
+		expect(tracker.update(0)).toBeNull();
+	});
 });

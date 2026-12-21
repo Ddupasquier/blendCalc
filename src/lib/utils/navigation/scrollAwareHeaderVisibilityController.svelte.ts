@@ -52,6 +52,13 @@ export const createScrollAwareHeaderVisibilityController = ({
 	const observe = (element: HTMLElement | null) => {
 		if (!element || typeof ResizeObserver === "undefined") return () => {};
 		const observer = new ResizeObserver(() => {
+			// Content that shrinks can leave the page at the top without a scroll.
+			if (state.hidden && element.scrollTop <= 0) {
+				cancelResume();
+				layoutSettling = false;
+				show(0);
+				return;
+			}
 			if (layoutSettling) {
 				tracker.pause(element.scrollTop);
 				resumeAfterLayoutSettles(element);
