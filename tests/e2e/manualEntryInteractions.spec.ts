@@ -789,6 +789,114 @@ test("barcode autofill keeps internal unmapped source nutrition out of user copy
 	await expect(dialog.getByLabel("Calories (kcal)")).toHaveValue("100");
 });
 
+const typedServingProducts = [
+	{
+		name: "Per-100 Granola",
+		calories: 250,
+		hasSourceServing: false,
+		expectedCalories: "75",
+	},
+	{
+		name: "Per-100 Peanut Butter",
+		calories: 588,
+		hasSourceServing: false,
+		expectedCalories: "176.4",
+	},
+	{
+		name: "Per-100 Tomato Sauce",
+		calories: 18,
+		hasSourceServing: false,
+		expectedCalories: "5.4",
+	},
+	{
+		// The control already has a serving, so its values are per serving
+		// and typing the same weight again changes nothing.
+		name: "Served Crackers",
+		calories: 120,
+		hasSourceServing: true,
+		expectedCalories: "120",
+	},
+];
+
+const typedServingBarcodes = [
+	"00000000040006",
+	"00000000040013",
+	"00000000040020",
+	"00000000040037",
+];
+
+for (const [index, product] of typedServingProducts.entries()) {
+	test(`a typed 30 g serving ${product.hasSourceServing ? "leaves" : "scales"} ${product.name}`, async ({
+		page,
+	}) => {
+		const barcode = typedServingBarcodes[index];
+		await page.route(`**/api/products/barcode/${barcode}`, async (route) => {
+			await route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify({
+					status: "found",
+					draft: {
+						barcode,
+						name: product.name,
+						nameProvenance: "source",
+						brandOwner: "Example",
+						servingLabel: product.hasSourceServing ? "30 g" : "100 g reference",
+						servingWeightGrams: product.hasSourceServing ? 30 : 100,
+						hasSourceServing: product.hasSourceServing,
+						nutrients: [
+							{
+								nutrientId: 1008,
+								nutrientName: "Energy",
+								nutrientNumber: "208",
+								unitName: "KCAL",
+								value: product.calories,
+							},
+						],
+						reportedNutrientIds: [1008],
+						categories: ["Other"],
+						resolvedCategory: "Other",
+						categoryResolution: {
+							categoryOptionId: "other",
+							label: "Other",
+							sourceValue: "Other",
+							confidence: "reviewed",
+						},
+						source: "open-food-facts",
+						sourceKey: "open-food-facts",
+						sourceLabel: "Open Food Facts",
+						sourceReference: barcode,
+					},
+				}),
+			});
+		});
+
+		await page.goto("/ingredients/fridge/manual-entry");
+		await waitForAppReady(page);
+		const dialog = page.getByRole("dialog", { name: "Type it in" });
+		await openMoreFromLabel(dialog);
+		await dialog.getByLabel("UPC / Barcode").fill(barcode);
+		await dialog.getByLabel("UPC / Barcode").press("Tab");
+		await dialog.getByRole("button", { name: "Autofill" }).click();
+		const calories = dialog.getByLabel(/^Calories \(kcal\)/);
+		await expect(calories).toHaveValue(String(product.calories));
+
+		// Typed one key at a time, as a person would.
+		const grams = dialog.getByLabel("Grams");
+		await grams.fill("");
+		await grams.pressSequentially("30");
+		await expect(calories).toHaveValue(product.expectedCalories);
+
+		// A changed weight starts from the product's own values again.
+		await grams.fill("60");
+		await expect(calories).toHaveValue(
+			product.hasSourceServing
+				? product.expectedCalories
+				: String((product.calories * 60) / 100),
+		);
+	});
+}
+
 test("a source product can save privately without optional photos", async ({
 	page,
 }, testInfo) => {

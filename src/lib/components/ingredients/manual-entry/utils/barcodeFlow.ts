@@ -45,6 +45,7 @@ type ManualEntryBarcodeDraftState = {
 	servingLabel: string;
 	servingWeightGrams: number | null;
 	usesInternal100GramBasis: boolean;
+	per100GramNutrientSnapshot: null;
 	serving?: FoodServing;
 	importedNutrients: FoodNutrient[];
 	nutrientSourceReview: FoodNutrientSourceReview[];
@@ -250,6 +251,7 @@ export const getBarcodeDraftState = (
 				? Number(draft.servingWeightGrams)
 				: null,
 		usesInternal100GramBasis,
+		per100GramNutrientSnapshot: null,
 		serving: usesInternal100GramBasis ? undefined : draft.serving,
 		importedNutrients: validNutrients,
 		nutrientSourceReview: [...(draft.nutrientSourceReview ?? [])],

@@ -616,10 +616,7 @@
 			return;
 		}
 		if (validation.disclosurePolicy.allowsMissingServingWeight) {
-			form.data.servingWeightGrams = 100;
-			form.data.servingLabel = "";
-			form.data.serving = undefined;
-			form.data.usesInternal100GramBasis = true;
+			form.useInternal100GramBasis();
 			return;
 		}
 		form.data.servingWeightGrams = null;
@@ -667,7 +664,7 @@
 			form.data.regulatoryDisclosure = undefined;
 			if (form.data.usesInternal100GramBasis) {
 				form.data.servingWeightGrams = null;
-				form.data.usesInternal100GramBasis = false;
+				form.leaveInternal100GramBasis();
 			}
 			if (form.data.fieldProvenance) {
 				const fieldProvenance = { ...form.data.fieldProvenance };
@@ -687,7 +684,7 @@
 				form.data.servingWeightGrams = null;
 				form.data.servingLabel = "";
 				form.data.serving = undefined;
-				form.data.usesInternal100GramBasis = false;
+				form.leaveInternal100GramBasis();
 			}
 			return;
 		}
@@ -696,12 +693,9 @@
 			!Number.isFinite(form.data.servingWeightGrams) ||
 			(form.data.servingWeightGrams ?? 0) <= 0
 		) {
-			form.data.servingWeightGrams = 100;
-			form.data.servingLabel = "";
-			form.data.serving = undefined;
+			form.useInternal100GramBasis();
 			form.data.useServingMeasure = false;
 			form.data.servingMeasureQuantity = null;
-			form.data.usesInternal100GramBasis = true;
 		}
 	};
 

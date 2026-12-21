@@ -198,7 +198,11 @@ share` opens `More from the label` on the barcode field. Mix-only labels, review
   present in that wording;
 - keep a provider's technical per-100g normalization basis internal when no package
   serving was reported. Never display it as a package serving, and require an exact gram
-  serving before normalizing any new user-entered nutrient value;
+  serving before normalizing any new user-entered nutrient value. When the person
+  then types a serving weight, the per-100g values move to that serving and follow
+  each later change of the weight, starting from the product's own values every time;
+  a value the person corrects afterward stays as typed, and removing the weight
+  brings the per-100g values back. The label-photo read uses the same conversion;
 - keep volume conversion off unless an exact source or the user supplies both weight
   and volume;
 - show no requirement message before a save is attempted. A refused save names every

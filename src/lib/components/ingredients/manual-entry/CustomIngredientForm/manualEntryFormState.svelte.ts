@@ -7,6 +7,13 @@ import { setManualNutrientState } from "$lib/components/ingredients/manual-entry
 import { getManualEntryFormResetState } from "$lib/components/ingredients/manual-entry/utils/formState";
 import { isVolumeOrCountServingMeasureUnit } from "$lib/utils/serving/servingMeasureCatalog";
 
+/** Moves a nutrient amount between two gram weights, to three decimals. */
+const scaleNutrientValue = (
+	value: number,
+	toGrams: number,
+	fromGrams: number,
+) => Math.round(((value * toGrams) / fromGrams) * 1000) / 1000;
+
 export const createManualEntryFormState = () => {
 	const data = $state(getManualEntryFormResetState());
 
@@ -32,6 +39,94 @@ export const createManualEntryFormState = () => {
 		});
 	};
 
+	/**
+	 * Writes the kept per-100 g values at the current basis: the typed serving
+	 * weight, or per 100 g while no weight is known. Each change starts from
+	 * the kept values, so retyping a weight never compounds rounding.
+	 */
+	const applyPer100GramSnapshot = () => {
+		const snapshot = data.per100GramNutrientSnapshot;
+		if (!snapshot) return;
+		const grams = data.usesInternal100GramBasis
+			? null
+			: data.servingWeightGrams;
+		const toBasis = (value: number) =>
+			grams !== null && Number.isFinite(grams) && grams > 0
+				? scaleNutrientValue(value, grams, 100)
+				: value;
+		data.importedNutrients = data.importedNutrients.map((nutrient) =>
+			nutrient.nutrientId in snapshot.imported
+				? {
+						...nutrient,
+						value: toBasis(snapshot.imported[nutrient.nutrientId]),
+					}
+				: nutrient,
+		);
+		data.manualNutrientValues = {
+			...data.manualNutrientValues,
+			...Object.fromEntries(
+				Object.entries(snapshot.manual).map(([id, value]) => [
+					id,
+					toBasis(value),
+				]),
+			),
+		};
+	};
+
+	/**
+	 * A product without a serving holds its values per 100 g. Once a serving
+	 * is described the form shows values per serving, so the per-100 g values
+	 * are kept here and scaled to the serving weight.
+	 */
+	const leaveInternal100GramBasis = () => {
+		if (!data.usesInternal100GramBasis) return;
+		data.per100GramNutrientSnapshot = {
+			imported: Object.fromEntries(
+				data.importedNutrients
+					.filter((nutrient) => Number.isFinite(nutrient.value))
+					.map((nutrient) => [nutrient.nutrientId, nutrient.value]),
+			),
+			manual: Object.fromEntries(
+				Object.entries(data.manualNutrientValues).filter(([, value]) =>
+					Number.isFinite(value),
+				),
+			),
+		};
+		data.usesInternal100GramBasis = false;
+	};
+
+	/**
+	 * Returns the form to values per 100 g with no serving. Kept values come
+	 * back exactly; values typed per serving since then move to 100 g.
+	 */
+	const useInternal100GramBasis = () => {
+		const snapshot = data.per100GramNutrientSnapshot;
+		const previousGrams = data.usesInternal100GramBasis
+			? null
+			: data.servingWeightGrams;
+		data.servingWeightGrams = 100;
+		data.servingLabel = "";
+		data.serving = undefined;
+		data.usesInternal100GramBasis = true;
+		if (!snapshot) return;
+		if (
+			previousGrams !== null &&
+			Number.isFinite(previousGrams) &&
+			previousGrams > 0
+		) {
+			data.manualNutrientValues = Object.fromEntries(
+				Object.entries(data.manualNutrientValues).map(([id, value]) => [
+					id,
+					id in snapshot.manual || !Number.isFinite(value)
+						? value
+						: scaleNutrientValue(value, 100, previousGrams),
+				]),
+			);
+		}
+		applyPer100GramSnapshot();
+		data.per100GramNutrientSnapshot = null;
+	};
+
 	const markFieldAsUserEntered = (field: FoodTrackedField) => {
 		data.fieldProvenance = {
 			...data.fieldProvenance,
@@ -41,7 +136,8 @@ export const createManualEntryFormState = () => {
 			},
 		};
 		if (field === "serving") {
-			data.usesInternal100GramBasis = false;
+			leaveInternal100GramBasis();
+			applyPer100GramSnapshot();
 			data.serving = {
 				label: data.servingLabel.trim() || "Serving",
 				gramWeight: data.servingWeightGrams ?? undefined,
@@ -72,6 +168,13 @@ export const createManualEntryFormState = () => {
 		});
 		data.manualNutrientValues = nextState.values;
 		data.manualTouchedNutrientIds = nextState.touched;
+		// A value typed against a serving is the package's own figure, so it
+		// no longer follows the serving weight.
+		const snapshot = data.per100GramNutrientSnapshot;
+		if (snapshot && field.nutrientId in snapshot.manual) {
+			const { [field.nutrientId]: _typedOver, ...manual } = snapshot.manual;
+			data.per100GramNutrientSnapshot = { ...snapshot, manual };
+		}
 		markFieldAsUserEntered("nutrition");
 	};
 
@@ -84,23 +187,8 @@ export const createManualEntryFormState = () => {
 	) => {
 		if (serving) {
 			// A scan without a serving holds its values per 100 g. The label's
-			// values are per serving, so the earlier ones move to that serving
-			// before the two are mixed.
-			if (data.usesInternal100GramBasis) {
-				const toServing = (value: number) =>
-					Math.round(((value * serving.gramWeight) / 100) * 1000) / 1000;
-				data.importedNutrients = data.importedNutrients.map((nutrient) =>
-					Number.isFinite(nutrient.value)
-						? { ...nutrient, value: toServing(nutrient.value) }
-						: nutrient,
-				);
-				data.manualNutrientValues = Object.fromEntries(
-					Object.entries(data.manualNutrientValues).map(([id, value]) => [
-						id,
-						typeof value === "number" ? toServing(value) : value,
-					]),
-				);
-			}
+			// values are per serving, so marking the serving moves the earlier
+			// ones to that serving before the two are mixed.
 			data.servingWeightGrams = serving.gramWeight;
 			data.servingLabel = serving.label;
 			markFieldAsUserEntered("serving");
@@ -170,6 +258,8 @@ export const createManualEntryFormState = () => {
 		reset,
 		restore,
 		markFieldAsUserEntered,
+		leaveInternal100GramBasis,
+		useInternal100GramBasis,
 		setNutrientValue,
 		getNutrientValue,
 		applyNutritionLabelOcr,
