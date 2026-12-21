@@ -289,6 +289,9 @@ Padding, margins, gaps and radii that match a shared decision use its token, suc
 `$app-shell-control-padding-x` for control padding, `$app-text-badge-padding-*` for text
 badges and `$app-callout-accent-width` (`0.3rem`) for the accent edge of a callout panel.
 A literal stays only for geometry unique to one component, as Rule 3 allows.
+`tests/config/scssArchitecture.test.ts` fails when a `padding`, `margin`, `gap` or
+`border-radius` declaration writes a raw length equal to a `$app-gap-*` or shared radius
+token. Name a measured value that only happens to match as a component-local variable.
 
 ### Shell Geometry
 
