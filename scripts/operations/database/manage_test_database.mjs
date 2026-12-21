@@ -452,18 +452,21 @@ const seedTestFoodLists = async (userClient, account, catalogFoods) => {
 		const foods = account.lists[listType].map((barcode) =>
 			requireCatalogFood(catalogFoods, barcode),
 		);
-		if (foods.length === 0) continue;
-		const result = requireSuccessfulResult(
-			await userClient.rpc("place_user_food_list_items", {
-				p_foods: foods,
-				p_list_type: listType,
-			}),
-			`Seed ${listType} ingredients for ${account.email}`,
-		);
-		if (result !== "added" && result !== "duplicate") {
-			throw new Error(
-				`Unexpected ${listType} fixture result for ${account.email}: ${result}.`,
+		// One call per food: foods placed in a single call share one creation
+		// time, which leaves their list order to chance on every reset.
+		for (const food of foods) {
+			const result = requireSuccessfulResult(
+				await userClient.rpc("place_user_food_list_items", {
+					p_foods: [food],
+					p_list_type: listType,
+				}),
+				`Seed ${listType} ingredients for ${account.email}`,
 			);
+			if (result !== "added" && result !== "duplicate") {
+				throw new Error(
+					`Unexpected ${listType} fixture result for ${account.email}: ${result}.`,
+				);
+			}
 		}
 	}
 };

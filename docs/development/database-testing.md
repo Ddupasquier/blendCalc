@@ -57,6 +57,8 @@ The local account password and emails are printed by the database command and st
 All accounts use `BlendCalc-Local-QA-2026!`. `npm run db:test -- start` repairs missing
 baseline records without moving a tester's existing list items. Use
 `npm run db:test -- reset` whenever the exact baseline below is required.
+Seeding adds each persona's list foods one at a time, so every food has its own creation
+time and lists come back in the same newest-first order after every reset.
 
 | Persona             | Email                                                                 | Deterministic state                                                                                                                                                                                     |
 | ------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
