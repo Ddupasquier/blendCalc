@@ -61,7 +61,7 @@
 		<section class="example-panel" aria-labelledby="whole-recipe-title">
 			<h3 id="whole-recipe-title">The whole bowl</h3>
 			<p>Each ingredient’s scaled values, added together.</p>
-			<p class="recipe-weight">
+			<p class="example-recipe-weight">
 				{example.grams} <span>grams in the bowl</span>
 			</p>
 			<dl aria-label="Whole recipe nutrition">
@@ -79,7 +79,7 @@
 		<section class="example-panel" aria-labelledby="per-serving-title">
 			<h3 id="per-serving-title">One of {example.servings} equal servings</h3>
 			<p>The whole bowl divided by {example.servings}.</p>
-			<p class="recipe-weight">
+			<p class="example-recipe-weight">
 				{formatExactAmount(example.gramsPerServing)}
 				<span>grams per serving</span>
 			</p>

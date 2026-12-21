@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .catalog-data-operations-work-list,
 .catalog-data-operations-work-list__heading,
@@ -55,10 +56,7 @@
 }
 
 .catalog-data-operations-work-list__card > header {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: $app-gap-xs;
+	@include patterns.split-row($align: start, $gap: $app-gap-xs);
 }
 
 .catalog-data-operations-work-list__card header > div,
@@ -68,11 +66,7 @@
 }
 
 .catalog-data-operations-work-list__type {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-wide;
-	text-transform: uppercase;
+	@include patterns.eyebrow($letter-spacing: $app-letter-spacing-wide);
 }
 
 .catalog-data-operations-work-list__card ul {

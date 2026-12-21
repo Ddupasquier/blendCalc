@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .collapsible-section {
 	display: block;
@@ -10,10 +11,7 @@
 }
 
 .collapsible-section summary {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row;
 	min-height: $app-shell-control-height;
 	padding: 0 $app-shell-control-padding-x;
 	color: $app-shell-text-primary;
@@ -59,15 +57,7 @@
 }
 
 .collapsible-section__attention {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	padding: 0;
-	margin: -1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-	border: 0;
+	@include patterns.visually-hidden;
 }
 
 .collapsible-section__heading {
@@ -92,7 +82,7 @@
 	color: $app-shell-text-muted;
 }
 
-// A summary line sits under the title, aligned with it past the chevron.
+/* A summary line sits under the title, aligned with it past the chevron.*/
 .collapsible-section summary.collapsible-section__summary--detailed {
 	flex-wrap: wrap;
 	row-gap: $app-gap-2xs;

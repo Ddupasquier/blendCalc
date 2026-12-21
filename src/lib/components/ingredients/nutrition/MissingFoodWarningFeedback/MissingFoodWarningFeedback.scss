@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .missing-warning-feedback form,
 .missing-warning-feedback__field {
@@ -22,11 +23,7 @@
 }
 
 .missing-warning-feedback__field > span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-label;
-	text-transform: uppercase;
+	@include patterns.eyebrow;
 }
 
 .missing-warning-feedback__field small {
@@ -62,7 +59,8 @@
 	outline-offset: $app-focus-outline-offset;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.missing-warning-feedback form {
 		gap: $app-gap-sm;
 	}

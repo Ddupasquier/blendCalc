@@ -1,18 +1,13 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .privileged-tool-workspace-view,
 .privileged-tool-workspace-view__content {
-	display: grid;
-	align-content: start;
-	gap: $app-gap-md;
-	min-width: 0;
+	@include patterns.stack;
 }
 
 .privileged-tool-workspace-view__guide {
-	display: grid;
-	align-content: start;
-	gap: $app-gap-md;
-	min-width: 0;
+	@include patterns.stack;
 }
 
 @media (min-width: $app-breakpoint-privileged-desktop) {

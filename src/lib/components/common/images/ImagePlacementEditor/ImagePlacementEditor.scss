@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .image-placement-editor {
 	display: grid;
@@ -67,10 +68,7 @@
 }
 
 .image-placement-editor__rotation > span {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: baseline);
 }
 
 .image-placement-editor__controls label {
@@ -82,10 +80,7 @@
 }
 
 .image-placement-editor__controls label > span {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: baseline);
 }
 
 .image-placement-editor__controls small,

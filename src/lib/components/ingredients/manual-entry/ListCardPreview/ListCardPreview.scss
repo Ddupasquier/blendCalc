@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .list-card-preview {
 	display: grid;
@@ -7,11 +8,7 @@
 
 	h3,
 	p {
-		margin: 0;
-		color: $app-shell-text-muted;
-		font-size: $app-font-size-sm;
-		font-weight: $app-font-weight-medium;
-		line-height: $app-line-height-ui;
+		@include patterns.help-text;
 	}
 
 	h3 {
@@ -30,8 +27,8 @@
 	text-align: center;
 }
 
-// The detail line carries the Calories, so it wraps where a saved card would
-// cut its category short.
+/* The detail line carries the Calories, so it wraps where a saved card would*/
+/* cut its category short.*/
 .list-card-preview :global(.image-placement-card-preview__copy small) {
 	overflow: visible;
 	text-overflow: clip;

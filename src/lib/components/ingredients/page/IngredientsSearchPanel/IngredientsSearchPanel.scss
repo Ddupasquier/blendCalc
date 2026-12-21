@@ -12,7 +12,7 @@
 	border-radius: $app-shell-radius-control;
 }
 
-.search-toolbar {
+.ingredients-search-panel__toolbar {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	grid-template-areas: "add" "saved";
@@ -20,18 +20,18 @@
 	gap: $app-gap-md;
 }
 
-.search-toolbar__add {
+.ingredients-search-panel__add {
 	grid-area: add;
 	min-width: 0;
 }
 
-.search-toolbar__saved {
+.ingredients-search-panel__saved {
 	grid-area: saved;
 	min-width: 0;
 }
 
 @media (min-width: $app-breakpoint-desktop) {
-	.search-toolbar {
+	.ingredients-search-panel__toolbar {
 		grid-template-columns: auto minmax(0, 1fr);
 		grid-template-areas: "add saved";
 	}
@@ -43,7 +43,7 @@
 		gap: 0;
 	}
 
-	.search-toolbar {
+	.ingredients-search-panel__toolbar {
 		gap: $app-gap-sm;
 	}
 }

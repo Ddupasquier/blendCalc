@@ -1,10 +1,8 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .public-policy-links {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: $app-gap-md;
+	@include patterns.wrap-row($gap: $app-gap-md);
 }
 
 .public-policy-links__link {

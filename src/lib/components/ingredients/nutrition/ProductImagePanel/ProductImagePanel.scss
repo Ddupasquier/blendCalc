@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .product-image-panel {
 	display: grid;
@@ -18,11 +19,8 @@
 }
 
 .product-image-panel__placement-links {
-	display: flex;
+	@include patterns.split-row;
 	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
 
 	a {
 		display: inline-flex;

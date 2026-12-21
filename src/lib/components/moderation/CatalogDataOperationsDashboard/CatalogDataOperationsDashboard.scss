@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .catalog-data-operations,
 .catalog-data-operations__sections,
@@ -20,10 +21,7 @@
 }
 
 .catalog-data-operations__section-heading {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: start);
 }
 
 .catalog-data-operations__section-heading h2,
@@ -68,10 +66,7 @@
 }
 
 .catalog-data-operations__action-card header {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: $app-gap-xs;
+	@include patterns.split-row($align: start, $gap: $app-gap-xs);
 }
 
 .catalog-data-operations__action-card a,
@@ -134,10 +129,7 @@
 }
 
 .catalog-data-operations__overview article header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row;
 }
 
 .catalog-data-operations__overview article header > span {
@@ -165,10 +157,7 @@
 
 .catalog-data-operations__record > header,
 .catalog-data-operations__issue-record > div {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: start);
 }
 
 .catalog-data-operations__record > header > div {

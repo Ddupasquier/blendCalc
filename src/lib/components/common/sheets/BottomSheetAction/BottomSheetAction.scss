@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .bottom-sheet-action {
 	position: relative;
@@ -62,13 +63,10 @@
 }
 
 .bottom-sheet-action__label strong {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	@include patterns.truncate;
 }
 
-// A description explains the action, so it wraps instead of being cut off.
+/* A description explains the action, so it wraps instead of being cut off.*/
 .bottom-sheet-action__label span {
 	min-width: 0;
 	overflow-wrap: anywhere;

@@ -1,12 +1,8 @@
 @use "../../../../../../styles/variables" as *;
+@use "../../../../../../styles/patterns" as patterns;
 
 .servings-step__card {
-	display: grid;
-	gap: $app-gap-md;
-	min-width: 0;
-	padding: $app-shell-card-padding;
-	background: $app-shell-surface-soft;
-	border-radius: $app-shell-radius-card;
+	@include patterns.soft-card;
 }
 
 .servings-step__card h3 {
@@ -22,11 +18,7 @@
 }
 
 .servings-step__heading p {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text;
 }
 
 .servings-step__serving {
@@ -36,12 +28,8 @@
 }
 
 .servings-step__serving-title {
+	@include patterns.eyebrow($size: $app-font-size-sm);
 	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-label;
-	text-transform: uppercase;
 
 	em {
 		color: $app-shell-accent-danger;
@@ -49,7 +37,7 @@
 	}
 }
 
-// Amount, unit, then the gram weight it equals, as printed on the package.
+/* Amount, unit, then the gram weight it equals, as printed on the package.*/
 .servings-step__serving-row {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto minmax(0, 1fr);
@@ -67,11 +55,7 @@
 }
 
 .servings-step__summary {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text;
 }
 
 @media (max-width: $app-breakpoint-xs) {

@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .profile-image-report-review,
 .profile-image-report-review__heading,
@@ -73,11 +74,7 @@
 }
 
 .profile-image-report-review__decision-heading span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-wide;
-	text-transform: uppercase;
+	@include patterns.eyebrow($letter-spacing: $app-letter-spacing-wide);
 }
 
 .profile-image-report-review__decision-heading h3,

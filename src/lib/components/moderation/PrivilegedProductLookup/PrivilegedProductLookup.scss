@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .privileged-product-lookup-toolbar,
 .privileged-product-lookup {
@@ -22,11 +23,10 @@
 	}
 
 	.privileged-product-lookup-toolbar__label {
-		color: $app-shell-text-muted;
-		font-size: $app-font-size-xs;
-		font-weight: $app-font-weight-heavy;
-		letter-spacing: $app-letter-spacing-wider;
-		text-transform: uppercase;
+		@include patterns.eyebrow(
+			$weight: $app-font-weight-heavy,
+			$letter-spacing: $app-letter-spacing-wider
+		);
 	}
 
 	.privileged-product-lookup-toolbar :global(.rounded-action-button) {
@@ -158,10 +158,7 @@
 	}
 
 	.privileged-product-lookup__section-heading {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: $app-gap-sm;
+		@include patterns.split-row;
 
 		h2 {
 			margin: 0;
@@ -283,10 +280,7 @@
 	}
 
 	.privileged-product-lookup__comparison-controls {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: $app-gap-md;
+		@include patterns.split-row($gap: $app-gap-md);
 
 		p {
 			margin: 0;

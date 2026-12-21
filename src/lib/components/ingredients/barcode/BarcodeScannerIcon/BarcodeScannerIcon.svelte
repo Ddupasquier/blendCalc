@@ -2,8 +2,8 @@
 	import Barcode from "$lib/assets/icons/Barcode/Barcode.svelte";
 </script>
 
-<span class="barcode-scanner" aria-hidden="true">
-	<Barcode class="barcode-scanner__bars" />
+<span class="barcode-scanner-icon" aria-hidden="true">
+	<Barcode class="barcode-scanner-icon__bars" />
 </span>
 
 <style lang="scss">

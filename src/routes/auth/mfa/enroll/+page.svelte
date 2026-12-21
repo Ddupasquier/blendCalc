@@ -49,7 +49,7 @@
 				<code>{enrollment.secret}</code>
 			</div>
 			<form
-				class="mfa-form"
+				class="mfa-enrollment__form"
 				method="POST"
 				action="?/verifyEnrollment"
 				use:enhance={preventDuplicateSubmit}

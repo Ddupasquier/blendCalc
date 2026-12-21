@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .moderator-review-card,
 .moderator-review-card__identity,
@@ -18,10 +19,7 @@
 }
 
 .moderator-review-card__header {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: start);
 	min-width: 0;
 }
 

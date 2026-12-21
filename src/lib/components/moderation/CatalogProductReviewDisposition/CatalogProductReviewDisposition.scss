@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .catalog-product-review-disposition {
 	display: grid;
@@ -22,11 +23,7 @@
 }
 
 .catalog-product-review-disposition > header span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-label;
-	text-transform: uppercase;
+	@include patterns.eyebrow;
 }
 
 .catalog-product-review-disposition h2,

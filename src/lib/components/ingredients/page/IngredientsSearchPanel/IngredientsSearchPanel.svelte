@@ -18,12 +18,12 @@
 	aria-labelledby="ingredient-search-title"
 >
 	<h2 id="ingredient-search-title" class="sr-only">Find Ingredients</h2>
-	<div class="search-toolbar">
-		<div class="search-toolbar__add">
+	<div class="ingredients-search-panel__toolbar">
+		<div class="ingredients-search-panel__add">
 			<IngredientSearchTrigger onOpen={onOpenSearch} />
 		</div>
 		{#if showSavedListControls}
-			<div class="search-toolbar__saved">
+			<div class="ingredients-search-panel__saved">
 				<ListControls
 					id="saved-ingredient-query"
 					{query}

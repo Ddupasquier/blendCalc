@@ -1,10 +1,8 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .source-attribution {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: $app-gap-2xs;
+	@include patterns.wrap-row($gap: $app-gap-2xs);
 	margin: 0;
 	color: $app-muted;
 	font-size: $app-font-size-sm;
