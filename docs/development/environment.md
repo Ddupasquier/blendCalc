@@ -265,37 +265,20 @@ cp config/environments/privileged-operations.example.env .env.moderation.local
 Confirm the target project before every write. Local test-database commands do not use
 these hosted credentials.
 
-The hosted database password belongs in `SUPABASE_DB_PASSWORD`. An optional macOS
-Keychain copy named `blendcalc-supabase-db-password` is used only when that variable is
-absent. Save or replace the copy with this command; macOS asks for the password twice,
-so it works in zsh and bash and the value never enters a command argument or shell
-history:
+The hosted database password belongs in `SUPABASE_DB_PASSWORD`, with an optional macOS
+Keychain copy used only when that variable is absent. The migration launchers and the
+protected backup warn, without printing either value, when the two copies disagree.
+After rotating the password, update both copies.
 
-```bash
-security add-generic-password -U -a "$USER" -s blendcalc-supabase-db-password -w
-```
+Hosted Auth settings are changed only through the maintained `auth:configure-hosted`
+command, one explicit operation at a time: a dry run first, then the same operation
+with the reported project confirmation. It updates only the selected fields and reports
+status without printing values. Never rename a secret with a `PUBLIC_` prefix.
 
-The migration launchers and the protected backup warn, without printing either value,
-when the Keychain copy is empty or differs from `SUPABASE_DB_PASSWORD`. After rotating
-the password, update both copies or delete the Keychain item.
-
-The maintained hosted Auth command reads temporary Turnstile and custom SMTP inputs
-only from this privileged file:
-
-```bash
-npm run auth:configure-hosted -- --turnstile --dry-run
-npm run auth:configure-hosted -- --turnstile --confirm-project=<project-ref>
-npm run auth:configure-hosted -- --smtp --dry-run
-npm run auth:configure-hosted -- --smtp --confirm-project=<project-ref>
-```
-
-Add only the requested `SUPABASE_AUTH_*` values, run the dry run, then apply that exact
-operation with the reported project confirmation. The command updates only the selected
-hosted Auth fields and reports status without printing values. Leave unavailable inputs
-as commented empty names in the ignored file; never rename a secret with a `PUBLIC_`
-prefix. For Resend SMTP, the hosted-security audit reuses the protected SMTP credential
-inside this same privileged process to read only provider domain readiness. It does not
-introduce a duplicate provider-key variable or serialize the credential.
+Command syntax is listed in the [script reference](../../scripts/README.md). The
+credential storage and hosted configuration procedure is in the private
+privileged-operations runbook described in
+[`hosted-security.md`](hosted-security.md#private-runbooks).
 
 ## blendCalcAPI Database
 

@@ -245,19 +245,10 @@ cp config/environments/privileged-operations.example.env .env.moderation.local
 key. If you do not know it, reset it in Supabase’s Database settings, then paste the new
 value into `.env.moderation.local`.
 
-Bootstrap the first admin from the terminal:
-
-```sh
-node scripts/operations/users/moderate_user.mjs role your-email@example.com admin
-```
-
-Other role commands:
-
-```sh
-node scripts/operations/users/moderate_user.mjs role moderator@example.com moderator
-node scripts/operations/users/moderate_user.mjs role developer@example.com developer --user-id=<expected-user-uuid>
-node scripts/operations/users/moderate_user.mjs role moderator@example.com none
-```
+Application roles are granted and revoked by a trusted operator from the command line,
+and the first administrator is bootstrapped the same way. That procedure is in the
+private moderation runbook described in
+[`hosted-security.md`](hosted-security.md#private-runbooks).
 
 Role assignment and removal call the service-only `set_app_user_role` function, which
 changes the authoritative row and appends the moderation action in one transaction.
@@ -267,13 +258,10 @@ change immediately.
 
 ## Blocking And Restoring Accounts
 
-Use `/moderation` while signed in with a moderator, admin, or developer role, or use the
-emergency CLI:
-
-```sh
-node scripts/operations/users/moderate_user.mjs ban user@example.com profile_image_policy_violation
-node scripts/operations/users/moderate_user.mjs unban user@example.com moderator_reversal
-```
+Use `/moderation` while signed in with a moderator, admin, or developer role. A trusted
+operator can also act from the command line when the web workflow is unavailable; that
+procedure is in the private moderation runbook described in
+[`hosted-security.md`](hosted-security.md#private-runbooks).
 
 A block performs four separate operations:
 
@@ -675,16 +663,12 @@ new data-operations route during rollout and owns no business logic.
 
 ## Enable Future-Signup Blocking
 
-The migration creates `public.reject_blocked_signup(event jsonb)`, but Supabase must be
-told to use it:
-
-1. Open Supabase Dashboard → Authentication → Hooks.
-2. Enable **Before User Created**.
-3. Choose the Postgres function `public.reject_blocked_signup`.
-4. Save and test with a disposable blocked account.
-
-Without this hook, existing-account bans still work, but a user could register a new
-account using the same email after the original account is removed.
+The migration creates `public.reject_blocked_signup(event jsonb)`, and hosted Auth must
+be configured to call it before a user is created. Without that hook, existing-account
+bans still work, but a person could register a new account with the same email after
+the original account is removed. The hosted configuration steps are in the private
+moderation runbook described in
+[`hosted-security.md`](hosted-security.md#private-runbooks).
 
 ## Profile Image Moderation
 
@@ -708,14 +692,10 @@ contract is maintained in [`user-profiles.md`](user-profiles.md).
 
 Do not use a permanent application-level IP ban as the primary identity block. Home and
 mobile IPs rotate, VPNs bypass them, and shared networks can cause unrelated people to
-be blocked.
-
-For active abuse:
-
-1. Identify the source IP using Supabase Auth audit logs and Vercel request logs.
-2. Add a temporary Vercel Firewall rule for the exact IP or narrow network.
-3. Set an expiration/review date and document the related moderation action.
-4. Keep the account ID and email block as the durable controls.
+be blocked. Any network-level response to active abuse is temporary, narrow and
+reviewed, and the account and email block remain the durable controls. The response
+steps are in the private moderation runbook described in
+[`hosted-security.md`](hosted-security.md#private-runbooks).
 
 Profile images remain private and the application does not currently run an automated
 image-classification service. Before avatars become publicly visible, keep uploads
