@@ -49,6 +49,13 @@
 	outline-offset: $app-focus-outline-offset;
 }
 
+/* A summary line sits under the title, aligned with it past the chevron.*/
+.collapsible-section summary.collapsible-section__summary--detailed {
+	flex-wrap: wrap;
+	row-gap: $app-gap-2xs;
+	padding-block: $app-gap-sm;
+}
+
 .collapsible-section__heading,
 .collapsible-section__title,
 .collapsible-section__actions {
@@ -56,13 +63,13 @@
 	align-items: center;
 }
 
-.collapsible-section__attention {
-	@include patterns.visually-hidden;
-}
-
 .collapsible-section__heading {
 	min-width: 0;
 	gap: $app-gap-xs;
+}
+
+.collapsible-section :global(.collapsible-section__chevron) {
+	color: $app-shell-text-muted;
 }
 
 .collapsible-section__title {
@@ -72,21 +79,14 @@
 	font: inherit;
 }
 
+.collapsible-section__attention {
+	@include patterns.visually-hidden;
+}
+
 .collapsible-section__actions {
 	justify-content: flex-end;
 	flex: 0 0 auto;
 	gap: $app-gap-xs;
-}
-
-.collapsible-section :global(.collapsible-section__chevron) {
-	color: $app-shell-text-muted;
-}
-
-/* A summary line sits under the title, aligned with it past the chevron.*/
-.collapsible-section summary.collapsible-section__summary--detailed {
-	flex-wrap: wrap;
-	row-gap: $app-gap-2xs;
-	padding-block: $app-gap-sm;
 }
 
 .collapsible-section__summary-detail {

@@ -69,6 +69,11 @@
 	@include patterns.split-row($align: start, $gap: $app-gap-xs);
 }
 
+.catalog-data-operations {
+	gap: $app-gap-md;
+	width: 100%;
+}
+
 .catalog-data-operations__action-card a,
 .catalog-data-operations__clear-label {
 	font-size: $app-font-size-sm;
@@ -81,11 +86,6 @@
 
 .catalog-data-operations__clear-label {
 	color: $app-primary;
-}
-
-.catalog-data-operations {
-	gap: $app-gap-md;
-	width: 100%;
 }
 
 .catalog-data-operations__generated,
@@ -221,16 +221,16 @@
 	margin: 0;
 }
 
-.catalog-data-operations__issue-record strong,
-.catalog-data-operations__issue-record span {
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-
 .catalog-data-operations__empty {
 	margin: 0;
 	padding: $app-gap-sm;
 	text-align: center;
+}
+
+.catalog-data-operations__issue-record strong,
+.catalog-data-operations__issue-record span {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 @media (min-width: $app-breakpoint-privileged-desktop) {

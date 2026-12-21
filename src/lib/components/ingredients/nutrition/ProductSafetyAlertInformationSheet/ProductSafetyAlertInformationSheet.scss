@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .product-safety-alert-information,
 .product-safety-alert-information__notice,
@@ -25,10 +26,7 @@
 .product-safety-alert-information__package-details,
 .product-safety-alert-information__metadata dd,
 .product-safety-alert-information__disclaimer {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-body;
+	@include patterns.help-text($margin: null);
 }
 
 .product-safety-alert-information__notice {

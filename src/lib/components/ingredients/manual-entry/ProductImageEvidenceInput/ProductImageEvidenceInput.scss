@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .product-image-evidence {
 	display: grid;
@@ -11,13 +12,11 @@
 }
 
 .product-image-evidence p {
-	margin: $app-gap-xs 0 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text($margin: $app-gap-xs 0 0);
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.product-image-evidence {
 		gap: $app-gap-sm;
 		padding: $app-gap-sm;

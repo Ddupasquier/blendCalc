@@ -7,16 +7,6 @@
 	color: $app-shell-text-primary;
 }
 
-.product-information-panel__correction {
-	display: grid;
-	gap: $app-gap-sm;
-}
-
-.product-information-panel__correction p {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-}
-
 .product-information-panel__content {
 	display: grid;
 	gap: $app-gap-lg;
@@ -37,6 +27,16 @@
 	margin: 0;
 }
 
+.product-information-panel__correction {
+	display: grid;
+	gap: $app-gap-sm;
+}
+
+.product-information-panel__correction p {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+}
+
 .product-information-panel h2 {
 	font-size: $app-font-size-md;
 	font-weight: $app-font-weight-bold;
@@ -55,7 +55,7 @@
 }
 
 .product-information-panel dt {
-	@include patterns.eyebrow($size: $app-font-size-sm);
+	@include patterns.eyebrow;
 }
 
 .product-information-panel dd,

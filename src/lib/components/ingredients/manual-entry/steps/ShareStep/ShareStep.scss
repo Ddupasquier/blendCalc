@@ -113,11 +113,7 @@
 }
 
 .share-step__evidence p {
-	margin: $app-gap-xs 0 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text($margin: $app-gap-xs 0 0);
 }
 
 @media (max-width: $app-breakpoint-xs),

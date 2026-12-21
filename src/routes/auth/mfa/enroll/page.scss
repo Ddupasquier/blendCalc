@@ -8,10 +8,7 @@
 }
 
 .mfa-enrollment__instructions {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text;
 }
 
 .mfa-enrollment__qr {

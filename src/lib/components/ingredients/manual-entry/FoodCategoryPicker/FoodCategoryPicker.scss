@@ -99,6 +99,11 @@ $category-picker-focus-clearance: $app-gap-2xs;
 	@include patterns.help-text;
 }
 
+.food-category-picker__picked {
+	letter-spacing: $app-letter-spacing-normal;
+	text-transform: none;
+}
+
 .food-category-picker__group-heading {
 	display: grid;
 	gap: $app-gap-2xs;
@@ -143,9 +148,4 @@ $category-picker-focus-clearance: $app-gap-2xs;
 		grid-template-columns: 1fr;
 		max-height: calc($app-shell-control-height * 5);
 	}
-}
-
-.food-category-picker__picked {
-	letter-spacing: $app-letter-spacing-normal;
-	text-transform: none;
 }

@@ -97,6 +97,21 @@
 	padding-left: $app-gap-lg;
 }
 
+.catalog-product-passport__availability {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: $app-gap-xs;
+}
+
+.catalog-product-passport__availability article {
+	display: grid;
+	gap: $app-gap-inline-compact;
+	min-width: 0;
+	padding: $app-gap-sm;
+	background: $app-shell-surface-soft;
+	border-radius: $app-radius-sm;
+}
+
 .catalog-product-passport__revision-history li,
 .catalog-product-passport__revision-history p {
 	overflow-wrap: anywhere;
@@ -111,21 +126,6 @@
 .catalog-product-passport__sources {
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
-}
-
-.catalog-product-passport__availability {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: $app-gap-xs;
-}
-
-.catalog-product-passport__availability article {
-	display: grid;
-	gap: $app-gap-inline-compact;
-	min-width: 0;
-	padding: $app-gap-sm;
-	background: $app-shell-surface-soft;
-	border-radius: $app-radius-sm;
 }
 
 .catalog-product-passport__availability span {
@@ -193,7 +193,7 @@
 
 .catalog-product-passport__action > span,
 .catalog-product-passport__result > span {
-	@include patterns.eyebrow($weight: $app-font-weight-semibold);
+	@include patterns.eyebrow;
 }
 
 .catalog-product-passport__action > p,
@@ -234,20 +234,20 @@
 	overflow-wrap: anywhere;
 }
 
-.catalog-product-passport__ready-message {
-	padding: $app-shell-card-padding-compact;
-	background: $app-success-bg;
-	border-radius: $app-shell-radius-card;
-	color: $app-primary;
-	font-weight: $app-font-weight-semibold;
-}
-
 .catalog-product-passport__reviewed-message {
 	display: grid;
 	gap: $app-gap-xs;
 	padding: $app-shell-card-padding-compact;
 	background: $app-success-bg;
 	border-radius: $app-shell-radius-card;
+}
+
+.catalog-product-passport__ready-message {
+	padding: $app-shell-card-padding-compact;
+	background: $app-success-bg;
+	border-radius: $app-shell-radius-card;
+	color: $app-primary;
+	font-weight: $app-font-weight-semibold;
 }
 
 .catalog-product-passport__reviewed-message p {

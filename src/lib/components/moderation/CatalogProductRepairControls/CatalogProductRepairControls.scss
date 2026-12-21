@@ -9,6 +9,24 @@
 	min-width: 0;
 }
 
+.catalog-product-repairs,
+.catalog-product-repairs__item {
+	gap: $app-gap-sm;
+}
+
+.catalog-product-repairs__item {
+	padding: $app-shell-card-padding-compact;
+	height: 100%;
+	background: $app-shell-surface-soft;
+	border-radius: $app-shell-radius-card;
+	scroll-margin-block: $app-gap-sm;
+}
+
+.catalog-product-repairs__item:focus-visible {
+	outline: $app-focus-outline;
+	outline-offset: $app-focus-outline-offset;
+}
+
 .catalog-product-repairs__stop {
 	display: grid;
 	gap: $app-gap-xs;
@@ -30,31 +48,8 @@
 	text-underline-offset: $app-text-underline-offset;
 }
 
-.catalog-product-repairs,
-.catalog-product-repairs__item {
-	gap: $app-gap-sm;
-}
-
-.catalog-product-repairs__item {
-	padding: $app-shell-card-padding-compact;
-	height: 100%;
-	background: $app-shell-surface-soft;
-	border-radius: $app-shell-radius-card;
-	scroll-margin-block: $app-gap-sm;
-}
-
-.catalog-product-repairs__item:focus-visible {
-	outline: $app-focus-outline;
-	outline-offset: $app-focus-outline-offset;
-}
-
 .catalog-product-repairs__item > header {
 	@include patterns.split-row($align: start);
-}
-
-.catalog-product-repairs__item > p,
-.catalog-product-repairs__results {
-	margin: 0;
 }
 
 .catalog-product-repairs__evidence-check {
@@ -90,6 +85,11 @@
 	grid-template-columns: minmax(0, auto) minmax(0, 1fr);
 	gap: $app-gap-sm;
 	align-items: baseline;
+}
+
+.catalog-product-repairs__item > p,
+.catalog-product-repairs__results {
+	margin: 0;
 }
 
 @media (min-width: $app-breakpoint-privileged-desktop) {

@@ -16,6 +16,13 @@
 	gap: $app-gap-2xs;
 }
 
+.catalog-review-work,
+.catalog-review-work__stack,
+.catalog-review-work__record,
+.catalog-review-work__record form {
+	gap: $app-gap-sm;
+}
+
 .catalog-review-work__heading h2,
 .catalog-review-work__heading p,
 .catalog-review-work__queue-guidance {
@@ -38,11 +45,11 @@
 	border-radius: $app-shell-radius-control;
 }
 
-.catalog-review-work,
-.catalog-review-work__stack,
-.catalog-review-work__record,
-.catalog-review-work__record form {
-	gap: $app-gap-sm;
+.catalog-review-work__record {
+	height: 100%;
+	padding: $app-shell-card-padding-compact;
+	background: $app-shell-surface-soft;
+	border-radius: $app-shell-radius-card;
 }
 
 .catalog-review-work__empty,
@@ -57,27 +64,9 @@
 	margin: 0;
 }
 
-.catalog-review-work__record {
-	height: 100%;
-	padding: $app-shell-card-padding-compact;
-	background: $app-shell-surface-soft;
-	border-radius: $app-shell-radius-card;
-}
-
 .catalog-review-work__record header,
 .catalog-review-work__record--link {
 	@include patterns.split-row($align: start);
-}
-
-.catalog-review-work__record header > div,
-.catalog-review-work__record--link > span {
-	gap: $app-gap-inline-compact;
-}
-
-.catalog-review-work__record a,
-.catalog-review-work__record--link {
-	color: $app-shell-accent-primary;
-	font-weight: $app-font-weight-bold;
 }
 
 .catalog-review-work__record--link {
@@ -97,9 +86,9 @@
 	overflow-wrap: anywhere;
 }
 
-.catalog-review-work__empty {
-	padding: $app-gap-sm;
-	text-align: center;
+.catalog-review-work__record header > div,
+.catalog-review-work__record--link > span {
+	gap: $app-gap-inline-compact;
 }
 
 .catalog-review-work__record .catalog-review-work__decision-heading {
@@ -110,11 +99,6 @@
 	border-radius: $app-shell-radius-control;
 }
 
-.catalog-review-work__decision-heading span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-}
-
 .catalog-review-work__evidence,
 .catalog-review-work__changes,
 .catalog-review-work__changes > section,
@@ -122,6 +106,22 @@
 .catalog-review-work__changes dl {
 	display: grid;
 	gap: $app-gap-xs;
+}
+
+.catalog-review-work__record a,
+.catalog-review-work__record--link {
+	color: $app-shell-accent-primary;
+	font-weight: $app-font-weight-bold;
+}
+
+.catalog-review-work__decision-heading span {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+}
+
+.catalog-review-work__empty {
+	padding: $app-gap-sm;
+	text-align: center;
 }
 
 .catalog-review-work__evidence,

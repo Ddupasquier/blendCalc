@@ -6,37 +6,41 @@ h2 {
 	color: $app-shell-text-primary;
 	line-height: $app-line-height-heading;
 }
+
 h1 {
 	font-size: $app-font-size-hero-title;
 	font-weight: $app-font-weight-semibold;
 	letter-spacing: $app-letter-spacing-tight;
 }
+
 h1 span {
 	display: block;
 }
+
 h2 {
 	font-size: $app-font-size-2xl;
 	font-weight: $app-font-weight-semibold;
 }
+
 p,
 dd {
 	line-height: $app-line-height-body;
 }
+
 p {
 	color: $app-shell-text-muted;
 }
+
 a {
 	color: $app-shell-text-primary;
 	text-underline-offset: $app-text-underline-offset;
 }
+
 a:focus-visible {
 	outline: $app-focus-outline;
 	outline-offset: $app-focus-outline-offset;
 }
-.fine-print,
-.eyebrow {
-	font-size: $app-font-size-sm;
-}
+
 .landing-hero {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -44,22 +48,26 @@ a:focus-visible {
 	gap: calc($app-gap-lg * 3);
 	padding-block: $app-gap-lg calc($app-gap-lg * 2);
 }
+
 .landing-copy {
 	display: grid;
 	align-content: center;
 	gap: $app-gap-lg;
 	min-width: 0;
 }
+
 .landing-intro {
 	max-width: 35ch;
 	font-size: $app-font-size-lg;
 }
+
 .landing-actions {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: $app-gap-lg;
 }
+
 .account-link {
 	display: inline-flex;
 	align-items: center;
@@ -67,40 +75,54 @@ a:focus-visible {
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-medium;
 }
+
+.fine-print,
+.eyebrow {
+	font-size: $app-font-size-sm;
+}
+
 .sample-recipe {
 	min-width: 0;
 	margin: 0;
 }
+
 .sample-recipe__art {
 	border-radius: $app-shell-radius-sheet;
 	background: $app-shell-accent-soft;
 }
+
 figcaption {
 	display: grid;
 	gap: $app-gap-lg;
 	padding: $app-gap-lg $app-gap-sm 0;
 }
+
 .recipe-title {
 	display: flex;
 	align-items: end;
 	justify-content: space-between;
 	gap: $app-gap-md;
 }
+
 .recipe-title > div {
 	display: grid;
 	gap: $app-gap-xs;
 }
+
 .recipe-title h2 {
 	font-size: $app-font-size-xl;
 }
+
 .recipe-title p:last-child,
 .recipe-weight {
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
 }
+
 .recipe-weight {
 	white-space: nowrap;
 }
+
 .recipe-facts {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -108,24 +130,29 @@ figcaption {
 	padding-block: $app-gap-md;
 	border-block: $app-border;
 }
+
 .recipe-facts > div {
 	display: grid;
 	gap: $app-gap-xs;
 }
+
 .recipe-facts dt {
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
 }
+
 .recipe-facts dd {
 	margin: 0;
 	white-space: nowrap;
 	font-size: $app-font-size-xl;
 	font-weight: $app-font-weight-medium;
 }
+
 .recipe-facts dd span {
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-regular;
 }
+
 .recipe-link {
 	display: flex;
 	align-items: center;
@@ -133,15 +160,18 @@ figcaption {
 	flex-wrap: wrap;
 	gap: $app-gap-sm;
 }
+
 .recipe-link p {
 	font-size: $app-font-size-xs;
 }
+
 .recipe-link a {
 	display: inline-flex;
 	align-items: center;
 	min-height: $app-shell-control-height-narrow;
 	font-size: $app-font-size-sm;
 }
+
 .landing-features {
 	display: grid;
 	grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
@@ -149,42 +179,39 @@ figcaption {
 	padding-block: calc($app-gap-lg * 2);
 	border-top: $app-border;
 }
+
 .features-intro {
 	display: grid;
 	gap: $app-gap-md;
 	align-content: start;
 }
+
 .features-intro h2 {
 	max-width: 21ch;
 }
+
 .landing-features dl {
 	display: grid;
 	gap: $app-gap-lg;
 }
+
 .landing-features dl > div {
 	display: grid;
 	grid-template-columns: 7rem minmax(0, 1fr);
 	gap: $app-gap-lg;
 }
+
 .landing-features dt {
 	font-weight: $app-font-weight-medium;
-	// Wrapped terms break evenly instead of stranding a last word.
+	/* Wrapped terms break evenly instead of stranding a last word.*/
 	text-wrap: balance;
 }
+
 .landing-features dd {
 	margin: 0;
 	color: $app-shell-text-muted;
 }
-.landing-information {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: calc($app-gap-lg * 2);
-	padding-block: $app-gap-lg;
-	border-top: $app-border;
-}
-.landing-information p {
-	font-size: $app-font-size-sm;
-}
+
 .landing-guides,
 .landing-maker {
 	display: grid;
@@ -193,6 +220,7 @@ figcaption {
 	padding-block: calc($app-gap-lg * 2);
 	border-top: $app-border;
 }
+
 .landing-guides__intro,
 .landing-maker__copy {
 	display: grid;
@@ -200,9 +228,23 @@ figcaption {
 	gap: $app-gap-md;
 	min-width: 0;
 }
+
+.landing-information {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: calc($app-gap-lg * 2);
+	padding-block: $app-gap-lg;
+	border-top: $app-border;
+}
+
+.landing-information p {
+	font-size: $app-font-size-sm;
+}
+
 .landing-guides h2 {
 	font-size: $app-font-size-xl;
 }
+
 .landing-guides__intro a {
 	display: inline-flex;
 	align-items: center;
@@ -211,7 +253,8 @@ figcaption {
 	min-height: $app-shell-control-height-narrow;
 	font-size: $app-font-size-sm;
 }
-// An even gap, not a minimum height, so wrapped titles keep the same rhythm.
+
+/* An even gap, not a minimum height, so wrapped titles keep the same rhythm.*/
 .landing-guides ul {
 	display: grid;
 	align-content: start;
@@ -220,30 +263,36 @@ figcaption {
 	padding: 0;
 	list-style: none;
 }
+
 .landing-guides li a {
 	font-weight: $app-font-weight-medium;
 }
+
 .landing-maker h2 {
 	font-family: $app-font-family-interface;
 	font-size: $app-font-size-lg;
 	font-weight: $app-font-weight-medium;
 }
+
 .landing-maker p,
 .landing-maker a {
 	font-size: $app-font-size-sm;
 }
+
 .landing-maker__links {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: $app-gap-sm $app-gap-lg;
 }
+
 .landing-maker__links a {
 	display: inline-flex;
 	align-items: center;
 	gap: $app-gap-sm;
 	min-height: $app-shell-control-height-narrow;
 }
+
 @media (max-width: $app-breakpoint-md) {
 	.landing-hero {
 		grid-template-columns: minmax(0, 1fr);
@@ -271,6 +320,7 @@ figcaption {
 		gap: $app-gap-lg;
 	}
 }
+
 @media (max-width: $app-breakpoint-xs) {
 	.landing-copy {
 		gap: $app-gap-md;

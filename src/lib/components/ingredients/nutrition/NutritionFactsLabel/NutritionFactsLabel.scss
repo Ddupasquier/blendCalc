@@ -32,19 +32,19 @@ $facts-label-tight-gap: 0.13rem;
 	border-bottom: 8px solid $nutrition-ink;
 }
 
+.nf-heading-top {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	gap: $app-gap-sm;
+}
+
 .nf-title {
 	font-size: $app-font-size-3xl;
 	font-weight: $app-font-weight-heavy;
 	line-height: $app-line-height-heading;
 	letter-spacing: $app-letter-spacing-data;
 	text-transform: uppercase;
-}
-
-.nf-heading-top {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: start;
-	gap: $app-gap-sm;
 }
 
 .nf-heading-badges {
@@ -70,13 +70,13 @@ $facts-label-tight-gap: 0.13rem;
 	text-transform: none;
 }
 
-.nf-food-row {
-	@include patterns.wrap-row($gap: $app-gap-xs);
-}
-
 .nf-food-details {
 	display: grid;
 	gap: $app-gap-2xs;
+}
+
+.nf-food-row {
+	@include patterns.wrap-row($gap: $app-gap-xs);
 }
 
 .nf-food {
@@ -92,11 +92,6 @@ $facts-label-tight-gap: 0.13rem;
 	border-bottom: 4px solid $nutrition-ink;
 }
 
-.nf-divider {
-	margin: $app-gap-micro 0;
-	border-bottom: 2px solid $nutrition-ink;
-}
-
 .nf-columns {
 	display: flex;
 	align-items: stretch;
@@ -106,6 +101,12 @@ $facts-label-tight-gap: 0.13rem;
 	margin-bottom: $app-gap-2xs;
 }
 
+.nf-list {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
 .vital-list {
 	flex: 0 0 13.75rem;
 	min-width: 11.25rem;
@@ -113,24 +114,6 @@ $facts-label-tight-gap: 0.13rem;
 	padding: 0;
 	padding-right: $facts-label-inset;
 	margin: 0;
-}
-
-.nf-scroll-wrap {
-	display: flex;
-	align-items: stretch;
-	flex: 1 1 0;
-	min-width: 0;
-	max-height: 100%;
-	padding-left: $facts-label-inset;
-	overflow-x: hidden;
-	overflow-y: auto;
-	border-left: $facts-label-heavy-rule solid $nutrition-ink;
-}
-
-.nf-list {
-	padding: 0;
-	margin: 0;
-	list-style: none;
 }
 
 .nf-row {
@@ -180,6 +163,23 @@ $facts-label-tight-gap: 0.13rem;
 	font-size: $app-font-size-xs;
 	font-weight: $app-font-weight-regular;
 	text-transform: uppercase;
+}
+
+.nf-divider {
+	margin: $app-gap-micro 0;
+	border-bottom: 2px solid $nutrition-ink;
+}
+
+.nf-scroll-wrap {
+	display: flex;
+	align-items: stretch;
+	flex: 1 1 0;
+	min-width: 0;
+	max-height: 100%;
+	padding-left: $facts-label-inset;
+	overflow-x: hidden;
+	overflow-y: auto;
+	border-left: $facts-label-heavy-rule solid $nutrition-ink;
 }
 
 .nf-qualitative-notes {

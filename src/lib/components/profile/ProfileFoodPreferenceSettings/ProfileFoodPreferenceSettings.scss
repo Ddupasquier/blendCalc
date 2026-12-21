@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .profile-food-preference-settings,
 form {
@@ -13,11 +14,7 @@ form {
 }
 
 .profile-food-preference-settings__description {
-	margin: 0 0 $app-gap-sm;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-body;
+	@include patterns.help-text($margin: 0 0 $app-gap-sm);
 }
 
 .profile-food-preference-settings__privacy {

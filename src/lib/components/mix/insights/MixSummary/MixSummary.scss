@@ -4,6 +4,7 @@
 .mix-summary {
 	display: none;
 }
+
 .mix-summary--compact {
 	display: grid;
 	align-content: start;
@@ -13,6 +14,7 @@
 	border: 1px solid $app-shell-border-subtle;
 	border-radius: $app-shell-radius-card;
 }
+
 .mix-summary__heading {
 	@include patterns.split-row($align: baseline, $gap: $app-gap-xs);
 	flex-wrap: wrap;
@@ -25,6 +27,7 @@
 		font-size: $app-font-size-sm;
 	}
 }
+
 .mix-summary__nutrients {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -48,6 +51,7 @@
 		font-size: $app-font-size-md;
 	}
 }
+
 /* A label that wraps, such as Total Carbohydrates, must not push its value below*/
 /* its neighbour's, so each nutrient shares its row's label, value and note tracks.*/
 .mix-summary:not(.mix-summary--compact) .mix-summary__nutrients {
@@ -59,10 +63,11 @@
 		padding-block: $app-gap-2xs $app-gap-sm;
 	}
 }
-.mix-summary__settings {
-	display: grid;
-	gap: $app-gap-md;
+
+.mix-summary__label-short {
+	display: none;
 }
+
 .mix-summary__subtotal-label {
 	display: block;
 	color: $app-shell-text-muted;
@@ -70,9 +75,12 @@
 	font-weight: $app-font-weight-regular;
 	line-height: $app-line-height-body;
 }
-.mix-summary__label-short {
-	display: none;
+
+.mix-summary__settings {
+	display: grid;
+	gap: $app-gap-md;
 }
+
 @media (width > $app-breakpoint-xs) {
 	.mix-summary__label-full {
 		position: static;
@@ -83,17 +91,16 @@
 		white-space: normal;
 	}
 }
+
 .mix-summary__servings,
 .mix-summary__choices > div {
 	@include patterns.split-row;
 }
+
 .mix-summary__servings {
 	font-size: $app-font-size-sm;
 }
-.mix-summary__choices {
-	display: grid;
-	gap: $app-gap-xs;
-}
+
 :global(.mix-summary__serving-input) {
 	box-sizing: border-box;
 	width: 5rem;
@@ -108,10 +115,12 @@
 	font-variant-numeric: tabular-nums;
 	text-align: center;
 }
+
 :global(.mix-summary__serving-input:focus-visible) {
 	outline: $app-focus-outline;
 	outline-offset: $app-focus-outline-offset;
 }
+
 .mix-summary__missing {
 	margin-top: $app-gap-xs;
 	font-size: $app-font-size-xs;
@@ -132,17 +141,23 @@
 		margin-top: $app-gap-xs;
 	}
 }
+
 .mix-summary__note {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	line-height: $app-line-height-body;
+	@include patterns.help-text($margin: null);
 }
+
+.mix-summary__choices {
+	display: grid;
+	gap: $app-gap-xs;
+}
+
 .mix-summary__compact-gaps {
 	display: none;
 	ul {
 		padding-inline-start: $app-gap-md;
 	}
 }
+
 @media (max-width: $app-breakpoint-xs) {
 	.mix-summary--compact {
 		gap: $app-gap-xs;
@@ -208,11 +223,13 @@
 		display: inline;
 	}
 }
+
 @media (min-width: $app-breakpoint-sm) {
 	.mix-summary--compact .mix-summary__nutrients {
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
 	}
 }
+
 @media (min-width: $app-breakpoint-desktop) {
 	.mix-summary {
 		display: grid;

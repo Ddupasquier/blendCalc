@@ -3,12 +3,6 @@
 
 $saved-ingredient-symbol-size: 1.15rem;
 
-.saved-recipe-ingredients {
-	display: grid;
-	gap: $app-gap-sm;
-	min-width: 0;
-}
-
 .saved-recipe-ingredients__pills {
 	@include patterns.plain-list($gap: $app-gap-xs);
 	grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -17,11 +11,22 @@ $saved-ingredient-symbol-size: 1.15rem;
 	min-width: 0;
 }
 
+.saved-recipe-ingredients {
+	display: grid;
+	gap: $app-gap-sm;
+	min-width: 0;
+}
+
 .saved-recipe-ingredients__pills li {
 	display: inline-flex;
 	justify-self: start;
 	max-width: 100%;
 	min-width: 0;
+}
+
+:global(.saved-recipe-ingredients__pill) {
+	width: fit-content;
+	max-width: 100%;
 }
 
 .saved-recipe-ingredients__pills li[data-span="5"] {
@@ -38,11 +43,6 @@ $saved-ingredient-symbol-size: 1.15rem;
 
 .saved-recipe-ingredients__pills li[data-span="12"] {
 	grid-column: span 12;
-}
-
-:global(.saved-recipe-ingredients__pill) {
-	width: fit-content;
-	max-width: 100%;
 }
 
 .saved-recipe-ingredients__symbol {

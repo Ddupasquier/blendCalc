@@ -60,10 +60,6 @@
 	background: $app-shell-surface-panel;
 }
 
-.catalog-correction-handoff__outcome[data-tone="warning"] {
-	border: $app-warning-border;
-}
-
 .catalog-correction-handoff__subject,
 .catalog-correction-handoff__current {
 	padding: $app-gap-xs;
@@ -71,9 +67,13 @@
 	background: $app-shell-surface-soft;
 }
 
+.catalog-correction-handoff__outcome[data-tone="warning"] {
+	border: $app-warning-border;
+}
+
 .catalog-correction-handoff__subject > span,
 .catalog-correction-handoff__current > span {
-	@include patterns.eyebrow($letter-spacing: $app-letter-spacing-wide);
+	@include patterns.eyebrow;
 }
 
 .catalog-correction-handoff__current {

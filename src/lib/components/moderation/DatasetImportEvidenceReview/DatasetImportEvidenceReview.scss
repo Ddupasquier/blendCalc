@@ -87,7 +87,7 @@
 
 .dataset-evidence__preview > header span,
 .dataset-evidence__decision-heading > span {
-	@include patterns.eyebrow($letter-spacing: $app-letter-spacing-wide);
+	@include patterns.eyebrow;
 }
 
 .dataset-evidence__preview h2,
