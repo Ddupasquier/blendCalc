@@ -111,6 +111,36 @@ describe("SCSS architecture", () => {
 		expect(violations).toEqual([]);
 	});
 
+	it("keeps spacing and radius values that match a shared token on the token", () => {
+		const tokenValues = (namePattern: RegExp) =>
+			new Set(
+				[...variables.matchAll(/^\$([\w-]+):\s*(\d*\.?\d+(?:rem|px));/gm)]
+					.filter(([, name]) => namePattern.test(name))
+					.map(([, , value]) => value),
+			);
+		const spacingValues = tokenValues(/^app-gap-/);
+		const radiusValues = tokenValues(/radius/);
+		const declarationPattern =
+			/(?:^|[\s;{])((?:padding|margin)(?:-[a-z-]+)?|gap|row-gap|column-gap|border-radius)\s*:\s*([^;{}]+);/g;
+		const rawLengthPattern = /(?<![\w$.#{-])\d*\.?\d+(?:rem|px)\b/g;
+		const violations = applicationStyleFiles.flatMap((path) => {
+			const source = readFileSync(path, "utf8");
+			return [...source.matchAll(declarationPattern)].flatMap(
+				([, property, value]) => {
+					const sharedValues =
+						property === "border-radius" ? radiusValues : spacingValues;
+					return (value.match(rawLengthPattern) ?? [])
+						.filter((length) => sharedValues.has(length))
+						.map((length) => `${path}: ${property} uses ${length}`);
+				},
+			);
+		});
+
+		expect(spacingValues.size).toBeGreaterThan(0);
+		expect(radiusValues.size).toBeGreaterThan(0);
+		expect(violations).toEqual([]);
+	});
+
 	it("keeps every component in a namesake folder", () => {
 		for (const componentPath of componentFiles) {
 			const componentName = basename(componentPath, ".svelte");
