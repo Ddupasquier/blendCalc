@@ -34,7 +34,10 @@ Each recipe uses the shared animated collapse and starts closed.
 The summary leads the card whether it is open or closed. It shows:
 
 - recipe name;
-- total calories when supported by the saved data;
+- total calories when supported by the saved data. Calories and goal percentages use the
+  Recipe page's calculation: a food whose value is in another unit, or whose amount has
+  no exact conversion, is left out instead of estimated, and a number no food supports is
+  not shown;
 - ingredient and recipe-serving counts;
 - a danger `Active recall` pill naming each ingredient in a current official recall,
   whose accessible name lists those foods; it appears for exactly the recipes the
