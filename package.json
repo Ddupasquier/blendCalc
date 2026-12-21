@@ -182,7 +182,8 @@
 			"cross-spawn": "7.1.2"
 		},
 		"@capacitor/cli@8.4.3": {
-			"tar": "8.0.5"
+			"tar": "8.0.5",
+			"plist": "5.2.2"
 		},
 		"@mapbox/node-pre-gyp@2.0.3": {
 			"tar": "8.0.5"
