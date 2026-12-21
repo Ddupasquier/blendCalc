@@ -360,3 +360,29 @@ describe("cloud food-list hydration", () => {
 		expect(food.safetyAlerts).toEqual([recallAlert]);
 	});
 });
+
+describe("whole food list order", () => {
+	it("returns rows newest first whatever order their random ids arrive in", async () => {
+		const { sortFoodListRowsNewestFirst } =
+			await import("$lib/server/user-data/listHydration.server");
+		const rows = [
+			{ id: "0a", created_at: "2026-12-01T10:00:02.000000+00:00" },
+			{ id: "9f", created_at: "2026-12-01T10:00:01.000000+00:00" },
+			{ id: "3c", created_at: "2026-12-01T10:00:03.000000+00:00" },
+			// Foods added together share a creation time; the id settles it.
+			{ id: "7b", created_at: "2026-12-01T10:00:01.000000+00:00" },
+		];
+
+		expect(sortFoodListRowsNewestFirst(rows).map((row) => row.id)).toEqual([
+			"3c",
+			"0a",
+			"9f",
+			"7b",
+		]);
+		expect(
+			sortFoodListRowsNewestFirst([...rows].reverse()).map((row) => row.id),
+		).toEqual(["3c", "0a", "9f", "7b"]);
+		// The caller's rows are left as they were.
+		expect(rows[0].id).toBe("0a");
+	});
+});

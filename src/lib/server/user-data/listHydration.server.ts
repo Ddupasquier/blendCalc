@@ -123,6 +123,22 @@ const hydrateFoodWithSharedProductMetadata = (
 	};
 };
 
+/**
+ * Puts list rows newest first, the default order of the Ingredients page. A
+ * whole list is read in pages keyed by row id, and ids are random, so the rows
+ * arrive in no meaningful order.
+ */
+export const sortFoodListRowsNewestFirst = <
+	Row extends { id: string; created_at: string },
+>(
+	rows: Row[],
+) =>
+	[...rows].sort(
+		(left, right) =>
+			right.created_at.localeCompare(left.created_at) ||
+			right.id.localeCompare(left.id),
+	);
+
 export const hydrateCloudFoodListRows = async (
 	supabase: SupabaseClient<Database>,
 	rows: CloudFoodListHydrationRow[],
