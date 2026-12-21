@@ -36,6 +36,11 @@ import { convertFoodServingMultiplier } from "$lib/utils/serving/servingAmount";
 import { resolveFoodIdentityType } from "$lib/utils/food/identity/foodIdentity";
 import { getCanonicalFoodDescription } from "$lib/utils/food/records/foodRecords";
 
+export type Per100GramNutrientSnapshot = {
+	imported: Record<number, number>;
+	manual: Record<number, number>;
+};
+
 export type ManualEntryFormResetState = {
 	name: string;
 	nameProvenance: NonNullable<FoodItem["nameProvenance"]>;
@@ -46,6 +51,11 @@ export type ManualEntryFormResetState = {
 	servingLabel: string;
 	servingWeightGrams: number | null;
 	usesInternal100GramBasis: boolean;
+	/**
+	 * The per-100 g values a product without a serving arrived with, kept while
+	 * a typed serving weight scales them.
+	 */
+	per100GramNutrientSnapshot: Per100GramNutrientSnapshot | null;
 	serving?: FoodServing;
 	servingMeasureQuantity: number | null;
 	servingMeasureUnit: ServingMeasureUnit;
@@ -106,6 +116,7 @@ export const getManualEntryFormResetState = (): ManualEntryFormResetState => ({
 	servingLabel: "",
 	servingWeightGrams: null,
 	usesInternal100GramBasis: false,
+	per100GramNutrientSnapshot: null,
 	serving: undefined,
 	servingMeasureQuantity: null,
 	servingMeasureUnit: getDefaultServingMeasureUnit("volume") ?? "",
