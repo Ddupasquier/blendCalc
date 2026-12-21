@@ -21,7 +21,9 @@ it from legacy embedded JSON or invent a mass conversion.
 ## Data Ownership
 
 - `nutrient_definitions` owns canonical nutrient identity, number, name, unit, and
-  display/reference metadata.
+  display/reference metadata. A food snapshot can register a nutrient identifier
+  that is new to blendCalc; it can never rename, recode or change the unit of one
+  that already exists.
 - `food_nutrient_measurements` owns one exact-basis value for exactly one parent:
   fridge or shopping-list item, custom food, pending shared-product submission, active
   shared product, shared-product revision, or source observation.
