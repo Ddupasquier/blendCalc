@@ -1,6 +1,7 @@
 @use "../../../../../styles/variables" as *;
 @use "../../../ingredients/card/IngredientCardMediaLane/IngredientCardLayout" as
 	ingredient-card-layout;
+@use "../../../../../styles/patterns" as patterns;
 
 .selected-ingredients-panel__content {
 	display: grid;
@@ -15,7 +16,7 @@
 }
 
 .selected-ingredient-cards {
-	// Cards read this width to decide whether amounts fit beside names.
+	/* Cards read this width to decide whether amounts fit beside names.*/
 	container: mix-ingredient-cards / inline-size;
 	display: grid;
 	grid-auto-rows: max-content;
@@ -30,11 +31,7 @@
 }
 
 .no-results {
-	padding: $app-gap-sm;
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	text-align: center;
+	@include patterns.empty-note;
 }
 
 @media (max-width: $app-breakpoint-xs),

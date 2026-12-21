@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .profile-privileged-tools-dashboard,
 .profile-privileged-tools-dashboard__main,
@@ -40,18 +41,14 @@
 }
 
 .profile-privileged-tools-dashboard__overview header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row;
 }
 
 .profile-privileged-tools-dashboard__overview header > span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-heavy;
-	letter-spacing: $app-letter-spacing-wider;
-	text-transform: uppercase;
+	@include patterns.eyebrow(
+		$weight: $app-font-weight-heavy,
+		$letter-spacing: $app-letter-spacing-wider
+	);
 }
 
 .profile-privileged-tools-dashboard__overview > strong {

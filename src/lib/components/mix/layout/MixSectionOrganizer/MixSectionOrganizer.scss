@@ -1,5 +1,6 @@
 @use "../../../../../styles/variables" as *;
 @use "../../../../utils/animation/motion" as motion;
+@use "../../../../../styles/patterns" as patterns;
 
 .mix-section-organizer {
 	display: grid;
@@ -14,15 +15,7 @@
 }
 
 .visually-hidden {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	padding: 0;
-	margin: -1px;
-	overflow: hidden;
-	white-space: nowrap;
-	border: 0;
-	clip-path: inset(50%);
+	@include patterns.visually-hidden;
 }
 
 .mix-section-organizer__header {
@@ -58,13 +51,9 @@
 }
 
 .mix-section-organizer__list {
-	display: grid;
-	gap: $app-gap-xs;
-	margin: 0;
-	padding: 0;
+	@include patterns.plain-list($gap: $app-gap-xs);
 	overflow: clip;
 	overflow-clip-margin: $app-gap-xs;
-	list-style: none;
 }
 
 .mix-section-organizer__group {
@@ -160,10 +149,7 @@
 }
 
 .mix-section-organizer__actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: $app-gap-2xs;
+	@include patterns.wrap-row($gap: $app-gap-2xs);
 }
 
 .mix-section-organizer__drag-handle {

@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .food-warning-follow-up-list,
 .food-warning-follow-up-list__queue,
@@ -33,10 +34,7 @@
 }
 
 .food-warning-follow-up-list__item header {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: start);
 }
 
 .food-warning-follow-up-list__item header > div {

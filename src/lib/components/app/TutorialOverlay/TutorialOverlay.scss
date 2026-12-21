@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 .first-mix-guide {
 	display: grid;
 	gap: $app-gap-sm;
@@ -51,10 +52,7 @@
 	grid-column: 1 / -1;
 }
 .first-mix-guide__actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: $app-gap-sm;
+	@include patterns.wrap-row;
 }
 .first-mix-guide__details-toggle {
 	display: none;

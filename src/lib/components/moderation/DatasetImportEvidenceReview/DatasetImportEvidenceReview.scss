@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .dataset-evidence,
 .dataset-evidence__summary,
@@ -34,10 +35,7 @@
 
 .dataset-evidence__summary > header,
 .dataset-evidence__preview > header {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: start);
 }
 
 .dataset-evidence__summary span,
@@ -71,11 +69,8 @@
 }
 
 .dataset-evidence__facts dd {
-	min-width: 0;
-	margin: 0;
+	@include patterns.fact-value;
 	font-weight: $app-font-weight-bold;
-	text-align: end;
-	overflow-wrap: anywhere;
 }
 
 .dataset-evidence__facts dd[data-missing="true"] {
@@ -92,11 +87,7 @@
 
 .dataset-evidence__preview > header span,
 .dataset-evidence__decision-heading > span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-wide;
-	text-transform: uppercase;
+	@include patterns.eyebrow($letter-spacing: $app-letter-spacing-wide);
 }
 
 .dataset-evidence__preview h2,

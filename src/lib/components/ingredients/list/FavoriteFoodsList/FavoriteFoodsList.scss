@@ -1,5 +1,6 @@
 @use "../../../../../styles/variables" as *;
 @use "../../card/IngredientCardMediaLane/IngredientCardLayout" as card;
+@use "../../../../../styles/patterns" as patterns;
 .favorite-foods-list {
 	display: grid;
 	gap: $app-gap-md;
@@ -15,11 +16,7 @@
 	color: $app-shell-text-muted;
 }
 .favorite-foods-list ul {
-	display: grid;
-	gap: $app-gap-md;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+	@include patterns.plain-list;
 }
 .favorite-foods-list__card {
 	@include card.frame;

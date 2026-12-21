@@ -1,10 +1,8 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .manual-entry-toggle-row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-md;
+	@include patterns.split-row($gap: $app-gap-md);
 	min-width: 0;
 	padding: $app-shell-card-padding;
 	background: $app-shell-surface-soft;
@@ -33,7 +31,8 @@
 	opacity: 0.78;
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.manual-entry-toggle-row {
 		gap: $app-gap-sm;
 		padding: $app-gap-sm;

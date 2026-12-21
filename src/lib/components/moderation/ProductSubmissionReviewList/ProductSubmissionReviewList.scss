@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .product-submission-review,
 .product-submission-review__heading,
@@ -45,10 +46,7 @@
 }
 
 .product-submission-review__facts dd {
-	min-width: 0;
-	margin: 0;
-	overflow-wrap: anywhere;
-	text-align: end;
+	@include patterns.fact-value;
 }
 
 .product-submission-review__nutrition,
@@ -124,11 +122,7 @@
 }
 
 .product-submission-review__decision-heading span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-wide;
-	text-transform: uppercase;
+	@include patterns.eyebrow($letter-spacing: $app-letter-spacing-wide);
 }
 
 .product-submission-review__decision-heading h3,

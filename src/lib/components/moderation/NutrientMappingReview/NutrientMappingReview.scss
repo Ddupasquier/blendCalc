@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .nutrient-mapping-review,
 .nutrient-mapping-review__summary,
@@ -27,10 +28,7 @@
 }
 
 .nutrient-mapping-review__summary > header {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: start);
 }
 
 .nutrient-mapping-review__summary span,
@@ -56,11 +54,8 @@
 }
 
 .nutrient-mapping-review__facts dd {
-	min-width: 0;
-	margin: 0;
+	@include patterns.fact-value;
 	font-weight: $app-font-weight-bold;
-	text-align: end;
-	overflow-wrap: anywhere;
 }
 
 .nutrient-mapping-review__explanation {
@@ -83,11 +78,7 @@
 }
 
 .nutrient-mapping-review__decision-heading span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-wide;
-	text-transform: uppercase;
+	@include patterns.eyebrow($letter-spacing: $app-letter-spacing-wide);
 }
 
 .nutrient-mapping-review__decision-heading h2,

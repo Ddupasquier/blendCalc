@@ -204,6 +204,7 @@ describe("SCSS architecture", () => {
 
 	it("keeps feature styles out of the global styles folder", () => {
 		expect(readdirSync("src/styles").sort()).toEqual([
+			"_patterns.scss",
 			"_themes.scss",
 			"_variables.scss",
 			"_workspace.scss",

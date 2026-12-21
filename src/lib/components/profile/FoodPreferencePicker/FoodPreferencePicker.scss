@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .preference-editor-card {
 	display: grid;
@@ -22,12 +23,8 @@
 }
 
 .preference-reviewed-results > strong {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-label;
+	@include patterns.eyebrow;
 	line-height: $app-line-height-ui;
-	text-transform: uppercase;
 }
 
 .preference-custom-entry__controls {

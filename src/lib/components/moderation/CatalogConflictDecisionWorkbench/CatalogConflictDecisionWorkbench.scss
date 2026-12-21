@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .catalog-conflict-workbench,
 .catalog-conflict-workbench > ol,
@@ -22,10 +23,7 @@
 }
 
 .catalog-conflict-workbench__heading {
-	display: flex;
-	justify-content: space-between;
-	align-items: start;
-	gap: $app-gap-lg;
+	@include patterns.split-row($align: start, $gap: $app-gap-lg);
 }
 
 .catalog-conflict-workbench__heading > div,
@@ -37,11 +35,7 @@
 
 .catalog-conflict-workbench__heading span,
 .catalog-conflict-workbench__finding > header span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-semibold;
-	letter-spacing: $app-letter-spacing-label;
-	text-transform: uppercase;
+	@include patterns.eyebrow($weight: $app-font-weight-semibold);
 }
 
 .catalog-conflict-workbench h2,
@@ -71,10 +65,7 @@
 }
 
 .catalog-conflict-workbench__comparison article {
-	display: grid;
-	align-content: start;
-	gap: $app-gap-xs;
-	min-width: 0;
+	@include patterns.stack($gap: $app-gap-xs);
 	padding: $app-gap-md;
 	background: $app-shell-surface-soft;
 	border: 1px solid $app-shell-border-subtle;
@@ -150,14 +141,11 @@
 }
 
 .catalog-conflict-workbench__finish {
+	@include patterns.split-row($gap: $app-gap-md);
 	position: sticky;
 	bottom: 0;
-	// Stay above ordinary cards, but below the shared SelectField option menu.
+	/* Stay above ordinary cards, but below the shared SelectField option menu.*/
 	z-index: 1;
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	gap: $app-gap-md;
 	padding: $app-gap-md;
 	background: $app-shell-surface-panel;
 	border: 1px solid $app-shell-border-subtle;

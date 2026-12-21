@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .catalog-product-repairs,
 .catalog-product-repairs__item,
@@ -48,10 +49,7 @@
 }
 
 .catalog-product-repairs__item > header {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: start);
 }
 
 .catalog-product-repairs__item > p,

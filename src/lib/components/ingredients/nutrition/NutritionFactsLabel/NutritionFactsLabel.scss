@@ -1,5 +1,6 @@
 @use "../../../../../styles/variables" as *;
 @use "../../../../../styles/themes";
+@use "../../../../../styles/patterns" as patterns;
 
 $nutrition-paper: #fff;
 $nutrition-ink: #111;
@@ -70,10 +71,7 @@ $facts-label-tight-gap: 0.13rem;
 }
 
 .nf-food-row {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: $app-gap-xs;
+	@include patterns.wrap-row($gap: $app-gap-xs);
 }
 
 .nf-food-details {
@@ -136,10 +134,7 @@ $facts-label-tight-gap: 0.13rem;
 }
 
 .nf-row {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: baseline);
 	padding: $facts-label-tight-gap 0.1rem;
 	color: $nutrition-ink;
 	font-size: $app-font-size-md;

@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .mix-summary {
 	display: none;
@@ -13,11 +14,8 @@
 	border-radius: $app-shell-radius-card;
 }
 .mix-summary__heading {
-	display: flex;
+	@include patterns.split-row($align: baseline, $gap: $app-gap-xs);
 	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: $app-gap-xs;
 	h2 {
 		font-size: $app-font-size-lg;
 		font-family: $app-font-family-display;
@@ -50,8 +48,8 @@
 		font-size: $app-font-size-md;
 	}
 }
-// A label that wraps, such as Total Carbohydrates, must not push its value below
-// its neighbour's, so each nutrient shares its row's label, value and note tracks.
+/* A label that wraps, such as Total Carbohydrates, must not push its value below*/
+/* its neighbour's, so each nutrient shares its row's label, value and note tracks.*/
 .mix-summary:not(.mix-summary--compact) .mix-summary__nutrients {
 	row-gap: 0;
 	> div {
@@ -87,10 +85,7 @@
 }
 .mix-summary__servings,
 .mix-summary__choices > div {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row;
 }
 .mix-summary__servings {
 	font-size: $app-font-size-sm;
@@ -164,10 +159,10 @@
 		}
 	}
 	.mix-summary--compact .mix-summary__nutrients {
-		// Every tracked value stays visible and keeps its number beside its unit. A
-		// nutrient takes a quarter of the row, and a long value widens its cell while
-		// its neighbours narrow to their own width. A value too long to fit beside the
-		// others starts the next row instead of splitting.
+		/* Every tracked value stays visible and keeps its number beside its unit. A*/
+		/* nutrient takes a quarter of the row, and a long value widens its cell while*/
+		/* its neighbours narrow to their own width. A value too long to fit beside the*/
+		/* others starts the next row instead of splitting.*/
 		display: flex;
 		flex-wrap: wrap;
 		gap: $app-gap-xs;
@@ -179,8 +174,8 @@
 			max-width: calc((100% - 3 * #{$app-gap-xs}) / 4);
 			padding-block: 0;
 		}
-		// With a fifth nutrient, each cell starts just over a fifth of the row, so at
-		// most four share one and the fifth starts a second row.
+		/* With a fifth nutrient, each cell starts just over a fifth of the row, so at*/
+		/* most four share one and the fifth starts a second row.*/
 		&:has(> div:nth-child(5)) > div {
 			flex-basis: calc((100% - 4 * #{$app-gap-xs}) / 5 + 1px);
 		}
@@ -192,8 +187,8 @@
 			font-size: $app-font-size-xs;
 			line-height: $app-line-height-compact;
 		}
-		// Values share a baseline along the bottom of their row, so a label that
-		// wraps costs a second line only in the row where it happens.
+		/* Values share a baseline along the bottom of their row, so a label that*/
+		/* wraps costs a second line only in the row where it happens.*/
 		dd {
 			margin-top: auto;
 			font-size: $app-font-size-md;

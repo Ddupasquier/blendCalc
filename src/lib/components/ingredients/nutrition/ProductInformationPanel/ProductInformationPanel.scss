@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .product-information-panel {
 	display: grid;
@@ -54,11 +55,7 @@
 }
 
 .product-information-panel dt {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-label;
-	text-transform: uppercase;
+	@include patterns.eyebrow($size: $app-font-size-sm);
 }
 
 .product-information-panel dd,
@@ -80,10 +77,7 @@
 }
 
 .product-information-panel__links {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: $app-gap-md;
+	@include patterns.wrap-row($gap: $app-gap-md);
 }
 
 .product-information-panel a {

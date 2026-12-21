@@ -95,6 +95,7 @@ src/
 │       └── animation/       Shared motion timing, accessibility, and reusable behaviors
 ├── routes/                  URL routes, loading, and high-level orchestration
 └── styles/
+    ├── _patterns.scss       Named looks shared by several components
     ├── _themes.scss         Runtime light/dark semantic color values
     ├── _variables.scss      App-wide SCSS design-token roles only
     └── _workspace.scss      Shared desktop dimensions and breakpoints

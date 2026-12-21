@@ -1099,6 +1099,19 @@ components/<domain>/<Component>/
 Only create the SCSS or type file when the component needs it.
 
 - `_variables.scss` owns values shared by independent components.
+- [`src/styles/_patterns.scss`](../../src/styles/_patterns.scss) owns looks shared by
+  independent components, as named mixins: `help-text`, `eyebrow`, `truncate`,
+  `empty-note`, `fact-value`, `visually-hidden`, `split-row`, `wrap-row`, `stack`,
+  `plain-list` and `soft-card`. A sheet states what an element is with
+  `@include patterns.<name>` and adds only what is particular to it.
+- Every style decision has one owner. Do not write out a look that a pattern already
+  names, and do not copy a block of declarations into a second sheet: when a second
+  component needs the same look, name it in `_patterns.scss` and include it from both.
+  Changing a look then means editing one place.
+- A sheet reads top to bottom: its `@use` lines, its own variables, the component root,
+  then its parts in the order they appear in the markup, with size and input-mode
+  overrides last. A selector is written once per sheet, never split across two blocks,
+  and a class name is styled by one sheet only.
 - A component's paired SCSS owns its unique colors, dimensions, masks, radii, motion
   sequence, and layout calculations. Shared motion timing and easing come from the
   animation catalog rather than local literals.

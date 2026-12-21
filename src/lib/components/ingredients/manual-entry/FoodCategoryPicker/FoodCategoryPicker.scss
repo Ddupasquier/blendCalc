@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 $category-picker-focus-clearance: $app-gap-2xs;
 
@@ -25,11 +26,8 @@ $category-picker-focus-clearance: $app-gap-2xs;
 }
 
 .food-category-picker__trigger-label {
+	@include patterns.truncate;
 	color: $app-shell-text-primary;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .food-category-picker__panel {
@@ -98,11 +96,7 @@ $category-picker-focus-clearance: $app-gap-2xs;
 .food-category-picker__helper,
 .food-category-picker__empty,
 .food-category-picker__group-heading small {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text;
 }
 
 .food-category-picker__group-heading {

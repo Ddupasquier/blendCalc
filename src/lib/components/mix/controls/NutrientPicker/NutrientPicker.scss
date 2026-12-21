@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .nutrient-picker {
 	min-width: 0;
@@ -17,11 +18,7 @@
 }
 
 .nutrient-picker__empty {
-	margin: 0;
-	padding: $app-gap-sm;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	text-align: center;
+	@include patterns.empty-note;
 }
 
 .nutrient-picker__goal-setup {

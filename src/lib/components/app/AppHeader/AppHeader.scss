@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .app-header {
 	position: sticky;
@@ -11,14 +12,11 @@
 	border-bottom: 1px solid $app-shell-border-subtle;
 }
 
-// The brand keeps its full width. When enlarged text leaves no room for the actions
-// beside it, they wrap to a second row instead of covering the wordmark.
+/* The brand keeps its full width. When enlarged text leaves no room for the actions*/
+/* beside it, they wrap to a second row instead of covering the wordmark.*/
 .app-header__inner {
-	display: flex;
+	@include patterns.split-row($gap: $app-gap-md);
 	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-md;
 	width: min(100%, $app-shell-content-max-width);
 	min-height: $app-shell-header-height;
 	min-width: 0;
@@ -29,7 +27,7 @@
 	box-sizing: border-box;
 }
 
-// The wordmark looks the same; the link's tap area fills the header's 44 px row.
+/* The wordmark looks the same; the link's tap area fills the header's 44 px row.*/
 .app-header__brand {
 	display: inline-flex;
 	align-items: center;
