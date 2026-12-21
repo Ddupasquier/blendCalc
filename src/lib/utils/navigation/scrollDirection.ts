@@ -49,11 +49,8 @@ export const createScrollDirectionTracker = ({
 
 	const update = (scrollTop: number): ScrollDirection | null => {
 		const nextScrollTop = normalizeScrollTop(scrollTop);
-		if (paused) {
-			rebase(nextScrollTop);
-			return null;
-		}
-
+		// The top always reveals, even while paused: nothing is left to scroll
+		// there, so a header hidden at the top could never be brought back.
 		if (nextScrollTop <= topBoundary) {
 			previousScrollTop = nextScrollTop;
 			directionAnchor = nextScrollTop;
@@ -61,6 +58,11 @@ export const createScrollDirectionTracker = ({
 			if (reportedDirection === "up") return null;
 			reportedDirection = "up";
 			return "up";
+		}
+
+		if (paused) {
+			rebase(nextScrollTop);
+			return null;
 		}
 
 		if (nextScrollTop === previousScrollTop) return null;
