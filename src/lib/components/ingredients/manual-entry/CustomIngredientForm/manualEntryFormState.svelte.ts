@@ -83,6 +83,24 @@ export const createManualEntryFormState = () => {
 		nutrientFields: ManualEntryNutrientDefinition[],
 	) => {
 		if (serving) {
+			// A scan without a serving holds its values per 100 g. The label's
+			// values are per serving, so the earlier ones move to that serving
+			// before the two are mixed.
+			if (data.usesInternal100GramBasis) {
+				const toServing = (value: number) =>
+					Math.round(((value * serving.gramWeight) / 100) * 1000) / 1000;
+				data.importedNutrients = data.importedNutrients.map((nutrient) =>
+					Number.isFinite(nutrient.value)
+						? { ...nutrient, value: toServing(nutrient.value) }
+						: nutrient,
+				);
+				data.manualNutrientValues = Object.fromEntries(
+					Object.entries(data.manualNutrientValues).map(([id, value]) => [
+						id,
+						typeof value === "number" ? toServing(value) : value,
+					]),
+				);
+			}
 			data.servingWeightGrams = serving.gramWeight;
 			data.servingLabel = serving.label;
 			markFieldAsUserEntered("serving");

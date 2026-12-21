@@ -432,7 +432,7 @@ test("guest label entry adds directly to the Mix without private saving or produ
 		dialog.getByRole("region", { name: "Scan nutrition label", exact: true }),
 	).toHaveCount(0);
 	await expect(
-		dialog.getByRole("button", { name: "Read label", exact: true }),
+		dialog.getByRole("region", { name: "Read a label photo", exact: true }),
 	).toHaveCount(0);
 	await dialog
 		.getByRole("spinbutton", { name: /calories|energy/i })

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import NutritionLabelOcrInput from "$lib/components/ingredients/manual-entry/NutritionLabelOcrInput/NutritionLabelOcrInput.svelte";
 import type { NutritionLabelOcrJobRunner } from "$lib/components/ingredients/manual-entry/NutritionLabelOcrInput/types";
 import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
+import type { NutrientRelationshipRule } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
 import type { NutritionLabelOcrMapping } from "$lib/utils/food/ocr/nutritionLabelOcr";
 
 const mappings: NutritionLabelOcrMapping[] = [
@@ -51,6 +52,7 @@ const nutrientFields = [
 	nutrientField(1004, "Total Fat (g)", "G"),
 	nutrientField(1005, "Total Carbohydrates (g)", "G"),
 	nutrientField(1003, "Protein (g)", "G"),
+	nutrientField(1258, "Saturated Fat (g)", "G"),
 	nutrientField(1114, "Vitamin D (D2 + D3) (mcg)", "UG"),
 ];
 
@@ -58,305 +60,255 @@ const photo = new File(["label"], "nutrition-label.png", {
 	type: "image/png",
 });
 
-describe("NutritionLabelOcrInput", () => {
-	it("sends the adjusted crop to background recognition and waits for explicit review", async () => {
-		const onPhotoChange = vi.fn();
-		const onApply = vi.fn();
-		const runJob = vi.fn().mockResolvedValue({
-			jobId: "01234567-89ab-4cde-8f01-23456789abcd",
-			result: {
-				candidates: [
-					{
-						nutrientId: 1008,
-						nutrientName: "Calories",
-						value: 120,
-						unitName: "KCAL",
-					},
-					{
-						nutrientId: 1004,
-						nutrientName: "Total Fat",
-						value: 2,
-						unitName: "G",
-					},
-				],
-				qualitativeFacts: [],
-				serving: { label: "1 cup", gramWeight: 240 },
-				confidence: 91,
-			},
-		});
+const saturatedFatRule: NutrientRelationshipRule = {
+	id: "saturated-fat-within-total-fat",
+	parentNutrientId: 1004,
+	childNutrientId: 1258,
+	parentLabel: "Total Fat",
+	childLabel: "Saturated Fat",
+	relationship: "child_must_not_exceed_parent",
+	severity: "error",
+	issueCode: "NUTRIENT_CHILD_EXCEEDS_PARENT",
+	requiresParent: false,
+	tolerance: 0,
+};
 
-		const { rerender } = render(NutritionLabelOcrInput, {
-			props: {
-				mappings,
-				nutrientFields,
-				photo: null,
-				runJob,
-				onPhotoChange,
-				onApply,
-			},
-		});
-		await fireEvent.change(
-			screen.getByLabelText("Choose existing nutrition facts photo"),
-			{ target: { files: [photo] } },
-		);
-		expect(onPhotoChange).toHaveBeenCalledWith(photo);
+const amount = (nutrientId: number, value: number, unitName = "G") => ({
+	nutrientId,
+	nutrientName: String(nutrientId),
+	value,
+	unitName,
+});
 
-		await rerender({
+const completedJob = (
+	candidates: ReturnType<typeof amount>[],
+	serving: { label: string; gramWeight: number } | null = {
+		label: "1 cup",
+		gramWeight: 240,
+	},
+) => ({
+	jobId: "01234567-89ab-4cde-8f01-23456789abcd",
+	result: { candidates, qualitativeFacts: [], serving, confidence: 91 },
+});
+
+const choosePhoto = () =>
+	fireEvent.change(
+		screen.getByLabelText("Choose existing nutrition facts photo"),
+		{ target: { files: [photo] } },
+	);
+
+const renderReader = (
+	runJob: NutritionLabelOcrJobRunner,
+	relationshipRules: NutrientRelationshipRule[] = [],
+) => {
+	const onPhotoChange = vi.fn();
+	const onApply = vi.fn();
+	render(NutritionLabelOcrInput, {
+		props: {
 			mappings,
 			nutrientFields,
-			photo,
+			relationshipRules,
+			photo: null,
 			runJob,
 			onPhotoChange,
 			onApply,
-		});
-		await fireEvent.input(screen.getByLabelText("Left edge"), {
-			target: { value: "20" },
-		});
-		await fireEvent.click(screen.getByRole("button", { name: "Read label" }));
+		},
+	});
+	return { onPhotoChange, onApply };
+};
 
-		await waitFor(() => {
-			expect(screen.getByText("Calories: 120 kcal")).toBeInTheDocument();
-		});
-		expect(onApply).not.toHaveBeenCalled();
+describe("NutritionLabelOcrInput", () => {
+	it("reads the whole photo as soon as it is chosen and fills the form", async () => {
+		const runJob = vi
+			.fn()
+			.mockResolvedValue(
+				completedJob([
+					amount(1008, 120, "KCAL"),
+					amount(1004, 2),
+					amount(1005, 20),
+					amount(1003, 5),
+				]),
+			);
+		const { onPhotoChange, onApply } = renderReader(runJob);
+
+		await choosePhoto();
+
+		expect(onPhotoChange).toHaveBeenCalledWith(photo);
+		await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
 		expect(runJob).toHaveBeenCalledWith(
 			expect.objectContaining({
 				file: photo,
-				crop: { left: 0.2, top: 0, right: 1, bottom: 1 },
+				crop: { left: 0, top: 0, right: 1, bottom: 1 },
 			}),
-		);
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Use selected values" }),
 		);
 		expect(onApply).toHaveBeenCalledWith({
 			candidates: [
-				expect.objectContaining({ nutrientId: 1008, value: 120 }),
-				expect.objectContaining({ nutrientId: 1004, value: 2 }),
+				amount(1008, 120, "KCAL"),
+				amount(1004, 2),
+				amount(1005, 20),
+				amount(1003, 5),
 			],
 			qualitativeFacts: [],
 			serving: { label: "1 cup", gramWeight: 240 },
 		});
-	});
-
-	it("keeps the crop and form available while background recognition is cancelled", async () => {
-		const runJob: NutritionLabelOcrJobRunner = ({
-			onPrepared,
-			onJobId,
-			onStatus,
-			onUploadProgress,
-			signal,
-		}) =>
-			new Promise<Awaited<ReturnType<NutritionLabelOcrJobRunner>>>(
-				(_resolve, reject) => {
-					onPrepared?.();
-					onUploadProgress?.(0.5);
-					onJobId?.("01234567-89ab-4cde-8f01-23456789abcd");
-					onStatus?.("running");
-					signal?.addEventListener("abort", () => reject(signal.reason), {
-						once: true,
-					});
-				},
-			);
-		render(NutritionLabelOcrInput, {
-			props: {
-				mappings,
-				nutrientFields,
-				photo,
-				runJob,
-				onPhotoChange: vi.fn(),
-				onApply: vi.fn(),
-			},
-		});
-
-		await fireEvent.click(screen.getByRole("button", { name: "Read label" }));
-		expect(
-			await screen.findByText("Reading the label in the background…"),
-		).toBeInTheDocument();
-		expect(screen.getByRole("progressbar")).not.toHaveAttribute("value");
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Stop label scan" }),
-		);
-		await waitFor(() =>
-			expect(screen.getByRole("button", { name: "Read label" })).toBeEnabled(),
-		);
-		expect(
-			screen.getByAltText("Selected nutrition label crop preview"),
-		).toBeInTheDocument();
-		expect(screen.queryByText(/could not be read/i)).not.toBeInTheDocument();
-	});
-
-	it("keeps manual entry and the selected crop available after a timeout", async () => {
-		const runJob = vi
-			.fn()
-			.mockRejectedValue(
-				new DOMException("Recognition timed out", "TimeoutError"),
-			);
-		render(NutritionLabelOcrInput, {
-			props: {
-				mappings,
-				nutrientFields,
-				photo,
-				runJob,
-				onPhotoChange: vi.fn(),
-				onApply: vi.fn(),
-			},
-		});
-
-		await fireEvent.click(screen.getByRole("button", { name: "Read label" }));
-		await screen.findByText(/The label scan took too long and was stopped/i);
-		expect(screen.getByRole("button", { name: "Read label" })).toBeEnabled();
-		expect(
-			screen.getByAltText("Selected nutrition label crop preview"),
-		).toBeInTheDocument();
-	});
-
-	it("names suggestions as the form does and leaves disagreeing calories unchecked", async () => {
-		const onApply = vi.fn();
-		const runJob = vi.fn().mockResolvedValue({
-			jobId: "01234567-89ab-4cde-8f01-23456789abcd",
-			result: {
-				candidates: [
-					{
-						nutrientId: 1008,
-						nutrientName: "Energy",
-						value: 2,
-						unitName: "KCAL",
-					},
-					{
-						nutrientId: 1004,
-						nutrientName: "Total lipid (fat)",
-						value: 8,
-						unitName: "G",
-					},
-					{
-						nutrientId: 1005,
-						nutrientName: "Carbohydrate, by difference",
-						value: 37,
-						unitName: "G",
-					},
-					{
-						nutrientId: 1003,
-						nutrientName: "Protein",
-						value: 3,
-						unitName: "G",
-					},
-					{
-						nutrientId: 1114,
-						nutrientName: "Vitamin D (D2 + D3)",
-						value: 2,
-						unitName: "UG",
-					},
-					{
-						nutrientId: 1092,
-						nutrientName: "Potassium, K",
-						value: 235,
-						unitName: "MG",
-					},
-				],
-				qualitativeFacts: [],
-				serving: null,
-				confidence: 91,
-			},
-		});
-		render(NutritionLabelOcrInput, {
-			props: {
-				mappings,
-				nutrientFields,
-				photo,
-				runJob,
-				onPhotoChange: vi.fn(),
-				onApply,
-			},
-		});
-
-		await fireEvent.click(screen.getByRole("button", { name: "Read label" }));
-
-		expect(
-			await screen.findByRole("checkbox", { name: "Calories: 2 kcal" }),
-		).not.toBeChecked();
-		expect(
-			screen.getByRole("checkbox", { name: "Total Fat: 8 g" }),
-		).toBeChecked();
-		expect(
-			screen.getByRole("checkbox", { name: "Total Carbohydrates: 37 g" }),
-		).toBeChecked();
-		expect(
-			screen.getByRole("checkbox", { name: "Vitamin D (D2 + D3): 2 mcg" }),
-		).toBeChecked();
-		// The form has no potassium field here, so the value could not be applied.
-		expect(screen.queryByText(/235/)).not.toBeInTheDocument();
-		expect(
-			screen.queryByText(/Energy|lipid|by difference/),
-		).not.toBeInTheDocument();
-		expect(screen.getByText("Check the calories")).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				/Calories read as 2 kcal, but the fat, carbohydrate and protein read from this label add up to about 232 kcal\./,
+				"Filled in 5 values from your photo. Compare them with the package.",
 			),
 		).toBeInTheDocument();
+		expect(screen.queryByText("Check these on the package")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Read label" })).toBeNull();
+		expect(screen.queryByLabelText("Left edge")).toBeNull();
+	});
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Use selected values" }),
-		);
-		expect(onApply).toHaveBeenCalledWith({
-			candidates: [
-				expect.objectContaining({ nutrientId: 1004, value: 8 }),
-				expect.objectContaining({ nutrientId: 1005, value: 37 }),
-				expect.objectContaining({ nutrientId: 1003, value: 3 }),
-				expect.objectContaining({ nutrientId: 1114, value: 2 }),
-			],
+	it("holds back a part larger than its total until the person ticks it", async () => {
+		const runJob = vi
+			.fn()
+			.mockResolvedValue(
+				completedJob([
+					amount(1008, 120, "KCAL"),
+					amount(1004, 2),
+					amount(1005, 20),
+					amount(1003, 5),
+					amount(1258, 9),
+				]),
+			);
+		const { onApply } = renderReader(runJob, [saturatedFatRule]);
+
+		await choosePhoto();
+
+		await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
+		expect(
+			onApply.mock.calls[0][0].candidates.map(
+				(candidate: { nutrientId: number }) => candidate.nutrientId,
+			),
+		).toEqual([1008, 1004, 1005, 1003]);
+		const held = screen.getByRole("checkbox", {
+			name: "Saturated Fat: 9 g (more than Total Fat, 2 g)",
+		});
+		expect(held).not.toBeChecked();
+		const useChecked = screen.getByRole("button", {
+			name: "Use checked values",
+		});
+		expect(useChecked).toBeDisabled();
+
+		await fireEvent.click(held);
+		await fireEvent.click(useChecked);
+
+		expect(onApply).toHaveBeenLastCalledWith({
+			candidates: [amount(1258, 9)],
 			qualitativeFacts: [],
 			serving: null,
 		});
+		expect(
+			screen.getByText("Added 1 more value you checked."),
+		).toBeInTheDocument();
 	});
 
-	it("keeps agreeing calories checked without a warning", async () => {
-		const runJob = vi.fn().mockResolvedValue({
-			jobId: "01234567-89ab-4cde-8f01-23456789abcd",
-			result: {
-				candidates: [
-					{
-						nutrientId: 1008,
-						nutrientName: "Energy",
-						value: 230,
-						unitName: "KCAL",
-					},
-					{ nutrientId: 1004, nutrientName: "Fat", value: 8, unitName: "G" },
-					{
-						nutrientId: 1005,
-						nutrientName: "Carbohydrate",
-						value: 37,
-						unitName: "G",
-					},
-					{
-						nutrientId: 1003,
-						nutrientName: "Protein",
-						value: 3,
-						unitName: "G",
-					},
-				],
-				qualitativeFacts: [],
-				serving: null,
-				confidence: 91,
-			},
-		});
-		render(NutritionLabelOcrInput, {
-			props: {
-				mappings,
-				nutrientFields,
-				photo,
-				runJob,
-				onPhotoChange: vi.fn(),
-				onApply: vi.fn(),
-			},
-		});
+	it("holds back Calories that disagree with the label's own macros", async () => {
+		const runJob = vi
+			.fn()
+			.mockResolvedValue(
+				completedJob([
+					amount(1008, 900, "KCAL"),
+					amount(1004, 2),
+					amount(1005, 20),
+					amount(1003, 5),
+				]),
+			);
+		const { onApply } = renderReader(runJob);
 
-		await fireEvent.click(screen.getByRole("button", { name: "Read label" }));
+		await choosePhoto();
 
+		await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
 		expect(
-			await screen.findByRole("checkbox", { name: "Calories: 230 kcal" }),
-		).toBeChecked();
-		expect(screen.queryByText("Check the calories")).not.toBeInTheDocument();
+			onApply.mock.calls[0][0].candidates.map(
+				(candidate: { nutrientId: number }) => candidate.nutrientId,
+			),
+		).toEqual([1004, 1005, 1003]);
+		expect(
+			screen.getByRole("checkbox", { name: /^Calories: 900 kcal \(/ }),
+		).not.toBeChecked();
+	});
+
+	it("names the core values the photo did not give", async () => {
+		const runJob = vi
+			.fn()
+			.mockResolvedValue(
+				completedJob([amount(1008, 120, "KCAL"), amount(1004, 2)], null),
+			);
+		renderReader(runJob);
+
+		await choosePhoto();
+
+		await waitFor(() =>
+			expect(
+				screen.getByText(
+					"Not read from the photo: Total Carbohydrates, Protein. Type them from the package.",
+				),
+			).toBeInTheDocument(),
+		);
+		expect(
+			screen.getByText(
+				"Filled in 2 values from your photo. Compare them with the package.",
+			),
+		).toBeInTheDocument();
+	});
+
+	it("says so and changes nothing when the photo gives no values", async () => {
+		const runJob = vi.fn().mockResolvedValue(completedJob([], null));
+		const { onApply } = renderReader(runJob);
+
+		await choosePhoto();
+
+		await waitFor(() =>
+			expect(
+				screen.getByText(
+					"No nutrition values could be read from this photo. Retake it, or type the values below.",
+				),
+			).toBeInTheDocument(),
+		);
+		expect(onApply).not.toHaveBeenCalled();
+	});
+
+	it("stops a read in progress without changing the form", async () => {
+		const runJob: NutritionLabelOcrJobRunner = vi.fn(
+			({ signal }) =>
+				new Promise<never>((_resolve, reject) => {
+					signal?.addEventListener("abort", () => reject(signal.reason), {
+						once: true,
+					});
+				}),
+		);
+		const { onApply } = renderReader(runJob);
+
+		await choosePhoto();
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Stop reading" }),
+		);
+
+		await waitFor(() =>
+			expect(screen.queryByRole("button", { name: "Stop reading" })).toBeNull(),
+		);
+		expect(onApply).not.toHaveBeenCalled();
+		expect(screen.queryByText("Label photo needs attention")).toBeNull();
+	});
+
+	it("keeps typing available after a timeout", async () => {
+		const runJob = vi
+			.fn()
+			.mockRejectedValue(new DOMException("Timed out", "TimeoutError"));
+		const { onApply } = renderReader(runJob);
+
+		await choosePhoto();
+
+		await waitFor(() =>
+			expect(
+				screen.getByText(
+					"Reading the label took too long and was stopped. Retake the photo, or type the values below.",
+				),
+			).toBeInTheDocument(),
+		);
+		expect(onApply).not.toHaveBeenCalled();
 	});
 });

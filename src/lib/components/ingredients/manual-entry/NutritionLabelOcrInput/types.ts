@@ -1,4 +1,5 @@
 import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
+import type { NutrientRelationshipRule } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
 import type { NutritionLabelOcrMapping } from "$lib/utils/food/ocr/nutritionLabelOcr";
 import type { NormalizedImageCrop } from "$lib/utils/food/images/selectedImagePreview";
 import type { NutritionLabelOcrApplyPayload } from "../formTypes";
@@ -22,6 +23,14 @@ export type NutritionLabelOcrInputProps = {
 	/** Every nutrient field of the form: suggestions use its names and skip nutrients it lacks. */
 	nutrientFields: ManualEntryNutrientDefinition[];
 	photo: File | null;
+	/** Part-of-total rules from the catalog; a read value that breaks one is held back. */
+	relationshipRules?: NutrientRelationshipRule[];
+	/** Keeps element ids apart when the reader appears twice, as on the scan card. */
+	idPrefix?: string;
+	/** Leave the heading out where the surrounding card already asks for the photo. */
+	hideHeading?: boolean;
+	/** True for an alcoholic drink, whose Calories exceed what its macros explain. */
+	caloriesMayExceedMacros?: boolean;
 	runJob?: NutritionLabelOcrJobRunner;
 	onPhotoChange: (file: File | null) => void;
 	onApply: (payload: NutritionLabelOcrApplyPayload) => void;
