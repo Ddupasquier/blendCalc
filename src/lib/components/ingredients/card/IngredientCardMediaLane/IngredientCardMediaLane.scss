@@ -3,7 +3,7 @@
 .ingredient-card-media-lane {
 	position: absolute;
 	z-index: 0;
-	inset-block-start: var(--ingredient-card-media-offset);
+	inset-block-start: 0;
 	inset-inline-start: 0;
 	display: block;
 	box-sizing: border-box;

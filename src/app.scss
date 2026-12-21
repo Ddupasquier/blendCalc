@@ -66,7 +66,7 @@ p {
 	min-height: 100dvh;
 	margin: 0 auto;
 	padding: 0;
-	padding-bottom: 2rem;
+	padding-bottom: $app-gap-lg;
 	background: $app-shell-surface-page;
 }
 
@@ -142,7 +142,7 @@ button {
 	line-height: $app-button-line-height;
 	border: none;
 	border-radius: $app-radius-sm;
-	padding: $app-gap-sm 0.85rem;
+	padding: $app-gap-sm $app-shell-control-padding-x;
 	transition:
 		background motion.$duration-state motion.$easing-standard,
 		transform motion.$duration-press motion.$easing-standard;

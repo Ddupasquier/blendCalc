@@ -80,7 +80,7 @@ $public-article-reading-width: 48rem;
 		:is(.public-article__header, .public-article__section) > :is(p, ol, ul) a
 	) {
 		color: $app-shell-text-primary;
-		text-underline-offset: 0.2em;
+		text-underline-offset: $app-text-underline-offset;
 	}
 
 	:global(
@@ -123,7 +123,7 @@ $public-article-reading-width: 48rem;
 	display: inline-flex;
 	align-items: center;
 	min-height: $app-shell-control-height-narrow;
-	text-underline-offset: 0.2em;
+	text-underline-offset: $app-text-underline-offset;
 }
 
 h1 {
@@ -168,7 +168,7 @@ h1 {
 	justify-self: start;
 	color: $app-shell-text-primary;
 	font-weight: $app-font-weight-semibold;
-	text-underline-offset: 0.2em;
+	text-underline-offset: $app-text-underline-offset;
 }
 
 .public-article__guides span {

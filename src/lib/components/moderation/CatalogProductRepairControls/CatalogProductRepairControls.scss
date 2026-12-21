@@ -26,7 +26,7 @@
 	width: fit-content;
 	color: $app-shell-accent-primary;
 	font-weight: $app-font-weight-semibold;
-	text-underline-offset: 0.18em;
+	text-underline-offset: $app-text-underline-offset;
 }
 
 .catalog-product-repairs,

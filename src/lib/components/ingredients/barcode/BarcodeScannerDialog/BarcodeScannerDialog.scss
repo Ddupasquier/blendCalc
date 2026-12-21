@@ -114,7 +114,7 @@ $scanner-target-corner-height: 2.3rem;
 }
 
 .barcode-scanner__status {
-	padding: 0.55rem 0.85rem;
+	padding: $app-gap-sm $app-shell-control-padding-x;
 	color: $app-shell-accent-primary !important;
 	background: color-mix(in srgb, $app-shell-text-on-media 8%, transparent);
 	border-radius: $app-shell-radius-pill;

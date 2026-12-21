@@ -1,4 +1,6 @@
 @use "../../../../../styles/variables" as *;
+@use "../../card/IngredientCardMediaLane/IngredientCardLayout" as
+	ingredient-card-layout;
 
 .saved-ingredient-list {
 	display: flex;
@@ -25,7 +27,7 @@
 	flex: 1 1 auto;
 	align-content: start;
 	box-sizing: border-box;
-	gap: $app-gap-md;
+	@include ingredient-card-layout.stack-gap($app-gap-md);
 	min-height: 0;
 	margin: 0;
 	padding: 0 0 $app-gap-md;
@@ -47,9 +49,8 @@
 			auto-fit,
 			minmax(min(100%, $app-desktop-card-min-width), 1fr)
 		);
-		// Cards carry their own inset around the image, so rows need only a small
-		// gap; columns keep the wide gap that separates each card's image lane.
-		gap: $app-gap-sm $app-gap-lg;
+		// Columns keep the wide gap that separates each card's image lane.
+		column-gap: $app-gap-lg;
 	}
 
 	.saved-ingredient-list__cards > :global(:not([data-food-id])) {
@@ -82,7 +83,6 @@
 	}
 
 	.saved-ingredient-list__cards {
-		gap: $app-gap-sm;
 		padding-bottom: $app-gap-sm;
 	}
 }
