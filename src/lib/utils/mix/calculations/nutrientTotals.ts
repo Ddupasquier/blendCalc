@@ -1,13 +1,13 @@
 import {
-	getFoodNutrientAmountForServingConversion,
-	getFoodNutrientMeasurementBasis,
 	getFoodNutrientValue,
 	resolveFoodNutrient,
 } from "$lib/utils/food/nutrients/foodNutrients";
+import { normalizeNutrientUnitName } from "$lib/utils/food/nutrients/nutrientUnitNames";
 import { NUTRIENT_DATA_BASIS_GRAMS } from "$lib/utils/food/nutrients/nutritionDisplay";
 import {
 	getDefaultMixGoals,
 	getMixRuntimeConfiguration,
+	getNutrientCatalog,
 } from "$lib/utils/food/reference/appReferenceCatalog";
 import type { FoodItem } from "$lib/utils/food/types";
 import type {
@@ -54,35 +54,58 @@ export const getFoodNutrientAmount = (
 		servingConversions,
 	);
 
-const getFoodNutrientAmountForMixServing = (
+/**
+ * One food's amount of a nutrient for the chosen serving, as the Recipe page
+ * counts it. Null when the food cannot contribute exactly: no value, a value in
+ * another unit, or an amount with no exact conversion.
+ */
+export const getKnownFoodNutrientAmount = (
 	food: FoodItem,
 	nutrientId: number,
 	servingGrams: Record<number, number>,
 	servingConversions?: MixServingConversionMap,
-) => {
+): number | null => {
+	const source = resolveFoodNutrient(food, nutrientId).nutrient;
+	if (!source) return null;
+	// A nutrient the catalog does not list has no display unit to disagree with.
+	const displayUnit =
+		getNutrientCatalog().find((nutrient) => Number(nutrient.id) === nutrientId)
+			?.unit ?? source.unitName;
+
 	const exactConversion = servingConversions?.[food.fdcId];
-	if (exactConversion) {
-		const exactAmount = getFoodNutrientAmountForServingConversion(
+	if (exactConversion)
+		return getMixNutrientContribution(
 			food,
-			nutrientId,
+			{ id: nutrientId, unit: displayUnit },
 			exactConversion,
-		);
-		if (exactAmount !== null) return exactAmount;
-		const nutrient = resolveFoodNutrient(food, nutrientId).nutrient;
-		if (
-			!nutrient ||
-			getFoodNutrientMeasurementBasis(nutrient).kind !== "mass"
-		) {
-			return 0;
-		}
-	}
+		).amount;
+
+	if (
+		normalizeNutrientUnitName(source.unitName) !==
+		normalizeNutrientUnitName(displayUnit)
+	)
+		return null;
 	const nutrientValue = getFoodNutrientValue(food, nutrientId);
-	if (nutrientValue === null) return 0;
+	if (nutrientValue === null) return null;
 
 	const defaultServingGrams = getMixRuntimeConfiguration().defaultServingGrams;
 	const grams = servingGrams[food.fdcId] ?? defaultServingGrams;
 	return (nutrientValue * grams) / NUTRIENT_DATA_BASIS_GRAMS;
 };
+
+/** An amount that is not known adds nothing instead of a guess. */
+const getFoodNutrientAmountForMixServing = (
+	food: FoodItem,
+	nutrientId: number,
+	servingGrams: Record<number, number>,
+	servingConversions?: MixServingConversionMap,
+) =>
+	getKnownFoodNutrientAmount(
+		food,
+		nutrientId,
+		servingGrams,
+		servingConversions,
+	) ?? 0;
 
 export const getNutrientTotal = (
 	foods: FoodItem[],

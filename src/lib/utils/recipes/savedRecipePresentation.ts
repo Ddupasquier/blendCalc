@@ -2,9 +2,11 @@ import {
 	getDefaultMixGoals,
 	getNutrientCatalog,
 } from "$lib/utils/food/reference/appReferenceCatalog";
-import { resolveFoodNutrient } from "$lib/utils/food/nutrients/foodNutrients";
 import { NUTRIENT_IDS } from "$lib/utils/food/types";
-import { getNutrientTotal } from "$lib/utils/mix/calculations/nutrientTotals";
+import {
+	getKnownFoodNutrientAmount,
+	getNutrientTotal,
+} from "$lib/utils/mix/calculations/nutrientTotals";
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
 import {
 	evaluateMixGoal,
@@ -27,10 +29,23 @@ type SavedRecipeOverallGoalScore = {
 	goalCount: number;
 };
 
-const hasNutrientEvidence = (recipe: SavedRecipe, nutrientId: number) =>
-	recipe.foods.some(
-		(food) => resolveFoodNutrient(food, nutrientId).value !== null,
+/** At least one food contributes an amount the Recipe page would also count. */
+const hasNutrientEvidence = (recipe: SavedRecipe, nutrientId: number) => {
+	const servingConversions = getServingConversions(
+		recipe.foods,
+		recipe.servingQuantities,
+		recipe.servingUnits,
 	);
+	return recipe.foods.some(
+		(food) =>
+			getKnownFoodNutrientAmount(
+				food,
+				nutrientId,
+				recipe.servingGrams,
+				servingConversions,
+			) !== null,
+	);
+};
 
 export const getSavedRecipeCalories = (recipe: SavedRecipe) => {
 	if (!hasNutrientEvidence(recipe, NUTRIENT_IDS.CALORIES)) return null;
