@@ -114,6 +114,15 @@ and are outside BlendCalc's supported use of that dependency. Do not infer full 
 compatibility from successful tracing. Retire these overrides when the maintained
 parents adopt a fixed compatible archive dependency, then repeat the consumer checks.
 
+Capacitor CLI 8.4.3 also has an exact plist 5.2.2 override, which its `native-run`
+dependency shares, for the
+[binary property-list recursion fix](https://github.com/advisories/GHSA-rwwr-mcmf-whxp);
+no Capacitor CLI release accepts a fixed plist yet. Plist 5 is published as an ES
+module, which Node 24 loads through `require`. The supply-chain tests build and parse a
+property list through both consumers, by default import and by named export. That does
+not prove a device deployment through `native-run`, which BlendCalc does not use in a
+maintained command. Retire the override when the Capacitor CLI requires a fixed plist.
+
 ESLint and Ionic's subprocess helper have scoped cross-spawn 7.1.2 overrides for
 [Windows argument escaping](https://github.com/advisories/GHSA-ghv9-86vm-4v8m). Retire
 those overrides when their maintained parents require a fixed release. The direct
