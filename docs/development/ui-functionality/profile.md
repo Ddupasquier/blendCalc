@@ -20,6 +20,10 @@ session and account-data settings. Detailed privacy, retention and storage rules
 
 - Keep the Profile route as a compact summary and settings menu rather than rendering
   every form at once.
+- From the desktop breakpoint up, the identity summary spans the page, Settings fills
+  the left column, and the shorter cards (privileged tools when present, Help &
+  tutorial, Account session, Account data) stack in the right column one shared gap
+  apart, so neither column leaves a hole. Phones keep one column in the same order.
 - On compact phones and short screens, only the main Profile scroll surface controls
   header retraction. Downward scrolling hides the title and supporting copy; a short
   upward scroll reveals them before the page reaches the top. Scrolling inside a
