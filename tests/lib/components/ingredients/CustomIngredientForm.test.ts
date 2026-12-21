@@ -300,6 +300,15 @@ vi.mock(
 	() => nutritionLabelOcrMappingMocks,
 );
 
+const nutritionLabelOcrJobMocks = vi.hoisted(() => ({
+	runNutritionLabelOcrJob: vi.fn(),
+	cancelNutritionLabelOcrJob: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock("$lib/utils/food/ocr/nutritionLabelOcrJobs.client", () => ({
+	...nutritionLabelOcrJobMocks,
+}));
+
 const regulatoryDisclosureMocks = vi.hoisted(() => ({
 	readProductRegulatoryDisclosureProfiles: vi.fn().mockResolvedValue([
 		{
@@ -885,6 +894,125 @@ describe("CustomIngredientForm", () => {
 		await waitFor(() =>
 			expect(screen.getByLabelText(/food name/i)).toBeVisible(),
 		);
+	});
+
+	it("fills a thin scan from one label photo and returns to the one-tap card", async () => {
+		nutritionLabelOcrJobMocks.runNutritionLabelOcrJob.mockResolvedValueOnce({
+			jobId: "01234567-89ab-4cde-8f01-23456789abcd",
+			result: {
+				candidates: [
+					{
+						nutrientId: 1008,
+						nutrientName: "Calories",
+						value: 10,
+						unitName: "KCAL",
+					},
+					{
+						nutrientId: 1004,
+						nutrientName: "Total Fat",
+						value: 0,
+						unitName: "G",
+					},
+					{ nutrientId: 1005, nutrientName: "Carbs", value: 2, unitName: "G" },
+					{
+						nutrientId: 1003,
+						nutrientName: "Protein",
+						value: 0,
+						unitName: "G",
+					},
+				],
+				qualitativeFacts: [],
+				serving: { label: "1 can", gramWeight: 355 },
+				confidence: 95,
+			},
+		});
+		const { onCreate } = await scanBarcodeInForm({
+			status: "found",
+			draft: {
+				...scannedProductDraft,
+				servingLabel: "",
+				servingWeightGrams: null,
+				hasSourceServing: false,
+				nutrients: scannedProductDraft.nutrients.filter(
+					(nutrient) => nutrient.nutrientId === 1093,
+				),
+				reportedNutrientIds: [1093],
+			},
+		});
+
+		const region = await screen.findByRole("region", {
+			name: "Is this your product?",
+		});
+		const card = within(region);
+		expect(
+			card.getByText(/take one photo of the nutrition label/i),
+		).toBeVisible();
+		expect(
+			card.queryByRole("button", { name: /add to fridge/i }),
+		).not.toBeInTheDocument();
+
+		await fireEvent.change(
+			card.getByLabelText("Choose existing nutrition facts photo"),
+			{
+				target: {
+					files: [new File(["label"], "label.png", { type: "image/png" })],
+				},
+			},
+		);
+
+		expect(
+			await card.findByText(
+				"Filled in 5 values from your photo. Compare them with the package.",
+			),
+		).toBeVisible();
+		const add = await card.findByRole("button", { name: /add to fridge/i });
+		expect(card.getByText(/^per serving · /i)).toBeInTheDocument();
+		// The scan's per-100 g sodium moves to the label's 355 g serving.
+		await fireEvent.click(
+			card.getByRole("button", { name: /see all \d+ values/i }),
+		);
+		expect(
+			within(
+				document.getElementById("scan-review-values") as HTMLElement,
+			).getByText("17.8 mg"),
+		).toBeInTheDocument();
+
+		// Values typed or read by the person need photos to be shared, so the
+		// form asks; saving privately needs nothing more.
+		await fireEvent.click(add);
+		await fireEvent.click(
+			await screen.findByRole("button", { name: /save just for me/i }),
+		);
+		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+		const saved = onCreate.mock.calls[0][0] as {
+			foodNutrients: { nutrientId: number; value: number }[];
+		};
+		const savedValue = (nutrientId: number) =>
+			saved.foodNutrients.find((item) => item.nutrientId === nutrientId)?.value;
+		expect(savedValue(1093)).toBeCloseTo(5, 2);
+		expect(savedValue(1008)).toBeCloseTo(10 / 3.55, 2);
+	});
+
+	it("keeps the label photo off the card when only a non-label detail is missing", async () => {
+		await scanBarcodeInForm({
+			status: "found",
+			draft: {
+				...scannedProductDraft,
+				categories: [],
+				resolvedCategory: undefined,
+				categoryResolution: undefined,
+			},
+		});
+
+		const region = await screen.findByRole("region", {
+			name: "Is this your product?",
+		});
+		expect(
+			within(region).getByText(/finish them from your package/i),
+		).toBeVisible();
+		expect(
+			within(region).queryByLabelText("Choose existing nutrition facts photo"),
+		).not.toBeInTheDocument();
 	});
 
 	it("shows one card with Type it in when a scanned barcode is not found", async () => {
