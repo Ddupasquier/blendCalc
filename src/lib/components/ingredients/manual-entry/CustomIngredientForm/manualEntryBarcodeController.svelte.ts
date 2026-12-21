@@ -629,7 +629,9 @@ export const createManualEntryBarcodeController = ({
 		state.scannerOpen = false;
 		(onScanDetected ?? onScannerClose)?.();
 		if (!getCanScan()) {
-			onError("Sign in to continue scanning. Your current Mix is still here.");
+			onError(
+				"Sign in to continue scanning. Your current recipe is still here.",
+			);
 			return { focusTarget: "name", status: "blocked" };
 		}
 		const generation = ++lookupGeneration;

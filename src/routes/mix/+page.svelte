@@ -9,7 +9,7 @@
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
 	import ProductSafetyAlertInformationSheet from "$lib/components/ingredients/nutrition/ProductSafetyAlertInformationSheet/ProductSafetyAlertInformationSheet.svelte";
-	import LazyIngredientPicker from "$lib/components/mix/ingredients/LazyIngredientPicker/LazyIngredientPicker.svelte";
+	import GuestCalculator from "$lib/components/mix/guest/GuestCalculator/GuestCalculator.svelte";
 	import MixSummary from "$lib/components/mix/insights/MixSummary/MixSummary.svelte";
 	import MixBuilderSection from "$lib/components/mix/layout/MixBuilderSection/MixBuilderSection.svelte";
 	import MixHeader from "$lib/components/mix/layout/MixHeader/MixHeader.svelte";
@@ -24,9 +24,13 @@
 		getMixGoalTemplates,
 		getNutrientCatalog,
 	} from "$lib/utils/food/reference/appReferenceCatalog";
+	import {
+		readGuestRecipeStarted,
+		writeGuestRecipeStarted,
+	} from "$lib/utils/mix/guest/guestRecipeStart";
+	import { getRecipeNumberNutrients } from "$lib/utils/mix/guest/recipeNumbers";
 	import { createMixRouteController } from "$lib/utils/mix/navigation/mixRouteController.svelte";
 	import { MIX_ROUTE_OVERLAYS } from "$lib/utils/mix/navigation/mixRouteState";
-	import { createFirstMixExampleController } from "$lib/utils/mix/state/firstMixExampleController.svelte";
 	import { createGuestMixRecoveryController } from "$lib/utils/mix/state/guestMixRecoveryController.svelte";
 	import { createMixDraftEdits } from "$lib/utils/mix/state/mixDraftEdits";
 	import { createMixGoalConfigurationController } from "$lib/utils/mix/state/mixGoalConfigurationController.svelte";
@@ -38,6 +42,7 @@
 	import { createMixRecipeCompositionController } from "$lib/utils/mix/state/mixRecipeCompositionController.svelte";
 	import { createMixRecipeSaveController } from "$lib/utils/mix/state/mixRecipeSaveController.svelte";
 	import { createMixResetController } from "$lib/utils/mix/state/mixResetController.svelte";
+	import { createRecipeStarterController } from "$lib/utils/mix/state/recipeStarterController.svelte";
 	import { createMixSectionPreferencesController } from "$lib/utils/mix/state/mixSectionPreferencesController.svelte";
 	import { getDefaultMixState } from "$lib/utils/mix/state/mixState";
 	import {
@@ -70,6 +75,10 @@
 	);
 	const defaultMixFields = getDefaultMixFields();
 	const nutrientCatalog = getNutrientCatalog();
+	const guestNumberNutrients = getRecipeNumberNutrients([
+		defaultMixFields,
+		nutrientCatalog,
+	]);
 	const defaultNutrientGoals = getDefaultMixGoals();
 	const initialMixData = page.data.mixData;
 	const initialFoodPreferences = initialMixData?.foodPreferences;
@@ -78,6 +87,12 @@
 	const initialDefaultMixState = getDefaultMixState(prioritizedNutrientIds);
 	let showGoalSetup = $state(false);
 	let mixStateReady = $state(false);
+	// A guest sees the start screen until they pick a starter or start from scratch.
+	let guestStarted = $state(false);
+	const setGuestStarted = (started: boolean) => {
+		guestStarted = started;
+		writeGuestRecipeStarted(started);
+	};
 	let mixScrollContainer = $state<HTMLElement | null>(null);
 	let componentActive = true;
 	const isCurrentOwner = () =>
@@ -88,7 +103,7 @@
 	);
 	onDestroy(() => {
 		componentActive = false;
-		firstMixExample.cancel();
+		starter.cancel();
 	});
 
 	const inventory = createMixInventoryListsController({
@@ -178,11 +193,9 @@
 		continueToSignIn: () => goto("/auth?next=%2Fmix%2Fsave"),
 		onImportSaved: () => void goto("/saved"),
 	});
-	const firstMixExample = createFirstMixExampleController({
-		progress: firstMixProgress,
+	const starter = createRecipeStarterController({
 		isGuest: () => isGuest,
 		isCurrent: isCurrentOwner,
-		isMounted: () => componentActive,
 		getUserId: () => page.data.authUser?.id,
 		composition,
 		preferredNutrients: defaultMixFields,
@@ -191,10 +204,7 @@
 	const edits = createMixDraftEdits({
 		composition,
 		trackedNutrients: goalConfiguration,
-		onRecipeContentChanged: () => {
-			firstMixProgress?.invalidateExample();
-			recipeSave.markDirty();
-		},
+		onRecipeContentChanged: recipeSave.markDirty,
 		onRecipeSettingsChanged: recipeSave.markDirty,
 		onAmountChanged: () => firstMixProgress?.amountChanged(),
 		persist: persistence.saveDraft,
@@ -235,11 +245,16 @@
 		getDefaultMixState: () => getDefaultMixState(prioritizedNutrientIds),
 		persist: persistence.saveDraft,
 		restoreStoredDraft: persistence.keepBrowserDraft,
-		example: firstMixExample,
+		cancelStarter: starter.cancel,
 		guestRecovery,
 		detachRecipe: recipeSave.detach,
 		markRecipeDirty: recipeSave.markDirty,
-		openIngredientPicker: picker.open,
+		openIngredientPicker: () => {
+			if (!isGuest) return picker.open();
+			// A guest who starts over chooses again what they are making.
+			setGuestStarted(false);
+			routes.close();
+		},
 	});
 
 	const unavailableAnalysisSections = $derived(
@@ -326,9 +341,7 @@
 			isGuest,
 			saveRouteOpen: routes.isOpen(MIX_ROUTE_OVERLAYS.save),
 		});
-		const unregisterExample = isGuest
-			? firstMixProgress?.registerExampleLoader(firstMixExample.load)
-			: undefined;
+		if (isGuest) guestStarted = readGuestRecipeStarted();
 		const unregisterInventory = firstMixProgress?.registerInventoryReader(() =>
 			inventory.readAvailability(mixStateReady),
 		);
@@ -337,7 +350,6 @@
 		const stopFollowingInventory = inventory.listen();
 		return () => {
 			stopFollowingScannerTrial();
-			unregisterExample?.();
 			unregisterInventory?.();
 			stopFollowingInventory();
 		};
@@ -377,7 +389,7 @@
 	/>
 {/snippet}
 
-<ViewFrame appShell>
+{#snippet sharedDialogs()}
 	<ConfirmationDialog
 		open={reset.pendingAction !== null}
 		title={reset.dialogContent.title}
@@ -390,57 +402,6 @@
 		onConfirm={reset.confirm}
 		onCancel={routes.close}
 	/>
-	<ConfirmationDialog
-		open={presets.pendingDeletion !== null}
-		title="Delete goal preset?"
-		description={presets.pendingDeletion
-			? `Delete ${presets.pendingDeletion.label}? Your active goal values will stay in place.`
-			: "Delete this goal preset?"}
-		confirmLabel="Delete preset"
-		busy={goalConfiguration.state.dialogBusy}
-		error={goalConfiguration.state.dialogError}
-		danger
-		returnFocusTarget={presets.getDeletionReturnFocusTarget}
-		onConfirm={presets.confirmDeletion}
-		onCancel={routes.close}
-	/>
-	<ViewTop compactHidden={headerVisibility.state.hidden}>
-		<MixHeader
-			loadedName={recipeSave.loaded?.name}
-			recipeName={composition.state.recipeName}
-			guest={isGuest}
-			delightMessage={recipeSave.state.delightMessage}
-			isDirty={recipeSave.loaded?.isDirty ??
-				composition.state.selectedFoodIds.length > 0}
-			canSave={recipeSave.canSave}
-			guided={guidedStart}
-			optionsOpen={routes.isOpen(MIX_ROUTE_OVERLAYS.options)}
-			onSave={recipeSave.openDialog}
-			onAddIngredient={reorganizeMode ? undefined : picker.open}
-			onOpenOptions={() =>
-				routes.navigate({ overlay: MIX_ROUTE_OVERLAYS.options })}
-		/>
-	</ViewTop>
-
-	<MixOptionsSheet
-		open={routes.isOpen(MIX_ROUTE_OVERLAYS.options)}
-		canResetGoals={reset.canResetGoals}
-		canClearIngredients={reset.canClearIngredients}
-		canResetAll={reset.canResetAll}
-		returnFocusTarget={getMixOptionsReturnFocusTarget}
-		onClose={routes.close}
-		onStartNewMix={reset.startNewMix}
-		startNewMixDisabled={picker.state.busy}
-		onOpenSavedRecipe={isGuest
-			? undefined
-			: () => void goto("/saved?next=add-ingredients", { replaceState: true })}
-		onReorganize={() =>
-			routes.navigate({ overlay: MIX_ROUTE_OVERLAYS.reorganize })}
-		onResetGoals={() => reset.open("goals")}
-		onClearIngredients={() => reset.open("ingredients")}
-		onResetAll={() => reset.open("all")}
-	/>
-
 	<ProductSafetyAlertInformationSheet
 		open={recallNoticeFood !== null}
 		alerts={recallNoticeFood?.safetyAlerts ?? []}
@@ -456,133 +417,176 @@
 		{nutrition}
 		recoveryError={guestRecovery.state.error}
 	/>
+{/snippet}
 
-	<TextInputDialog
-		open={presets.saveOpen}
-		title="Save goal preset"
-		description="Save these nutrition goals so you can use them again in another Mix."
-		label="Preset name"
-		placeholder="Weekday lunch, High protein…"
-		confirmLabel="Save preset"
-		error={goalConfiguration.state.dialogError}
-		busy={goalConfiguration.state.dialogBusy}
-		onConfirm={presets.save}
-		onValueChange={goalConfiguration.clearDialogError}
-		onCancel={presets.cancelSave}
+{#if isGuest}
+	<GuestCalculator
+		ready={mixStateReady}
+		started={guestStarted}
+		onStartedChange={setGuestStarted}
+		{composition}
+		{edits}
+		{picker}
+		{routes}
+		{starter}
+		nutrients={guestNumberNutrients}
+		labelRows={nutrition.summaryRows}
+		notices={[guestRecovery.state.error, persistence.draft.state.error].filter(
+			Boolean,
+		)}
+		canSave={recipeSave.canSave}
+		onSave={recipeSave.openDialog}
+		onStartOver={reset.startNewMix}
+		saveDraft={persistence.saveDraft}
 	/>
+	{@render sharedDialogs()}
+{:else}
+	<ViewFrame appShell>
+		{@render sharedDialogs()}
+		<ConfirmationDialog
+			open={presets.pendingDeletion !== null}
+			title="Delete goal preset?"
+			description={presets.pendingDeletion
+				? `Delete ${presets.pendingDeletion.label}? Your active goal values will stay in place.`
+				: "Delete this goal preset?"}
+			confirmLabel="Delete preset"
+			busy={goalConfiguration.state.dialogBusy}
+			error={goalConfiguration.state.dialogError}
+			danger
+			returnFocusTarget={presets.getDeletionReturnFocusTarget}
+			onConfirm={presets.confirmDeletion}
+			onCancel={routes.close}
+		/>
+		<ViewTop compactHidden={headerVisibility.state.hidden}>
+			<MixHeader
+				loadedName={recipeSave.loaded?.name}
+				recipeName={composition.state.recipeName}
+				delightMessage={recipeSave.state.delightMessage}
+				isDirty={recipeSave.loaded?.isDirty ??
+					composition.state.selectedFoodIds.length > 0}
+				canSave={recipeSave.canSave}
+				guided={guidedStart}
+				optionsOpen={routes.isOpen(MIX_ROUTE_OVERLAYS.options)}
+				onSave={recipeSave.openDialog}
+				onAddIngredient={reorganizeMode ? undefined : picker.open}
+				onOpenOptions={() =>
+					routes.navigate({ overlay: MIX_ROUTE_OVERLAYS.options })}
+			/>
+		</ViewTop>
 
-	<ViewBody>
-		<div
-			class="mix-workspace"
-			class:mix-workspace--picking={routes.ingredientPickerOpen}
-		>
-			<div
-				class="mix-page"
-				bind:this={mixScrollContainer}
-				onscroll={headerVisibility.handleScroll}
-			>
-				<MixWorkspaceNotices
-					listsLoadError={inventory.state.loadError}
-					importingGuestDraft={guestRecovery.state.importing}
-					recoveryError={guestRecovery.state.error}
-					draftSaveError={persistence.draft.state.error}
-					layoutSaveError={sectionPreferences.state.disclosureSaveError}
-				/>
+		<MixOptionsSheet
+			open={routes.isOpen(MIX_ROUTE_OVERLAYS.options)}
+			canResetGoals={reset.canResetGoals}
+			canClearIngredients={reset.canClearIngredients}
+			canResetAll={reset.canResetAll}
+			returnFocusTarget={getMixOptionsReturnFocusTarget}
+			onClose={routes.close}
+			onStartNewMix={reset.startNewMix}
+			startNewMixDisabled={picker.state.busy}
+			onOpenSavedRecipe={() =>
+				void goto("/saved?next=add-ingredients", { replaceState: true })}
+			onReorganize={() =>
+				routes.navigate({ overlay: MIX_ROUTE_OVERLAYS.reorganize })}
+			onResetGoals={() => reset.open("goals")}
+			onClearIngredients={() => reset.open("ingredients")}
+			onResetAll={() => reset.open("all")}
+		/>
 
-				{#if reorganizeMode}
-					<MixSectionOrganizer
-						order={sectionPreferences.state.order}
-						fixedSections={displayedSectionOrder.filter(
-							(id) => id === "selected-ingredients" || id === "add-ingredients",
-						)}
-						unavailableSections={unavailableAnalysisSections}
-						hiddenSections={composition.state.hiddenSections}
-						onVisibilityChange={edits.setSectionVisibility}
-						busy={sectionPreferences.state.orderSaveBusy}
-						error={sectionPreferences.state.orderSaveError}
-						onOrderChange={sectionPreferences.setOrder}
-						onOrderCommit={(nextOrder) =>
-							void sectionPreferences.saveOrder(nextOrder)}
-						onDone={() => void finishReorganizing()}
+		<TextInputDialog
+			open={presets.saveOpen}
+			title="Save goal preset"
+			description="Save these nutrition goals so you can use them again in another recipe."
+			label="Preset name"
+			placeholder="Weekday lunch, High protein…"
+			confirmLabel="Save preset"
+			error={goalConfiguration.state.dialogError}
+			busy={goalConfiguration.state.dialogBusy}
+			onConfirm={presets.save}
+			onValueChange={goalConfiguration.clearDialogError}
+			onCancel={presets.cancelSave}
+		/>
+
+		<ViewBody>
+			<div class="mix-workspace">
+				<div
+					class="mix-page"
+					bind:this={mixScrollContainer}
+					onscroll={headerVisibility.handleScroll}
+				>
+					<MixWorkspaceNotices
+						listsLoadError={inventory.state.loadError}
+						importingGuestDraft={guestRecovery.state.importing}
+						recoveryError={guestRecovery.state.error}
+						draftSaveError={persistence.draft.state.error}
+						layoutSaveError={sectionPreferences.state.disclosureSaveError}
 					/>
-				{:else}
-					<section class="mix-panel" aria-label="Mix builder">
-						{#if isGuest && composition.selectedFoods.length === 0 && !firstMixProgress?.state.active}
-							<div class="mix-empty-guidance">
+
+					{#if reorganizeMode}
+						<MixSectionOrganizer
+							order={sectionPreferences.state.order}
+							fixedSections={displayedSectionOrder.filter(
+								(id) =>
+									id === "selected-ingredients" || id === "add-ingredients",
+							)}
+							unavailableSections={unavailableAnalysisSections}
+							hiddenSections={composition.state.hiddenSections}
+							onVisibilityChange={edits.setSectionVisibility}
+							busy={sectionPreferences.state.orderSaveBusy}
+							error={sectionPreferences.state.orderSaveError}
+							onOrderChange={sectionPreferences.setOrder}
+							onOrderCommit={(nextOrder) =>
+								void sectionPreferences.saveOrder(nextOrder)}
+							onDone={() => void finishReorganizing()}
+						/>
+					{:else}
+						<section class="mix-panel" aria-label="Recipe builder">
+							{@render mixSummary(true)}
+							{#if !calculatorOnly && !nutrition.hasConfiguredGoals && !showGoalSetup}
 								<RoundedActionButton
 									variant="quiet"
-									busy={firstMixExample.state.launchBusy ||
-										firstMixProgress?.state.exampleBusy}
-									onclick={() => void firstMixExample.tryExample()}
-									>Try a sample salad</RoundedActionButton
+									onclick={() => {
+										showGoalSetup = true;
+										sectionPreferences.setDisclosure("goals", true);
+									}}>Set optional nutrition goals</RoundedActionButton
 								>
+							{/if}
+							<div class="mix-builder">
+								{#each displayedSectionOrder as sectionId (sectionId)}
+									<MixBuilderSection
+										{sectionId}
+										{guideSection}
+										disclosureState={sectionPreferences.state.disclosureState}
+										onDisclosureChange={sectionPreferences.setDisclosure}
+										{calculatorOnly}
+										goalSetupRequested={showGoalSetup}
+										{routes}
+										goals={goalConfiguration}
+										{presets}
+										{composition}
+										{edits}
+										{nutrition}
+										{inventory}
+									/>
+								{/each}
 							</div>
-						{/if}
-						{@render mixSummary(true)}
-						{#if !calculatorOnly && !nutrition.hasConfiguredGoals && !showGoalSetup}
-							<RoundedActionButton
-								variant="quiet"
-								onclick={() => {
-									showGoalSetup = true;
-									sectionPreferences.setDisclosure("goals", true);
-								}}>Set optional nutrition goals</RoundedActionButton
-							>
-						{/if}
-						<div class="mix-builder">
-							{#each displayedSectionOrder as sectionId (sectionId)}
-								<MixBuilderSection
-									{sectionId}
-									{guideSection}
-									disclosureState={sectionPreferences.state.disclosureState}
-									onDisclosureChange={sectionPreferences.setDisclosure}
-									guest={isGuest}
-									{calculatorOnly}
-									goalSetupRequested={showGoalSetup}
-									{routes}
-									goals={goalConfiguration}
-									{presets}
-									{composition}
-									{edits}
-									{nutrition}
-									{inventory}
-								/>
-							{/each}
-						</div>
-					</section>
-				{/if}
-				<AppAdvertising
-					pathname={routes.href}
-					hasContent={composition.selectedFoods.length > 0}
-					busy={isGuest ||
-						guestRecovery.state.importing ||
-						routes.state.overlay !== null ||
-						reset.state.busy ||
-						recipeSave.recipes.state.busy ||
-						!mixStateReady ||
-						!!inventory.state.loadError}
-				/>
-			</div>
-			{#if isGuest}<LazyIngredientPicker
-					open={routes.ingredientPickerOpen}
-					mode={routes.ingredientPickerMode}
-					fridgeItems={inventory.state.fridge}
-					shoppingItems={inventory.state.shoppingList}
-					selectedFoodIds={composition.state.selectedFoodIds}
-					recipeFoods={composition.selectedFoods}
-					{isGuest}
-					canScan={picker.canScan}
-					scannerUnavailable={picker.scannerUnavailable}
-					onPick={picker.pick}
-					onToggleFood={edits.toggleFood}
-					onModeChange={picker.changeMode}
-					onClose={routes.close}
-				/>{/if}
-			{#if !routes.ingredientPickerOpen}
+						</section>
+					{/if}
+					<AppAdvertising
+						pathname={routes.href}
+						hasContent={composition.selectedFoods.length > 0}
+						busy={guestRecovery.state.importing ||
+							routes.state.overlay !== null ||
+							reset.state.busy ||
+							recipeSave.recipes.state.busy ||
+							!mixStateReady ||
+							!!inventory.state.loadError}
+					/>
+				</div>
 				{@render mixSummary(false)}
-			{/if}
-		</div>
-	</ViewBody>
-</ViewFrame>
+			</div>
+		</ViewBody>
+	</ViewFrame>
+{/if}
 
 <style lang="scss">
 	@use "./page.scss";

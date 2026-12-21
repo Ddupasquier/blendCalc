@@ -4,7 +4,7 @@ import ConfirmationDialog from "$lib/components/common/dialogs/ConfirmationDialo
 
 const props = () => ({
 	open: true,
-	title: "Start a new Mix?",
+	title: "Start a new recipe?",
 	description: "Replace the current draft.",
 	returnFocusTarget: null,
 	onConfirm: vi.fn(),
@@ -48,7 +48,7 @@ describe("ConfirmationDialog", () => {
 			props: { ...props(), title: "Delete recipe?" },
 		});
 		expect(
-			screen.getByRole("alertdialog", { name: "Start a new Mix?" }),
+			screen.getByRole("alertdialog", { name: "Start a new recipe?" }),
 		).toHaveAccessibleDescription("Replace the current draft.");
 		expect(
 			screen.getByRole("alertdialog", { name: "Delete recipe?" }),

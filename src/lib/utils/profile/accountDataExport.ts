@@ -551,7 +551,7 @@ export const buildAccountDataExportReadme = (exportedAt: Date) =>
 		`${APP_NAME} account data`,
 		`Exported ${exportedAt.toISOString()}`,
 		"",
-		`${ACCOUNT_DATA_EXPORT_FILE_NAMES.document}: everything below in one file, including your profile, preferences, saved recipes, custom foods, Fridge and Shopping List, catalog submissions and Mix goals.`,
+		`${ACCOUNT_DATA_EXPORT_FILE_NAMES.document}: everything below in one file, including your profile, preferences, saved recipes, custom foods, Fridge and Shopping List, catalog submissions and recipe goals.`,
 		`${ACCOUNT_DATA_EXPORT_FILE_NAMES.recipeIngredients}: one row per ingredient in each saved recipe.`,
 		`${ACCOUNT_DATA_EXPORT_FILE_NAMES.recipeNutrition}: one row per nutrition total in each saved recipe. A total marked incomplete is missing data for some ingredients.`,
 		"profile-image: your profile image, when your profile has one. The profile section of the JSON file names it, or shows null if it could not be included.",

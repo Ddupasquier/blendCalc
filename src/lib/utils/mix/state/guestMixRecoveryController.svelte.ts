@@ -67,7 +67,7 @@ export const createGuestMixRecoveryController = ({
 		);
 		state.error = saved
 			? ""
-			: "Temporary recovery is unavailable in this browser. Keep this page open so you do not lose your Mix.";
+			: "Temporary recovery is unavailable in this browser. Keep this page open so you do not lose your recipe.";
 		return saved;
 	};
 

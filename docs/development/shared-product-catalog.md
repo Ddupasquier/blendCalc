@@ -49,7 +49,7 @@ category cannot be resolved. That reviewed category also bounds missing-image sy
 selection: a product name may refine its symbol only inside the category family, apart
 from reviewed prepared-food overrides.
 
-Submitting is optional. A failed catalog submission never discards the current Mix or
+Submitting is optional. A failed catalog submission never discards the current recipe or
 rolls back a separately saved private ingredient. Submission pauses only affect shared
 catalog contributions. Calculator use remains available, and signed-in users retain
 their private foods and inventory.

@@ -13,7 +13,7 @@ Guests can look up one product successfully per browser. Canceling, denying
 camera access or finding no match leaves the trial available. Sign in for
 more scans. [The user guide](../user/README.md#ingredients) covers manual entry.
 Typing a barcode in a guest label entry identifies a contribution without performing
-another lookup. Guest label entries remain temporary Mix foods; submitting product
+another lookup. Guest label entries remain temporary recipe foods; submitting product
 facts for review is a separate explicit choice.
 
 1. The browser uses `BarcodeDetector` when the API is available.

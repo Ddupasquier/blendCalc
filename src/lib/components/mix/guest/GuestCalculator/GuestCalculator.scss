@@ -1,0 +1,242 @@
+@use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
+
+$guest-save-bar-height: calc(#{$app-shell-control-height} + #{$app-gap-md} * 2);
+
+/* Keyboard focus and in-page jumps land clear of the pinned numbers and Save bar.*/
+:global(html:has(.guest-calculator__save-bar)) {
+	scroll-padding-block: 18rem $guest-save-bar-height;
+}
+
+.guest-calculator {
+	@include patterns.stack($gap: $app-gap-lg);
+	// One column that may shrink below its widest child, so narrow phones wrap.
+	grid-template-columns: minmax(0, 1fr);
+	box-sizing: border-box;
+	width: min(100%, $app-desktop-content-max-width);
+	margin: 0 auto;
+	padding: $app-shell-padding-y
+		max($app-shell-padding-x, env(safe-area-inset-right))
+		calc($guest-save-bar-height + $app-gap-lg + env(safe-area-inset-bottom))
+		max($app-shell-padding-x, env(safe-area-inset-left));
+}
+
+.guest-calculator--start {
+	padding-bottom: $app-gap-lg;
+}
+
+.guest-calculator__top {
+	@include patterns.stack($gap: $app-gap-sm);
+}
+
+.guest-calculator__rename {
+	@include patterns.wrap-row;
+	:global(.text-field) {
+		flex: 1 1 14rem;
+	}
+}
+
+.guest-calculator__title {
+	display: flex;
+	align-items: center;
+	gap: $app-gap-sm;
+	h1 {
+		min-width: 0;
+		font-family: $app-font-family-display;
+		font-size: $app-font-size-page-title;
+		line-height: $app-line-height-heading;
+		overflow-wrap: anywhere;
+	}
+}
+
+.guest-calculator__status {
+	@include patterns.help-text;
+}
+
+.guest-calculator__progress {
+	@include patterns.wrap-row($gap: $app-gap-md);
+	justify-content: space-between;
+}
+
+/* Phones keep the numbers in view while the food list scrolls under them. */
+.guest-calculator__numbers {
+	position: sticky;
+	top: var(--app-header-height, #{$app-shell-header-height});
+	z-index: 10;
+	margin-block: calc($app-gap-sm * -1);
+	padding-block: $app-gap-sm;
+	background: $app-shell-surface-page;
+}
+
+.guest-calculator__foods {
+	@include patterns.stack;
+	grid-template-columns: minmax(0, 1fr);
+	padding: $app-shell-card-padding;
+	background: $app-shell-surface-panel;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-card;
+}
+
+.guest-calculator__foods-heading {
+	@include patterns.split-row($align: baseline);
+	flex-wrap: wrap;
+	h2 {
+		font-family: $app-font-family-display;
+		font-size: $app-font-size-lg;
+	}
+	p {
+		@include patterns.help-text;
+	}
+}
+
+.guest-calculator__add {
+	display: flex;
+	gap: $app-gap-sm;
+}
+
+.guest-calculator__add-bar {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: $app-gap-sm;
+	min-width: 0;
+	min-height: $app-shell-control-height;
+	padding-inline: $app-shell-control-padding-x;
+	color: $app-shell-text-muted;
+	font: inherit;
+	text-align: start;
+	background: $app-shell-surface-control;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-control;
+	cursor: text;
+	span {
+		@include patterns.truncate;
+	}
+	&:hover {
+		border-color: $app-shell-accent-primary;
+	}
+	&:focus-visible {
+		outline: $app-focus-outline;
+		outline-offset: $app-focus-outline-offset;
+	}
+}
+
+.guest-calculator__popular {
+	@include patterns.stack($gap: $app-gap-sm);
+	h3 {
+		@include patterns.eyebrow;
+	}
+	ul {
+		@include patterns.wrap-row;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+}
+
+.guest-calculator__list {
+	@include patterns.plain-list($gap: 0);
+}
+
+.guest-calculator__total {
+	@include patterns.help-text;
+	@include patterns.split-row;
+	strong {
+		color: $app-shell-text-primary;
+	}
+}
+
+.guest-calculator__empty {
+	@include patterns.empty-note;
+}
+
+.guest-calculator__save-bar {
+	@include patterns.split-row($gap: $app-gap-md);
+	position: fixed;
+	inset: auto 0 0;
+	z-index: 90;
+	box-sizing: border-box;
+	padding: $app-gap-md max($app-shell-padding-x, env(safe-area-inset-right))
+		calc($app-gap-md + env(safe-area-inset-bottom))
+		max($app-shell-padding-x, env(safe-area-inset-left));
+	background: $app-shell-surface-panel;
+	border-top: 1px solid $app-shell-border-subtle;
+	p {
+		@include patterns.stack($gap: 0);
+		@include patterns.help-text;
+	}
+	strong {
+		color: $app-shell-text-primary;
+	}
+}
+
+.guest-calculator__label {
+	@include patterns.stack;
+	p {
+		@include patterns.help-text;
+	}
+	dl {
+		@include patterns.stack($gap: 0);
+		margin: 0;
+	}
+	dl > div {
+		@include patterns.split-row($align: baseline);
+		padding-block: $app-gap-sm;
+		border-bottom: 1px solid $app-shell-border-subtle;
+	}
+	dd {
+		@include patterns.fact-value;
+		font-weight: $app-font-weight-bold;
+	}
+	dd span {
+		@include patterns.help-text;
+	}
+}
+
+@media (min-width: $app-breakpoint-md) {
+	.guest-calculator {
+		padding-bottom: $app-gap-lg;
+	}
+
+	.guest-calculator__numbers {
+		position: static;
+		margin-block: 0;
+		padding-block: 0;
+		background: none;
+	}
+
+	.guest-calculator__save-bar {
+		display: none;
+	}
+
+	:global(html:has(.guest-calculator__save-bar)) {
+		scroll-padding-block: $app-shell-header-height 0;
+	}
+}
+
+@media (min-width: $app-breakpoint-desktop) {
+	.guest-calculator:not(.guest-calculator--start) {
+		grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+		grid-template-areas:
+			"top top"
+			"foods numbers";
+		padding-inline: $app-gap-lg;
+	}
+
+	.guest-calculator__top {
+		grid-area: top;
+	}
+
+	.guest-calculator__numbers {
+		position: sticky;
+		top: calc(
+			var(--app-header-height, #{$app-shell-header-height}) + #{$app-gap-lg}
+		);
+		grid-area: numbers;
+		align-self: start;
+	}
+
+	.guest-calculator__foods {
+		grid-area: foods;
+	}
+}

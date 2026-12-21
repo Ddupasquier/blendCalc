@@ -1,0 +1,75 @@
+@use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
+
+.guest-recipe-start {
+	@include patterns.stack($gap: $app-gap-lg);
+	width: min(100%, $app-max-width);
+	margin: 0 auto;
+}
+
+.guest-recipe-start__heading {
+	@include patterns.stack($gap: $app-gap-xs);
+	h1 {
+		font-family: $app-font-family-display;
+		font-size: $app-font-size-page-title;
+		line-height: $app-line-height-heading;
+	}
+	p {
+		@include patterns.help-text;
+	}
+}
+
+.guest-recipe-start__choices {
+	@include patterns.plain-list;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.guest-recipe-start__choice {
+	@include patterns.stack($gap: $app-gap-2xs);
+	width: 100%;
+	height: 100%;
+	padding: $app-shell-card-padding;
+	color: $app-shell-text-primary;
+	font: inherit;
+	text-align: start;
+	background: $app-shell-surface-panel;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-card;
+	cursor: pointer;
+	&:hover:not(:disabled),
+	&[aria-busy="true"] {
+		border-color: $app-shell-accent-primary;
+	}
+	&:focus-visible {
+		outline: $app-focus-outline;
+		outline-offset: $app-focus-outline-offset;
+	}
+	&:disabled {
+		cursor: default;
+	}
+}
+
+.guest-recipe-start__symbol {
+	font-size: $app-font-size-2xl;
+	line-height: $app-line-height-compact;
+}
+
+.guest-recipe-start__title {
+	font-size: $app-font-size-lg;
+	font-weight: $app-font-weight-bold;
+}
+
+.guest-recipe-start__summary {
+	@include patterns.help-text;
+}
+
+.guest-recipe-start__note {
+	@include patterns.help-text;
+	text-align: center;
+}
+
+@media (min-width: $app-breakpoint-md) {
+	.guest-recipe-start__choices {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}

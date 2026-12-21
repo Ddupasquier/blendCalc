@@ -124,12 +124,13 @@ const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 		kind: "error",
 		title: "Product service unavailable",
 		message:
-			"The product service could not be reached. Your Mix is still here. Try again shortly.",
+			"The product service could not be reached. Your recipe is still here. Try again shortly.",
 	},
 	CATALOG_INTAKE_KEY_INVALID: {
 		kind: "error",
 		title: "Submission could not start",
-		message: "Reopen the sharing step and try again. Your Mix is still here.",
+		message:
+			"Reopen the sharing step and try again. Your recipe is still here.",
 	},
 	CATALOG_INTAKE_CONFLICT: {
 		kind: "error",
@@ -141,7 +142,7 @@ const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 		kind: "error",
 		title: "Submission is processing",
 		message:
-			"Your earlier submission is still processing. Wait before trying again; your Mix is still here.",
+			"Your earlier submission is still processing. Wait before trying again; your recipe is still here.",
 	},
 	ACCESS_DENIED: {
 		kind: "error",

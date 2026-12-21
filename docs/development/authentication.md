@@ -236,7 +236,7 @@ profile, private-food, inventory, Saved or moderation reads. Other account route
 all private write endpoints still require a server-verified session. This does not
 open anonymous access to the independently governed `/api/v1` API.
 
-Guests may search public foods and use temporary label entries in their current Mix.
+Guests may search public foods and use temporary label entries in their current recipe.
 Their approved, expiring browser-local recovery is described in
 [Data Architecture](data-architecture.md#browser-state). A Save action leads through
 sign-in or registration and returns to the preserved Mix for an explicit save; account

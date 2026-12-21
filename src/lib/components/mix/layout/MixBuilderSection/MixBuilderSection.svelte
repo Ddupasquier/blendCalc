@@ -17,7 +17,6 @@
 		guideSection,
 		disclosureState,
 		onDisclosureChange,
-		guest,
 		calculatorOnly,
 		goalSetupRequested,
 		routes,
@@ -107,7 +106,7 @@
 		selectedFoods={composition.selectedFoods}
 		fridgeItems={inventory.state.fridge}
 		shoppingItems={inventory.state.shoppingList}
-		onSaveIngredient={guest ? undefined : inventory.saveIngredient}
+		onSaveIngredient={inventory.saveIngredient}
 		selectedNutrients={nutrition.selectedNutrients}
 		servingGrams={composition.state.servingGrams}
 		getServingQuantity={composition.getServingQuantity}
@@ -125,7 +124,7 @@
 			disclosureState[sectionId]}
 		{onOpenChange}
 	/>
-{:else if sectionId === "add-ingredients" && !guest}
+{:else if sectionId === "add-ingredients"}
 	<IngredientChooser
 		fridgeItems={inventory.state.fridge}
 		shoppingItems={inventory.state.shoppingList}

@@ -1,0 +1,19 @@
+@use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
+
+.guest-calculator-help {
+	@include patterns.stack;
+	ol {
+		@include patterns.stack($gap: $app-gap-sm);
+		margin: 0;
+		padding-inline-start: $app-gap-lg;
+	}
+	p {
+		@include patterns.help-text;
+	}
+}
+
+.guest-calculator-help__actions {
+	@include patterns.wrap-row;
+	justify-content: flex-end;
+}

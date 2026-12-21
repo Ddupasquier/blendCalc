@@ -9,8 +9,8 @@ const authenticatedRoutes = [
 	},
 	{
 		path: "/mix",
-		heading: "New Mix",
-		title: /Mix · blendCalc$/,
+		heading: "New recipe",
+		title: /Recipe · blendCalc$/,
 	},
 	{
 		path: "/saved",

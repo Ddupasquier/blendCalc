@@ -43,7 +43,7 @@ The summary leads the card whether it is open or closed. It shows:
   whose accessible name lists the foods for each setting;
 - one explicitly labelled overall Goal match percentage built from every goal with nutrient evidence; deficits and overages both lower the result.
 
-Below the disclosure, a compact soft Open in Mix action stays visible at the card's end
+Below the disclosure, a compact soft Open recipe action stays visible at the card's end
 edge, separate from the detail disclosure.
 
 The expanded body shows:

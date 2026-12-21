@@ -35,7 +35,7 @@ describe("MixIngredientOption", () => {
 
 		const card = container.querySelector(".mix-ingredient-option");
 		const selectionButton = screen.getByRole("button", {
-			name: /remove oscar mayer.*from this mix/i,
+			name: /remove oscar mayer.*from this recipe/i,
 		});
 		const selectionIndicator = container.querySelector(
 			".mix-ingredient-option__select-status",
@@ -92,7 +92,7 @@ describe("MixIngredientOption", () => {
 		});
 
 		const selectionButton = screen.getByRole("button", {
-			name: /remove pork chorizo from this mix\. warning:/i,
+			name: /remove pork chorizo from this recipe\. warning:/i,
 		});
 		expect(selectionButton).toHaveAttribute("aria-pressed", "true");
 		expect(
@@ -163,7 +163,7 @@ describe("MixIngredientOption", () => {
 		const { rerender } = render(MixIngredientOption, { props });
 		expect(
 			screen.getByRole("button", {
-				name: "Add Pork Chorizo to this mix. Favorite",
+				name: "Add Pork Chorizo to this recipe. Favorite",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 		await act(() => {
@@ -175,7 +175,7 @@ describe("MixIngredientOption", () => {
 		});
 		expect(
 			screen.getByRole("button", {
-				name: "Add Pork Chorizo to this mix",
+				name: "Add Pork Chorizo to this recipe",
 			}),
 		).toBeInTheDocument();
 		await rerender({
@@ -185,7 +185,7 @@ describe("MixIngredientOption", () => {
 		});
 		expect(
 			screen.getByRole("button", {
-				name: "Remove Pork Chorizo from this mix",
+				name: "Remove Pork Chorizo from this recipe",
 			}),
 		).toHaveAttribute("aria-pressed", "true");
 	});

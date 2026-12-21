@@ -35,7 +35,7 @@ describe("ProfileNutrientPrioritySettings", () => {
 		});
 
 		expect(screen.getByText("1. Protein")).toBeInTheDocument();
-		expect(screen.getByText("Default Mix target: 25 g")).toBeInTheDocument();
+		expect(screen.getByText("Default recipe target: 25 g")).toBeInTheDocument();
 		expect(
 			screen.getByText("Display emphasis only · no default target configured"),
 		).toBeInTheDocument();

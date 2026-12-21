@@ -535,7 +535,7 @@ Check the existing primitive before writing markup or SCSS.
 | Catalog conflict decision workbench   | `CatalogConflictDecisionWorkbench` | Desktop-first one-row-per-field evidence comparison with one of four explicit outcomes, automatic nutrient basis conversions, decision progress, and one sticky finish action                                                                                        |
 | Catalog review product rail           | `CatalogReviewProductRail`         | Persistent product identity, availability, exact API withholding reasons, pending-correction handoff, and one grouped Data Operations diagnostic link                                                                                                                |
 | Numeric amount                        | `NumberInput`                      | Shared number semantics and control styling                                                                                                                                                                                                                          |
-| Text, credential, or multiline entry  | `TextField`                        | Shared label, helper, focus, disabled, text, search, email, password, and textarea presentation                                                                                                                                                                      |
+| Text, credential, or multiline entry  | `TextField`                        | Shared label, helper, focus, disabled, text, search, email, password, and textarea presentation; `dialogInitialFocus` starts a search-first sheet in its field instead of on the title                                                                               |
 | Single checkbox                       | `CheckboxField`                    | Full-row checkbox target with shared focus, disabled, and responsive behavior                                                                                                                                                                                        |
 | Draggable numeric range               | `RangeInput`                       | Native range semantics with shared track, fill, thumb, focus, disabled, and semantic-tone states                                                                                                                                                                     |
 | Accelerating amount control           | `AcceleratingStepButton`           | Tap-by-one and progressive hold behavior                                                                                                                                                                                                                             |
@@ -710,7 +710,7 @@ there; keep task-specific grid tracks and action arrangement with the owning car
 `SavedRecipeCard` uses the shared disclosure and controls rather than the ingredient
 media frame. Its title can wrap. The disclosure summary leads the card whether it is
 open or closed: ingredient/serving counts, status pills and a labeled Goal match when
-supported. A compact soft Open in Mix action stays visible below the disclosure at the
+supported. A compact soft Open recipe action stays visible below the disclosure at the
 card's end edge. The expanded body holds the saved date, ingredient/goal details and
 labelled Favorite, Share and Delete actions with their icons; Delete's confirming step
 uses the danger role. Goal pills stay neutral unless the goal is met. Share opens the
@@ -736,7 +736,7 @@ geometry and text fitting; change the image there, not in the canvas renderer.
 `IngredientCardMedia` resolves the selected DB image, saved placement, alt text,
 image-failure state, and category fallback. `IngredientCardMediaLane` owns the circular
 clip, fallback surface, and border ring, without an image fade. Saved foods, search, Favorite
-foods, Mix options, selected amount cards, and image-placement previews reuse that
+foods, Recipe options, selected amount cards, and image-placement previews reuse that
 presentation while retaining their own behavior.
 The shared placement editor offers full-image and fill-card presets, clockwise
 90-degree rotation, direct manipulation, range controls, and restore. Rotation is part
@@ -917,27 +917,29 @@ photo` actions. Only the camera action carries the rear-camera hint; cancelling 
 
 ## First-Mix Guidance
 
-The first-Mix guide is a compact inline region above the real working recipe. Its
-four-step checklist communicates Add foods, Adjust amounts, Review nutrition and Save.
-Use the shared typography, buttons, status messages and loading indicator. The current
-step and its primary action stay visible. At narrow widths or short heights, a working
-Instructions disclosure reveals the checklist, longer explanation and example/replay
-actions; keep Skip or Close compact and available. Information actions need actual
+The first-recipe guide is a compact inline region above a signed-in account's working
+recipe. Its four-step checklist communicates Add foods, Adjust amounts, Review nutrition
+and Save. Use the shared typography, buttons, status messages and loading indicator. The
+current step and its primary action stay visible. At narrow widths or short heights, a
+working Instructions disclosure reveals the checklist, longer explanation and replay
+action; keep Skip or Close compact and available. Information actions need actual
 relevant content and a working callback; omit an empty action. Ordinary Help is
 contextual, while explicit Replay restarts the first-recipe lesson. Decorative status
 icons remain noninteractive. The checklist wraps safely rather than
 crowding the instruction or creating horizontal scrolling.
 
-The header keeps its established height with either a profile control or guest sign-in
-action. Navigation and information controls retain visible focus and useful touch
-targets. At short heights the guide has a bounded internal scroller, and the recipe
-stays reachable through the shared main scroll surface. Loading and failure messages
-use the existing feedback components and their semantic tones.
+Guests never see this guide. The guest calculator shows its own three-step strip and
+the "How the calculator works" sheet, described in
+[the Mix contract](ui-functionality/mix.md#guest-calculator).
+
+The header keeps its established height with either a profile control or the guest
+links, help and sign-in actions. Navigation and information controls retain visible
+focus and useful touch targets. At short heights the guide has a bounded internal
+scroller, and the recipe stays reachable through the shared main scroll surface. Loading
+and failure messages use the existing feedback components and their semantic tones.
 
 [The app-shell behavior contract](ui-functionality/app-shell-and-authentication.md#guided-tutorial)
-owns example facts, progress, identity, cancellation, recovery and completion. The
-public calculation guide's illustrative arithmetic remains clearly distinguished from
-the actual editable salad example in Mix.
+owns progress, identity, cancellation, recovery and completion.
 
 ## Feedback And User-Facing Messages
 
@@ -1101,8 +1103,8 @@ Only create the SCSS or type file when the component needs it.
 - `_variables.scss` owns values shared by independent components.
 - [`src/styles/_patterns.scss`](../../src/styles/_patterns.scss) owns looks shared by
   independent components, as named mixins: `help-text`, `eyebrow`, `truncate`,
-  `empty-note`, `fact-value`, `visually-hidden`, `split-row`, `wrap-row`, `stack`,
-  `plain-list` and `soft-card`. A sheet states what an element is with
+  `empty-note`, `fact-value`, `visually-hidden`, `quantity-input`, `split-row`,
+  `wrap-row`, `stack`, `plain-list` and `soft-card`. A sheet states what an element is with
   `@include patterns.<name>` and adds only what is particular to it.
 - Quiet supporting text has one look, `help-text`: muted, `$app-font-size-sm`, medium
   weight, `$app-line-height-ui`. Small uppercase labels have one look, `eyebrow`: muted,

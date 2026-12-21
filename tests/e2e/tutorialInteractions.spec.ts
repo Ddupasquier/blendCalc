@@ -62,7 +62,7 @@ test("first-Mix onboarding can be skipped with a durable preference", async ({
 		await page.goto("/ingredients/fridge");
 		await waitForAppReady(page);
 		const guide = page.getByRole("region", {
-			name: /^(?:Build your Mix|Choose ingredients for your Mix|Add your first ingredient|Start with Ingredients)$/,
+			name: /^(?:Build your recipe|Choose ingredients for your recipe|Add your first ingredient|Start with Ingredients)$/,
 		});
 		await expect(guide).toBeVisible();
 		await expect(page.locator(".app-main")).not.toHaveAttribute("inert", "");
@@ -126,7 +126,7 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		await page.goto("/profile");
 		await waitForAppReady(page);
 		await page
-			.getByRole("link", { name: "Make a Mix together", exact: true })
+			.getByRole("link", { name: "Make a recipe together", exact: true })
 			.click();
 		const guide = page.locator(".first-mix-guide");
 		// An empty account creates its first saved ingredient on Ingredients,
@@ -137,9 +137,6 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 				exact: true,
 			}),
 		).toBeVisible();
-		await expect(
-			guide.getByRole("button", { name: "Try a sample salad", exact: true }),
-		).toHaveCount(0);
 		await guide
 			.getByRole("button", { name: "Add ingredient", exact: true })
 			.click();
@@ -183,14 +180,14 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			await route.continue();
 		});
 		await chooser
-			.getByRole("button", { name: /^Add .+ to this mix/ })
+			.getByRole("button", { name: /^Add .+ to this recipe/ })
 			.first()
 			.click();
 		await expect(
 			chooser
 				.locator(".mix-ingredient-option")
 				.filter({ has: page.getByText(foodName, { exact: true }) })
-				.getByRole("button", { name: /^Remove .+ from this mix/ }),
+				.getByRole("button", { name: /^Remove .+ from this recipe/ }),
 		).toHaveAttribute("aria-pressed", "true");
 		await page
 			.getByRole("button", { name: "Adjust amounts", exact: true })
@@ -234,7 +231,7 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 				)
 				.toBe(true);
 			await expect(
-				page.getByRole("button", { name: "Name and save Mix" }),
+				page.getByRole("button", { name: "Name and save recipe" }),
 			).toBeVisible();
 			await page.screenshot({
 				path: info.outputPath(`mix-${viewport.width}-${viewport.height}.png`),
@@ -242,9 +239,9 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			});
 		}
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.getByRole("button", { name: "Name and save Mix" }).click();
-		const save = page.getByRole("dialog", { name: "Review & Save Mix" });
-		await save.getByLabel("Mix name").fill(`${prefix} recipe`);
+		await page.getByRole("button", { name: "Name and save recipe" }).click();
+		const save = page.getByRole("dialog", { name: "Review & Save Recipe" });
+		await save.getByLabel("Recipe name").fill(`${prefix} recipe`);
 		await save
 			.getByRole("button", { name: "Save recipe", exact: true })
 			.click();
@@ -272,14 +269,14 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		await expect(
 			page.getByText(`${prefix} recipe`, { exact: true }),
 		).toBeVisible();
-		await page.getByRole("link", { name: "Mix", exact: true }).click();
+		await page.getByRole("link", { name: "Recipe", exact: true }).click();
 		// Open saved recipe and Start new Mix live in Mix options.
 		const mixOptions = page.getByRole("dialog", {
-			name: "Mix options",
+			name: "Recipe options",
 			exact: true,
 		});
 		await page
-			.getByRole("button", { name: "Open mix options", exact: true })
+			.getByRole("button", { name: "Open recipe options", exact: true })
 			.click();
 		await mixOptions
 			.getByRole("button", { name: "Open saved recipe", exact: true })
@@ -292,13 +289,13 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 			page.getByRole("dialog", { name: "Add ingredients", exact: true }),
 		).toHaveCount(0);
 		await page
-			.getByRole("button", { name: "Open mix options", exact: true })
+			.getByRole("button", { name: "Open recipe options", exact: true })
 			.click();
 		await mixOptions
-			.getByRole("button", { name: "Start new Mix", exact: true })
+			.getByRole("button", { name: "Start new recipe", exact: true })
 			.click();
 		const confirmation = page.getByRole("alertdialog", {
-			name: "Start a new Mix?",
+			name: "Start a new recipe?",
 			exact: true,
 		});
 		await expect(
@@ -308,20 +305,20 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 		await expect(confirmation).toBeHidden();
 		await expect(page.locator(".mix-header")).toContainText(`${prefix} recipe`);
 		await page
-			.getByRole("button", { name: "Open mix options", exact: true })
+			.getByRole("button", { name: "Open recipe options", exact: true })
 			.click();
 		await mixOptions
-			.getByRole("button", { name: "Start new Mix", exact: true })
+			.getByRole("button", { name: "Start new recipe", exact: true })
 			.click();
 		await confirmation
-			.getByRole("button", { name: "Start new Mix", exact: true })
+			.getByRole("button", { name: "Start new recipe", exact: true })
 			.click();
 		await expect(page.locator(".ingredient-chooser")).toBeVisible();
 		await expect(page.locator(".selected-ingredients-panel")).toHaveCount(0);
 		await expect(
 			page
 				.locator(".ingredient-chooser")
-				.getByRole("button", { name: /^Remove .+ from this mix/ }),
+				.getByRole("button", { name: /^Remove .+ from this recipe/ }),
 		).toHaveCount(0);
 		expect(await captureLocalQaIngredientLists(info.parallelIndex)).toEqual(
 			editingInventory,
@@ -374,7 +371,7 @@ test("replay builds and saves a real Mix with usable desktop and phone layouts",
 test.describe("guest calculator ingredient entry", () => {
 	test.use({ storageState: { cookies: [], origins: [] } });
 
-	test("Mix retries public search and keeps catalog foods through scanner cancellation without inventory writes", async ({
+	test("the guest calculator retries public search and keeps catalog foods through scanner cancellation without inventory writes", async ({
 		page,
 		unexpectedBrowserErrors,
 	}, info) => {
@@ -389,12 +386,6 @@ test.describe("guest calculator ingredient entry", () => {
 			info.parallelIndex,
 		);
 		const privateRequests: string[] = [];
-		await page.addInitScript(() => {
-			sessionStorage.setItem(
-				"blendcalc-guest-guide-v1",
-				JSON.stringify({ dismissedAt: Date.now() }),
-			);
-		});
 		page.on("request", (request) => {
 			const path = new URL(request.url()).pathname;
 			if (
@@ -424,40 +415,27 @@ test.describe("guest calculator ingredient entry", () => {
 			await page.goto("/mix/ingredients/add");
 			await waitForAppReady(page);
 			const picker = page.getByRole("dialog", {
-				name: "Add ingredients",
+				name: "Add a food",
 				exact: true,
 			});
-			const search = picker.getByRole("combobox", {
-				name: "Search ingredients",
-			});
+			const search = picker.getByRole("searchbox", { name: "Search foods" });
 			await search.fill("banana");
 			await expect(
 				picker.getByText(
-					"We couldn't search foods right now. Wait a moment and try again.",
+					"Search did not finish. Check your connection and try again.",
 					{ exact: true },
 				),
 			).toBeVisible();
 			await expect(
-				picker.getByRole("button", {
-					name: "Done · 0 ingredients",
-					exact: true,
-				}),
-			).toBeVisible();
+				picker.getByRole("list", { name: "Foods found" }),
+			).toHaveCount(0);
 
-			// Account for exactly this injected response and its search error. All other
-			// response, page and console errors remain fatal in the shared fixture.
+			// Account for exactly this injected response. All other response, page and
+			// console errors remain fatal in the shared fixture.
 			const expectedResponse = `response.503: GET ${refusedSearchUrl}`;
 			const responseIndex = unexpectedBrowserErrors.indexOf(expectedResponse);
 			expect(responseIndex).toBeGreaterThanOrEqual(0);
 			unexpectedBrowserErrors.splice(responseIndex, 1);
-			const searchErrors = unexpectedBrowserErrors.filter((message) =>
-				message.startsWith("console.error: [ingredient search] Search failed"),
-			);
-			expect(searchErrors).toHaveLength(1);
-			unexpectedBrowserErrors.splice(
-				unexpectedBrowserErrors.indexOf(searchErrors[0]),
-				1,
-			);
 			const resourceError =
 				"console.error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)";
 			expect(
@@ -470,23 +448,18 @@ test.describe("guest calculator ingredient entry", () => {
 			await search.fill("");
 			await search.fill("banana");
 			const result = picker
-				.getByRole("row")
-				.filter({
-					has: page.getByRole("button", { name: /^Add to Mix:.*banana/i }),
-				})
+				.getByRole("list", { name: "Foods found" })
+				.getByRole("listitem")
+				.filter({ hasText: /banana/i })
 				.first();
 			const foodName = (
-				await result.locator("strong").first().innerText()
+				await result.locator(".guest-add-food__name").innerText()
 			).trim();
-			await result.getByRole("button", { name: /^Add to Mix:/ }).click();
+			await result
+				.getByRole("button", { name: `Add ${foodName}`, exact: true })
+				.click();
 			await expect(
-				picker.getByText(`${foodName} is in your Mix.`, { exact: true }),
-			).toBeVisible();
-			await expect(
-				picker.getByRole("button", {
-					name: "Done · 1 ingredient",
-					exact: true,
-				}),
+				picker.getByText(`${foodName} is in your recipe.`, { exact: true }),
 			).toBeVisible();
 			await expect
 				.poll(async () =>
@@ -518,17 +491,16 @@ test.describe("guest calculator ingredient entry", () => {
 				page.getByRole("textbox", { name: "Food name", exact: true }),
 			).toBeVisible();
 			await page
+				.getByRole("dialog", { name: "Type it in", exact: true })
 				.getByRole("button", { name: "Close sheet", exact: true })
 				.click();
 			await expect(page).toHaveURL(/\/mix\/ingredients\/add$/);
-			await picker
-				.getByRole("button", { name: "Done · 1 ingredient", exact: true })
-				.click();
+			await picker.getByRole("button", { name: "Done", exact: true }).click();
 			await page.reload();
 			await waitForAppReady(page);
 			await expect(
 				page
-					.locator(".selected-ingredients-panel")
+					.getByRole("list", { name: "Foods in this recipe" })
 					.getByText(foodName, { exact: true }),
 			).toBeVisible();
 			expect(await captureLocalQaIngredientLists(info.parallelIndex)).toEqual(

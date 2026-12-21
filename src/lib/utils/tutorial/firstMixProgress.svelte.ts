@@ -5,7 +5,6 @@ export type InventoryAvailability = "available" | "empty" | "unknown";
 
 /** One layout/account owns this temporary guide; recipe data stays with Mix. */
 export const createFirstMixProgress = () => {
-	let exampleLoader: (() => Promise<boolean>) | null = null;
 	let helpHandler: (() => boolean | Promise<boolean>) | null = null;
 	let inventoryReader = $state<(() => InventoryAvailability) | null>(null);
 	const state = $state({
@@ -15,17 +14,9 @@ export const createFirstMixProgress = () => {
 		ingredientCount: 0,
 		amountChanged: false,
 		focusRequest: 0,
-		exampleBusy: false,
-		exampleError: "",
-		exampleLoaded: false,
-		exampleRequestId: 0,
+		/** The guide could not open the recipe workspace. */
+		guideError: "",
 	});
-	const invalidateExample = () => {
-		state.exampleRequestId += 1;
-		state.exampleBusy = false;
-		state.exampleError = "";
-		state.exampleLoaded = false;
-	};
 	return {
 		state,
 		get inventoryAvailability(): InventoryAvailability {
@@ -40,13 +31,12 @@ export const createFirstMixProgress = () => {
 		reset({
 			preserveIngredients = false,
 		}: { preserveIngredients?: boolean } = {}) {
-			invalidateExample();
+			state.guideError = "";
 			state.step = "ingredients";
 			if (!preserveIngredients) state.ingredientCount = 0;
 			state.amountChanged = false;
 		},
 		updateIngredients(count: number) {
-			if (count === 0 && state.ingredientCount > 0) invalidateExample();
 			state.ingredientCount = count;
 			if (count === 0 && state.step !== "complete") {
 				state.step = "ingredients";
@@ -63,15 +53,6 @@ export const createFirstMixProgress = () => {
 		requestFocus() {
 			state.focusRequest += 1;
 		},
-		registerExampleLoader(loader: () => Promise<boolean>) {
-			exampleLoader = loader;
-			return () => {
-				if (exampleLoader === loader) {
-					exampleLoader = null;
-					invalidateExample();
-				}
-			};
-		},
 		registerHelpHandler(handler: () => boolean | Promise<boolean>) {
 			helpHandler = handler;
 			return () => {
@@ -83,36 +64,6 @@ export const createFirstMixProgress = () => {
 				return (await helpHandler?.()) === true;
 			} catch {
 				return false;
-			}
-		},
-		invalidateExample,
-		cancelExample: invalidateExample,
-		/** Adds the sample salad only when the guest asks for it. */
-		async loadExample() {
-			if (!state.lessonActive || state.exampleBusy || !exampleLoader)
-				return false;
-			const requestId = ++state.exampleRequestId;
-			state.exampleBusy = true;
-			state.exampleError = "";
-			try {
-				const loaded = await exampleLoader();
-				if (!state.lessonActive || requestId !== state.exampleRequestId)
-					return false;
-				if (!loaded) {
-					state.exampleError =
-						"The example could not be added. Your Mix is unchanged. Try again or choose foods yourself.";
-					return false;
-				}
-				state.exampleLoaded = true;
-				return true;
-			} catch {
-				if (!state.lessonActive || requestId !== state.exampleRequestId)
-					return false;
-				state.exampleError =
-					"The example could not be added. Your Mix is unchanged. Try again or choose foods yourself.";
-				return false;
-			} finally {
-				if (requestId === state.exampleRequestId) state.exampleBusy = false;
 			}
 		},
 	};

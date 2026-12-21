@@ -229,7 +229,7 @@
 			if (!requestOwner.isCurrent()) return;
 			if (guard.status === "unavailable") {
 				loadError =
-					"Your current Mix could not be checked. Open Mix to review your work, then try again.";
+					"Your current recipe could not be checked. Open Recipe to review your work, then try again.";
 				return;
 			}
 			if (
@@ -247,7 +247,7 @@
 			if (!restored) {
 				pendingRecipe = null;
 				loadError =
-					"We could not finish opening this recipe. Your saved recipes and ingredient lists are unchanged. Review Mix before trying again.";
+					"We could not finish opening this recipe. Your saved recipes and ingredient lists are unchanged. Review your recipe before trying again.";
 				return;
 			}
 			pendingRecipe = null;
@@ -259,7 +259,7 @@
 		} catch {
 			pendingRecipe = null;
 			loadError =
-				"We could not finish opening this recipe. Review Mix before trying again.";
+				"We could not finish opening this recipe. Review your recipe before trying again.";
 		} finally {
 			loadingRecipeId = null;
 		}
@@ -281,13 +281,13 @@
 			});
 			if (!requestOwner.isCurrent()) return;
 			if (!deleted) {
-				deleteError = "We couldn't delete that mix. Please try again.";
+				deleteError = "We couldn't delete that recipe. Please try again.";
 				return;
 			}
 			recipes = recipes.filter((savedRecipe) => savedRecipe.id !== recipe.id);
 			if (favoritesOnly) await loadFavoriteRecipes();
 		} catch {
-			deleteError = "We couldn't delete that mix. Please try again.";
+			deleteError = "We couldn't delete that recipe. Please try again.";
 		} finally {
 			deletingRecipeId = null;
 		}
@@ -429,10 +429,10 @@
 
 <ConfirmationDialog
 	open={pendingRecipe !== null}
-	title="Replace your current Mix?"
-	description={`Opening “${pendingRecipe?.recipe.name ?? "this recipe"}” replaces your unsaved working Mix. To keep your work, cancel and save it in Mix first. Your saved recipes and ingredient lists stay as they are.`}
+	title="Replace your current recipe?"
+	description={`Opening “${pendingRecipe?.recipe.name ?? "this recipe"}” replaces your unsaved working recipe. To keep your work, cancel and save it in Recipe first. Your saved recipes and ingredient lists stay as they are.`}
 	confirmLabel="Open saved recipe"
-	cancelLabel="Keep current Mix"
+	cancelLabel="Keep current recipe"
 	busy={loadingRecipeId !== null}
 	error={loadError}
 	onConfirm={() => {
@@ -484,7 +484,7 @@
 			title="Saved Recipes"
 			subtitle={page.url.searchParams.get("next") === "add-ingredients"
 				? "Choose a recipe, then add ingredients to make it yours."
-				: "Open a recipe in Mix to use it again or try a variation."}
+				: "Open a saved recipe to use it again or try a variation."}
 		/>
 
 		{#if recipes.length > 0}

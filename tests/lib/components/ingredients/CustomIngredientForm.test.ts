@@ -3257,7 +3257,9 @@ describe("CustomIngredientForm", () => {
 		);
 		expect(validateBarcodeProductForSharing).not.toHaveBeenCalled();
 
-		await fireEvent.click(screen.getByRole("button", { name: /add to mix/i }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: /add to recipe/i }),
+		);
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Add without sharing" }),
 		);

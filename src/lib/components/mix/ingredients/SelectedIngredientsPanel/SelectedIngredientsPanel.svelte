@@ -145,7 +145,7 @@
 			<div
 				class="selected-ingredient-cards"
 				bind:this={listElement}
-				aria-label="Selected Mix ingredients"
+				aria-label="Selected recipe ingredients"
 			>
 				{#each visibleFoods as food (food.fdcId)}
 					{@const servingConversion = getServingConversion(food)}

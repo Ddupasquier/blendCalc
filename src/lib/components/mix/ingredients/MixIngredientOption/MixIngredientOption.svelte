@@ -30,7 +30,7 @@
 		type="button"
 		class="mix-ingredient-option__select"
 		aria-pressed={selected}
-		aria-label={`${selected ? "Remove" : "Add"} ${food.description} ${selected ? "from" : "to"} this mix${warning ? `. Warning: ${warning}` : ""}${favorite.favoriteState?.favorite ? ". Favorite" : ""}`}
+		aria-label={`${selected ? "Remove" : "Add"} ${food.description} ${selected ? "from" : "to"} this recipe${warning ? `. Warning: ${warning}` : ""}${favorite.favoriteState?.favorite ? ". Favorite" : ""}`}
 		onclick={onSelect}
 	></button>
 	<span class="mix-ingredient-option__copy">

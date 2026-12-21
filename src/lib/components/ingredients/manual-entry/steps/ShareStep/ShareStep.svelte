@@ -282,8 +282,8 @@
 	{#if temporaryUse}
 		<StatusMessage
 			message={isGuest
-				? "This label is for your temporary Mix. Product review is on unless you turn it off; reviewed facts and photos are retained for qualification and moderation. Your recipe is not submitted."
-				: "Use this label in your Mix without adding it to your ingredient lists. Product review is on unless you turn it off; shared facts and photos are retained for qualification and moderation."}
+				? "This label is for your temporary recipe. Product review is on unless you turn it off; reviewed facts and photos are retained for qualification and moderation. Your recipe is not submitted."
+				: "Use this label in your recipe without adding it to your ingredient lists. Product review is on unless you turn it off; shared facts and photos are retained for qualification and moderation."}
 		/>
 	{/if}
 

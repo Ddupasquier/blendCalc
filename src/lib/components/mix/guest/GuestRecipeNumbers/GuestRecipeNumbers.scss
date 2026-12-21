@@ -1,0 +1,207 @@
+@use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
+
+.guest-recipe-numbers {
+	@include patterns.stack;
+	padding: $app-shell-card-padding;
+	background: $app-shell-surface-panel;
+	border: 1px solid $app-shell-border-subtle;
+	border-radius: $app-shell-radius-card;
+}
+
+.guest-recipe-numbers__heading {
+	@include patterns.split-row($align: baseline);
+	flex-wrap: wrap;
+	h2 {
+		font-family: $app-font-family-display;
+		font-size: $app-font-size-lg;
+	}
+	p {
+		@include patterns.help-text;
+	}
+}
+
+.guest-recipe-numbers__controls {
+	@include patterns.wrap-row;
+	justify-content: space-between;
+}
+
+.guest-recipe-numbers__servings {
+	@include patterns.help-text;
+	display: inline-flex;
+	align-items: center;
+	gap: $app-gap-xs;
+}
+
+.guest-recipe-numbers__serving-count {
+	color: $app-shell-text-primary;
+	font-weight: $app-font-weight-bold;
+	white-space: nowrap;
+}
+
+.guest-recipe-numbers__empty {
+	@include patterns.empty-note;
+}
+
+.guest-recipe-numbers__calories {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: $app-gap-sm;
+	strong {
+		font-family: $app-font-family-display;
+		font-size: $app-font-size-4xl;
+		font-weight: $app-font-weight-heavy;
+		line-height: $app-line-height-tight;
+	}
+	span {
+		@include patterns.help-text;
+	}
+}
+
+// Phones show the short wording; wider screens show the full sentence.
+.guest-recipe-numbers__caption-short {
+	display: none;
+}
+
+.guest-recipe-numbers__bar {
+	display: flex;
+	height: $app-gap-sm;
+	overflow: hidden;
+	background: $app-shell-border-subtle;
+	border-radius: $app-shell-radius-pill;
+	span {
+		flex: var(--guest-recipe-macro-share) 0 0;
+	}
+	span:nth-child(1) {
+		background: $app-shell-accent-primary;
+	}
+	span:nth-child(2) {
+		background: $app-highlight;
+	}
+	span:nth-child(3) {
+		background: $app-shell-accent-info;
+	}
+}
+
+.guest-recipe-numbers__macros {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: $app-gap-sm;
+	margin: 0;
+	> div {
+		@include patterns.stack($gap: $app-gap-2xs);
+		padding: $app-gap-sm;
+		background: $app-shell-surface-soft;
+		border-radius: $app-radius;
+	}
+	dt {
+		@include patterns.eyebrow;
+	}
+	dd {
+		margin: 0;
+		font-size: $app-font-size-xl;
+		font-weight: $app-font-weight-bold;
+	}
+}
+
+.guest-recipe-numbers__others {
+	@include patterns.help-text;
+	@include patterns.wrap-row($gap: $app-gap-md);
+	> div {
+		display: inline-flex;
+		gap: $app-gap-xs;
+	}
+	dd {
+		margin: 0;
+		color: $app-shell-text-primary;
+	}
+}
+
+.guest-recipe-numbers__gap {
+	@include patterns.help-text;
+}
+
+.guest-recipe-numbers__save {
+	@include patterns.stack($gap: $app-gap-sm);
+	p {
+		@include patterns.help-text;
+		text-align: center;
+	}
+}
+
+/* On phones the card is pinned above the list, so it keeps to four short rows: the*/
+/* view with the full label, calories beside the macros, the bar, then servings. The*/
+/* bar at the bottom of the screen owns Save.*/
+@media (max-width: $app-breakpoint-md) {
+	.guest-recipe-numbers {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			"view view"
+			"calories macros"
+			"bar bar"
+			"servings servings";
+		align-items: center;
+		gap: $app-gap-sm;
+		padding: $app-shell-card-padding-compact;
+	}
+
+	.guest-recipe-numbers__heading,
+	.guest-recipe-numbers__others,
+	.guest-recipe-numbers__gap,
+	.guest-recipe-numbers__save,
+	.guest-recipe-numbers__caption-long {
+		display: none;
+	}
+
+	.guest-recipe-numbers__caption-short {
+		display: inline;
+	}
+
+	.guest-recipe-numbers__controls {
+		display: contents;
+	}
+
+	// The view switch and the full-label link share the first row, one at each end.
+	.guest-recipe-numbers__view {
+		grid-area: view;
+		justify-self: start;
+	}
+
+	.guest-recipe-numbers__label {
+		grid-area: view;
+		justify-self: end;
+	}
+
+	.guest-recipe-numbers__servings {
+		grid-area: servings;
+	}
+
+	.guest-recipe-numbers__empty {
+		grid-column: 1 / -1;
+	}
+
+	.guest-recipe-numbers__calories {
+		grid-area: calories;
+		strong {
+			font-size: $app-font-size-3xl;
+		}
+	}
+
+	.guest-recipe-numbers__bar {
+		grid-area: bar;
+	}
+
+	.guest-recipe-numbers__macros {
+		grid-area: macros;
+		grid-template-columns: repeat(3, auto);
+		gap: $app-gap-md;
+		> div {
+			padding: 0;
+			background: none;
+		}
+		dd {
+			font-size: $app-font-size-md;
+		}
+	}
+}

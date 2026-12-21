@@ -11,6 +11,7 @@
 	import AppHeader from "$lib/components/app/AppHeader/AppHeader.svelte";
 	import DailyWelcome from "$lib/components/app/DailyWelcome/DailyWelcome.svelte";
 	import TabNavigation from "$lib/components/app/TabNavigation/TabNavigation.svelte";
+	import GuestCalculatorHelp from "$lib/components/app/GuestCalculatorHelp/GuestCalculatorHelp.svelte";
 	import TutorialOverlay from "$lib/components/app/TutorialOverlay/TutorialOverlay.svelte";
 	import ThemeSynchronizer from "$lib/components/app/ThemeSynchronizer/ThemeSynchronizer.svelte";
 	import {
@@ -38,10 +39,6 @@
 		createFirstMixProgress,
 	} from "$lib/utils/tutorial/firstMixProgress.svelte";
 	import { saveTutorialCompletion } from "$lib/utils/tutorial/tutorialClient";
-	import {
-		dismissGuestGuide,
-		isGuestGuideDismissed,
-	} from "$lib/utils/tutorial/guestGuidePreference";
 	import {
 		LAST_WORKSPACE_COOKIE_NAME,
 		LAST_WORKSPACE_COOKIE_MAX_AGE_SECONDS,
@@ -99,17 +96,19 @@
 	const calculatorRoute = $derived(
 		page.url.pathname === "/mix" || page.url.pathname.startsWith("/mix/"),
 	);
+	// The guest calculator is one scrolling page with its own header links.
+	let guestHelpOpen = $state(false);
 	const appViewShellRoute = $derived(
-		calculatorRoute ||
-			(Boolean(data.authUser) &&
-				(page.url.pathname === "/ingredients/fridge" ||
-					page.url.pathname.startsWith("/ingredients/fridge/") ||
-					page.url.pathname === "/ingredients/shopping" ||
-					page.url.pathname.startsWith("/ingredients/shopping/") ||
-					page.url.pathname === "/saved" ||
-					page.url.pathname.startsWith("/saved/") ||
-					page.url.pathname === "/profile" ||
-					page.url.pathname.startsWith("/profile/"))),
+		Boolean(data.authUser) &&
+			(calculatorRoute ||
+				page.url.pathname === "/ingredients/fridge" ||
+				page.url.pathname.startsWith("/ingredients/fridge/") ||
+				page.url.pathname === "/ingredients/shopping" ||
+				page.url.pathname.startsWith("/ingredients/shopping/") ||
+				page.url.pathname === "/saved" ||
+				page.url.pathname.startsWith("/saved/") ||
+				page.url.pathname === "/profile" ||
+				page.url.pathname.startsWith("/profile/")),
 	);
 	const tutorialRouteOpen = $derived(page.url.pathname === "/profile/tutorial");
 	const tutorialVisible = $derived(
@@ -163,7 +162,6 @@
 	};
 
 	const finishTutorial = async () => {
-		firstMixProgress.cancelExample();
 		if (tutorialMode === "help") {
 			tutorialOpen = false;
 			firstMixProgress.state.active = false;
@@ -171,21 +169,6 @@
 			mainElement?.focus({ preventScroll: true });
 			return true;
 		}
-		if (!data.authUser) {
-			if (browser) {
-				try {
-					dismissGuestGuide(window.sessionStorage);
-				} catch {
-					// A blocked browser preference never prevents dismissing help.
-				}
-			}
-			tutorialOpen = false;
-			firstMixProgress.state.active = false;
-			await tick();
-			mainElement?.focus({ preventScroll: true });
-			return true;
-		}
-
 		if (tutorialMode === "replay") {
 			tutorialOpen = false;
 			firstMixProgress.state.active = false;
@@ -215,13 +198,12 @@
 			document.getElementById("first-mix-title")?.focus();
 			return true;
 		} catch {
-			firstMixProgress.state.exampleError =
+			firstMixProgress.state.guideError =
 				"The recipe workspace could not open. Your work is still here. Try Help again.";
 			return false;
 		}
 	};
 	const openRecipeHelp = async () => {
-		if (firstMixProgress.state.exampleBusy) firstMixProgress.cancelExample();
 		tutorialMode = "help";
 		tutorialOpen = true;
 		tutorialReplayActive = true;
@@ -232,7 +214,7 @@
 			document.getElementById("first-mix-title")?.focus();
 			return true;
 		} catch {
-			firstMixProgress.state.exampleError =
+			firstMixProgress.state.guideError =
 				"Help could not open the recipe workspace. Your work is still here. Try again.";
 			return false;
 		}
@@ -242,28 +224,15 @@
 		const nextUserId = data.authUser?.id ?? data.storageUserId ?? "guest";
 		if (nextUserId === tutorialUserId) return;
 
-		const continueGuestGuide = tutorialUserId === "guest" && tutorialOpen;
 		tutorialUserId = nextUserId;
-		if (!continueGuestGuide) firstMixProgress.reset();
+		firstMixProgress.reset();
 		if (tutorialRouteOpen) {
 			tutorialMode = "replay";
 			tutorialReplayActive = true;
 			tutorialOpen = true;
 		} else {
 			tutorialMode = "onboarding";
-			if (nextUserId === "guest") {
-				let dismissed = false;
-				if (browser) {
-					try {
-						dismissed = isGuestGuideDismissed(window.sessionStorage);
-					} catch {
-						// Help remains usable when browser preferences are unavailable.
-					}
-				}
-				tutorialOpen = !dismissed;
-			} else {
-				tutorialOpen = data.authUser?.showTutorial ?? continueGuestGuide;
-			}
+			tutorialOpen = data.authUser?.showTutorial ?? false;
 		}
 	});
 
@@ -274,7 +243,7 @@
 			tutorialMode = "replay";
 			tutorialOpen = true;
 			void navigateTutorial("/mix").catch(() => {
-				firstMixProgress.state.exampleError =
+				firstMixProgress.state.guideError =
 					"The recipe workspace could not open. Try Help again.";
 			});
 		} else if (!tutorialRouteOpen && !tutorialOpen) {
@@ -347,11 +316,24 @@
 		avatarAltText={data.authUser?.avatarAltText}
 		role={data.authUser?.role}
 		guest={!data.authUser}
-		onHelp={() => void openRecipeHelp()}
+		onHelp={() => {
+			if (data.authUser) void openRecipeHelp();
+			else guestHelpOpen = true;
+		}}
 	/>
-	<TabNavigation guest={!data.authUser} onHelp={() => void openRecipeHelp()} />
-	{#if data.authUser && !tutorialVisible}
-		<DailyWelcome userId={data.authUser.id} name={data.authUser.welcomeName} />
+	{#if data.authUser}
+		<TabNavigation onHelp={() => void openRecipeHelp()} />
+		{#if !tutorialVisible}
+			<DailyWelcome
+				userId={data.authUser.id}
+				name={data.authUser.welcomeName}
+			/>
+		{/if}
+	{:else}
+		<GuestCalculatorHelp
+			open={guestHelpOpen}
+			onClose={() => (guestHelpOpen = false)}
+		/>
 	{/if}
 {/if}
 
@@ -361,14 +343,12 @@
 	class="app-main"
 	class:app-main--guest={!data.authUser}
 	class:app-main--authed={data.authUser}
-	class:app-main--calculator={!data.authUser && calculatorRoute}
 	class:app-main--view-shell={appViewShellRoute}
 	class:app-main--guided={tutorialVisible}
 >
 	<TutorialOverlay
 		open={tutorialVisible}
 		mode={tutorialMode}
-		guest={!data.authUser}
 		progress={firstMixProgress}
 		onNavigate={navigateTutorial}
 		onFinish={finishTutorial}

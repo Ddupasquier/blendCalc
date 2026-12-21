@@ -17,7 +17,7 @@ describe("MixHeader", () => {
 		});
 
 		const optionsButton = screen.getByRole("button", {
-			name: "Open mix options",
+			name: "Open recipe options",
 		});
 		const saveButton = screen.getByRole("button", { name: "Save recipe" });
 
@@ -31,7 +31,7 @@ describe("MixHeader", () => {
 		expect(saveButton).toHaveAttribute("data-variant", "primary");
 	});
 
-	it("steps Save recipe back to an outline while the first-Mix guide leads", async () => {
+	it("steps Save recipe back to an outline while the first-recipe guide leads", async () => {
 		const onSave = vi.fn();
 		render(MixHeader, {
 			props: {
@@ -62,7 +62,7 @@ describe("MixHeader", () => {
 		const children = Array.from(copy?.children ?? []);
 
 		expect(children[0]).toBe(
-			screen.getByRole("heading", { name: "New Mix", level: 1 }),
+			screen.getByRole("heading", { name: "New recipe", level: 1 }),
 		);
 		expect(children[1]).toHaveTextContent("Unsaved changes");
 		expect(children[2]).toHaveTextContent(

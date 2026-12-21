@@ -507,7 +507,7 @@ test("food preference details explain policy, exact measurements, and ordered pr
 		.click();
 	await measurementSection
 		.getByRole("spinbutton", {
-			name: "Default Mix starting amount",
+			name: "Default recipe starting amount",
 		})
 		.fill("28.349523125");
 	await expect(
@@ -531,7 +531,7 @@ test("food preference details explain policy, exact measurements, and ordered pr
 		await nutrientSection.getByRole("button", { name: "Add priority" }).click();
 	}
 	await expect(
-		nutrientSection.getByText("Default Mix target: 25 g"),
+		nutrientSection.getByText("Default recipe target: 25 g"),
 	).toBeVisible();
 	await expect(
 		nutrientSection.getByRole("button", { name: "Move Protein down" }),

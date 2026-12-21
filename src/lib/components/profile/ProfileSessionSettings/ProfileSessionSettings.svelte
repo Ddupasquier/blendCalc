@@ -8,7 +8,7 @@
 
 <ProfileSettingsSection
 	title="Account session"
-	description="Log out of this device. Your profile, foods, Mix, and recipes will be here next time."
+	description="Log out of this device. Your profile, foods and recipes will be here next time."
 >
 	<form
 		method="POST"

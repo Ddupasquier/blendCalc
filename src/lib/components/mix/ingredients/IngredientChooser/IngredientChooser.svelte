@@ -142,7 +142,7 @@
 	open={filtersOpen}
 	title="Filter and sort ingredients"
 	titleId="mix-ingredient-filter-sheet-title"
-	label="Filter and sort ingredients available to this mix"
+	label="Filter and sort ingredients available to this recipe"
 	value={sort}
 	options={FOOD_LIST_SORT_OPTIONS}
 	filterValue={filter}
@@ -174,7 +174,7 @@
 					>
 					<p>
 						{onFindFoods
-							? "Search foods to add to this Mix. Your ingredient lists stay unchanged."
+							? "Search foods to add to this recipe. Your ingredient lists stay unchanged."
 							: "Save foods in Fridge or Shopping on Ingredients, then choose them here."}
 					</p>
 				</div>
@@ -222,8 +222,8 @@
 				class="ingredient-chooser__list"
 				bind:this={listElement}
 				aria-label={activeListKey === MIX_STORAGE_KEYS.fridge
-					? "Mix fridge ingredients"
-					: "Mix shopping-list ingredients"}
+					? "Recipe fridge ingredients"
+					: "Recipe shopping-list ingredients"}
 			>
 				{#each visibleItems as food (food.fdcId)}
 					<MixIngredientOption
