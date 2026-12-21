@@ -220,7 +220,8 @@ test("Actions and Nutrition preserve the loaded Fridge window without hidden pag
 	await waitForAppReady(page);
 	await revealAnotherIngredientPage(page);
 
-	const targetCard = ingredientList(page).locator("li[data-food-id]").nth(6);
+	// Far enough down that reaching it scrolls the list in one and two columns.
+	const targetCard = ingredientList(page).locator("li[data-food-id]").nth(14);
 	await targetCard.scrollIntoViewIfNeeded();
 	await waitForIngredientListLayoutToSettle(page);
 	const foodName = await targetCard.locator("strong").innerText();

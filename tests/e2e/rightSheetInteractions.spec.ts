@@ -136,15 +136,21 @@ test("ingredient search fills the compact content area, centers on desktop and c
 				savedList,
 			);
 		} else {
-			await savedList.evaluate((element) => {
-				element.scrollTop = Math.max(1, element.scrollHeight / 2);
-				element.dispatchEvent(new Event("scroll"));
-			});
+			// The first page fits a desktop window, so load another to make it scroll.
+			await page
+				.getByRole("button", { name: "Load more", exact: true })
+				.click();
+			await expect(savedList.locator("li[data-food-id]")).not.toHaveCount(12);
+			// The new cards lay out a moment after they are counted.
+			await expect(async () => {
+				const scrollTop = await savedList.evaluate((element) => {
+					element.scrollTop = Math.max(1, element.scrollHeight / 2);
+					element.dispatchEvent(new Event("scroll"));
+					return element.scrollTop;
+				});
+				expect(scrollTop).toBeGreaterThan(0);
+			}).toPass();
 		}
-		await expect
-			.poll(() => savedList.evaluate((element) => element.scrollTop))
-			.toBeGreaterThan(0);
-
 		const searchTrigger = page.getByRole("button", {
 			name: "Add ingredient",
 		});
