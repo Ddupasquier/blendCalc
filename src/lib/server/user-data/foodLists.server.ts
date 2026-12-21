@@ -11,7 +11,10 @@ import {
 	readAllCursorPages,
 	resolveCloudDataContext,
 } from "$lib/utils/storage/supabase/shared";
-import { hydrateCloudFoodListRows } from "./listHydration.server";
+import {
+	hydrateCloudFoodListRows,
+	sortFoodListRowsNewestFirst,
+} from "./listHydration.server";
 
 type CloudListType = "fridge" | "shopping";
 
@@ -173,5 +176,5 @@ export const readCloudIngredientList = async (
 		return await query;
 	});
 
-	return hydrateCloudFoodListRows(supabase, rows);
+	return hydrateCloudFoodListRows(supabase, sortFoodListRowsNewestFirst(rows));
 };

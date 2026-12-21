@@ -379,6 +379,9 @@ remain in status summaries and accessible text.
 
 - Hide this section when no foods are selected, preserving its stored section ID,
   order and disclosure preference. Its organizer row has no move or visibility controls.
+- List selected foods, and the Fridge and Shopping List foods offered to add, newest
+  first: the order the Ingredients page uses by default. The order is the same on
+  every load.
 - Show one amount card per selected food with identity, normalized gram amount, amount
   input, unit selector, details action, remove action, and warning frame when needed.
   Remove uses the neutral soft circular × shared with Ingredients; red stays reserved for
