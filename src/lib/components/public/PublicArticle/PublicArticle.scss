@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 $public-article-reading-width: 48rem;
 
@@ -15,8 +16,8 @@ $public-article-reading-width: 48rem;
 	gap: $app-gap-lg;
 	min-width: 0;
 
-	// Pages render their prose as `.public-article__section` children. Only that direct
-	// prose is styled here, so embedded components keep their own scoped styles.
+	/* Pages render their prose as `.public-article__section` children. Only that direct*/
+	/* prose is styled here, so embedded components keep their own scoped styles.*/
 	:global(.public-article__section) {
 		display: grid;
 		gap: $app-gap-md;
@@ -69,7 +70,7 @@ $public-article-reading-width: 48rem;
 		line-height: $app-line-height-body;
 	}
 
-	// Calls to action keep their natural width instead of filling the reading column.
+	/* Calls to action keep their natural width instead of filling the reading column.*/
 	:global(
 		:is(.public-article__header, .public-article__section) > .action-link
 	) {
@@ -152,11 +153,7 @@ h1 {
 }
 
 .public-article__guides ul {
-	display: grid;
-	gap: $app-gap-md;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+	@include patterns.plain-list;
 }
 
 .public-article__guides li {

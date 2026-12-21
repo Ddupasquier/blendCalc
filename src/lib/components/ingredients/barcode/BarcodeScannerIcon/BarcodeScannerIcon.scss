@@ -1,6 +1,6 @@
 @use "../../../../../styles/variables" as *;
 
-.barcode-scanner {
+.barcode-scanner-icon {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -12,6 +12,6 @@
 	line-height: $app-line-height-none;
 }
 
-.barcode-scanner :global(.barcode-scanner__bars) {
+.barcode-scanner-icon :global(.barcode-scanner-icon__bars) {
 	display: block;
 }

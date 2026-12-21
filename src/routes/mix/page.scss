@@ -1,4 +1,5 @@
 @use "../../styles/variables" as *;
+@use "../../styles/patterns" as patterns;
 
 :global(body:has(.mix-workspace)) {
 	contain: paint;
@@ -78,10 +79,7 @@
 
 .mix-panel,
 .mix-builder {
-	display: grid;
-	align-content: start;
-	gap: $app-gap-md;
-	min-width: 0;
+	@include patterns.stack;
 }
 
 @media (min-width: $app-breakpoint-desktop) {

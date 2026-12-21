@@ -1,12 +1,10 @@
 @use "../../styles/variables" as *;
+@use "../../styles/patterns" as patterns;
 
 .profile-page {
-	display: grid;
+	@include patterns.stack;
 	flex: 1 1 auto;
-	align-content: start;
-	gap: $app-gap-md;
 	width: min(100%, $app-max-width);
-	min-width: 0;
 	min-height: 0;
 	margin: 0 auto;
 	padding: 0 0 max($app-gap-lg, env(safe-area-inset-bottom));
@@ -18,7 +16,7 @@
 	box-sizing: border-box;
 }
 
-// On phones the shorter cards flow in the page's own single column.
+/* On phones the shorter cards flow in the page's own single column.*/
 .profile-page__aside {
 	display: contents;
 }
@@ -41,12 +39,9 @@
 		}
 	}
 
-	// The tall Settings card takes one column and the shorter cards stack
-	// beside it, so neither column leaves a hole.
+	/* The tall Settings card takes one column and the shorter cards stack*/
+	/* beside it, so neither column leaves a hole.*/
 	.profile-page__aside {
-		display: grid;
-		align-content: start;
-		gap: $app-gap-lg;
-		min-width: 0;
+		@include patterns.stack($gap: $app-gap-lg);
 	}
 }

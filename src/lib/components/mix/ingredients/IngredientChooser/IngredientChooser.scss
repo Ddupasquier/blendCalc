@@ -1,6 +1,7 @@
 @use "../../../../../styles/variables" as *;
 @use "../../../ingredients/card/IngredientCardMediaLane/IngredientCardLayout" as
 	ingredient-card-layout;
+@use "../../../../../styles/patterns" as patterns;
 
 .ingredient-chooser__content {
 	display: grid;
@@ -28,11 +29,8 @@
 }
 
 .ingredient-chooser__empty-guidance {
-	display: flex;
+	@include patterns.split-row;
 	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
 	padding: $app-gap-sm;
 	color: $app-shell-text-muted;
 	background: $app-shell-surface-soft;

@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .worked-example {
 	display: grid;
@@ -44,10 +45,7 @@ a:focus-visible {
 	outline-offset: $app-focus-outline-offset;
 }
 .example-food__heading {
-	display: flex;
-	gap: $app-gap-sm;
-	justify-content: space-between;
-	align-items: start;
+	@include patterns.split-row($align: start);
 }
 .category,
 .source-record,
@@ -68,10 +66,7 @@ dl {
 	gap: $app-gap-sm;
 }
 dl div {
-	display: flex;
-	gap: $app-gap-sm;
-	justify-content: space-between;
-	align-items: baseline;
+	@include patterns.split-row($align: baseline);
 	padding-block: $app-gap-xs;
 	border-bottom: $app-border;
 }
@@ -89,13 +84,13 @@ dd {
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-regular;
 }
-.recipe-weight {
+.example-recipe-weight {
 	font-family: $app-font-family-display;
 	font-size: $app-font-size-2xl;
 	font-weight: $app-font-weight-heavy;
 	color: $app-shell-text-primary;
 }
-.recipe-weight span {
+.example-recipe-weight span {
 	font-family: $app-font-family-interface;
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-regular;

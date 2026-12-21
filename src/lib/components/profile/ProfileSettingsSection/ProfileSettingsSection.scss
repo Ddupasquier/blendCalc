@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .profile-settings-section {
 	display: grid;
@@ -25,14 +26,11 @@
 }
 
 .profile-settings-section__header p {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-body;
+	@include patterns.help-text($line-height: $app-line-height-body);
 }
 
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.profile-settings-section {
 		gap: $app-gap-sm;
 		padding: $app-gap-sm;

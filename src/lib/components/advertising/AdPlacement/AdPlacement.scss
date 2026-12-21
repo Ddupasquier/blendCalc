@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .ad-placement {
 	box-sizing: border-box;
@@ -10,10 +11,7 @@
 	color: $app-shell-text-muted;
 
 	&__heading {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: $app-gap-sm;
+		@include patterns.split-row;
 		min-height: 1.5rem;
 	}
 

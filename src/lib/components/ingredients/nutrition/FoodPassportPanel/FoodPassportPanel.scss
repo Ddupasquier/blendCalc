@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .food-passport-panel,
 .food-passport-panel__content,
@@ -53,11 +54,7 @@
 }
 
 .food-passport-panel dt {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-label;
-	text-transform: uppercase;
+	@include patterns.eyebrow($size: $app-font-size-sm);
 }
 
 .food-passport-panel dd {

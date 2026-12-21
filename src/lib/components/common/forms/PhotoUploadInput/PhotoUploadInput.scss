@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .photo-upload-input {
 	display: grid;
@@ -8,10 +9,7 @@
 
 .photo-upload-input__heading,
 .photo-upload-input__selection {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row;
 }
 
 .photo-upload-input__status-copy {
@@ -41,11 +39,7 @@
 .photo-upload-input > p,
 .photo-upload-input__selection p,
 .photo-upload-input__files {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text;
 }
 
 .photo-upload-input__control {

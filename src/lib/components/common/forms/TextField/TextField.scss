@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .text-field {
 	display: grid;
@@ -8,12 +9,8 @@
 }
 
 .text-field__label {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-label;
+	@include patterns.eyebrow;
 	line-height: $app-line-height-ui;
-	text-transform: uppercase;
 }
 
 .text-field__control {
@@ -107,10 +104,7 @@ textarea:disabled {
 }
 
 .text-field__support {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: baseline);
 }
 
 .text-field__helper,

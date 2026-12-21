@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .food-warning-follow-up-review,
 .food-warning-follow-up-review > section,
@@ -85,11 +86,7 @@
 }
 
 .food-warning-follow-up-review__evidence-snapshot ul {
-	display: grid;
-	gap: $app-gap-xs;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+	@include patterns.plain-list($gap: $app-gap-xs);
 }
 
 .food-warning-follow-up-review__evidence-snapshot li > span,

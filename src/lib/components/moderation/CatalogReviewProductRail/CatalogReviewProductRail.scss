@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .catalog-review-product-rail,
 .catalog-review-product-rail > header > div,
@@ -18,18 +19,11 @@
 }
 
 .catalog-review-product-rail > header {
-	display: flex;
-	justify-content: space-between;
-	align-items: start;
-	gap: $app-gap-sm;
+	@include patterns.split-row($align: start);
 }
 
 .catalog-review-product-rail > header span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-semibold;
-	letter-spacing: $app-letter-spacing-label;
-	text-transform: uppercase;
+	@include patterns.eyebrow($weight: $app-font-weight-semibold);
 }
 
 .catalog-review-product-rail h2,

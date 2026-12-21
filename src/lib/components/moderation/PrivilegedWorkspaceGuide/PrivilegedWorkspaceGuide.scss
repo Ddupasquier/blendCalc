@@ -1,4 +1,5 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .privileged-workspace-guide {
 	display: grid;
@@ -25,19 +26,15 @@
 
 .privileged-workspace-guide header,
 .privileged-workspace-guide__completion {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row;
 	min-width: 0;
 }
 
 .privileged-workspace-guide__eyebrow {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-heavy;
-	letter-spacing: $app-letter-spacing-wider;
-	text-transform: uppercase;
+	@include patterns.eyebrow(
+		$weight: $app-font-weight-heavy,
+		$letter-spacing: $app-letter-spacing-wider
+	);
 }
 
 .privileged-workspace-guide h2,

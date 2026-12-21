@@ -1,7 +1,8 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
 .mfa-enrollment,
-.mfa-form {
+.mfa-enrollment__form {
 	display: grid;
 	gap: $app-gap-sm;
 }
@@ -39,11 +40,7 @@
 }
 
 .mfa-enrollment__secret span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	letter-spacing: $app-letter-spacing-label;
-	text-transform: uppercase;
+	@include patterns.eyebrow;
 }
 
 .mfa-enrollment__secret code {

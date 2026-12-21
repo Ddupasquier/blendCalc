@@ -1,7 +1,8 @@
 @use "../../../../../../styles/variables" as *;
+@use "../../../../../../styles/patterns" as patterns;
 
-// The save area's parts join the form's own flow, so the save buttons can stay
-// pinned to the bottom of the scrolling form.
+/* The save area's parts join the form's own flow, so the save buttons can stay*/
+/* pinned to the bottom of the scrolling form.*/
 .share-step {
 	display: contents;
 }
@@ -9,12 +10,7 @@
 .share-step__lookup-status,
 .share-step__evidence,
 .share-step__move-confirmation {
-	display: grid;
-	gap: $app-gap-md;
-	min-width: 0;
-	padding: $app-shell-card-padding;
-	background: $app-shell-surface-soft;
-	border-radius: $app-shell-radius-card;
+	@include patterns.soft-card;
 }
 
 .share-step__move-confirmation > div:first-child {
@@ -29,11 +25,7 @@
 }
 
 .share-step__move-confirmation p {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text;
 }
 
 .share-step__move-actions {
@@ -42,10 +34,10 @@
 	gap: $app-gap-sm;
 }
 
-// Both saves stay within reach while the form scrolls: stacked on a phone,
-// side by side with the main action last on wider screens. Inside a bottom
-// sheet they dock in its footer, below the scrolling content; elsewhere they
-// stick to the bottom of the scroll area.
+/* Both saves stay within reach while the form scrolls: stacked on a phone,*/
+/* side by side with the main action last on wider screens. Inside a bottom*/
+/* sheet they dock in its footer, below the scrolling content; elsewhere they*/
+/* stick to the bottom of the scroll area.*/
 .share-step__save-slot {
 	display: contents;
 }
@@ -60,7 +52,7 @@
 	background: $app-shell-surface-panel;
 	border-top: 1px solid $app-shell-border-subtle;
 
-	// Covers the sheet's own bottom padding so nothing scrolls into view beneath.
+	/* Covers the sheet's own bottom padding so nothing scrolls into view beneath.*/
 	&::after {
 		position: absolute;
 		top: 100%;
@@ -71,7 +63,7 @@
 		content: "";
 	}
 
-	// The attribute is set by `sheetFooter` at run time.
+	/* The attribute is set by `sheetFooter` at run time.*/
 	&:global([data-sheet-docked]) {
 		position: static;
 		padding-bottom: 0;
@@ -110,11 +102,7 @@
 }
 
 .share-step__lookup-status p {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-ui;
+	@include patterns.help-text;
 }
 
 .share-step__trusted-image {
@@ -125,15 +113,11 @@
 }
 
 .share-step__evidence p {
-	margin: 0;
+	margin: $app-gap-xs 0 0;
 	color: $app-shell-text-muted;
 	font-size: $app-font-size-sm;
 	font-weight: $app-font-weight-medium;
 	line-height: $app-line-height-ui;
-}
-
-.share-step__evidence p {
-	margin-top: $app-gap-xs;
 }
 
 @media (max-width: $app-breakpoint-xs),

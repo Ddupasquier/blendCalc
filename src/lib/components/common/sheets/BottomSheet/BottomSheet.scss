@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 $bottom-sheet-focus-clearance: $app-gap-2xs;
 
@@ -33,10 +34,10 @@ $bottom-sheet-focus-clearance: $app-gap-2xs;
 	background: $app-shell-surface-panel;
 }
 
-// The visible bar stays small; the transparent button around it gives pointers a
-// 44px target without adding height to the sheet chrome.
+/* The visible bar stays small; the transparent button around it gives pointers a*/
+/* 44px target without adding height to the sheet chrome.*/
 $bottom-sheet-handle-target-size: 2.75rem;
-// Height the handle row takes in the sheet, on standard and compact screens.
+/* Height the handle row takes in the sheet, on standard and compact screens.*/
 $bottom-sheet-handle-row-height: 1.5rem;
 $bottom-sheet-handle-row-height-compact: 1rem;
 
@@ -67,10 +68,7 @@ $bottom-sheet-handle-row-height-compact: 1rem;
 }
 
 .bottom-sheet__header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: $app-gap-sm;
+	@include patterns.split-row;
 	min-width: 0;
 }
 
@@ -96,13 +94,10 @@ $bottom-sheet-handle-row-height-compact: 1rem;
 }
 
 .bottom-sheet__content {
-	display: grid;
-	align-content: start;
+	@include patterns.stack;
 	align-items: start;
 	flex: 1 1 auto;
-	gap: $app-gap-md;
 	grid-auto-rows: max-content;
-	min-width: 0;
 	min-height: 0;
 	margin-inline: calc(0rem - #{$bottom-sheet-focus-clearance});
 	padding-inline: $bottom-sheet-focus-clearance;
@@ -113,7 +108,7 @@ $bottom-sheet-handle-row-height-compact: 1rem;
 	-webkit-overflow-scrolling: touch;
 }
 
-// Holds actions docked by `sheetFooter`; it takes no room while it is empty.
+/* Holds actions docked by `sheetFooter`; it takes no room while it is empty.*/
 .bottom-sheet__footer {
 	flex: 0 0 auto;
 	min-width: 0;
@@ -154,7 +149,7 @@ $bottom-sheet-handle-row-height-compact: 1rem;
 	}
 }
 
-// A centered desktop dialog has no edge to drag from.
+/* A centered desktop dialog has no edge to drag from.*/
 @media (min-width: $app-breakpoint-desktop) {
 	:global(.sheet-base--desktop-dialog) .bottom-sheet__handle {
 		display: none;

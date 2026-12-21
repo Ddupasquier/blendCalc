@@ -1,6 +1,7 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
-// Two columns need room for the fields and a full-width card beside them.
+/* Two columns need room for the fields and a full-width card beside them.*/
 $manual-entry-two-column-width: 48rem;
 
 .manual-entry-sections {
@@ -13,18 +14,15 @@ $manual-entry-two-column-width: 48rem;
 .manual-entry-sections__aside,
 .manual-entry-sections__part,
 .manual-entry-sections__more {
-	display: grid;
-	align-content: start;
-	gap: $app-gap-md;
-	min-width: 0;
+	@include patterns.stack;
 }
 
-// A revealed section clears the sticky save buttons.
+/* A revealed section clears the sticky save buttons.*/
 .manual-entry-sections__part {
 	scroll-margin-block: $app-gap-md;
 }
 
-// See ShareStep: its parts are laid out by the form so the save buttons pin.
+/* See ShareStep: its parts are laid out by the form so the save buttons pin.*/
 .manual-entry-sections__part--flat {
 	display: contents;
 }
@@ -35,7 +33,7 @@ $manual-entry-two-column-width: 48rem;
 		gap: $app-gap-lg;
 	}
 
-	// The card stays in view while the fields beside it scroll.
+	/* The card stays in view while the fields beside it scroll.*/
 	.manual-entry-sections__part--preview {
 		position: sticky;
 		top: 0;
