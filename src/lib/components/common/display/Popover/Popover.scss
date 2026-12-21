@@ -1,5 +1,9 @@
 @use "../../../../../styles/variables" as *;
 
+// Room the close button takes above the panel content.
+$popover-close-clearance: 1.75rem;
+$popover-close-clearance-compact: 1.5rem;
+
 .popover {
 	position: relative;
 	display: inline-flex;
@@ -26,7 +30,8 @@
 	width: min(20rem, calc(100vw - 2 * $app-gap-md));
 	max-height: min(24rem, calc(100vh - 2 * $app-gap-md));
 	max-height: min(24rem, calc(100dvh - 2 * $app-gap-md));
-	padding: calc(1.75rem + 2 * $app-gap-xs) $app-gap-sm $app-gap-sm;
+	padding: calc(#{$popover-close-clearance} + 2 * #{$app-gap-xs}) $app-gap-sm
+		$app-gap-sm;
 	overflow-y: auto;
 	background: $app-section-bg;
 	border: $app-border;
@@ -50,7 +55,8 @@ h5 {
 @media (max-width: $app-breakpoint-xs) {
 	.popover__panel {
 		width: min(18rem, calc(100vw - 2 * $app-gap-sm));
-		padding: calc(1.5rem + 2 * $app-gap-xs) $app-gap-xs $app-gap-xs;
+		padding: calc(#{$popover-close-clearance-compact} + 2 * #{$app-gap-xs})
+			$app-gap-xs $app-gap-xs;
 	}
 
 	.popover__trigger,

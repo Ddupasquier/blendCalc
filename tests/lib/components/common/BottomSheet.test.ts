@@ -54,8 +54,9 @@ describe("BottomSheet shared chrome", () => {
 		const styles = readFileSync(componentStylesPath, "utf8");
 
 		expect(styles).toContain("$bottom-sheet-handle-target-size: 2.75rem;");
-		expect(styles).toContain(
-			"margin-block: calc((1.5rem - #{$bottom-sheet-handle-target-size}) / 2);",
+		expect(styles).toContain("$bottom-sheet-handle-row-height: 1.5rem;");
+		expect(styles.replace(/\s+/g, " ")).toContain(
+			"margin-block: calc( (#{$bottom-sheet-handle-row-height} - #{$bottom-sheet-handle-target-size}) / 2 );",
 		);
 	});
 
