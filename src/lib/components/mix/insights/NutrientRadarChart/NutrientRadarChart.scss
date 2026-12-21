@@ -11,22 +11,6 @@
 	height: auto;
 }
 
-.nutrient-radar-chart__label {
-	fill: $app-shell-text-primary;
-	font-family: $app-font-family-interface;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-semibold;
-}
-
-.nutrient-radar-chart__value-label {
-	fill: $app-shell-text-muted;
-	font-family: $app-font-family-data;
-	font-size: $app-font-size-2xs;
-	font-weight: $app-font-weight-bold;
-	font-variant-numeric: tabular-nums;
-	letter-spacing: $app-letter-spacing-data;
-}
-
 .nutrient-radar-chart__value-circle {
 	transition:
 		r motion.$duration-reflow ease-out,
@@ -50,6 +34,22 @@
 
 .nutrient-radar-chart__value-fill {
 	opacity: 0.78;
+}
+
+.nutrient-radar-chart__label {
+	fill: $app-shell-text-primary;
+	font-family: $app-font-family-interface;
+	font-size: $app-font-size-xs;
+	font-weight: $app-font-weight-semibold;
+}
+
+.nutrient-radar-chart__value-label {
+	fill: $app-shell-text-muted;
+	font-family: $app-font-family-data;
+	font-size: $app-font-size-2xs;
+	font-weight: $app-font-weight-bold;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: $app-letter-spacing-data;
 }
 
 @media (max-width: $app-breakpoint-xs),

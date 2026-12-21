@@ -45,17 +45,14 @@ form,
 }
 
 .profile-image-settings > p {
-	@include patterns.help-text($line-height: $app-line-height-body);
+	@include patterns.help-text;
 }
 
 .profile-image-policy ul {
+	@include patterns.help-text;
 	display: grid;
 	gap: $app-gap-2xs;
-	margin: 0;
 	padding-inline-start: $app-gap-lg;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	line-height: $app-line-height-body;
 }
 
 .profile-image-actions {

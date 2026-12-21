@@ -1,4 +1,5 @@
 @use "../../../../../styles/variables" as *;
+
 .favorite-button {
 	display: inline-flex;
 	position: relative;
@@ -6,6 +7,12 @@
 	flex-direction: column;
 	gap: $app-gap-xs;
 }
+
+.favorite-button--menu {
+	display: grid;
+	width: 100%;
+}
+
 .favorite-button__error {
 	color: $app-status-error-text;
 	font-size: $app-font-size-xs;
@@ -14,12 +21,7 @@
 	overflow-wrap: anywhere;
 }
 
-.favorite-button--menu {
-	display: grid;
-	width: 100%;
-}
-
-// Text actions are wide enough for an error line of their own width.
+/* Text actions are wide enough for an error line of their own width.*/
 .favorite-button--menu,
 .favorite-button--labelled {
 	.favorite-button__error {

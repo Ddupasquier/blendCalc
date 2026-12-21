@@ -28,7 +28,7 @@
 }
 
 .servings-step__serving-title {
-	@include patterns.eyebrow($size: $app-font-size-sm);
+	@include patterns.eyebrow;
 	margin: 0;
 
 	em {

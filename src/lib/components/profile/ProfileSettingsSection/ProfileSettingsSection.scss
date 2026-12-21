@@ -26,7 +26,7 @@
 }
 
 .profile-settings-section__header p {
-	@include patterns.help-text($line-height: $app-line-height-body);
+	@include patterns.help-text;
 }
 
 @media (max-width: $app-breakpoint-xs),

@@ -1,4 +1,31 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
+
+:global(
+	.profile-settings-sheet-launcher--privileged
+		.profile-settings-sheet-launcher__icon
+) {
+	--circular-icon-frame-color: #{$app-highlight};
+	--circular-icon-frame-background: color-mix(
+		in srgb,
+		#{$app-highlight} 14%,
+		#{$app-shell-surface-panel}
+	);
+}
+
+:global(.profile-settings-sheet-launcher__icon) {
+	--circular-icon-frame-size: #{$app-shell-leading-icon-size};
+	--circular-icon-frame-icon-size: #{$app-control-icon-size};
+	--circular-icon-frame-color: #{$app-shell-accent-info};
+	--circular-icon-frame-background: #{$app-shell-accent-soft};
+	--circular-icon-frame-border: 0;
+}
+
+.profile-settings-sheet-launcher__copy {
+	display: grid;
+	gap: $app-gap-2xs;
+	min-width: 0;
+}
 
 .profile-settings-sheet-launcher {
 	display: grid;
@@ -38,7 +65,7 @@
 	height: max-content;
 	background: $app-shell-accent-soft;
 
-	// Use the Ingredients card's inset ring at this clipped scroll boundary.
+	/* Use the Ingredients card's inset ring at this clipped scroll boundary.*/
 	&:focus-visible {
 		outline: none;
 
@@ -67,32 +94,6 @@
 	}
 }
 
-:global(
-	.profile-settings-sheet-launcher--privileged
-		.profile-settings-sheet-launcher__icon
-) {
-	--circular-icon-frame-color: #{$app-highlight};
-	--circular-icon-frame-background: color-mix(
-		in srgb,
-		#{$app-highlight} 14%,
-		#{$app-shell-surface-panel}
-	);
-}
-
-:global(.profile-settings-sheet-launcher__icon) {
-	--circular-icon-frame-size: #{$app-shell-leading-icon-size};
-	--circular-icon-frame-icon-size: #{$app-control-icon-size};
-	--circular-icon-frame-color: #{$app-shell-accent-info};
-	--circular-icon-frame-background: #{$app-shell-accent-soft};
-	--circular-icon-frame-border: 0;
-}
-
-.profile-settings-sheet-launcher__copy {
-	display: grid;
-	gap: $app-gap-2xs;
-	min-width: 0;
-}
-
 .profile-settings-sheet-launcher__copy strong,
 .profile-settings-sheet-launcher__copy span {
 	overflow: hidden;
@@ -108,10 +109,7 @@
 }
 
 .profile-settings-sheet-launcher__copy span {
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
-	font-weight: $app-font-weight-medium;
-	line-height: $app-line-height-body;
+	@include patterns.help-text($margin: null);
 }
 
 :global(.profile-settings-sheet-launcher__chevron) {

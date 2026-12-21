@@ -47,19 +47,19 @@
 	width: min(100%, 24rem);
 }
 
+.nutrient-shape-panel__note {
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-xs;
+	overflow-wrap: anywhere;
+}
+
 .nutrient-shape-panel__statuses {
 	display: flex;
 	flex-wrap: wrap;
 	gap: $app-gap-xs;
 	padding-top: $app-gap-md;
 	border-top: 1px solid $app-shell-border-subtle;
-}
-
-.nutrient-shape-panel__note {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	overflow-wrap: anywhere;
 }
 
 :global(.nutrient-shape-panel__delight) {

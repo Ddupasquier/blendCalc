@@ -34,14 +34,14 @@
 	overflow-wrap: anywhere;
 }
 
-.product-ingredients-panel__details {
-	display: grid;
-	gap: $app-gap-sm;
-}
-
 .product-ingredients-panel__content {
 	display: grid;
 	gap: $app-gap-lg;
+}
+
+.product-ingredients-panel__details {
+	display: grid;
+	gap: $app-gap-sm;
 }
 
 .product-ingredients-panel ul {

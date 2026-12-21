@@ -1,13 +1,6 @@
 @use "../../../../../styles/variables" as *;
 @use "../../../../../styles/patterns" as patterns;
 
-.product-image-panel {
-	display: grid;
-	gap: $app-gap-md;
-	width: 100%;
-	margin: 0;
-}
-
 .product-image-panel__placement-content {
 	display: grid;
 	gap: $app-gap-md;
@@ -16,6 +9,13 @@
 .product-image-panel__placement-save {
 	display: grid;
 	gap: $app-gap-sm;
+}
+
+.product-image-panel {
+	display: grid;
+	gap: $app-gap-md;
+	width: 100%;
+	margin: 0;
 }
 
 .product-image-panel__placement-links {

@@ -12,7 +12,7 @@
 }
 
 .list-sort-sheet__section h3 {
-	@include patterns.eyebrow($size: $app-font-size-sm);
+	@include patterns.eyebrow;
 	margin: 0;
 	line-height: $app-line-height-tight;
 }

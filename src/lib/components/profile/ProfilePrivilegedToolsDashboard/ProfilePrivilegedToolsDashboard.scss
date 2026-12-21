@@ -14,12 +14,12 @@
 	width: 100%;
 }
 
-.profile-privileged-tools-dashboard__main {
-	gap: $app-gap-lg;
-}
-
 .profile-privileged-tools-dashboard__tools {
 	display: none;
+}
+
+.profile-privileged-tools-dashboard__main {
+	gap: $app-gap-lg;
 }
 
 .profile-privileged-tools-dashboard__overview {
@@ -45,10 +45,7 @@
 }
 
 .profile-privileged-tools-dashboard__overview header > span {
-	@include patterns.eyebrow(
-		$weight: $app-font-weight-heavy,
-		$letter-spacing: $app-letter-spacing-wider
-	);
+	@include patterns.eyebrow;
 }
 
 .profile-privileged-tools-dashboard__overview > strong {

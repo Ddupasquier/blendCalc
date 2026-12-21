@@ -14,16 +14,6 @@
 	padding: 0 0 max($app-gap-lg, env(safe-area-inset-bottom));
 }
 
-@media (min-width: $app-breakpoint-privileged-desktop) {
-	:global(.view-frame.view-frame--app-shell.profile-privileged-tools-page) {
-		padding-inline: max(
-				$app-privileged-desktop-gutter,
-				env(safe-area-inset-left)
-			)
-			max($app-privileged-desktop-gutter, env(safe-area-inset-right));
-	}
-}
-
 .profile-privileged-tools-page__heading :global(.view-header) {
 	position: relative;
 	min-width: 0;
@@ -34,6 +24,16 @@
 	position: absolute;
 	top: 0;
 	right: 0;
+}
+
+@media (min-width: $app-breakpoint-privileged-desktop) {
+	:global(.view-frame.view-frame--app-shell.profile-privileged-tools-page) {
+		padding-inline: max(
+				$app-privileged-desktop-gutter,
+				env(safe-area-inset-left)
+			)
+			max($app-privileged-desktop-gutter, env(safe-area-inset-right));
+	}
 }
 
 @media (max-width: $app-breakpoint-xs),

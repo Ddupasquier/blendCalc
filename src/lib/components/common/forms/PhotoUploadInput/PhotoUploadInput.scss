@@ -42,15 +42,15 @@
 	@include patterns.help-text;
 }
 
-.photo-upload-input__control {
-	position: relative;
-	min-width: 0;
-}
-
 .photo-upload-input__source-choices {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: $app-gap-sm;
+	min-width: 0;
+}
+
+.photo-upload-input__control {
+	position: relative;
 	min-width: 0;
 }
 

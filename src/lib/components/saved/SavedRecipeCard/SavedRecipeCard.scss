@@ -46,12 +46,9 @@
 	padding: 0 $app-shell-card-padding $app-shell-card-padding;
 }
 
-.saved-recipe-card__body {
-	display: grid;
-	gap: $app-gap-md;
-	min-width: 0;
-	padding-top: $app-gap-md;
-	border-top: 1px solid $app-shell-border-subtle;
+:global(.saved-recipe-card__calories),
+:global(.saved-recipe-card__goal-score) {
+	flex: 0 0 auto;
 }
 
 .saved-recipe-card__meta,
@@ -65,7 +62,25 @@
 	margin: 0;
 }
 
-// Open in Mix is a compact action under the summary, not a full-width bar.
+:global(.saved-recipe-card__recall-pill) {
+	max-width: 100%;
+}
+
+.saved-recipe-card__body {
+	display: grid;
+	gap: $app-gap-md;
+	min-width: 0;
+	padding-top: $app-gap-md;
+	border-top: 1px solid $app-shell-border-subtle;
+}
+
+.saved-recipe-card__recall {
+	display: grid;
+	gap: $app-gap-xs;
+	min-width: 0;
+}
+
+/* Open in Mix is a compact action under the summary, not a full-width bar.*/
 .saved-recipe-card__open {
 	display: flex;
 	justify-content: flex-end;
@@ -85,17 +100,6 @@
 	content: "•";
 }
 
-:global(.saved-recipe-card__calories),
-:global(.saved-recipe-card__goal-score) {
-	flex: 0 0 auto;
-}
-
-.saved-recipe-card__recall {
-	display: grid;
-	gap: $app-gap-xs;
-	min-width: 0;
-}
-
 .saved-recipe-card__recall-foods {
 	margin: 0;
 	color: $app-shell-text-muted;
@@ -105,10 +109,6 @@
 	strong {
 		color: $app-shell-text-primary;
 	}
-}
-
-:global(.saved-recipe-card__recall-pill) {
-	max-width: 100%;
 }
 
 .saved-recipe-card__no-ingredients {
@@ -127,7 +127,7 @@
 	min-width: 0;
 }
 
-// The delete confirmation note takes its own line under the actions.
+/* The delete confirmation note takes its own line under the actions.*/
 .saved-recipe-card__actions :global(.two-step-confirmation__message) {
 	flex: 1 0 100%;
 }

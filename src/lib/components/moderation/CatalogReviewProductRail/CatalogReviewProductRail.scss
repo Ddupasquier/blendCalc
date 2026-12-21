@@ -23,7 +23,7 @@
 }
 
 .catalog-review-product-rail > header span {
-	@include patterns.eyebrow($weight: $app-font-weight-semibold);
+	@include patterns.eyebrow;
 }
 
 .catalog-review-product-rail h2,

@@ -78,7 +78,7 @@
 }
 
 .nutrient-mapping-review__decision-heading span {
-	@include patterns.eyebrow($letter-spacing: $app-letter-spacing-wide);
+	@include patterns.eyebrow;
 }
 
 .nutrient-mapping-review__decision-heading h2,

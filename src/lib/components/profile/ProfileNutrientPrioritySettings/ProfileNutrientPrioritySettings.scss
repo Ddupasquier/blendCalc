@@ -14,18 +14,18 @@
 	min-width: 0;
 }
 
+.profile-nutrient-priority-settings__empty {
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-sm;
+}
+
 .profile-nutrient-priority-settings__add {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: end;
 	gap: $app-gap-xs;
 	min-width: 0;
-}
-
-.profile-nutrient-priority-settings__empty {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-sm;
 }
 
 .profile-nutrient-priority-settings__actions {

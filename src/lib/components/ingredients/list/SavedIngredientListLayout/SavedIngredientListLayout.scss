@@ -12,6 +12,10 @@
 	overflow: hidden;
 }
 
+.saved-ingredients__loading {
+	color: $app-shell-text-muted;
+}
+
 .saved-ingredient-list-layout__body {
 	display: flex;
 	flex: 1 1 auto;
@@ -19,11 +23,8 @@
 	overflow: hidden;
 }
 
-.saved-ingredients__loading {
-	color: $app-shell-text-muted;
-}
-
-@media (max-width: $app-breakpoint-xs), (max-height: $app-breakpoint-height-compact) {
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
 	.saved-ingredient-list-layout {
 		gap: $app-gap-sm;
 	}

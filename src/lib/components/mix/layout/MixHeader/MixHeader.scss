@@ -1,7 +1,8 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
-// The copy keeps the width of its longest word and status badge. When enlarged text
-// leaves no room for the actions beside it, they wrap below instead of covering it.
+/* The copy keeps the width of its longest word and status badge. When enlarged text*/
+/* leaves no room for the actions beside it, they wrap below instead of covering it.*/
 .mix-header {
 	display: flex;
 	flex-wrap: wrap;
@@ -22,9 +23,7 @@
 	gap: $app-gap-xs;
 
 	p {
-		color: $app-shell-text-muted;
-		font-size: $app-font-size-sm;
-		line-height: $app-line-height-ui;
+		@include patterns.help-text($margin: null);
 	}
 
 	strong {

@@ -35,7 +35,7 @@
 
 .catalog-conflict-workbench__heading span,
 .catalog-conflict-workbench__finding > header span {
-	@include patterns.eyebrow($weight: $app-font-weight-semibold);
+	@include patterns.eyebrow;
 }
 
 .catalog-conflict-workbench h2,

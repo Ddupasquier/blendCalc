@@ -28,6 +28,10 @@
 	--range-input-tone: #{$app-shell-accent-danger};
 }
 
+.range-input--disabled {
+	opacity: 0.55;
+}
+
 .range-input__track {
 	position: absolute;
 	right: 0;
@@ -91,10 +95,6 @@
 	outline: $app-focus-outline;
 	outline-offset: $app-gap-xs;
 	border-radius: $app-shell-radius-pill;
-}
-
-.range-input--disabled {
-	opacity: 0.55;
 }
 
 .range-input--disabled .range-input__control {

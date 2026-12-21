@@ -7,12 +7,6 @@
 	gap: $app-gap-sm;
 }
 
-.ingredient-search-view__more-ways {
-	flex: none;
-	padding-block: $app-gap-sm $app-gap-md;
-	border-top: 1px solid $app-shell-border-subtle;
-}
-
 :global(.ingredient-search-view__back) {
 	margin-top: 0;
 }
@@ -35,4 +29,10 @@
 :global(.ingredient-search-view__filter-icon) {
 	width: $app-shell-control-icon-size;
 	height: $app-shell-control-icon-size;
+}
+
+.ingredient-search-view__more-ways {
+	flex: none;
+	padding-block: $app-gap-sm $app-gap-md;
+	border-top: 1px solid $app-shell-border-subtle;
 }

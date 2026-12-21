@@ -1,13 +1,12 @@
 @use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
 
 .save-goal-review {
 	display: grid;
 	gap: $app-gap-sm;
 
 	> p {
-		color: $app-shell-text-muted;
-		font-size: $app-font-size-sm;
-		line-height: $app-line-height-ui;
+		@include patterns.help-text($margin: null);
 	}
 }
 

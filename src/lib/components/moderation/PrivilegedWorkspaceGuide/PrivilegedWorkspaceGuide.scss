@@ -31,10 +31,7 @@
 }
 
 .privileged-workspace-guide__eyebrow {
-	@include patterns.eyebrow(
-		$weight: $app-font-weight-heavy,
-		$letter-spacing: $app-letter-spacing-wider
-	);
+	@include patterns.eyebrow;
 }
 
 .privileged-workspace-guide h2,
