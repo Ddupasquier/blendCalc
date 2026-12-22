@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(10);
 
 select results_eq(
 	$$
@@ -11,11 +11,30 @@ select results_eq(
 	$$,
 	$$
 		values
-			('Energy'::text, '208'::text, 'KCAL'::text),
-			('Fiber, total dietary', '291', 'G'),
+			('Calories'::text, '208'::text, 'KCAL'::text),
+			('Dietary Fiber', '291', 'G'),
 			('Total niacin equivalent', '409', 'NE')
 	$$,
-	'shared nutrient definitions carry their canonical name, code and unit'
+	'shared nutrient definitions carry their label name, code and unit'
+);
+
+select results_eq(
+	$$
+		select nutrient_id, nutrient_name
+		from public.nutrient_definitions
+		where nutrient_id in (1004, 1005, 1093, 1095, 1213, 1258)
+		order by nutrient_id
+	$$,
+	$$
+		values
+			(1004::bigint, 'Total Fat'::text),
+			(1005, 'Total Carbohydrate'),
+			(1093, 'Sodium'),
+			(1095, 'Zinc'),
+			(1213, 'Leucine'),
+			(1258, 'Saturated Fat')
+	$$,
+	'label nutrients read as a label names them; others keep the scientific name'
 );
 
 insert into auth.users (id, aud, role, email)
@@ -92,7 +111,7 @@ select results_eq(
 	$$
 		values
 			('Protein'::text, '203'::text, 'G'::text),
-			('Energy', '208', 'KCAL')
+			('Calories', '208', 'KCAL')
 	$$,
 	'a food snapshot cannot rename, recode or change the unit of a known nutrient'
 );
@@ -156,7 +175,7 @@ select results_eq(
 	$$
 		values
 			('Protein'::text, '203'::text, 'G'::text),
-			('Energy', '208', 'KCAL')
+			('Calories', '208', 'KCAL')
 	$$,
 	'a snapshot claiming a USDA source cannot change a known nutrient either'
 );
