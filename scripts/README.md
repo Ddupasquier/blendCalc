@@ -258,7 +258,9 @@ callback claim hook or sandbox launcher.
 
 `scripts/operations/quality/prove_local_application.mjs` is an ordinary application
 test against an already-running isolated app. During `run`, the package supplies local
-service variables, starts the app and invokes the test. Chromium, Firefox and WebKit
+service variables, starts the app and invokes the test. Before the browser steps the
+test requests each route it drives once, because a freshly started development server
+compiles a route on first request and that can outlast a browser navigation. Chromium, Firefox and WebKit
 exercise a purpose-created account, database-backed role and refresh claims, owner-only
 profile reads, MFA denial, profile save/reload, three publication products/searches,
 anonymous/malformed/missing API controls, signed avatar/evidence image rendering and

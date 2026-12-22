@@ -2088,7 +2088,7 @@ test.describe("administrator data operations", () => {
 				.filter({ hasText: "blendCalcAPI publication gaps" });
 			await publicationGaps.locator("summary").click();
 			const namedMissingNutrients = publicationGaps.getByText(
-				"A required nutrient is missing: Fatty acids, total saturated",
+				"A required nutrient is missing: Saturated Fat",
 			);
 			expect(await namedMissingNutrients.count()).toBeGreaterThan(0);
 			await expect(namedMissingNutrients.first()).toBeVisible();
@@ -2227,7 +2227,7 @@ test.describe("administrator data operations", () => {
 				name: "Product readiness",
 			});
 			await expect(
-				conflictReadinessSheet.getByText("Sodium, Na", { exact: true }),
+				conflictReadinessSheet.getByText("Sodium", { exact: true }),
 			).toBeVisible();
 			await expect(
 				conflictReadinessSheet.getByRole("heading", {
@@ -2253,7 +2253,7 @@ test.describe("administrator data operations", () => {
 			).toBeVisible();
 			await expect(
 				conflictReadinessSheet.getByRole("combobox", {
-					name: "What should happen to Sodium, Na?",
+					name: "What should happen to Sodium?",
 				}),
 			).toBeVisible();
 			await expect(

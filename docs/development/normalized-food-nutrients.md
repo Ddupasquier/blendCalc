@@ -24,6 +24,12 @@ it from legacy embedded JSON or invent a mass conversion.
   display/reference metadata. A food snapshot can register a nutrient identifier
   that is new to blendCalc; it can never rename, recode or change the unit of one
   that already exists.
+- A definition's name reads the way a nutrition label names the nutrient (Calories,
+  Total Fat, Dietary Fiber, Zinc), because it is what people read wherever no display
+  profile supplies a label. A nutrient that never appears on a label, such as a single
+  amino acid or fatty acid, keeps its scientific name. A label name is never
+  given to two definitions. Source codes stay in `nutrient_number`; a source's own wording is not copied
+  into the name.
 - `food_nutrient_measurements` owns one exact-basis value for exactly one parent:
   fridge or shopping-list item, custom food, pending shared-product submission, active
   shared product, shared-product revision, or source observation.
