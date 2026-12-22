@@ -7,7 +7,7 @@ import type {
 	FoodFieldSource,
 	FoodTrackedField,
 } from "$lib/utils/food/types";
-import { validateNutrientRelationshipRules } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
+import { getBlockingNutrientRelationshipIssues } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
 import { getNutrientAmountForServingConversion } from "$lib/utils/food/nutrients/foodNutrients";
 import {
 	convertFoodServingMultiplier,
@@ -434,7 +434,7 @@ const removeNutrientsThatViolateRelationships = (
 	let remainingNutrients = nutrients;
 
 	while (remainingNutrients.length > 0) {
-		const issues = validateNutrientRelationshipRules(
+		const issues = getBlockingNutrientRelationshipIssues(
 			new Map(
 				remainingNutrients.map((nutrient) => [
 					nutrient.nutrientId,
@@ -528,7 +528,7 @@ const resolveNutrients = (
 		nutrients.map((nutrient) => [nutrient.nutrientId, nutrient.value]),
 	);
 	if (
-		validateNutrientRelationshipRules(resolvedValues, [
+		getBlockingNutrientRelationshipIssues(resolvedValues, [
 			...policy.nutrientRelationshipRules,
 		]).length > 0
 	) {
@@ -540,7 +540,7 @@ const resolveNutrients = (
 			);
 			return (
 				values.size > 0 &&
-				validateNutrientRelationshipRules(values, [
+				getBlockingNutrientRelationshipIssues(values, [
 					...policy.nutrientRelationshipRules,
 				]).length === 0
 			);

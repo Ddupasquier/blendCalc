@@ -3,7 +3,7 @@ import type { BarcodeProductDraft } from "$lib/utils/barcode/productLookup";
 import type { FoodItem } from "$lib/utils/food/types";
 import {
 	createNutrientValueMapFromFood,
-	validateNutrientRelationshipRules,
+	getBlockingNutrientRelationshipIssues,
 	type NutrientRelationshipRule,
 } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
 import { productNamesAreUnrelated } from "$lib/utils/products/productIdentity";
@@ -91,7 +91,7 @@ export const assessProviderDraftNutrientAccuracy = (
 	}
 
 	const food = createCatalogFoodFromDraft(draft);
-	const issues = validateNutrientRelationshipRules(
+	const issues = getBlockingNutrientRelationshipIssues(
 		createNutrientValueMapFromFood(food),
 		[...rules],
 	);

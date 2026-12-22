@@ -284,7 +284,8 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   recognized text and the temporary OCR copy are not retained;
 - hold back a value that cannot be true as read instead of filling it: Calories that
   disagree with the label's own macros, a part larger than its total under the
-  DB-backed nutrient relationship rules, a part whose required total was not read, and
+  blocking DB-backed nutrient relationship rules (fibre above carbohydrate only warns,
+  because UK and EU labels state carbohydrate without fibre), a part whose required total was not read, and
   a gram amount heavier than the serving. Held values appear under `Check these on the
 package`, each with its reason, unticked; only `Use checked values` applies the ones
   the person ticks. Name any of Calories, Total Fat, Total Carbohydrates and Protein

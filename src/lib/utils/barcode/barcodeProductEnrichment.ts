@@ -10,7 +10,7 @@ import type {
 } from "$lib/utils/food/types";
 import {
 	type NutrientRelationshipRule,
-	validateNutrientRelationshipRules,
+	getBlockingNutrientRelationshipIssues,
 } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
 
 type MissingBarcodeProductFields = Record<FoodTrackedField, boolean>;
@@ -378,8 +378,9 @@ const hasNutrientRelationshipConflict = (
 	rules: readonly NutrientRelationshipRule[],
 ) =>
 	rules.length > 0 &&
-	validateNutrientRelationshipRules(getNutrientValueMap(nutrients), [...rules])
-		.length > 0;
+	getBlockingNutrientRelationshipIssues(getNutrientValueMap(nutrients), [
+		...rules,
+	]).length > 0;
 
 const getAdditiveNutrientMerge = (
 	primary: BarcodeProductDraft,

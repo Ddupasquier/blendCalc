@@ -69,6 +69,8 @@ export const findNutritionLabelDoubts = ({
 	}
 
 	for (const rule of rules) {
+		// A warning rule describes a value that can be true, so it is never held back.
+		if (rule.severity !== "error") continue;
 		if (rule.relationship !== "child_must_not_exceed_parent") continue;
 		const child = byNutrientId.get(rule.childNutrientId);
 		if (!child) continue;

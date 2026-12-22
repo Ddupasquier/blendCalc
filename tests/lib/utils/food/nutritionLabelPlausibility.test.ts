@@ -166,4 +166,41 @@ describe("findNutritionLabelDoubts", () => {
 			}).map((doubt) => doubt.kind),
 		).toEqual(["calories-disagree-with-macros"]);
 	});
+
+	it("does not hold back a value under a warning rule, as for fibre on UK and EU labels", () => {
+		const labelRules = [
+			rule(TOTAL_SUGARS, ADDED_SUGARS),
+			rule(NUTRIENT_IDS.CARBS, NUTRIENT_IDS.FIBER, {
+				requiresParent: true,
+				severity: "warning",
+			}),
+		];
+		// Psyllium husk per 10 g serving: 0 g carbohydrate, 8.9 g fibre.
+		expect(
+			findNutritionLabelDoubts({
+				candidates: [
+					grams(NUTRIENT_IDS.CARBS, 0),
+					grams(NUTRIENT_IDS.FIBER, 8.9),
+				],
+				servingGramWeight: 10,
+				rules: labelRules,
+			}),
+		).toEqual([]);
+		// A fibre value read with no carbohydrate at all is not held back either.
+		expect(
+			findNutritionLabelDoubts({
+				candidates: [grams(NUTRIENT_IDS.FIBER, 8.9)],
+				servingGramWeight: 10,
+				rules: labelRules,
+			}),
+		).toEqual([]);
+		// The blocking rule beside it still applies.
+		expect(
+			findNutritionLabelDoubts({
+				candidates: [grams(TOTAL_SUGARS, 2), grams(ADDED_SUGARS, 5)],
+				servingGramWeight: 10,
+				rules: labelRules,
+			}).map((doubt) => doubt.kind),
+		).toEqual(["part-exceeds-total"]);
+	});
 });

@@ -4,7 +4,7 @@ import { normalizeBarcode } from "$lib/utils/barcode/barcode";
 import {
 	createNutrientValueMapFromFood,
 	readNutrientRelationshipRules,
-	validateNutrientRelationshipRules,
+	getBlockingNutrientRelationshipIssues,
 	type NutrientRelationshipRule,
 } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
 import type { FoodItem } from "$lib/utils/food/types";
@@ -67,7 +67,7 @@ export const validateSharedProductFood = (
 	}
 
 	issues.push(
-		...validateNutrientRelationshipRules(
+		...getBlockingNutrientRelationshipIssues(
 			createNutrientValueMapFromFood(food),
 			nutrientRelationshipRules,
 		).map((issue) => issue.message),
