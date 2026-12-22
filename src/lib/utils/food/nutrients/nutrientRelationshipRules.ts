@@ -174,3 +174,15 @@ export const validateNutrientRelationshipRules = (
 
 	return issues;
 };
+
+/**
+ * The issues that stop a save or disqualify a value. A warning-severity rule is
+ * shown to the person entering a label but never blocks, drops or demotes data.
+ */
+export const getBlockingNutrientRelationshipIssues = (
+	values: NutrientValueMap,
+	rules: NutrientRelationshipRule[],
+): NutrientRelationshipIssue[] =>
+	validateNutrientRelationshipRules(values, rules).filter(
+		(issue) => issue.severity === "error",
+	);

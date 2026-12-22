@@ -679,10 +679,15 @@ Notes:
 
 - Used by client and server paths so canonical nutrient validation is not browser-only.
 - Current rule type is `child_must_not_exceed_parent`.
+- `severity` decides what a broken rule does. An `error` rule refuses the save, drops
+  the value from a barcode merge and fails the shared-catalog snapshot check; a
+  `warning` rule is shown to the person entering a label and does nothing else. Fibre
+  above carbohydrate is a warning, because UK and EU labels state carbohydrate without
+  fibre; every other rule is an error.
 - Active shared catalog products are checked again inside PostgreSQL before insert or
   update. The canonical snapshot must contain known, unique nutrient IDs, valid
-  non-negative values, canonical units, and no enabled parent-child relationship
-  violation. Source observations remain immutable evidence and may retain conflicting
+  non-negative values, canonical units, and no violation of an enabled, blocking
+  parent-child relationship rule. Source observations remain immutable evidence and may retain conflicting
   provider claims, but those claims cannot become active canonical data until resolved.
   Before this enforcement was enabled, recognized microgram spellings such as Unicode
   `ΜG` and provider `MCG` were normalized to the canonical `UG` unit in active product
