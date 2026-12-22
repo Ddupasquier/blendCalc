@@ -515,6 +515,8 @@ Notes:
   name, code and default unit untouched, whatever source the snapshot claims. A
   first-seen nutrient keeps its code only when no other definition holds it.
   Corrections to a definition are made through a reviewed migration.
+- `nutrient_name` uses nutrition-label wording for every nutrient that can appear on a
+  label; `docs/development/normalized-food-nutrients.md` owns the naming rule.
 
 ### `food_nutrients`
 
