@@ -21,6 +21,11 @@ import {
 } from "../../lib/security/local_application_proof.mjs";
 
 const applicationUrl = "http://localhost:5175";
+const warmUpPaths = [
+	"/profile",
+	"/profile/details",
+	"/profile/privileged-tools",
+];
 let stage = "local environment validation";
 const requireProof = (condition) => {
 	if (!condition) throw new Error("Application expectation failed.");
@@ -118,6 +123,19 @@ const main = async () => {
 		home.headers.get("content-security-policy"),
 		endpoints,
 	);
+
+	// A freshly started development server compiles a route on its first request,
+	// which can take longer than a browser navigation waits. Ask for each route the
+	// browsers drive once, so the browser steps measure the app and not the compiler.
+	stage = "application route warm-up";
+	for (const path of warmUpPaths) {
+		const response = await fetch(new URL(path, applicationUrl), {
+			redirect: "manual",
+			signal: AbortSignal.timeout(180000),
+		});
+		requireProof(response.status < 500);
+		await response.arrayBuffer();
+	}
 
 	stage = "published product corpus";
 	const generations = requireResult(
