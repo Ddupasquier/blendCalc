@@ -65,7 +65,9 @@ describe("nutrition label image preparation", () => {
 			await prepareNutritionLabelImageForRecognition(large),
 		).metadata();
 		expect([bounded.width, bounded.height]).toEqual([1200, 1600]);
-	});
+		// Two full-size resizes; a hosted runner sharing its cores with every other
+		// Vitest project needs more than the default five seconds.
+	}, 20_000);
 
 	it("follows the stored orientation before measuring tilt", async () => {
 		// Orientation 6: the stored pixels are the page turned a quarter turn.

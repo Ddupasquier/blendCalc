@@ -145,7 +145,7 @@ describe("dependency supply-chain configuration", () => {
 
 	it("installs the exact public Rehearsal release from npm", () => {
 		const packageName = "@rehearsal-db/core";
-		const version = "2.15.0";
+		const version = "2.16.0";
 		const installedPackage =
 			packageLock.packages[`node_modules/${packageName}`];
 
@@ -155,7 +155,7 @@ describe("dependency supply-chain configuration", () => {
 			`https://registry.npmjs.org/@rehearsal-db/core/-/core-${version}.tgz`,
 		);
 		expect(installedPackage?.integrity).toBe(
-			"sha512-1WmONmmD3DEX1KFQ4goq7oqzgoWn/Ln/liBs0xwdKnTcRS1TFRxkkWziW9ac4HrjJyQdeDCvb24bFm3GrCUoVQ==",
+			"sha512-w1BKQo+mwyz1dRG7DDmf3MtmHSulurrLNWrvKBzTB9LTyLYISM5pZSdtPtOB/e/VRYI/wCSQvQec6YrzDaobeg==",
 		);
 	});
 
@@ -163,7 +163,7 @@ describe("dependency supply-chain configuration", () => {
 		for (const [name, minimum] of [
 			["sharp", [0, 35, 5]],
 			["source-map-js", [1, 2, 2]],
-			["postcss-selector-parser", [7, 1, 6]],
+			["postcss-selector-parser", [7, 1, 8]],
 			["vitest", [4, 1, 12]],
 			["@vitest/mocker", [4, 1, 12]],
 		] as const) {
@@ -178,6 +178,7 @@ describe("dependency supply-chain configuration", () => {
 	it("keeps every resolved affected package above the current security floor", () => {
 		for (const [name, minimum] of [
 			["cross-spawn", [7, 1, 0]],
+			["domutils", [4, 1, 0]],
 			["glob", [14, 0, 6]],
 			["minimatch", [11, 0, 8]],
 			["parse5", [8, 1, 1]],
