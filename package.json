@@ -187,6 +187,9 @@
 		},
 		"@mapbox/node-pre-gyp@2.0.3": {
 			"tar": "8.0.5"
+		},
+		"htmlparser2@9.1.0": {
+			"domutils": "4.1.2"
 		}
 	}
 }
