@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	createNutrientValueMapFromFood,
+	getBlockingNutrientRelationshipIssues,
 	validateNutrientRelationshipRules,
 	type NutrientRelationshipRule,
 } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
@@ -116,5 +117,50 @@ describe("nutrient relationship rules", () => {
 		});
 
 		expect(validateNutrientRelationshipRules(values, rules)).toEqual([]);
+	});
+
+	it("lets a warning rule report without blocking, as for fibre on UK and EU labels", () => {
+		const labelRules = rules.map((rule) =>
+			rule.id === "fiber-lte-carbs"
+				? { ...rule, severity: "warning" as const }
+				: rule,
+		);
+		// Psyllium husk on a UK label: 0.3 g carbohydrate, 89 g fibre.
+		const highFibre = new Map([
+			[NUTRIENT_IDS.CARBS, 0.3],
+			[NUTRIENT_IDS.FIBER, 89],
+		]);
+
+		expect(
+			validateNutrientRelationshipRules(highFibre, labelRules).map((issue) => [
+				issue.ruleId,
+				issue.severity,
+			]),
+		).toEqual([["fiber-lte-carbs", "warning"]]);
+		expect(
+			getBlockingNutrientRelationshipIssues(highFibre, labelRules),
+		).toEqual([]);
+	});
+
+	it("still blocks an error rule beside a warning rule", () => {
+		const labelRules = rules.map((rule) =>
+			rule.id === "fiber-lte-carbs"
+				? { ...rule, severity: "warning" as const }
+				: rule,
+		);
+		const values = new Map([
+			[NUTRIENT_IDS.CARBS, 5],
+			[NUTRIENT_IDS.FIBER, 9],
+			[NUTRIENT_IDS.SUGAR, 8],
+		]);
+
+		expect(
+			getBlockingNutrientRelationshipIssues(values, labelRules).map(
+				(issue) => issue.ruleId,
+			),
+		).toEqual(["total-sugars-lte-carbs"]);
+		expect(validateNutrientRelationshipRules(values, labelRules)).toHaveLength(
+			2,
+		);
 	});
 });
