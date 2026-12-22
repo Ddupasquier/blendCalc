@@ -1,4 +1,5 @@
 import type { NutrientRelationshipRule } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
+import { findNutritionPlausibilityIssues } from "$lib/utils/food/nutrients/nutritionPlausibility";
 import { NUTRIENT_IDS } from "$lib/utils/food/types";
 import { findNutritionLabelCalorieMismatch } from "./nutritionLabelCalorieMismatch";
 
@@ -12,7 +13,8 @@ export type NutritionLabelDoubtKind =
 	| "calories-disagree-with-macros"
 	| "part-exceeds-total"
 	| "part-without-total"
-	| "amount-exceeds-serving";
+	| "amount-exceeds-serving"
+	| "energy-exceeds-serving";
 
 export type NutritionLabelDoubt = {
 	nutrientId: number;
@@ -23,13 +25,11 @@ export type NutritionLabelDoubt = {
 	comparedAmount?: number;
 };
 
-const isGramUnit = (unitName: string) => unitName.trim().toUpperCase() === "G";
-
 /**
  * Finds values read from a label photo that cannot be true as read: Calories
  * that disagree with the label's own macros, a part larger than its total
- * under the catalog's relationship rules, and a gram amount heavier than the
- * serving it is in. Each nutrient is reported once, for the first check it
+ * under the catalog's relationship rules, and an amount or an energy value that
+ * the serving weight cannot hold. Each nutrient is reported once, for the first check it
  * fails. A doubted value is held back for the person to compare with the
  * package; it is never corrected here.
  */
@@ -100,14 +100,26 @@ export const findNutritionLabelDoubts = ({
 		}
 	}
 
-	if (servingGramWeight !== null && servingGramWeight > 0) {
-		for (const candidate of candidates) {
-			if (isGramUnit(candidate.unitName) && candidate.value > servingGramWeight)
+	// The same weight limits that refuse a save hold a read value back here.
+	if (servingGramWeight !== null) {
+		for (const issue of findNutritionPlausibilityIssues({
+			amounts: candidates,
+			weightGrams: servingGramWeight,
+			caloriesMayExceedMacros,
+		})) {
+			if (
+				issue.code === "NUTRIENT_AMOUNT_EXCEEDS_WEIGHT" ||
+				issue.code === "NUTRIENT_ENERGY_EXCEEDS_WEIGHT"
+			) {
 				add({
-					nutrientId: candidate.nutrientId,
-					kind: "amount-exceeds-serving",
+					nutrientId: issue.nutrientIds[0],
+					kind:
+						issue.code === "NUTRIENT_AMOUNT_EXCEEDS_WEIGHT"
+							? "amount-exceeds-serving"
+							: "energy-exceeds-serving",
 					comparedAmount: servingGramWeight,
 				});
+			}
 		}
 	}
 
