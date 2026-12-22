@@ -113,6 +113,8 @@
 				return `${related} was not read`;
 			case "amount-exceeds-serving":
 				return `more than the ${formatAmount(doubt.comparedAmount ?? 0, "G")} serving`;
+			case "energy-exceeds-serving":
+				return `more than a ${formatAmount(doubt.comparedAmount ?? 0, "G")} serving can hold`;
 		}
 	};
 	const heldOptions = $derived(

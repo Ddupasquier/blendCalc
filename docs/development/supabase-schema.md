@@ -704,6 +704,32 @@ Notes:
 - `issue_code → app_issue_codes.code`; the client message catalog combines that code
   with the joined nutrient labels to produce friendly wording.
 
+#### Physically impossible values
+
+`private.food_nutrition_plausibility_issue(food jsonb)` returns the issue code for the
+first value a food cannot hold, or null. `prepare_custom_food_record` refuses a
+personal-food save with that code, and `private.canonical_food_nutrient_snapshot_issue`
+refuses an active shared product with it. The application applies the same limits in
+`src/lib/utils/food/nutrients/nutritionPlausibility.ts` to manual entry, the label
+review and shared-catalog publication; the limits live in these two places and change
+together.
+
+| Issue code                               | Refused when                                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `NUTRIENT_AMOUNT_EXCEEDS_WEIGHT`         | A gram, milligram or microgram amount weighs more than the serving plus 0.5 g                            |
+| `NUTRIENT_MACROS_EXCEED_WEIGHT`          | Protein, total fat and total carbohydrate together weigh more than the serving plus 1.5 g                |
+| `NUTRIENT_ENERGY_EXCEEDS_WEIGHT`         | Energy is above 9.1 kcal per gram of serving plus 5 kcal (kJ is converted at 4.184)                      |
+| `NUTRIENT_CALORIES_DISAGREE_WITH_MACROS` | Never refused. The application warns when Calories are more than 30% and 50 kcal from the 4/4/9/7 macros |
+
+- Values kept per 100 g are judged at `customServingWeightGrams`, the size a label is
+  rounded at, so a 0.5 g serving labelled `0.5 g` carbohydrate still saves. The slack
+  is label rounding: half a gram per amount and 5 kcal of energy. A food with no
+  serving weight is judged at 100 g.
+- A value whose basis is a volume or a serving with no weight has nothing to compare
+  with and is not judged in the database.
+- Existing rows were not changed or re-validated when the check was added
+  (`20261222110000`); a row that fails is refused the next time its nutrition is written.
+
 ## Product Reference Data And Serving Measures
 
 The source responsibilities, useful field inventory, legal-storage boundary, and

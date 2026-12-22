@@ -3019,6 +3019,37 @@ describe("CustomIngredientForm", () => {
 		).toBeGreaterThan(0);
 	});
 
+	it("blocks a nutrient heavier than its serving and names the value", async () => {
+		const onCreate = vi.fn();
+		render(CustomIngredientForm, { props: { onCreate } });
+
+		// The helper enters a 34 g serving.
+		await fillRequiredCustomIngredient("Heavier than its serving", {
+			carbs: "40",
+		});
+		await fireEvent.click(getSaveButton());
+
+		expect(onCreate).not.toHaveBeenCalled();
+		expect(
+			screen.getAllByText(
+				"Total carbohydrates is 40 g, which cannot fit in a 34 g serving. Check the amount and the serving weight.",
+			).length,
+		).toBeGreaterThan(0);
+	});
+
+	it("saves calories that disagree with the macros", async () => {
+		const onCreate = vi.fn();
+		render(CustomIngredientForm, { props: { onCreate } });
+
+		// 6 g fat, 20 g carbohydrate and 2 g protein give about 142 kcal.
+		await fillRequiredCustomIngredient("Calories far from macros", {
+			calories: "300",
+		});
+		await fireEvent.click(getSaveButton());
+
+		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+	});
+
 	it("allows a corrected total-sugars value after blocking an invalid one", async () => {
 		const onCreate = vi.fn();
 		render(CustomIngredientForm, { props: { onCreate } });

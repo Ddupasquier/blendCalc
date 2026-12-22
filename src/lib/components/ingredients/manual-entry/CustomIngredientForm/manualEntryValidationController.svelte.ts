@@ -20,6 +20,7 @@ import {
 } from "$lib/components/ingredients/manual-entry/utils/validationItems";
 import { getBarcodeCategoryWarningMessage } from "$lib/components/ingredients/manual-entry/utils/barcodeFlow";
 import { validateNutrientRelationshipRules } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
+import { findNutritionPlausibilityIssues } from "$lib/utils/food/nutrients/nutritionPlausibility";
 import {
 	getManualEntryDisclosurePolicy,
 	getManualEntryNutritionFieldPolicy,
@@ -104,6 +105,36 @@ export const createManualEntryValidationController = ({
 			step: "macros",
 		})),
 	);
+	// Alcohol adds energy that fat, carbohydrate and protein do not explain.
+	const caloriesMayExceedMacros = $derived(
+		disclosurePolicy.requiresAlcoholByVolume ||
+			Boolean(form.data.alcoholByVolume),
+	);
+	// What the food cannot physically hold blocks the save; Calories that only
+	// disagree with the macros are a warning.
+	const nutritionPlausibilityValidationItems = $derived<StepValidationItem[]>(
+		findNutritionPlausibilityIssues({
+			amounts: form.getSaveNutrients(nutrientFields).map((nutrient) => ({
+				nutrientId: nutrient.nutrientId,
+				value: nutrient.value,
+				unitName: nutrient.unitName,
+				label: nutrient.nutrientName,
+			})),
+			// Values kept on the internal basis are per 100 g, whatever weight is held.
+			weightGrams: form.data.usesInternal100GramBasis
+				? 100
+				: hasExactServingWeight
+					? Number(form.data.servingWeightGrams)
+					: null,
+			caloriesMayExceedMacros,
+		}).map((issue) => ({
+			message: issue.message,
+			tone: issue.severity,
+			step: "macros",
+			// A warning never stops the save, so it has to show before one.
+			showImmediately: issue.severity === "warning",
+		})),
+	);
 	const privateSaveNutrientValidationItems = $derived<StepValidationItem[]>(
 		buildRequiredManualNutrientValidationItems({
 			requiredFields: privateSaveRequiredNutrientFields,
@@ -167,7 +198,10 @@ export const createManualEntryValidationController = ({
 				: "",
 			manualEntryNutrientAvailabilityItems: nutrientAvailabilityItems,
 			requiredManualNutrientValidationItems: requiredNutrientValidationItems,
-			nutrientRelationshipValidationItems,
+			nutrientRelationshipValidationItems: [
+				...nutrientRelationshipValidationItems,
+				...nutritionPlausibilityValidationItems,
+			],
 		}),
 	);
 	const blockingValidation = $derived(
@@ -279,6 +313,9 @@ export const createManualEntryValidationController = ({
 		},
 		get nutritionFieldPolicy() {
 			return nutritionFieldPolicy;
+		},
+		get caloriesMayExceedMacros() {
+			return caloriesMayExceedMacros;
 		},
 		get requiresServingMeasurement() {
 			return requiresServingMeasurement;

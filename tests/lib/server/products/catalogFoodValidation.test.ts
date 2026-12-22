@@ -88,6 +88,19 @@ describe("shared-product required nutrient boundary", () => {
 		).rejects.toThrow("Shared products require values for: Total Fat.");
 	});
 
+	it("rejects sharing nutrition that the serving cannot hold", async () => {
+		const food = createFood([NUTRIENT_IDS.CALORIES, NUTRIENT_IDS.FAT]);
+		food.foodNutrients[1].value = 120;
+		await expect(
+			assertSharedProductFoodCanBePublished(
+				createSupabase([NUTRIENT_IDS.CALORIES, NUTRIENT_IDS.FAT]) as never,
+				food,
+			),
+		).rejects.toThrow(
+			"Total fat is 36 g, which cannot fit in a 30 g serving. Check the amount and the serving weight.",
+		);
+	});
+
 	it("accepts explicitly reported zeroes for every required nutrient", async () => {
 		await expect(
 			assertSharedProductFoodCanBePublished(

@@ -7,6 +7,10 @@ import {
 	getBlockingNutrientRelationshipIssues,
 	type NutrientRelationshipRule,
 } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
+import {
+	findFoodNutritionPlausibilityIssues,
+	getBlockingNutritionPlausibilityIssues,
+} from "$lib/utils/food/nutrients/nutritionPlausibility";
 import type { FoodItem } from "$lib/utils/food/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -70,6 +74,12 @@ export const validateSharedProductFood = (
 		...getBlockingNutrientRelationshipIssues(
 			createNutrientValueMapFromFood(food),
 			nutrientRelationshipRules,
+		).map((issue) => issue.message),
+	);
+
+	issues.push(
+		...getBlockingNutritionPlausibilityIssues(
+			findFoodNutritionPlausibilityIssues(food),
 		).map((issue) => issue.message),
 	);
 
