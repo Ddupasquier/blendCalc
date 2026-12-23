@@ -120,8 +120,12 @@ describe("framework error hook compatibility", () => {
 	});
 });
 
-const createEvent = (pathname = API_PATH, method = "GET") => {
-	const url = new URL(`http://localhost${pathname}`);
+const createEvent = (
+	pathname = API_PATH,
+	method = "GET",
+	origin = "http://localhost",
+) => {
+	const url = new URL(`${origin}${pathname}`);
 	return {
 		cookies: {
 			get: vi.fn(),
@@ -534,10 +538,28 @@ describe("blendCalcAPI v1 server request boundary", () => {
 					path: "/",
 					httpOnly: false,
 					sameSite: "lax",
+					secure: false,
 					maxAge: 31_536_000,
 				}),
 			);
 			expect(response.headers.get("set-cookie")).toBe("blendcalc-theme=dark");
+		});
+
+		it("marks the cookie Secure on an HTTPS request", async () => {
+			const event = createEvent("/mix", "GET", "https://www.blendcalc.food");
+			await handle({
+				event,
+				resolve: vi.fn(async () => {
+					event.locals.profileThemePreference = "dark";
+					return new Response("{}");
+				}),
+			} as never);
+
+			expect(event.cookies.serialize).toHaveBeenCalledWith(
+				"blendcalc-theme",
+				"dark",
+				expect.objectContaining({ secure: true }),
+			);
 		});
 
 		it("leaves a matching cookie unchanged", async () => {

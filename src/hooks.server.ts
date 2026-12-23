@@ -29,7 +29,6 @@ import {
 	normalizeThemePreference,
 	THEME_PREFERENCE_COOKIE,
 } from "$lib/utils/theme/themePreference";
-import { dev } from "$app/env";
 import { recordBlendCalcAPIRequestObservation } from "$lib/server/blendCalcAPI/operations/blendCalcAPIOperations.server";
 import { getLocalQaBrowserRateLimitClientAddress } from "$lib/server/auth/localQaSignIn.server";
 import {
@@ -315,7 +314,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			event.cookies.serialize(
 				THEME_PREFERENCE_COOKIE,
 				profileThemePreference,
-				getThemePreferenceCookieOptions(!dev),
+				getThemePreferenceCookieOptions(event.url),
 			),
 		);
 	}
