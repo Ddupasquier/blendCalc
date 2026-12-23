@@ -14,14 +14,25 @@
 	background: $app-shell-surface-panel;
 	border-radius: $app-radius-circle;
 
+	&::before,
 	&::after {
 		position: absolute;
 		inset: 0;
 		box-sizing: border-box;
 		content: "";
+		border-radius: inherit;
+	}
+
+	// The edge covers the ring's outer rim, where a bright ring meets a light card.
+	&::before {
+		z-index: 1;
+		border: var(--ingredient-card-media-ring-edge-width, 0px) solid
+			var(--ingredient-card-media-ring-edge-color, transparent);
+	}
+
+	&::after {
 		border: var(--ingredient-card-media-ring-width, 2px) solid
 			var(--ingredient-card-media-ring-color, #{$app-shell-border-subtle});
-		border-radius: inherit;
 		outline: var(--ingredient-card-media-ring-separator-width, 0px) solid
 			$app-shell-surface-panel;
 		outline-offset: calc(

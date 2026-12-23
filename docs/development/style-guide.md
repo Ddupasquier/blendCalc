@@ -645,11 +645,14 @@ the existing bounded mutation, rollback, and retry behavior. Food cards place it
 labeled action inside the meaningful `…` menu; Food check details keep the compact
 outlined/filled star, and expanded Saved recipe cards use the labelled Favorite
 action. Favorite actions remain independent
-of preview, selection, list movement, sharing, and publication. A subtle gold media ring
+of preview, selection, list movement, sharing, and publication. A bright gold media ring
 supplements confirmed food-favorite state; it never replaces an accessible action or
-status description and uses `$app-shell-favorite-ring`, separate from warning amber.
-Confirmed Favorites use a 3px ring plus a thin surface-colored inset separator so
-product images cannot obscure the state; neutral rings remain 2px without layout shift.
+status description and uses `$app-shell-favorite-ring` (`#ffd60a` in both themes),
+separate from warning amber. Confirmed Favorites use a 3px ring plus a thin
+surface-colored inset separator so product images cannot obscure the state. The ring's
+outer 1px takes `$app-shell-favorite-ring-edge`: `#a87700` in the light theme, where it
+keeps the ring at 3:1 against every light card surface, and the ring color in the dark
+theme. Neutral rings remain 2px without layout shift.
 
 ### Ingredient Cards
 
