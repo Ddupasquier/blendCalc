@@ -12,6 +12,12 @@ $amount-beside-name-min-width: 40rem;
 /* name drops under the quantity controls instead of squeezing the ingredient name.*/
 $amount-beside-name-max-width: 16rem;
 
+/* The rows under the name start at the edge of the card body, under the picture.*/
+$body-row-inset: calc(
+	var(--ingredient-card-body-inset) - var(--ingredient-card-content-inset) +
+		#{$app-gap-sm}
+);
+
 .mix-ingredient-amount-card {
 	@include ingredient-card-layout.frame;
 
@@ -23,7 +29,7 @@ $amount-beside-name-max-width: 16rem;
 	grid-template-areas:
 		"copy actions"
 		"amount amount"
-		"details details";
+		"expansion expansion";
 }
 
 /* The notice row exists only while an official safety alert renders, so ordinary*/
@@ -33,7 +39,7 @@ $amount-beside-name-max-width: 16rem;
 		"copy actions"
 		"amount amount"
 		"notice notice"
-		"details details";
+		"expansion expansion";
 }
 
 .mix-ingredient-amount-card--custom {
@@ -73,10 +79,7 @@ $amount-beside-name-max-width: 16rem;
 	z-index: 1;
 	display: flex;
 	flex-wrap: wrap;
-	margin-inline-start: calc(
-		var(--ingredient-card-body-inset) - var(--ingredient-card-content-inset) +
-			#{$app-gap-sm}
-	);
+	margin-inline-start: $body-row-inset;
 	align-items: center;
 	justify-content: flex-start;
 	gap: $app-gap-xs;
@@ -88,10 +91,7 @@ $amount-beside-name-max-width: 16rem;
 	position: relative;
 	z-index: 1;
 	min-width: 0;
-	margin-inline-start: calc(
-		var(--ingredient-card-body-inset) - var(--ingredient-card-content-inset) +
-			#{$app-gap-sm}
-	);
+	margin-inline-start: $body-row-inset;
 }
 
 .mix-ingredient-amount-card__gap-details {
@@ -114,15 +114,20 @@ $amount-beside-name-max-width: 16rem;
 	gap: $app-gap-xs;
 }
 
-.mix-ingredient-amount-card__details {
-	grid-area: details;
+/* What a card opens under its controls: the measure list, then the details. Both*/
+/* take the width of the card body, and the card grows to hold them.*/
+.mix-ingredient-amount-card__expansion {
+	grid-area: expansion;
 	position: relative;
 	z-index: 1;
 	display: grid;
-	margin-inline-start: calc(
-		var(--ingredient-card-body-inset) - var(--ingredient-card-content-inset) +
-			#{$app-gap-sm}
-	);
+	gap: $app-gap-sm;
+	min-width: 0;
+	margin-inline-start: $body-row-inset;
+}
+
+.mix-ingredient-amount-card__details {
+	display: grid;
 	gap: $app-gap-xs;
 	padding-top: $app-gap-sm;
 	border-top: 1px solid $app-shell-border-subtle;
@@ -159,14 +164,14 @@ $amount-beside-name-max-width: 16rem;
 		grid-template-columns: minmax(0, 1fr) auto auto;
 		grid-template-areas:
 			"copy amount actions"
-			"details details details";
+			"expansion expansion expansion";
 	}
 
 	.mix-ingredient-amount-card--notice {
 		grid-template-areas:
 			"copy amount actions"
 			"notice notice notice"
-			"details details details";
+			"expansion expansion expansion";
 	}
 
 	.mix-ingredient-amount-card__amount {
@@ -181,7 +186,7 @@ $amount-beside-name-max-width: 16rem;
 			"copy copy"
 			"actions actions"
 			"amount amount"
-			"details details";
+			"expansion expansion";
 	}
 
 	.mix-ingredient-amount-card--notice {
@@ -190,7 +195,7 @@ $amount-beside-name-max-width: 16rem;
 			"actions actions"
 			"amount amount"
 			"notice notice"
-			"details details";
+			"expansion expansion";
 	}
 
 	.mix-ingredient-amount-card__actions {

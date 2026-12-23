@@ -506,7 +506,7 @@ Check the existing primitive before writing markup or SCSS.
 | General loading                       | `LoadingSpinner`                   | Never draw a feature-local spinner                                                                                                                                                                                                                                   |
 | Photo input                           | `PhotoUploadInput`                 | Single/multiple photo prompt, count, status, and validation                                                                                                                                                                                                          |
 | Toggle                                | `ToggleSwitch`                     | Boolean settings; do not use a checkbox as an on/off switch                                                                                                                                                                                                          |
-| Fixed-choice dropdown                 | `SelectField`                      | Accessible combobox and locally overlaid listbox with shared label, helper, keyboard/typeahead, focus, disabled, and responsive states; a hidden native select preserves required validation and form submission                                                     |
+| Fixed-choice dropdown                 | `SelectField`                      | Accessible combobox and locally overlaid listbox with shared label, helper, keyboard/typeahead, focus, disabled, and responsive states; a hidden native select preserves required validation and form submission; `listRegion` opens the list in its owner's layout  |
 | Compact metadata badge                | `TextBadge`                        | Owns centering, tone, padding, and truncation                                                                                                                                                                                                                        |
 | Action-required count                 | `ActionRequiredCountBadge`         | Red circled count for pending privileged work; render only above zero                                                                                                                                                                                                |
 | Structured metadata pill              | `MetadataPill`                     | Ingredient labels, kcal, goal progress, and other compact label/value or label/icon metadata; keeps the badge size `$app-font-size-xs` at every width                                                                                                                |
@@ -599,6 +599,13 @@ Overlay rules:
 - Do not put major navigation flows in an anchored popover. If a genuinely lightweight
   anchored popover is needed, use the common `Popover` primitive and keep focus,
   dismissal, viewport collision, and accessible naming consistent.
+- A `SelectField` list overlays its own control at the control's width. The list of a
+  content-width select takes the width of its longest choice instead, up to `16rem`, so
+  a choice never breaks inside a word. Where a scroll area would cut the overlay off,
+  or the choices need a full row to read, the owner binds a `listRegion` and renders
+  the list in its own layout instead. There the list takes the region's width, moves
+  the content after it down, hands scrolling on at its ends and is brought into view
+  together with its button. Never measure or reposition a select list.
 - Scroll belongs to the overlay content, not to the obscured page.
 - Every overlay is bounded by the usable viewport with a `vh` fallback before `dvh`,
   safe-area-aware padding, and internally scrollable content. Compact-height layouts
