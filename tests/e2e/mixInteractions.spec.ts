@@ -4,6 +4,7 @@ import {
 	emulateWebKitClickFocus,
 	expect,
 	expectCompactHeaderHidesAndRevealsWithScroll,
+	scrollIntoViewAndSettle,
 	signInLocalQaAccount,
 	test,
 	waitForAppReady,
@@ -456,6 +457,52 @@ test("the shared styled select supports keyboard navigation and Escape", async (
 	await expect(
 		page.getByText("Moderate calories, protein, carbs, fiber, and sugar."),
 	).toBeVisible();
+});
+
+test("a select as wide as its value opens a list wide enough for its other choices @mobile @compatibility", async ({
+	page,
+}) => {
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	const { goalsSection } = await openMixGoals(page);
+
+	// A goal rule select is only as wide as the rule it shows.
+	const rule = goalsSection
+		.getByRole("combobox", { name: /^Goal rule for / })
+		.first();
+	await scrollIntoViewAndSettle(rule);
+	await rule.click();
+	const list = goalsSection.getByRole("listbox", { name: /^Goal rule for / });
+	await expect(list).toBeVisible();
+	for (const choice of ["Target", "At least", "At most", "Range"]) {
+		await expect(
+			list.getByRole("option", { name: choice, exact: true }),
+		).toBeVisible();
+	}
+	const geometry = await rule.evaluate((button) => {
+		const listbox = document.getElementById(
+			button.getAttribute("aria-controls") ?? "",
+		)!;
+		return {
+			buttonWidth: button.getBoundingClientRect().width,
+			listWidth: listbox.getBoundingClientRect().width,
+			nameLines: Array.from(
+				listbox.querySelectorAll<HTMLElement>(
+					'[role="option"] > span:first-child',
+				),
+				(name) =>
+					Math.round(
+						name.getBoundingClientRect().height /
+							Number.parseFloat(getComputedStyle(name).lineHeight),
+					),
+			),
+		};
+	});
+	// The list is never narrower than its button and no rule breaks mid-word.
+	expect(geometry.listWidth).toBeGreaterThanOrEqual(geometry.buttonWidth);
+	expect(geometry.nameLines).toEqual([1, 1, 1, 1]);
+	await rule.press("Escape");
+	await expect(list).toBeHidden();
 });
 
 test("goal presets preserve explicit extras only when requested and survive a new session", async ({
@@ -2569,6 +2616,186 @@ test("Mix opens a national-dataset food on the portion its source reports", asyn
 			originalMix,
 		);
 		await removeLocalQaIngredientListFood(testInfo.parallelIndex, shrimp);
+	}
+});
+
+test("the Mix measure list opens inside its ingredient card, whole and readable @mobile @compatibility", async ({
+	page,
+}, testInfo) => {
+	const originalMix = await captureLocalQaMixGoalConfiguration(
+		testInfo.parallelIndex,
+	);
+	// Recipe-only foods, so no ingredient list changes. Their portions carry the
+	// longest names the national dataset reports for a banana.
+	const foods = Array.from({ length: 6 }, (_, index) => ({
+		fdcId: 9299101 + index,
+		description: `Measure List Banana ${index + 1}`,
+		foodNutrients: [
+			{ nutrientId: 1008, nutrientName: "Energy", unitName: "KCAL", value: 89 },
+		],
+		foodServings: [
+			{
+				label: "1 medium (18cm to 20cm long)",
+				gramWeight: 118,
+				isPrimary: true,
+			},
+			{
+				label: "1 extra small (less than 15cm long)",
+				gramWeight: 81,
+				isPrimary: false,
+			},
+			{
+				label: "1 large (20cm to 23cm long)",
+				gramWeight: 136,
+				isPrimary: false,
+			},
+		],
+	}));
+	const openRecipe = async (recipeFoods: typeof foods) => {
+		const grams = Object.fromEntries(
+			recipeFoods.map((food) => [food.fdcId, 118]),
+		);
+		await saveLocalQaMixState(testInfo.parallelIndex, {
+			version: 1,
+			selected: [1008],
+			options: [{ id: 1008, label: "Calories" }],
+			foods: recipeFoods as unknown as Json[],
+			selectedFoodIds: recipeFoods.map((food) => food.fdcId),
+			servingGrams: grams,
+			servingQuantities: grams,
+			// Grams give the measure its shortest button, the narrowest place a list
+			// could hang from.
+			servingUnits: Object.fromEntries(
+				recipeFoods.map((food) => [food.fdcId, "g"]),
+			),
+		});
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		return openMixSection(page, ".selected-ingredients-panel");
+	};
+	const readListGeometry = (card: import("@playwright/test").Locator) =>
+		card.evaluate((element) => {
+			const list = element.querySelector<HTMLElement>('[role="listbox"]')!;
+			const scrollArea = element.closest<HTMLElement>(
+				".selected-ingredient-cards",
+			)!;
+			const listBox = list.getBoundingClientRect();
+			const areaBox = scrollArea.getBoundingClientRect();
+			return {
+				cardWidth: element.getBoundingClientRect().width,
+				listWidth: listBox.width,
+				buttonWidth: element
+					.querySelector<HTMLElement>('[role="combobox"]')!
+					.getBoundingClientRect().width,
+				cutOffAbove: Math.max(0, areaBox.top - listBox.top),
+				cutOffBelow: Math.max(0, listBox.bottom - areaBox.bottom),
+				nameLines: Array.from(
+					list.querySelectorAll<HTMLElement>(
+						'[role="option"] > span:first-child',
+					),
+					(name) =>
+						Math.round(
+							name.getBoundingClientRect().height /
+								Number.parseFloat(getComputedStyle(name).lineHeight),
+						),
+				),
+			};
+		});
+	const expectWholeReadableList = async (
+		card: import("@playwright/test").Locator,
+	) => {
+		const list = card.getByRole("listbox");
+		await expect(list).toBeVisible();
+		await expect(list).toBeInViewport({ ratio: 1 });
+		const geometry = await readListGeometry(card);
+		// Nothing of the list is cut off by the scroll area it opens in.
+		expect(geometry.cutOffAbove).toBeLessThan(1);
+		expect(geometry.cutOffBelow).toBeLessThan(1);
+		// It takes the width of the card, not of its short button.
+		expect(geometry.listWidth).toBeGreaterThan(geometry.cardWidth * 0.75);
+		expect(geometry.listWidth).toBeGreaterThan(geometry.buttonWidth * 2);
+		expect(geometry.nameLines.length).toBeGreaterThanOrEqual(5);
+		for (const lines of geometry.nameLines)
+			expect(lines).toBeLessThanOrEqual(2);
+	};
+
+	try {
+		// A one-ingredient recipe has the shortest scroll area a list can open in.
+		const single = foods[0].description;
+		const shortRecipe = await openRecipe(foods.slice(0, 1));
+		const singleCard = shortRecipe
+			.locator(".mix-ingredient-amount-card")
+			.filter({
+				has: page.getByRole("heading", { name: single, exact: true }),
+			});
+		const singleMeasure = singleCard.getByRole("combobox", {
+			name: `Measure for ${single}`,
+		});
+		await expect(singleMeasure).toHaveText("g");
+		await singleMeasure.click();
+		await expectWholeReadableList(singleCard);
+		await expect(
+			singleCard.getByRole("option", {
+				name: "extra small (less than 15cm long)",
+				exact: true,
+			}),
+		).toBeVisible();
+
+		// The keyboard works the list as it does in every other select.
+		await singleMeasure.press("Escape");
+		await expect(singleMeasure).toHaveAttribute("aria-expanded", "false");
+		await expect(singleCard.getByRole("listbox")).toBeHidden();
+		await expect(singleMeasure).toBeFocused();
+		await singleMeasure.press("ArrowDown");
+		await expect(singleMeasure).toHaveAttribute("aria-expanded", "true");
+		const activeOption = () =>
+			singleMeasure.evaluate(
+				(button) =>
+					document
+						.getElementById(button.getAttribute("aria-activedescendant") ?? "")
+						?.textContent?.trim() ?? "",
+			);
+		await expect.poll(activeOption).toBe("g");
+		await singleMeasure.press("e");
+		await expect.poll(activeOption).toBe("extra small (less than 15cm long)");
+		await singleMeasure.press("Enter");
+		await expect(singleMeasure).toHaveAttribute("aria-expanded", "false");
+		await expect(singleMeasure).toHaveText("extra small (less than 15cm long)");
+		await expect(singleMeasure).toBeFocused();
+		await expect(singleCard).toContainText(/118\s*g equivalent/i);
+
+		// The last card of a long recipe opens its list below the visible part of the
+		// scroll area, and the list is brought into view with its button.
+		const longRecipe = await openRecipe(foods);
+		const last = foods[foods.length - 1].description;
+		const lastCard = longRecipe.locator(".mix-ingredient-amount-card").filter({
+			has: page.getByRole("heading", { name: last, exact: true }),
+		});
+		const lastMeasure = lastCard.getByRole("combobox", {
+			name: `Measure for ${last}`,
+		});
+		const scrollArea = longRecipe.locator(".selected-ingredient-cards");
+		expect(
+			await scrollArea.evaluate(
+				(area) => area.scrollHeight - area.clientHeight,
+			),
+		).toBeGreaterThan(20);
+		await scrollIntoViewAndSettle(lastMeasure);
+		await lastMeasure.click();
+		await expectWholeReadableList(lastCard);
+		await expect(lastMeasure).toBeInViewport({ ratio: 1 });
+		await lastCard
+			.getByRole("option", { name: "large (20cm to 23cm long)", exact: true })
+			.click();
+		await expect(lastMeasure).toHaveText("large (20cm to 23cm long)");
+		await expect(lastCard.getByRole("listbox")).toBeHidden();
+		await expect(lastCard).toContainText(/118\s*g equivalent/i);
+	} finally {
+		if (!page.isClosed()) await page.close();
+		await restoreLocalQaMixGoalConfiguration(
+			testInfo.parallelIndex,
+			originalMix,
+		);
 	}
 });
 

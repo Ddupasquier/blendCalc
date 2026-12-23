@@ -98,8 +98,10 @@ navigation and no guided tutorial. On-screen wording says recipe; the routes sta
   `118 g`, only when the food's source reports a gram weight for that portion and the
   amount is a tidy number of it; otherwise it shows grams. No portion weight is
   estimated. Tapping a food opens its editor inline and closes any other: a stepper, the
-  food's own portion units and grams, the gram equivalent, and Remove. Amounts are kept
-  in grams. A food whose facts cannot be read per gram keeps its own serving unit.
+  food's own portion units and grams, the gram equivalent, and Remove. The unit list
+  opens in a row of its own, as wide as the editor, and comes into view clear of the
+  pinned numbers and the Save bar. Amounts are kept in grams. A food whose facts cannot
+  be read per gram keeps its own serving unit.
 - **Numbers.** Calories, protein, carbs and fat stay visible with fiber, sugar and
   sodium, rounded to whole numbers (one decimal below ten grams). Per serving or Whole
   recipe and the serving count are always in reach. A value no food reports shows a
@@ -461,6 +463,12 @@ remain in status summaries and accessible text.
   controls take at most `16rem`, so a measure name that does not fit beside the quantity
   controls drops under them and the ingredient name keeps its room. Names, actions,
   units, and inputs must not compete for the same space.
+- The measure list opens inside its ingredient card, in a row of its own under the
+  controls and under the recall notice when there is one. It takes the width of the
+  card body and the card grows while it is open, so the selected-ingredients scroll area
+  never cuts the list off and a portion name reads on one or two lines even when the
+  measure button shows only `g`. Opening it brings the list and its button into view.
+  Expanded details follow the list in the same row.
 - Step controls use the shared accelerating circular buttons and the numeric input uses
   the shared focus treatment.
 - Keep complete preference wording in expanded details rather than crowding resting

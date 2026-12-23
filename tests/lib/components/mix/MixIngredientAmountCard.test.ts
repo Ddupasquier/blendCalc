@@ -254,6 +254,118 @@ describe("MixIngredientAmountCard", () => {
 		).not.toBeInTheDocument();
 	});
 
+	it("opens the measure list in a row of its own under the controls", async () => {
+		configureServingMeasureCatalog({
+			options: [
+				{
+					value: "g",
+					label: "grams",
+					shortLabel: "g",
+					dimension: "weight",
+					conversionToBase: 1,
+					isDefault: true,
+				},
+			],
+			aliases: { g: "g" },
+			aliasEntries: [{ alias: "g", unit: "g" }],
+		});
+		const scrollIntoView = vi.fn();
+		Object.defineProperty(Element.prototype, "scrollIntoView", {
+			configurable: true,
+			value: scrollIntoView,
+		});
+		const onServingChange = vi.fn();
+
+		try {
+			const { container } = render(MixIngredientAmountCard, {
+				props: {
+					food: {
+						fdcId: 5,
+						description: "Banana, Raw",
+						foodNutrients: [],
+						foodServings: [
+							{
+								label: "1 medium banana (118 g)",
+								gramWeight: 118,
+								isPrimary: true,
+								gramWeightMethod: "source-reported",
+							},
+						],
+					},
+					sourceListLabel: "Fridge",
+					servingQuantity: 118,
+					servingUnit: "g",
+					convertedWeightLabel: null,
+					onOpenConversionDetails: vi.fn(),
+					onCloseConversionDetails: vi.fn(),
+					onRemove: vi.fn(),
+					onServingChange,
+				},
+			});
+			const expansion = container.querySelector<HTMLElement>(
+				".mix-ingredient-amount-card__expansion",
+			);
+			const amount = container.querySelector<HTMLElement>(
+				".mix-ingredient-amount-card__amount",
+			);
+			const measure = screen.getByRole("combobox", {
+				name: "Measure for Banana, Raw",
+			});
+			// Details are open first, as when a person has just read a conversion.
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Show details for Banana, Raw" }),
+			);
+			const details = container.querySelector<HTMLElement>(
+				".mix-ingredient-amount-card__details",
+			);
+			expect(expansion).toContainElement(details);
+
+			await fireEvent.click(measure);
+			const listbox = await screen.findByRole("listbox", {
+				name: "Measure for Banana, Raw",
+			});
+
+			// The list takes the card's width instead of the width of its short button,
+			// and sits between the controls and the details.
+			expect(expansion).toContainElement(listbox);
+			expect(amount).not.toContainElement(listbox);
+			expect(
+				listbox.compareDocumentPosition(details as HTMLElement) &
+					Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+			expect(measure).toHaveAttribute("aria-controls", listbox.id);
+			// It can open below the visible part of the scroll area, so it is brought
+			// into view.
+			await waitFor(() =>
+				expect(scrollIntoView.mock.contexts).toContain(listbox),
+			);
+
+			// A press inside the list keeps it open, and a press elsewhere closes it.
+			await fireEvent.pointerDown(
+				screen.getByRole("option", { name: "medium banana" }),
+			);
+			expect(listbox).toHaveAttribute("data-open", "true");
+			await fireEvent.pointerDown(document.body);
+			expect(listbox).toHaveAttribute("data-open", "false");
+			expect(measure).toHaveAttribute("aria-expanded", "false");
+
+			// Choosing a measure from the row works as it did from the dropdown.
+			await fireEvent.click(measure);
+			await fireEvent.click(
+				screen.getByRole("option", { name: "medium banana" }),
+			);
+			expect(onServingChange).toHaveBeenCalledWith(
+				expect.objectContaining({ fdcId: 5 }),
+				"1",
+				expect.stringMatching(/^source-serving:/),
+			);
+			expect(listbox).toHaveAttribute("data-open", "false");
+			expect(measure).toHaveFocus();
+		} finally {
+			Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+		}
+	});
+
 	it("does not label private foods with a compact custom badge", () => {
 		configureServingMeasureCatalog({
 			options: [

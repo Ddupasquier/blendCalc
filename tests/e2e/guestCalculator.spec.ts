@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import {
 	emulateWebKitClickFocus,
 	expect,
+	scrollIntoViewAndSettle,
 	test,
 	waitForAppReady,
 } from "./support/browserTest";
@@ -74,15 +75,15 @@ const guestSaveButton = (page: Page) =>
 		.first();
 
 /** Opening the add-food address is a choice to start, so no start screen shows. */
-const addCatalogFood = async (page: Page) => {
+const addCatalogFood = async (page: Page, search = "romaine") => {
 	await page.goto("/mix/ingredients/add");
 	await waitForAppReady(page);
 	const sheet = addFoodSheet(page);
-	await sheet.getByRole("searchbox", { name: "Search foods" }).fill("romaine");
+	await sheet.getByRole("searchbox", { name: "Search foods" }).fill(search);
 	const result = sheet
 		.getByRole("list", { name: "Foods found" })
 		.getByRole("listitem")
-		.filter({ hasText: /romaine/i })
+		.filter({ hasText: new RegExp(search, "i") })
 		.first();
 	const name = (
 		await result.locator(".guest-add-food__name").innerText()
@@ -172,6 +173,68 @@ test("guest search changes live numbers without touching private account feature
 		),
 	).toBe(true);
 	expect(privateRequests).toEqual([]);
+});
+
+test("a guest food's unit list opens in a row of its own, in view and wide enough to read @mobile @compatibility", async ({
+	page,
+}) => {
+	// The seeded dataset reports this food as small, medium and large.
+	const name = await addCatalogFood(page, "Crustaceans");
+	await openFood(page, name);
+	const row = foodRow(page, name);
+	const unit = page.getByRole("combobox", {
+		name: `Unit for ${name}`,
+		exact: true,
+	});
+	await scrollIntoViewAndSettle(unit);
+	await unit.click();
+	const list = row.getByRole("listbox");
+	await expect(list).toBeVisible();
+	await expect(list).toBeInViewport({ ratio: 1 });
+	await expect(unit).toBeInViewport({ ratio: 1 });
+
+	// Read the list only after the reveal scroll has stopped moving it.
+	await scrollIntoViewAndSettle(list);
+	const geometry = await row.evaluate((element) => {
+		const listbox = element.querySelector<HTMLElement>('[role="listbox"]')!;
+		const box = listbox.getBoundingClientRect();
+		const reaches = (y: number) => {
+			const hit = document.elementFromPoint(box.x + box.width / 2, y);
+			return Boolean(hit && listbox.contains(hit));
+		};
+		return {
+			rowWidth: element.getBoundingClientRect().width,
+			listWidth: box.width,
+			buttonWidth: element
+				.querySelector<HTMLElement>('[role="combobox"]')!
+				.getBoundingClientRect().width,
+			// Neither the pinned numbers above nor the Save bar below covers it.
+			topUncovered: reaches(box.top + 4),
+			bottomUncovered: reaches(box.bottom - 4),
+			nameLines: Array.from(
+				listbox.querySelectorAll<HTMLElement>(
+					'[role="option"] > span:first-child',
+				),
+				(option) =>
+					Math.round(
+						option.getBoundingClientRect().height /
+							Number.parseFloat(getComputedStyle(option).lineHeight),
+					),
+			),
+		};
+	});
+	expect(geometry.listWidth).toBeGreaterThan(geometry.rowWidth * 0.75);
+	expect(geometry.listWidth).toBeGreaterThan(geometry.buttonWidth);
+	expect(geometry.topUncovered).toBe(true);
+	expect(geometry.bottomUncovered).toBe(true);
+	expect(geometry.nameLines.length).toBeGreaterThanOrEqual(4);
+	for (const lines of geometry.nameLines) expect(lines).toBeLessThanOrEqual(2);
+
+	await row.getByRole("option", { name: "large", exact: true }).click();
+	await expect(unit).toHaveText("large");
+	await expect(row.getByRole("listbox")).toBeHidden();
+	// The weight stays as it was, so the amount is restated in the chosen unit.
+	await expect(row).toContainText(/\d large/);
 });
 
 test("a first visit asks what the guest is making and counts nothing until a choice @mobile", async ({
