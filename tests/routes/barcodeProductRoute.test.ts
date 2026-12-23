@@ -98,6 +98,21 @@ describe("barcode product route", () => {
 		expect(mocks.completeServerBackgroundTask).toHaveBeenCalledTimes(1);
 	});
 
+	it("refuses an all-zero barcode before any provider work", async () => {
+		const locals = {
+			getVerifiedUser: vi.fn().mockResolvedValue({ id: "user-id" }),
+			supabase: { source: "authenticated-browser" },
+		};
+
+		for (const barcode of ["00000000", "000000000000", "00000000000000"]) {
+			await expect(
+				GET({ locals, params: { barcode } } as never),
+			).rejects.toMatchObject({ status: 400 });
+		}
+		expect(mocks.lookupBarcodeProductDraft).not.toHaveBeenCalled();
+		expect(mocks.readActiveProductSafetyAlertsByBarcode).not.toHaveBeenCalled();
+	});
+
 	it("returns the product when noncritical image persistence fails", async () => {
 		mocks.lookupBarcodeProductDraft.mockResolvedValue({
 			image: undefined,

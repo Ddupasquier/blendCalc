@@ -19,6 +19,20 @@ describe("barcode normalization", () => {
 		expect(hasValidGtinCheckDigit("4006381333932")).toBe(false);
 	});
 
+	it("refuses an all-zero barcode of every supported length", () => {
+		for (const length of [8, 12, 13, 14]) {
+			const zeros = "0".repeat(length);
+			expect(hasValidGtinCheckDigit(zeros)).toBe(false);
+			expect(normalizeBarcode(zeros)).toBeNull();
+			expect(getBarcodeLookupCandidates(zeros)).toEqual([]);
+			expect(getBarcodeInputValidationMessage(zeros)).toBe(
+				"A barcode of all zeros is not a product code. Check the digits before continuing.",
+			);
+		}
+		expect(normalizeBarcode("00000000000017")).toBe("00000000000017");
+		expect(normalizeBarcode("00000017")).toBe("00000000000017");
+	});
+
 	it("stores equivalent codes as a canonical GTIN-14", () => {
 		expect(normalizeBarcode("4006381333931")).toBe("04006381333931");
 		expect(normalizeBarcode("072360002031")).toBe("00072360002031");
