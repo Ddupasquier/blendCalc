@@ -165,9 +165,28 @@ export const getMixGoalTemplates = (
 	catalog: AppReferenceCatalog = configuredCatalog,
 ) => catalog.mixGoalTemplates;
 
+/**
+ * The nutrients a person can track, search and set goals for. A nutrient that is
+ * only another basis of one already listed, such as carbohydrate without fibre, is
+ * left out: its values already count toward the canonical nutrient.
+ */
 export const getNutrientCatalog = (
 	catalog: AppReferenceCatalog = configuredCatalog,
-) => catalog.nutrients;
+) => {
+	const alternateBasisIds = new Set(
+		catalog.nutrientEquivalences.flatMap((equivalence) =>
+			equivalence.relation === "alternate_basis" &&
+			equivalence.sourceNutrientId !== null
+				? [equivalence.sourceNutrientId]
+				: [],
+		),
+	);
+	return alternateBasisIds.size === 0
+		? catalog.nutrients
+		: catalog.nutrients.filter(
+				(nutrient) => !alternateBasisIds.has(Number(nutrient.id)),
+			);
+};
 
 export const getFoodSymbolDefinition = (
 	key: string | null | undefined,

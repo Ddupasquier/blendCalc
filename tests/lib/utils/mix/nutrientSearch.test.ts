@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { searchNutrientCatalog } from "$lib/utils/mix/nutrients/nutrientSearch";
 import { getNutrientCatalog } from "$lib/utils/food/reference/appReferenceCatalog";
+import { appReferenceCatalogFixture } from "../../../fixtures/referenceCatalogs";
 
 describe("nutrient catalog search", () => {
 	it("includes the expanded FDC nutrient catalog without duplicate IDs", () => {
@@ -9,6 +10,34 @@ describe("nutrient catalog search", () => {
 
 		expect(nutrientCatalog.length).toBeGreaterThan(10);
 		expect(new Set(ids).size).toBe(ids.length);
+	});
+
+	it("offers one carbohydrate: a nutrient that is only another basis is left out", () => {
+		const withoutFibre = {
+			id: 799001,
+			label: "Carbohydrate, available",
+			unit: "g",
+			nutrientNumber: "CHOAVL",
+		};
+		const catalog = {
+			...appReferenceCatalogFixture,
+			nutrients: [...appReferenceCatalogFixture.nutrients, withoutFibre],
+		};
+
+		const offered = getNutrientCatalog(catalog);
+		expect(offered.some((nutrient) => nutrient.id === 799001)).toBe(false);
+		expect(offered).toHaveLength(appReferenceCatalogFixture.nutrients.length);
+		expect(searchNutrientCatalog(offered, "carbohydrate")).not.toContainEqual(
+			expect.objectContaining({ id: 799001 }),
+		);
+		expect(offered.some((nutrient) => nutrient.id === 1005)).toBe(true);
+
+		// Without the alternate-basis relation the nutrient stays listed.
+		expect(
+			getNutrientCatalog({ ...catalog, nutrientEquivalences: [] }).some(
+				(nutrient) => nutrient.id === 799001,
+			),
+		).toBe(true);
 	});
 
 	it("ranks direct nutrient-name matches before broader matches", () => {
@@ -22,7 +51,9 @@ describe("nutrient catalog search", () => {
 	});
 
 	it("searches by unit and FDC nutrient ID", () => {
-		expect(searchNutrientCatalog(getNutrientCatalog(), "1235")[0]).toMatchObject({
+		expect(
+			searchNutrientCatalog(getNutrientCatalog(), "1235")[0],
+		).toMatchObject({
 			id: 1235,
 			label: "Added Sugars",
 		});
