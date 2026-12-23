@@ -21,6 +21,7 @@
 		layout = "stacked",
 		size = "default",
 		width = "full",
+		listRegion = $bindable(),
 		element = $bindable<HTMLButtonElement | null>(null),
 		onValueChange,
 	}: SelectFieldProps = $props();
@@ -85,6 +86,16 @@
 				: findEnabledIndex(-1, 1);
 		activeIndex = selectedIndex;
 		open = true;
+		if (listRegion) void revealListRegion();
+	};
+
+	// A list in its owner's layout can open below the visible part of a scroll area.
+	// The list comes into view first and its button last, so a list taller than the
+	// space never pushes the button away.
+	const revealListRegion = async () => {
+		await tick();
+		listboxElement?.scrollIntoView?.({ block: "nearest" });
+		element?.scrollIntoView?.({ block: "nearest" });
 	};
 
 	const hideListbox = ({ restoreFocus = false } = {}) => {
@@ -172,9 +183,27 @@
 		}
 	};
 
+	// A list region is a place in the owner's layout. The owner renders the list
+	// there, in the flow of the page, so no scroll area can cut it off.
+	$effect(() => {
+		const region = listRegion;
+		if (!region) return;
+		region.listbox = listbox;
+		return () => {
+			region.listbox = null;
+		};
+	});
+
 	onMount(() => {
 		const handleDocumentPointerDown = (event: PointerEvent) => {
-			if (!open || rootElement?.contains(event.target as Node)) return;
+			const target = event.target as Node;
+			if (
+				!open ||
+				rootElement?.contains(target) ||
+				listboxElement?.contains(target)
+			) {
+				return;
+			}
 			hideListbox();
 		};
 		document.addEventListener("pointerdown", handleDocumentPointerDown);
@@ -184,6 +213,46 @@
 		};
 	});
 </script>
+
+{#snippet listbox()}
+	<div
+		bind:this={listboxElement}
+		id={listboxId}
+		class="select-field__listbox"
+		class:select-field__listbox--in-flow={Boolean(listRegion)}
+		role="listbox"
+		aria-label={open ? (ariaLabel ?? label ?? "Options") : undefined}
+		aria-hidden={!open}
+		hidden={!open}
+		inert={!open}
+		data-open={open}
+	>
+		{#each visibleOptions as option, index (option.value)}
+			<button
+				id={`${id}-option-${index}`}
+				data-option-index={index}
+				type="button"
+				class="select-field__option"
+				class:select-field__option--active={index === activeIndex}
+				role="option"
+				aria-selected={option.value === value}
+				tabindex="-1"
+				disabled={option.disabled}
+				onpointermove={() => {
+					if (!option.disabled) activeIndex = index;
+				}}
+				onclick={() => chooseOption(index)}
+			>
+				<span>{option.label}</span>
+				{#if option.value === value}
+					<span class="select-field__check" aria-hidden="true">
+						<Check size={16} strokeWidth={2.5} />
+					</span>
+				{/if}
+			</button>
+		{/each}
+	</div>
+{/snippet}
 
 {#snippet control()}
 	<div class="select-field__control">
@@ -242,42 +311,7 @@
 				<ChevronDown size={16} strokeWidth={2.4} />
 			</span>
 		</button>
-		<div
-			bind:this={listboxElement}
-			id={listboxId}
-			class="select-field__listbox"
-			role="listbox"
-			aria-label={open ? (ariaLabel ?? label ?? "Options") : undefined}
-			aria-hidden={!open}
-			hidden={!open}
-			inert={!open}
-			data-open={open}
-		>
-			{#each visibleOptions as option, index (option.value)}
-				<button
-					id={`${id}-option-${index}`}
-					data-option-index={index}
-					type="button"
-					class="select-field__option"
-					class:select-field__option--active={index === activeIndex}
-					role="option"
-					aria-selected={option.value === value}
-					tabindex="-1"
-					disabled={option.disabled}
-					onpointermove={() => {
-						if (!option.disabled) activeIndex = index;
-					}}
-					onclick={() => chooseOption(index)}
-				>
-					<span>{option.label}</span>
-					{#if option.value === value}
-						<span class="select-field__check" aria-hidden="true">
-							<Check size={16} strokeWidth={2.5} />
-						</span>
-					{/if}
-				</button>
-			{/each}
-		</div>
+		{#if !listRegion}{@render listbox()}{/if}
 	</div>
 	{#if helper}
 		<small id={helperId} class="select-field__helper">{helper}</small>

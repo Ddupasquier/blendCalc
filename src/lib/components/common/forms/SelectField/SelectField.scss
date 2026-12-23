@@ -2,6 +2,10 @@
 @use "../../../../utils/animation/motion" as motion;
 @use "../../../../../styles/patterns" as patterns;
 
+/* The widest an overlaid list grows past a content-width select before its choices*/
+/* wrap.*/
+$content-width-list-max-width: 16rem;
+
 .select-field {
 	display: grid;
 	gap: $app-gap-xs;
@@ -124,6 +128,25 @@
 	opacity: 0;
 	overscroll-behavior: contain;
 	pointer-events: none;
+}
+
+/* A select as wide as its value would hold its list to that width, too narrow for*/
+/* the other choices. Its list takes the width of its longest choice instead.*/
+.select-field[data-width="content"] .select-field__listbox {
+	inset-inline: 0 auto;
+	width: max-content;
+	min-width: 100%;
+	max-width: $content-width-list-max-width;
+}
+
+/* A list in its owner's region takes part in that layout: it spans the region,*/
+/* moves the content after it and hands scrolling on at its ends, so no scroll area*/
+/* can cut it off or hold the page still. It comes into view with room to spare, so*/
+/* the edge of whatever holds it shows too.*/
+.select-field__listbox--in-flow {
+	position: static;
+	overscroll-behavior: auto;
+	scroll-margin-block: $app-gap-md;
 }
 
 .select-field__listbox[hidden] {
