@@ -13,6 +13,7 @@ import {
 
 const PUBLIC_PAGE_PATHS = [
 	"/",
+	"/mix",
 	"/guides",
 	"/guides/nutrition-facts-label",
 	"/guides/per-serving-vs-per-100-grams",
@@ -35,6 +36,10 @@ describe("public search discovery", () => {
 		expect(isIndexablePublicPath("/guides/unknown")).toBe(false);
 		expect(isIndexablePublicPath("/about/team")).toBe(false);
 		expect(isIndexablePublicPath("/demo")).toBe(false);
+		expect(isIndexablePublicPath("/mix/")).toBe(false);
+		expect(isIndexablePublicPath("/mix/save")).toBe(false);
+		expect(isIndexablePublicPath("/mix/ingredients/add")).toBe(false);
+		expect(isIndexablePublicPath("/saved")).toBe(false);
 		expect(isIndexablePublicPath("/auth")).toBe(false);
 		expect(isIndexablePublicPath("/ingredients/fridge")).toBe(false);
 		expect(isIndexablePublicPath("/api/v1/categories")).toBe(false);
@@ -45,6 +50,14 @@ describe("public search discovery", () => {
 		expect(getSearchRobotsDirective("/", 200)).toBe(
 			"index,follow,max-image-preview:large",
 		);
+		expect(getSearchRobotsDirective("/mix", 200)).toBe(
+			"index,follow,max-image-preview:large",
+		);
+		expect(getSearchRobotsDirective("/mix/options", 200)).toBe(
+			"noindex,nofollow",
+		);
+		expect(shouldSendNoIndexHeader("/mix", 200)).toBe(false);
+		expect(shouldSendNoIndexHeader("/mix/ingredients/add", 200)).toBe(true);
 		expect(getSearchRobotsDirective("/auth", 200)).toBe("noindex,nofollow");
 		expect(getSearchRobotsDirective("/", 404)).toBe("noindex,nofollow");
 

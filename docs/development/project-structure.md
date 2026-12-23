@@ -220,7 +220,9 @@ amounts and arithmetic rendered in the landing sample and the homemade guide, an
 actual catalog/account data nor persists drafts. The retired standalone label
 calculator has no remaining component or second calculation state owner. All working
 recipe controls belong to Mix, reached through the shared public calculator links.
-`searchDiscovery` owns indexability and sitemap entries for the registered pages, while
+`config/publicPages.ts` also names the calculator page (`/mix`) with its search title and
+description. `searchDiscovery` owns indexability and sitemap entries for the registered
+pages and the calculator page, while
 the root server layout owns exact public-route admission. `common/buttons/ActionLink`
 owns repeated public CTA geometry and native navigation semantics.
 

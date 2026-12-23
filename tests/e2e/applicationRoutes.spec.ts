@@ -10,7 +10,7 @@ const authenticatedRoutes = [
 	{
 		path: "/mix",
 		heading: "New recipe",
-		title: /Recipe · blendCalc$/,
+		title: /Recipe Nutrition Calculator · blendCalc$/,
 	},
 	{
 		path: "/saved",
