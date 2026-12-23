@@ -1125,6 +1125,23 @@ test("a UK pack's carbohydrate is entered as printed and saved with the total wo
 		});
 	});
 
+	// The share check looks the barcode up with the live providers; the answer is
+	// fixed here so the save never waits on them.
+	await page.route(
+		`**/api/products/barcode/${barcode}/share-validation`,
+		async (route) => {
+			await route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify({
+					status: "not-found",
+					barcode,
+					requiresCatalogEvidence: true,
+				}),
+			});
+		},
+	);
+
 	const savesTheProduct = testInfo.project.name === "desktop-chromium";
 	if (savesTheProduct)
 		await cleanUpOptionalPhotoProduct(testInfo.parallelIndex, barcode);
