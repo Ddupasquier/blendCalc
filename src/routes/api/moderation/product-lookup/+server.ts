@@ -9,6 +9,7 @@ import {
 	lookupUsdaBarcodeProduct,
 } from "$lib/server/products/externalProduct.server";
 import { getProductReferenceCatalog } from "$lib/server/products/productReferenceCatalog.server";
+import { ensureServerServingMeasureCatalog } from "$lib/server/serving/servingMeasureCatalog.server";
 import {
 	searchUsdaBrandedFoods,
 	searchUsdaFoods,
@@ -95,6 +96,8 @@ const readStoredResults = async (query: string) => {
 };
 
 const readLiveResults = async (query: string) => {
+	// Provider records are mapped here, and their serving units need the unit catalog.
+	await ensureServerServingMeasureCatalog();
 	const normalizedBarcode = normalizeBarcode(query);
 	if (normalizedBarcode) {
 		const referenceCatalog = await getProductReferenceCatalog();

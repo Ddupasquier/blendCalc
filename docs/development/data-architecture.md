@@ -771,6 +771,18 @@ source household measure, a direct reported weight or volume, or unknown evidenc
 Manual values are explicitly user-entered. Bare provider quantities never inherit the
 interactive form's default gram unit.
 
+The database unit catalog decides which labels are units, so every server adapter loads
+it before mapping a provider record. A national-dataset or USDA portion receives a
+catalog unit only when its label is nothing but an amount and a weight or volume unit,
+such as `140 g`, `100 ml` or `1 cup`. Any other portion the source names, such as
+`1 medium`, `100 ml slices` or `50 berries`, is one complete reported serving: it keeps
+its label and gram weight and carries no amount or unit, so it never becomes a number of
+generic `item` units. A count unit comes only from a package label that states a count,
+and a count is converted to grams only through the weight that same serving reports.
+National datasets do not mark a usual portion, so the dataset adapter marks one primary
+portion per food: one medium item, then the first single named item, then the first
+plain volume measure, then the first reported portion.
+
 Before a provider serving reaches application storage or a client response, the server
 canonicalizes only reviewed unit vocabulary to the application's English display units
 (for example, USDA `ONZ` and Spanish `onza` become `oz`). This is a bounded unit map,

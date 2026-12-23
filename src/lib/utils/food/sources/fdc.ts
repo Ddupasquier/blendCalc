@@ -12,7 +12,7 @@ import {
 	type IngredientSearchPageOptions,
 } from "$lib/utils/ingredients/ingredientSearchPagination";
 import { toFiniteNonnegativeNumber } from "$lib/utils/numbers/finiteNumbers";
-import { parseSourceServingMeasure } from "$lib/utils/serving/servingAmount";
+import { parseSourceWeightOrVolumeMeasure } from "$lib/utils/serving/servingAmount";
 import { canonicalizeProviderServingLabel } from "$lib/utils/food/servings/providerServingLabels";
 
 type FdcDetailNutrient = {
@@ -205,7 +205,7 @@ const normalizeFoodServings = (food: FdcFoodResponse): FoodServing[] => {
 				: undefined;
 			const parsedMeasure =
 				amount !== null && sourceUnit
-					? parseSourceServingMeasure(`${amount} ${sourceUnit}`)
+					? parseSourceWeightOrVolumeMeasure(`${amount} ${sourceUnit}`)
 					: null;
 			return label && gramWeight !== null
 				? [
@@ -238,7 +238,7 @@ const normalizeFoodServings = (food: FdcFoodResponse): FoodServing[] => {
 				: undefined;
 			const parsedMeasure =
 				amount !== null && sourceUnit
-					? parseSourceServingMeasure(`${amount} ${sourceUnit}`)
+					? parseSourceWeightOrVolumeMeasure(`${amount} ${sourceUnit}`)
 					: null;
 			return label && gramWeight !== null
 				? [

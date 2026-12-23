@@ -1,15 +1,295 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	readGenericFoodByApplicationId,
 	searchGenericFoods,
 } from "$lib/server/products/genericFoods.server";
 import type { Database } from "$lib/types/database.types";
+import {
+	getDefaultServingAmount,
+	getServingGramsLabel,
+} from "$lib/utils/mix/ui/mixUi";
+import {
+	canConvertServingUnit,
+	convertServingAmount,
+	getSourceServingMeasureOptions,
+} from "$lib/utils/serving/servingAmount";
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+const mocks = vi.hoisted(() => ({
+	ensureServerServingMeasureCatalog: vi.fn(async () => undefined),
+}));
+
+vi.mock("$lib/server/serving/servingMeasureCatalog.server", () => ({
+	ensureServerServingMeasureCatalog: mocks.ensureServerServingMeasureCatalog,
+}));
 
 const createClient = (row: Record<string, unknown>) =>
 	({
 		rpc: async () => ({ data: [row], error: null }),
 	}) as unknown as SupabaseClient<Database>;
+
+/** A dataset food with its portions in the order the search returns: lightest first. */
+const searchPortions = async (
+	description: string,
+	portions: Array<[label: string, gramWeight: number]>,
+) => {
+	const [food] = await searchGenericFoods(
+		createClient({
+			application_food_id: -900,
+			dataset_key: "cnf-2026",
+			source_food_key: "900",
+			measurement_basis: "per_100g",
+			description,
+			source_key: "health-canada-cnf",
+			source_display_name: "Health Canada Canadian Nutrient File",
+			dataset_display_name: "Canadian Nutrient File 2026",
+			dataset_version: "2026",
+			source_url: "https://example.com/source",
+			license_name: "Open Government Licence – Canada",
+			license_url: "https://example.com/license",
+			attribution_text: "Attribution",
+			metadata: {},
+			source_identifiers: [],
+			nutrients: [
+				{
+					nutrientId: 1008,
+					nutrientNumber: "208",
+					nutrientName: "Energy",
+					unitName: "KCAL",
+					value: 100,
+					sourceNutrientKey: "208",
+					mappingStatus: "canonical",
+					valueStatus: "measured",
+				},
+			],
+			measures: portions.map(([label, gramWeight], index) => ({
+				sourceMeasureKey: String(index + 1),
+				measureType: "6:User-defined",
+				description: label,
+				gramWeight,
+			})),
+		}),
+		description,
+	);
+	if (!food) throw new Error(`No food was mapped for ${description}.`);
+	return food;
+};
+
+/** Portion labels and weights as Health Canada reports them for each food. */
+const CANADIAN_PORTIONS = {
+	banana: [
+		["100 ml slices", 63.401],
+		["125 ml slices", 79.252],
+		["1 extra small (less than 15cm long)", 81],
+		["100 ml mashed", 95.102],
+		["1 small (15cm to 17.5cm long)", 101],
+		["1 medium (18cm to 20cm long)", 118],
+		["125 ml mashed", 118.878],
+		["1 large (20cm to 22.5cm long)", 136],
+		["140 g", 140],
+		["1 extra large (23cm or longer)", 152],
+		["250 ml slices", 158.503],
+		["250 ml mashed", 237.755],
+	],
+	egg: [
+		["1 pee wee egg", 34.71],
+		["1 small egg", 39.13],
+		["1 medium egg", 45.62],
+		["50 g", 50],
+		["1 large egg", 52.61],
+		["1 extra large egg", 58.09],
+		["1 jumbo egg", 66.06],
+		["100 ml", 102.705],
+		["2 large eggs", 105.22],
+		["125 ml", 128.381],
+		["250 ml", 256.762],
+	],
+	peanutButter: [
+		["15 g", 15],
+		["30 ml", 32.715],
+		["100 ml", 109.045],
+		["250 ml", 272.626],
+	],
+	greekYogurt: [
+		["100 ml", 101.01],
+		["125 ml", 126.26],
+		["175 g", 175],
+		["175 ml", 176.77],
+		["250 ml", 252.53],
+	],
+	cookedRice: [
+		["100 ml", 66.779],
+		["125 ml", 83.474],
+		["140 g", 140],
+		["250 ml", 166.948],
+	],
+} satisfies Record<string, Array<[string, number]>>;
+
+describe("generic food portions", () => {
+	beforeEach(() => {
+		mocks.ensureServerServingMeasureCatalog.mockClear();
+	});
+
+	it("loads the unit catalog before it reads a portion label", async () => {
+		await searchPortions("Peanut butter", CANADIAN_PORTIONS.peanutButter);
+		expect(mocks.ensureServerServingMeasureCatalog).toHaveBeenCalledTimes(1);
+	});
+
+	it.each(Object.entries(CANADIAN_PORTIONS))(
+		"never counts a %s portion in generic items",
+		async (name, portions) => {
+			const food = await searchPortions(name, portions);
+			expect(food.foodServings).toHaveLength(portions.length);
+			for (const serving of food.foodServings ?? []) {
+				expect(serving.unitKey).not.toBe("item");
+				expect(serving.gramWeightMethod).toBe("source-reported");
+			}
+			expect(
+				food.foodServings?.filter((serving) => serving.isPrimary),
+			).toHaveLength(1);
+		},
+	);
+
+	it("types a weight, a volume and a named portion as what each one is", async () => {
+		const food = await searchPortions("Egg", CANADIAN_PORTIONS.egg);
+		const byLabel = Object.fromEntries(
+			(food.foodServings ?? []).map((serving) => [serving.label, serving]),
+		);
+		expect(byLabel["50 g"]).toMatchObject({
+			amount: 50,
+			unitKey: "g",
+			gramWeight: 50,
+			isHouseholdMeasure: false,
+			origin: "source-weight",
+		});
+		expect(byLabel["100 ml"]).toMatchObject({
+			amount: 100,
+			unitKey: "ml",
+			gramWeight: 102.705,
+			isHouseholdMeasure: true,
+			origin: "source-household-measure",
+		});
+		for (const label of ["1 large egg", "2 large eggs"]) {
+			expect(byLabel[label]).toMatchObject({
+				isHouseholdMeasure: true,
+				origin: "source-household-measure",
+			});
+			expect(byLabel[label]?.amount).toBeUndefined();
+			expect(byLabel[label]?.unitKey).toBeUndefined();
+		}
+		// A volume of one form of the food is not a plain volume of the food.
+		const banana = await searchPortions("Banana", CANADIAN_PORTIONS.banana);
+		const slices = banana.foodServings?.find(
+			(serving) => serving.label === "100 ml slices",
+		);
+		expect(slices?.unitKey).toBeUndefined();
+		expect(slices?.gramWeight).toBe(63.401);
+	});
+
+	it.each([
+		["banana", "1 medium (18cm to 20cm long)"],
+		["egg", "1 medium egg"],
+		["peanutButter", "30 ml"],
+		["greekYogurt", "100 ml"],
+		["cookedRice", "100 ml"],
+	] as const)(
+		"opens %s with %s instead of its lightest portion",
+		async (name, expectedLabel) => {
+			const food = await searchPortions(name, CANADIAN_PORTIONS[name]);
+			expect(
+				food.foodServings?.find((serving) => serving.isPrimary)?.label,
+			).toBe(expectedLabel);
+		},
+	);
+
+	it("opens with a single named item when the food has no medium one", async () => {
+		const food = await searchPortions("Bread", [
+			["30 g", 30],
+			["1 slice", 35],
+			["100 ml", 40],
+			["2 slices", 70],
+		]);
+		expect(food.foodServings?.find((serving) => serving.isPrimary)?.label).toBe(
+			"1 slice",
+		);
+	});
+
+	it("keeps a food reported only by weight in grams", async () => {
+		const food = await searchPortions("Rice, dry", [
+			["45 g", 45],
+			["100 g", 100],
+		]);
+		expect(food.foodServings).toEqual([
+			expect.objectContaining({
+				label: "45 g",
+				amount: 45,
+				unitKey: "g",
+				isPrimary: true,
+				isHouseholdMeasure: false,
+			}),
+			expect.objectContaining({ label: "100 g", isPrimary: false }),
+		]);
+		expect(getDefaultServingAmount(food)).toEqual({ quantity: 45, unit: "g" });
+	});
+
+	it("drops a portion without a usable label or weight", async () => {
+		const food = await searchPortions("Mystery", [
+			["", 20],
+			["1 cup", 0],
+			["1 piece", Number.NaN],
+			["1 bar", 40],
+		]);
+		expect(food.foodServings?.map((serving) => serving.label)).toEqual([
+			"1 bar",
+		]);
+	});
+
+	it.each([
+		["banana", 1, "medium (18cm to 20cm long)", 118],
+		["egg", 1, "medium egg", 45.62],
+		["peanutButter", 30, "ml", 32.715],
+		["greekYogurt", 100, "ml", 101.01],
+		["cookedRice", 100, "ml", 66.779],
+	] as const)(
+		"starts %s in Mix at %d %s weighing what the source reports",
+		async (name, quantity, unitLabel, grams) => {
+			const food = await searchPortions(name, CANADIAN_PORTIONS[name]);
+			const start = getDefaultServingAmount(food);
+			const sourceOption = getSourceServingMeasureOptions(food).find(
+				(option) => option.value === start.unit,
+			);
+			expect(start.quantity).toBe(quantity);
+			expect(sourceOption?.label ?? start.unit).toBe(unitLabel);
+
+			const conversion = convertServingAmount(start.quantity, start.unit, food);
+			expect(conversion.grams).toBeCloseTo(grams, 6);
+			expect(getServingGramsLabel(conversion)).toMatch(/ g equivalent$/);
+			expect(canConvertServingUnit(start.unit, food)).toBe(true);
+		},
+	);
+
+	it.each(Object.entries(CANADIAN_PORTIONS))(
+		"lets every reported %s portion be chosen at its own weight",
+		async (name, portions) => {
+			const food = await searchPortions(name, portions);
+			const options = getSourceServingMeasureOptions(food);
+			for (const serving of food.foodServings ?? []) {
+				const option = options.find((item) => item.serving === serving);
+				const conversion = option
+					? convertServingAmount(1, option.value, food)
+					: convertServingAmount(
+							serving.amount ?? Number.NaN,
+							serving.unitKey ?? "",
+							food,
+						);
+				expect(
+					conversion.grams,
+					`${serving.label} keeps its reported weight`,
+				).toBeCloseTo(serving.gramWeight ?? Number.NaN, 2);
+			}
+		},
+	);
+});
 
 describe("generic food search", () => {
 	it("loads negative application IDs generated by the normalized dataset", async () => {

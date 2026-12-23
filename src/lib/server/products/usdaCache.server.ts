@@ -16,6 +16,7 @@ import {
 import { summarizeUsdaFoodQuality } from "$lib/utils/food/sources/sourceQuality";
 import { fetchCachedProductApiJson } from "$lib/server/products/productApiRequests.server";
 import { getProductResolutionPolicyIfAvailable } from "$lib/server/products/productResolutionPolicy.server";
+import { ensureServerServingMeasureCatalog } from "$lib/server/serving/servingMeasureCatalog.server";
 
 const FDC_BASE_URL = "https://api.nal.usda.gov/fdc/v1";
 const SEARCH_CACHE_MILLISECONDS = 12 * 60 * 60 * 1000;
@@ -70,7 +71,11 @@ const searchUsdaFoodsWithTrace = async (
 ): Promise<FoodItem[]> => {
 	const normalizedQuery = query.trim().replace(/\s+/g, " ");
 	if (!normalizedQuery) return [];
-	const resolutionPolicy = await getProductResolutionPolicyIfAvailable();
+	// Portion units are read against the unit catalog before any record is mapped.
+	const [resolutionPolicy] = await Promise.all([
+		getProductResolutionPolicyIfAvailable(),
+		ensureServerServingMeasureCatalog(),
+	]);
 	const exactQuery = buildUsdaExactSearchQuery(normalizedQuery);
 	const partialQuery = buildUsdaPartialSearchQuery(normalizedQuery);
 	if (!exactQuery || !partialQuery) return [];
@@ -190,13 +195,16 @@ export const getUsdaFoodById = async (
 	fdcId: number,
 	trace?: ProductSourceRequestTrace,
 ): Promise<FoodItem> => {
-	const food = await fetchUsdaJson<FoodItem>({
-		path: `/food/${fdcId}`,
-		requestKind: "food-detail",
-		cacheValue: { fdcId },
-		ttlMilliseconds: DETAIL_CACHE_MILLISECONDS,
-		trace,
-	});
+	const [food] = await Promise.all([
+		fetchUsdaJson<FoodItem>({
+			path: `/food/${fdcId}`,
+			requestKind: "food-detail",
+			cacheValue: { fdcId },
+			ttlMilliseconds: DETAIL_CACHE_MILLISECONDS,
+			trace,
+		}),
+		ensureServerServingMeasureCatalog(),
+	]);
 	const normalizedFood = normalizeFdcFood(food);
 	const source = getProductDataSource(
 		await getProductReferenceCatalog(),

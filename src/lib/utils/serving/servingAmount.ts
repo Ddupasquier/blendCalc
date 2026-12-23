@@ -305,16 +305,30 @@ export const convertServingAmount = (
 					: matchingServing && isPositiveNumber(matchingServing.amount)
 						? normalizeCalculatedAmount(safeQuantity / matchingServing.amount)
 						: safeQuantity;
+			// A count is weighed only by the serving that reports it, never by a guess.
+			const grams =
+				servings !== null && isPositiveNumber(matchingServing?.gramWeight)
+					? normalizeCalculatedAmount(servings * matchingServing.gramWeight)
+					: null;
 			return {
-				grams: null,
-				milliliters: null,
+				grams,
+				milliliters:
+					servings !== null &&
+					isPositiveNumber(matchingServing?.milliliterVolume)
+						? normalizeCalculatedAmount(
+								servings * matchingServing.milliliterVolume,
+							)
+						: null,
 				servings,
 				servingLabel: matchingServing?.label ?? null,
 				dimension,
 				density: null,
 				available: safeQuantity !== null,
 				warning: null,
-				method: "unknown",
+				method:
+					grams === null
+						? "unknown"
+						: (matchingServing?.gramWeightMethod ?? "source-reported"),
 				basis:
 					safeQuantity === null
 						? null
@@ -539,6 +553,20 @@ export const parseSourceServingMeasure = (
 	const quantity = parseQuantity(sourceDefinedCount[1]);
 	if (quantity === null || quantity <= 0) return null;
 	return { quantity, unit: getDefaultCountMeasureUnit() };
+};
+
+/**
+ * Reads a source label that is nothing but an amount and a catalog weight or volume
+ * unit, such as `30 g` or `250 ml`. A portion the source names itself, such as
+ * `1 medium` or `100 ml slices`, has no catalog unit and returns null: it is one
+ * complete reported serving, not a number of generic items.
+ */
+export const parseSourceWeightOrVolumeMeasure = (
+	input: string,
+): ParsedServingMeasure | null => {
+	const measure = parseServingMeasure(input, null);
+	const dimension = measure ? getServingMeasureDimension(measure.unit) : null;
+	return dimension === "weight" || dimension === "volume" ? measure : null;
 };
 
 export const parseSourceWeightMeasure = (

@@ -442,12 +442,24 @@ remain in status summaries and accessible text.
   without a reusable unit conversion. The selector represents one complete reported
   serving, such as one medium banana at 118 grams; it must not invent a generic item,
   density, or volume unit.
+- A food opens on the portion its source marks as primary, at that portion's reported
+  gram weight. National datasets list portions without marking the usual one, so the
+  server marks it: one medium item, then the first single named item, then the first
+  plain volume measure, then the first reported portion. Every reported portion stays
+  selectable. A portion the source names, such as `1 medium (18cm to 20cm long)` or
+  `100 ml slices`, is one complete reported serving; only a label that is nothing but
+  an amount and a weight or volume unit, such as `140 g` or `100 ml`, uses that unit.
+- A count a package reports with a weight, such as `2 biscuits (25 g)`, is weighed by
+  that serving, so four biscuits are 50 grams. A count without a reported weight has
+  no gram amount.
 - Nutrition math uses each value's exact compatible mass, volume or reported serving
   basis. Do not invent mass conversions. Missing contributions remain visible as
   ingredient-specific nutrition gaps while other available contributions still count.
 - Use one identity row followed by one amount-control row on compact cards. When the
   selected-ingredients list is at least `40rem` wide, as on a 1280px desktop, the amount
-  controls sit on the name row between the copy and the actions instead. Names, actions,
+  controls sit on the name row between the copy and the actions instead. There the amount
+  controls take at most `16rem`, so a measure name that does not fit beside the quantity
+  controls drops under them and the ingredient name keeps its room. Names, actions,
   units, and inputs must not compete for the same space.
 - Step controls use the shared accelerating circular buttons and the numeric input uses
   the shared focus treatment.

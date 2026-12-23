@@ -221,6 +221,75 @@ describe("FoodData Central normalization", () => {
 		]);
 	});
 
+	it("keeps a USDA portion with no standard unit as one reported serving", () => {
+		const undetermined = { name: "undetermined", abbreviation: "undetermined" };
+		const food = normalizeFdcFood({
+			fdcId: 173944,
+			description: "Bananas, raw",
+			dataType: "SR Legacy",
+			foodNutrients: [],
+			foodPortions: [
+				{
+					amount: 1,
+					gramWeight: 225,
+					modifier: "cup, mashed",
+					measureUnit: undetermined,
+					sequenceNumber: 1,
+				},
+				{
+					amount: 1,
+					gramWeight: 118,
+					modifier: 'medium (7" to 7-7/8" long)',
+					measureUnit: undetermined,
+					sequenceNumber: 5,
+				},
+				{
+					amount: 1,
+					gramWeight: 115,
+					modifier: "Peeled",
+					measureUnit: { name: "Banana", abbreviation: "Banana" },
+					sequenceNumber: 6,
+				},
+				{
+					amount: 1,
+					gramWeight: 76,
+					modifier: "chopped",
+					measureUnit: { name: "cup", abbreviation: "cup" },
+					sequenceNumber: 7,
+				},
+			],
+		});
+
+		expect(
+			food.foodServings?.map(({ label, gramWeight, unitKey, isPrimary }) => ({
+				label,
+				gramWeight,
+				unitKey,
+				isPrimary,
+			})),
+		).toEqual([
+			{
+				label: "cup, mashed",
+				gramWeight: 225,
+				unitKey: undefined,
+				isPrimary: true,
+			},
+			{
+				label: 'medium (7" to 7-7/8" long)',
+				gramWeight: 118,
+				unitKey: undefined,
+				isPrimary: false,
+			},
+			{
+				label: "Peeled",
+				gramWeight: 115,
+				unitKey: undefined,
+				isPrimary: false,
+			},
+			{ label: "chopped", gramWeight: 76, unitKey: "cup", isPrimary: false },
+		]);
+	});
+
 	it("maps USDA source-owned identity types without a shared allowlist", () => {
 		expect(
 			normalizeFdcFood({
