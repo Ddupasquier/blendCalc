@@ -203,4 +203,20 @@ describe("findNutritionLabelDoubts", () => {
 			}).map((doubt) => doubt.kind),
 		).toEqual(["part-exceeds-total"]);
 	});
+
+	it("holds back energy that the serving weight cannot hold", () => {
+		expect(
+			findNutritionLabelDoubts({
+				candidates: [calories(2100), grams(NUTRIENT_IDS.FAT, 9)],
+				servingGramWeight: 50,
+				rules,
+			}),
+		).toEqual([
+			{
+				nutrientId: NUTRIENT_IDS.CALORIES,
+				kind: "energy-exceeds-serving",
+				comparedAmount: 50,
+			},
+		]);
+	});
 });

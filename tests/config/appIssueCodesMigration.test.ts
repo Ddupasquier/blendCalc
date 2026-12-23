@@ -34,6 +34,10 @@ const accountDataExportIssueCodesMigration = readFileSync(
 	"supabase/migrations/20261213051552_register_account_data_export_issue_codes.sql",
 	"utf8",
 );
+const nutritionPlausibilityIssueCodesMigration = readFileSync(
+	"supabase/migrations/20261222110000_refuse_impossible_nutrition.sql",
+	"utf8",
+);
 const retiredIssueCodes = ["FOOD_IDENTITY_CONFIRMED", "FOOD_IDENTITY_POSSIBLE"];
 
 describe("application issue code migration", () => {
@@ -67,6 +71,7 @@ describe("application issue code migration", () => {
 		for (const registrationMigration of [
 			guestProductIssueCodesMigration,
 			accountDataExportIssueCodesMigration,
+			nutritionPlausibilityIssueCodesMigration,
 		]) {
 			for (const match of registrationMigration.matchAll(
 				/\('([A-Z][A-Z0-9_]*)', '(?:error|warning)'/g,

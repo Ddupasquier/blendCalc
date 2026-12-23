@@ -186,6 +186,12 @@ share` opens `More from the label` on the barcode field. Mix-only labels, review
   profiles allow legal omissions, including Calories, to remain unknown, and the
   nutrition group says that the label may omit them; regulated alcohol still requires
   the explicit package ABV;
+- refuse nutrition the serving cannot hold, naming the value: a gram, milligram or
+  microgram amount heavier than the serving, protein, fat and carbohydrate that
+  together outweigh it, or more Calories than pure fat holds. Warn, and still save,
+  when Calories are far from what the macros give; an alcoholic drink may exceed
+  them without a warning. The limits and their rounding slack are in the
+  `Physically impossible values` section of the schema map;
 - report a save the database refuses as details that need review, never as a
   connection problem;
 - present one package serving as one row: amount, unit, then the grams it equals.
@@ -286,7 +292,8 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   disagree with the label's own macros, a part larger than its total under the
   blocking DB-backed nutrient relationship rules (fibre above carbohydrate only warns,
   because UK and EU labels state carbohydrate without fibre), a part whose required total was not read, and
-  a gram amount heavier than the serving. Held values appear under `Check these on the
+  an amount or an energy value the serving weight cannot hold (the limits in the
+  `Physically impossible values` section of the schema map). Held values appear under `Check these on the
 package`, each with its reason, unticked; only `Use checked values` applies the ones
   the person ticks. Name any of Calories, Total Fat, Total Carbohydrates and Protein
   the photo did not give so the person types them. An alcoholic drink's Calories may

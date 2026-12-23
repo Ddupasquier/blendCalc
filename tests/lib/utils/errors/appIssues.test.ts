@@ -16,6 +16,17 @@ describe("application issue catalog", () => {
 			}),
 		).toBe("Saturated fat cannot exceed total fat.");
 		expect(
+			getAppIssueMessage("NUTRIENT_ENERGY_EXCEEDS_WEIGHT", {
+				calories: 950,
+				servingGrams: 100,
+			}),
+		).toBe(
+			"950 calories cannot fit in a 100 g serving, because pure fat holds 9 per gram. Check the calories and the serving weight.",
+		);
+		expect(getAppIssueMessage("NUTRIENT_AMOUNT_EXCEEDS_WEIGHT")).toBe(
+			"This nutrient is too much, which cannot fit in the serving. Check the amount and the serving weight.",
+		);
+		expect(
 			getAppIssueMessage("PRODUCT_NAME_CONFLICT", {
 				productName: "Roasted Onion & Garlic Pasta Sauce",
 			}),
@@ -23,12 +34,14 @@ describe("application issue catalog", () => {
 	});
 
 	it("drops nested and excessive response parameters", () => {
-		expect(normalizeAppIssueParams({
-			productName: "  Example  ",
-			debug: { relation: "private_table" },
-			values: ["private"],
-			count: 2,
-		})).toEqual({
+		expect(
+			normalizeAppIssueParams({
+				productName: "  Example  ",
+				debug: { relation: "private_table" },
+				values: ["private"],
+				count: 2,
+			}),
+		).toEqual({
 			productName: "Example",
 			count: 2,
 		});

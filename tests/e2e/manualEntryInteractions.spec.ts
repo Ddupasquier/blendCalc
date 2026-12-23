@@ -348,6 +348,51 @@ test("manual entry defers required warnings until a save attempt", async ({
 	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
 });
 
+test("manual entry refuses nutrition the serving cannot hold and warns about odd calories", async ({
+	page,
+}, testInfo) => {
+	await page.goto("/ingredients/fridge/manual-entry");
+	await waitForAppReady(page);
+
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
+	await dialog.getByLabel("Food name").fill("Impossible Nutrition Check");
+	await dialog.getByLabel("Grams").fill("30");
+	await dialog.getByLabel(/^Calories \(kcal\)/).fill("160");
+	await dialog.getByLabel(/^Total Fat \(g\)/).fill("6");
+	await dialog.getByLabel(/^Total Carbohydrates? \(g\)/).fill("40");
+	await dialog.getByLabel(/^Protein \(g\)/).fill("2");
+
+	await dialog.getByRole("button", { name: "Save just for me" }).click();
+	const refusal = dialog
+		.getByText(
+			/Total carbohydrates? is 40 g, which cannot fit in a 30 g serving\./,
+		)
+		.first();
+	await expect(refusal).toBeVisible();
+	await refusal.scrollIntoViewIfNeeded();
+	await page.screenshot({
+		path: testInfo.outputPath("impossible-nutrition-refusal.png"),
+	});
+	await expect(page).toHaveURL(/\/ingredients\/fridge\/manual-entry$/);
+
+	// A value the serving can hold clears the refusal; calories far from the
+	// macros only warn.
+	await dialog.getByLabel(/^Total Carbohydrates? \(g\)/).fill("20");
+	await expect(refusal).toHaveCount(0);
+	await dialog.getByLabel(/^Calories \(kcal\)/).fill("250");
+	const warning = dialog
+		.getByText(
+			"Calories are 250, but the fat, carbohydrate and protein add up to about 142. Check them against the label.",
+		)
+		.first();
+	await expect(warning).toBeVisible();
+	await warning.scrollIntoViewIfNeeded();
+	await page.screenshot({
+		path: testInfo.outputPath("impossible-nutrition-warning.png"),
+	});
+});
+
 test("manual entry shows duplicate and move actions for the selected list", async ({
 	page,
 }, testInfo) => {

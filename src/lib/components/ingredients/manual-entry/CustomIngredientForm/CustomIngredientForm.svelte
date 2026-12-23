@@ -464,10 +464,6 @@
 	$effect(() => {
 		if (scanReview !== "found") scanLabelReaderUsed = false;
 	});
-	const labelCaloriesMayExceedMacros = $derived(
-		validation.disclosurePolicy.requiresAlcoholByVolume ||
-			Boolean(form.data.alcoholByVolume),
-	);
 	// A label photo can supply a serving and nutrition values, nothing else.
 	const scanNeedsLabelValues = $derived(
 		validation.validationItems.some(
@@ -795,7 +791,7 @@
 			: referenceData.state.nutritionLabelOcrMappings,
 		labelOcrNutrientFields: validation.nutrientFields,
 		labelOcrRelationshipRules: referenceData.state.nutrientRelationshipRules,
-		labelOcrCaloriesMayExceedMacros: labelCaloriesMayExceedMacros,
+		labelOcrCaloriesMayExceedMacros: validation.caloriesMayExceedMacros,
 		labelOcrMappingError: isGuest
 			? undefined
 			: referenceData.state.nutritionLabelOcrMappingError,
@@ -1084,7 +1080,7 @@
 			mappings={referenceData.state.nutritionLabelOcrMappings}
 			nutrientFields={validation.nutrientFields}
 			relationshipRules={referenceData.state.nutrientRelationshipRules}
-			caloriesMayExceedMacros={labelCaloriesMayExceedMacros}
+			caloriesMayExceedMacros={validation.caloriesMayExceedMacros}
 			photo={form.data.nutritionPhoto}
 			onPhotoChange={(file) => {
 				form.data.nutritionPhoto = file;

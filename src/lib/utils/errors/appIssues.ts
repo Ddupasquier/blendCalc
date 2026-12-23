@@ -44,6 +44,10 @@ export const APP_ISSUE_CODES = [
 	"ACCOUNT_DATA_EXPORT_LIMITED",
 	"ACCOUNT_DATA_EXPORT_FAILED",
 	"NUTRIENT_CHILD_EXCEEDS_PARENT",
+	"NUTRIENT_AMOUNT_EXCEEDS_WEIGHT",
+	"NUTRIENT_MACROS_EXCEED_WEIGHT",
+	"NUTRIENT_ENERGY_EXCEEDS_WEIGHT",
+	"NUTRIENT_CALORIES_DISAGREE_WITH_MACROS",
 	"FOOD_INTRINSIC_ALLERGEN",
 	"FOOD_ALLERGEN_CONTAINS",
 	"FOOD_ALLERGEN_MAY_CONTAIN",
@@ -80,6 +84,21 @@ const readPositiveWholeNumber = (params: AppIssueParams, key: string) => {
 	return typeof value === "number" && Number.isInteger(value) && value > 0
 		? value
 		: null;
+};
+
+const readNumber = (params: AppIssueParams, key: string) => {
+	const value = params[key];
+	return typeof value === "number" && Number.isFinite(value) ? value : null;
+};
+
+const formatGrams = (params: AppIssueParams, key: string) => {
+	const value = readNumber(params, key);
+	return value === null ? null : `${value} g`;
+};
+
+const servingPhrase = (params: AppIssueParams) => {
+	const grams = formatGrams(params, "servingGrams");
+	return grams ? `a ${grams} serving` : "the serving";
 };
 
 const lowerLabel = (params: AppIssueParams, key: string, fallback: string) =>
@@ -359,6 +378,30 @@ const APP_ISSUE_DEFINITIONS: Record<AppIssueCode, AppIssueDefinition> = {
 		title: "Nutrition values need attention",
 		message: (params) =>
 			`${sentenceLabel(params, "childLabel", "This nutrient")} cannot exceed ${lowerLabel(params, "parentLabel", "its total")}.`,
+	},
+	NUTRIENT_AMOUNT_EXCEEDS_WEIGHT: {
+		kind: "error",
+		title: "Nutrition values need attention",
+		message: (params) =>
+			`${sentenceLabel(params, "nutrientLabel", "This nutrient")} is ${formatGrams(params, "amountGrams") ?? "too much"}, which cannot fit in ${servingPhrase(params)}. Check the amount and the serving weight.`,
+	},
+	NUTRIENT_MACROS_EXCEED_WEIGHT: {
+		kind: "error",
+		title: "Nutrition values need attention",
+		message: (params) =>
+			`Protein, fat and carbohydrate add up to ${formatGrams(params, "totalGrams") ?? "too much"}, which cannot fit in ${servingPhrase(params)}. Check the amounts and the serving weight.`,
+	},
+	NUTRIENT_ENERGY_EXCEEDS_WEIGHT: {
+		kind: "error",
+		title: "Nutrition values need attention",
+		message: (params) =>
+			`${readNumber(params, "calories") ?? "That many"} calories cannot fit in ${servingPhrase(params)}, because pure fat holds 9 per gram. Check the calories and the serving weight.`,
+	},
+	NUTRIENT_CALORIES_DISAGREE_WITH_MACROS: {
+		kind: "warning",
+		title: "Check the calories",
+		message: (params) =>
+			`Calories are ${readNumber(params, "calories") ?? "entered"}, but the fat, carbohydrate and protein add up to about ${readNumber(params, "macroCalories") ?? "a different amount"}. Check them against the label.`,
 	},
 	FOOD_INTRINSIC_ALLERGEN: {
 		kind: "warning",
