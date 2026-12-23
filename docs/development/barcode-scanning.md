@@ -104,6 +104,12 @@ match or safety. Saved private foods with an exact barcode receive the same curr
 database-backed notice when their lists reload; a stale browser snapshot is not treated
 as recall authority.
 
+Open Food Facts carbohydrate is read by the countries the product is sold in: a UK or
+EU pack states carbohydrate without fibre, a US or Canadian pack includes it, and a
+product sold in both, in neither or with no country recorded keeps the figure as
+reported. The rule and the entry form's matching field are owned by
+[carbohydrate with and without fibre](normalized-food-nutrients.md#carbohydrate-with-and-without-fibre).
+
 Open Food Facts ABV is accepted only when the provider supplies an explicit percentage
 unit. COLA Cloud is a bounded server-only exact-barcode fallback after blendCalc, USDA,
 and Open Food Facts do not identify the product. It may also supplement an identified

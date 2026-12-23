@@ -1,3 +1,4 @@
+import { withoutDerivedTotalCarbohydrate } from "$lib/utils/food/nutrients/totalCarbohydrate";
 import {
 	getDefaultServingMeasureUnit,
 	isVolumeOrCountServingMeasureUnit,
@@ -184,7 +185,11 @@ export const getManualEntryFormStateFromFood = (
 	const servingConversion = serving
 		? convertFoodServingMultiplier(serving, 1)
 		: null;
-	const nutrientsPerServing = food.foodNutrients.flatMap((nutrient) => {
+	// The form shows the carbohydrate the pack prints; the total the app derives
+	// from it is worked out again when the form saves.
+	const nutrientsPerServing = withoutDerivedTotalCarbohydrate(
+		food.foodNutrients,
+	).flatMap((nutrient) => {
 		if (usesInternal100GramBasis) return [{ ...nutrient }];
 		if (!servingConversion) return [];
 		const value = getFoodNutrientAmountForServingConversion(

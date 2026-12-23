@@ -194,8 +194,12 @@ export const createManualEntryFormState = () => {
 			markFieldAsUserEntered("serving");
 		}
 		for (const candidate of candidates) {
+			// On a UK or EU product the label's carbohydrate goes to the field that
+			// stands in for Total Carbohydrate.
 			const field = nutrientFields.find(
-				(item) => item.nutrientId === candidate.nutrientId,
+				(item) =>
+					item.nutrientId === candidate.nutrientId ||
+					item.standsInForNutrientId === candidate.nutrientId,
 			);
 			if (!field) continue;
 			setNutrientValue(field, String(candidate.value));

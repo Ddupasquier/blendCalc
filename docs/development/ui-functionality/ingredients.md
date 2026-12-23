@@ -152,6 +152,13 @@ package's serving wording and every other nutrient group. It opens by itself onc
 holds a value, and its summary names what is inside. Every nutrient group title and
 field label comes from the database.
 
+A barcode product sold in the United Kingdom or the EU states carbohydrate without
+fibre. Its form shows a `Carbohydrate` field, named from the database, in the place of
+Total Carbohydrates, holding the figure the pack prints. The app adds fibre to it for
+the Carbs figure on cards, Nutrition Details and recipe totals; the form never asks for
+that total. A label read on such a product fills the same field. The rule is owned by
+[carbohydrate with and without fibre](../normalized-food-nutrients.md#carbohydrate-with-and-without-fibre).
+
 Required behavior:
 
 - pick the category from the name after a short pause in typing when the catalog has a

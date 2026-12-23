@@ -19,6 +19,11 @@ export type ManualEntryNutrientDefinition = {
 	requiredForManualEntry: boolean;
 	/** A personal food cannot be saved without this nutrient, shared or not. */
 	requiredForPrivateSave: boolean;
+	/**
+	 * Set on a field that takes the place of another nutrient's field, such as
+	 * carbohydrate without fibre for Total Carbohydrate on a UK or EU product.
+	 */
+	standsInForNutrientId?: number;
 };
 
 export type ManualEntryNutrientGroup = {
@@ -337,4 +342,40 @@ export const readManualEntryNutrientGroups = async (
 		);
 
 	return definitions.length > 0 ? groupManualEntryNutrients(definitions) : null;
+};
+
+/**
+ * Swaps the field of `canonicalNutrientId` for one that reads as the pack does.
+ * The field keeps its place, unit and requirements; only the nutrient it writes and
+ * its DB-owned name change.
+ */
+export const withAlternateBasisField = (
+	groups: ManualEntryNutrientGroupsByStep,
+	canonicalNutrientId: number,
+	alternate: { id: number; label: string; nutrientNumber: string } | null,
+): ManualEntryNutrientGroupsByStep => {
+	if (!alternate) return groups;
+	const swapGroup = (group: ManualEntryNutrientGroup) => ({
+		...group,
+		fields: group.fields.map((field) =>
+			field.nutrientId === canonicalNutrientId
+				? {
+						...field,
+						dedupeKey: `${field.dedupeKey}:alternate-basis`,
+						nutrientId: alternate.id,
+						nutrientName: alternate.label,
+						nutrientNumber: alternate.nutrientNumber,
+						label: formatNutrientDefinitionLabel(
+							alternate.label,
+							field.unitName,
+						),
+						standsInForNutrientId: canonicalNutrientId,
+					}
+				: field,
+		),
+	});
+	return {
+		macros: groups.macros.map(swapGroup),
+		extended: groups.extended.map(swapGroup),
+	};
 };

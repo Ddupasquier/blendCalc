@@ -359,13 +359,13 @@
 			(field) => field.requiredForPrivateSave || field.requiredForManualEntry,
 		);
 	const coreNutrientGroups = $derived(
-		referenceData.state.nutrientGroups.macros.filter(isCoreNutrientGroup),
+		validation.nutrientGroups.macros.filter(isCoreNutrientGroup),
 	);
 	const moreNutrientGroups = $derived([
-		...referenceData.state.nutrientGroups.macros.filter(
+		...validation.nutrientGroups.macros.filter(
 			(group) => !isCoreNutrientGroup(group),
 		),
-		...referenceData.state.nutrientGroups.extended,
+		...validation.nutrientGroups.extended,
 	]);
 
 	// "More from the label" opens by itself once it holds something to see: a
@@ -510,7 +510,9 @@
 			NUTRIENT_IDS.PROTEIN,
 		].flatMap((nutrientId) => {
 			const field = validation.nutrientFields.find(
-				(item) => item.nutrientId === nutrientId,
+				(item) =>
+					item.nutrientId === nutrientId ||
+					item.standsInForNutrientId === nutrientId,
 			);
 			return field ? [toScanReviewValue(field)] : [];
 		}),

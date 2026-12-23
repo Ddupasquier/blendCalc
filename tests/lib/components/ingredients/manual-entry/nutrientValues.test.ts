@@ -106,6 +106,69 @@ describe("manual-entry nutrient values", () => {
 		]);
 	});
 
+	it("works the total out again from an edited UK pack figure", () => {
+		const packField = {
+			...proteinField,
+			dedupeKey: "macros:required-basics:carbohydrate-g:alternate-basis",
+			nutrientId: 799001,
+			nutrientName: "Carbohydrate",
+			nutrientNumber: "CHOAVL",
+			label: "Carbohydrate (g)",
+			standsInForNutrientId: 1005,
+		} satisfies ManualEntryNutrientDefinition;
+		const fibreField = {
+			...proteinField,
+			dedupeKey: "macros:carbohydrates:fibre-g",
+			nutrientId: 1079,
+			nutrientName: "Dietary Fiber",
+			nutrientNumber: "291",
+			label: "Dietary Fiber (g)",
+			requiredForManualEntry: false,
+		} satisfies ManualEntryNutrientDefinition;
+		const imported = (nutrientId: number, value: number, extra = {}) => ({
+			nutrientId,
+			nutrientName: `Nutrient ${nutrientId}`,
+			nutrientNumber: String(nutrientId),
+			unitName: "G",
+			value,
+			...extra,
+		});
+
+		const nutrients = buildSaveNutrients({
+			importedNutrients: [
+				imported(799001, 60),
+				imported(1079, 8),
+				// A total carried over from an earlier save is never trusted.
+				imported(1005, 68, {
+					valueStatus: "derived",
+					derivationMethod: "available-carbohydrate-plus-fibre",
+				}),
+			],
+			manualEntryNutrientFields: [packField, fibreField],
+			manualNutrientValues: { 799001: 55, 1079: 8 },
+			manualTouchedNutrientIds: { 799001: true },
+		});
+
+		expect(
+			Object.fromEntries(
+				nutrients.map((nutrient) => [nutrient.nutrientId, nutrient.value]),
+			),
+		).toEqual({ 799001: 55, 1079: 8, 1005: 63 });
+		expect(
+			nutrients.find((nutrient) => nutrient.nutrientId === 1005),
+		).toMatchObject({ valueStatus: "derived" });
+	});
+
+	it("adds no total to a food stated with fibre", () => {
+		const nutrients = buildSaveNutrients({
+			importedNutrients: [],
+			manualEntryNutrientFields: [{ ...proteinField, nutrientId: 1005 }],
+			manualNutrientValues: { 1005: 20 },
+			manualTouchedNutrientIds: { 1005: true },
+		});
+		expect(nutrients.map((nutrient) => nutrient.nutrientId)).toEqual([1005]);
+	});
+
 	it("preserves all 17 imported nutrients for UPC 00030000581728", () => {
 		const valuesByNutrientId = new Map([
 			[1008, 110],
