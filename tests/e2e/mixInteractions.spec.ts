@@ -17,6 +17,7 @@ import {
 	deleteLocalQaSavedRecipesByNamePrefix,
 	readLocalQaCatalogFoodByBarcode,
 	readLocalQaSavedRecipesByNamePrefix,
+	removeLocalQaIngredientListFood,
 	restoreLocalQaIngredientLists,
 	restoreLocalQaMixGoalConfiguration,
 	restoreLocalQaMixSectionPreferences,
@@ -26,6 +27,7 @@ import {
 	saveLocalQaSavedRecipe,
 } from "./support/localQaDatabase";
 import { getLocalQaAccountForWorker } from "./support/localQaAccounts";
+import { openIngredientSearch } from "./support/ingredientEntry";
 import type { Json } from "$lib/types/database.types";
 import type { FoodItem } from "$lib/utils/food/types";
 import { normalizeMixSectionDisclosureState } from "$lib/utils/mix/ui/mixSectionOrder";
@@ -2439,6 +2441,134 @@ test("Mix preserves exact grams across package, household, and weight-only servi
 			testInfo.parallelIndex,
 			originalGoalConfiguration,
 		);
+	}
+});
+
+test("Mix opens a national-dataset food on the portion its source reports", async ({
+	page,
+}, testInfo) => {
+	test.skip(
+		testInfo.project.name !== "desktop-chromium",
+		"One isolated browser worker owns this list and Mix fixture.",
+	);
+
+	const originalMix = await captureLocalQaMixGoalConfiguration(
+		testInfo.parallelIndex,
+	);
+	// The seeded dataset reports this food as 1 small (5 g), 1 medium (6 g),
+	// 4 large (28 g) and 3 oz (85 g).
+	const shrimp =
+		"Crustaceans, Shrimp, Mixed Species, Raw (May Contain Additives To Retain Moisture)";
+	await removeLocalQaIngredientListFood(testInfo.parallelIndex, shrimp);
+	try {
+		await saveLocalQaMixState(testInfo.parallelIndex, {
+			version: 1,
+			selected: [1008],
+			options: [{ id: 1008, label: "Calories" }],
+			selectedFoodIds: [],
+			servingGrams: {},
+			servingQuantities: {},
+			servingUnits: {},
+		});
+
+		// The search adapter types the portions, the Fridge stores them and Mix reads
+		// them back, so the food travels the whole way a person takes it.
+		await page.goto("/ingredients/fridge/search");
+		await waitForAppReady(page);
+		await openIngredientSearch(page);
+		await page
+			.getByRole("combobox", { name: "Search ingredients" })
+			.fill("Crustaceans, Shrimp");
+		const result = page.getByRole("row", {
+			name: new RegExp(`^${escapeRegularExpression(shrimp)},`),
+		});
+		await result
+			.getByRole("button", { name: `Add ${shrimp} to Fridge`, exact: true })
+			.click();
+		await expect(result.getByText(/already in Fridge$/)).toBeVisible();
+		const savedShrimp = (
+			await captureLocalQaIngredientLists(testInfo.parallelIndex)
+		).find((item) => (item.food as unknown as FoodItem).description === shrimp);
+		expect(savedShrimp?.list_type).toBe("fridge");
+		const shrimpId = savedShrimp!.fdc_id;
+
+		await page.goto("/mix");
+		await waitForAppReady(page);
+		const chooser = await openMixSection(page, ".ingredient-chooser");
+		await chooser
+			.getByRole("searchbox", { name: "Find ingredients" })
+			.fill("Crustaceans");
+		const addToRecipe = chooser.getByRole("button", {
+			name: new RegExp(
+				`^(?:Add|Remove) ${escapeRegularExpression(shrimp)} (?:to|from) this recipe`,
+			),
+		});
+		await addToRecipe.click();
+		await expect(addToRecipe).toHaveAttribute("aria-pressed", "true");
+
+		const selectedSection = await openMixSection(
+			page,
+			".selected-ingredients-panel",
+		);
+		const card = selectedSection.locator(".mix-ingredient-amount-card").filter({
+			has: page.getByRole("heading", { name: shrimp, exact: true }),
+		});
+		const quantity = card.getByRole("spinbutton", {
+			name: `Quantity for ${shrimp}`,
+		});
+		const measure = card.getByRole("combobox", {
+			name: `Measure for ${shrimp}`,
+		});
+
+		// One medium shrimp is the portion a person reaches for, at its reported 6 g.
+		await expect(quantity).toHaveValue("1");
+		await expect(measure).toContainText("medium");
+		await expect(card).toContainText(/6\s*g equivalent/i);
+
+		// Every reported portion is offered as itself, and none as a count of items.
+		await measure.click();
+		for (const offered of ["small", "medium", "4 large serving", "g", "oz"]) {
+			await expect(
+				page.getByRole("option", { name: offered, exact: true }),
+			).toHaveCount(1);
+		}
+		for (const withheld of ["item", "cup", "ml"]) {
+			await expect(
+				page.getByRole("option", { name: withheld, exact: true }),
+			).toHaveCount(0);
+		}
+		await page
+			.getByRole("option", { name: "4 large serving", exact: true })
+			.click();
+		await quantity.fill("1");
+		await expect(card).toContainText(/28\s*g equivalent/i);
+		await measure.click();
+		await page.getByRole("option", { name: "small", exact: true }).click();
+		await quantity.fill("2");
+		await expect(card).toContainText(/10\s*g equivalent/i);
+		await expect(card).not.toContainText("Gram conversion unavailable");
+
+		await expect
+			.poll(async () => {
+				const configuration = await captureLocalQaMixGoalConfiguration(
+					testInfo.parallelIndex,
+				);
+				return configuration.mixState;
+			})
+			.toMatchObject({
+				servingGrams: { [shrimpId]: 10 },
+				servingQuantities: { [shrimpId]: 2 },
+				servingUnits: {
+					[shrimpId]: expect.stringMatching(/^source-serving:/),
+				},
+			});
+	} finally {
+		if (!page.isClosed()) await page.close();
+		await restoreLocalQaMixGoalConfiguration(
+			testInfo.parallelIndex,
+			originalMix,
+		);
+		await removeLocalQaIngredientListFood(testInfo.parallelIndex, shrimp);
 	}
 });
 

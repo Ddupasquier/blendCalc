@@ -36,6 +36,9 @@ vi.mock("$lib/server/products/usdaCache.server", () => ({
 	searchUsdaBrandedFoods: mocks.searchUsdaBrandedFoods,
 	searchUsdaFoods: mocks.searchUsdaFoods,
 }));
+vi.mock("$lib/server/serving/servingMeasureCatalog.server", () => ({
+	ensureServerServingMeasureCatalog: vi.fn(async () => undefined),
+}));
 vi.mock("$lib/server/products/catalogFood.server", () => ({
 	createCatalogFoodFromDraft: mocks.createCatalogFoodFromDraft,
 }));
