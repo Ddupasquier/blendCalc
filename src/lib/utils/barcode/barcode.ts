@@ -9,6 +9,9 @@ export const cleanBarcode = (value: string) => value.replace(/[^0-9]/g, "");
 export const hasValidGtinCheckDigit = (value: string) => {
 	const digits = cleanBarcode(value);
 	if (!GTIN_LENGTH_SET.has(digits.length)) return false;
+	// All zeros satisfies the check-digit sum but identifies no product, and
+	// providers file unrelated placeholder records under it.
+	if (/^0+$/.test(digits)) return false;
 
 	const payload = digits.slice(0, -1);
 	const suppliedCheckDigit = Number(digits.at(-1));
@@ -86,6 +89,10 @@ export const getBarcodeInputValidationMessage = (value: string) => {
 			return `Barcode is incomplete. Enter ${remaining} more ${digitLabel}. ${getGtinLengthHelp()}`;
 		}
 		return `Barcode is too long. ${getGtinLengthHelp()}`;
+	}
+
+	if (/^0+$/.test(digits)) {
+		return "A barcode of all zeros is not a product code. Check the digits before continuing.";
 	}
 
 	if (!hasValidGtinCheckDigit(digits) && !expandUpcEBarcode(digits)) {

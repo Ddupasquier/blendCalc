@@ -20,8 +20,11 @@ facts for review is a separate explicit choice.
 2. Other supported browsers fall back to `@zxing/browser`.
 3. A GS1 product QR is parsed locally. Its valid `01` GTIN is sent through the same
    lookup as a linear barcode; the scanned URL is never requested.
-4. The normalized GTIN enters the shared product-lookup flow.
-
+4. The normalized GTIN enters the shared product-lookup flow. A code must have 8, 12,
+   13 or 14 digits and a correct check digit (UPC-E is expanded first). A code made
+   only of zeros is refused as invalid in the browser and by the lookup endpoint: its
+   check digit computes, but it identifies no product and providers file unrelated
+   placeholder records under it.
 5. The form moves to Share and shows one announced product-lookup state in place of the
    unfinished summary and validation content. Community sharing remains disabled until
    lookup finishes.
