@@ -24,31 +24,34 @@ describe("generic food search", () => {
 		const supabase = {
 			from: () => queryBuilder,
 			rpc: async () => ({
-				data: [{
-					application_food_id: -123,
-					dataset_key: "cnf-2026",
-					source_food_key: "101",
-					description: "Blueberries, raw",
-					food_group_name: "Fruits and fruit juices",
-					source_key: "health-canada-cnf",
-					source_display_name: "Health Canada Canadian Nutrient File",
-					dataset_display_name: "Canadian Nutrient File 2026",
-					dataset_version: "2026",
-					source_url: "https://example.com/source",
-					license_name: "Open Government Licence – Canada",
-					license_url: "https://example.com/license",
-					attribution_text: "Attribution",
-					metadata: {},
-					source_identifiers: [],
-					nutrients: [],
-					measures: [],
-				}],
+				data: [
+					{
+						application_food_id: -123,
+						dataset_key: "cnf-2026",
+						source_food_key: "101",
+						description: "Blueberries, raw",
+						food_group_name: "Fruits and fruit juices",
+						source_key: "health-canada-cnf",
+						source_display_name: "Health Canada Canadian Nutrient File",
+						dataset_display_name: "Canadian Nutrient File 2026",
+						dataset_version: "2026",
+						source_url: "https://example.com/source",
+						license_name: "Open Government Licence – Canada",
+						license_url: "https://example.com/license",
+						attribution_text: "Attribution",
+						metadata: {},
+						source_identifiers: [],
+						nutrients: [],
+						measures: [],
+					},
+				],
 				error: null,
 			}),
 		} as unknown as SupabaseClient<Database>;
 
-		await expect(readGenericFoodByApplicationId(supabase, -123))
-			.resolves.toMatchObject({ fdcId: -123, description: "Blueberries, Raw" });
+		await expect(
+			readGenericFoodByApplicationId(supabase, -123),
+		).resolves.toMatchObject({ fdcId: -123, description: "Blueberries, Raw" });
 	});
 
 	it("preserves dataset licence and attribution metadata in API-ready results", async () => {
@@ -126,9 +129,7 @@ describe("generic food search", () => {
 			attributionText:
 				"Contains information licensed under the Open Government Licence – Canada.",
 		});
-		expect(foods[0]?.sourceAttributions).toEqual([
-			foods[0]?.sourceAttribution,
-		]);
+		expect(foods[0]?.sourceAttributions).toEqual([foods[0]?.sourceAttribution]);
 		expect(foods[0]?.fieldProvenance).toMatchObject({
 			productName: { source: "health-canada-cnf" },
 			nutrition: { source: "health-canada-cnf" },
@@ -155,6 +156,96 @@ describe("generic food search", () => {
 			expect.objectContaining({
 				valueStatus: "trace",
 				mappingStatus: "unmapped",
+			}),
+		]);
+	});
+
+	it("shows UK carbohydrate restated by weight and derives the total with fibre", async () => {
+		const cofidNutrient = (
+			nutrientId: number,
+			sourceNutrientKey: string,
+			value: number,
+			metadata: Record<string, unknown> = {},
+		) => ({
+			nutrientId,
+			nutrientNumber: sourceNutrientKey,
+			nutrientName: sourceNutrientKey,
+			unitName: "G",
+			value,
+			sourceNutrientKey,
+			mappingStatus: "canonical",
+			valueStatus: "measured",
+			derivationMethod: metadata.derivationMethod ?? null,
+			metadata,
+		});
+		const cofidFood = (nutrients: unknown[]) => ({
+			application_food_id: -456,
+			dataset_key: "cofid-2021",
+			source_food_key: "11-001",
+			measurement_basis: "per_100g",
+			description: "Bread, wholemeal",
+			source_key: "uk-cofid",
+			source_display_name: "CoFID",
+			dataset_display_name: "CoFID 2021",
+			dataset_version: "2021",
+			source_url: "https://example.com/source",
+			license_name: "Open Government Licence v3.0",
+			license_url: "https://example.com/license",
+			attribution_text: "Attribution",
+			metadata: {},
+			source_identifiers: [],
+			nutrients,
+			measures: [],
+		});
+
+		const [withFibre] = await searchGenericFoods(
+			createClient(
+				cofidFood([
+					cofidNutrient(799001, "CHO", 38.2, {
+						sourceAmountPer100g: 42,
+						sourceExpression: "monosaccharide-equivalent",
+						derivationMethod: "cofid-monosaccharide-equivalent-to-weight",
+					}),
+					cofidNutrient(1079, "AOACFIB", 7),
+				]),
+			),
+			"bread",
+		);
+		expect(withFibre?.foodNutrients).toEqual([
+			expect.objectContaining({
+				nutrientId: 799001,
+				value: 38.2,
+				valueOrigin: "derived",
+				valueStatus: "derived",
+				derivationMethod: "cofid-monosaccharide-equivalent-to-weight",
+			}),
+			expect.objectContaining({ nutrientId: 1079, valueOrigin: "reported" }),
+			expect.objectContaining({
+				nutrientId: 1005,
+				value: 45.2,
+				valueOrigin: "derived",
+				derivationMethod: "available-carbohydrate-plus-fibre",
+				source: "uk-cofid",
+				sourceReference: "cofid-2021:11-001",
+			}),
+		]);
+		expect(withFibre?.nutrientSourceReview?.[0]).toMatchObject({
+			valueStatus: "derived",
+			derivationMethod: "cofid-monosaccharide-equivalent-to-weight",
+		});
+
+		// Fibre unknown: the figure without fibre is the best available estimate.
+		const [withoutFibre] = await searchGenericFoods(
+			createClient(cofidFood([cofidNutrient(799001, "CHO", 38.2)])),
+			"bread",
+		);
+		expect(withoutFibre?.foodNutrients).toEqual([
+			expect.objectContaining({ nutrientId: 799001, valueOrigin: "reported" }),
+			expect.objectContaining({
+				nutrientId: 1005,
+				value: 38.2,
+				valueOrigin: "estimated",
+				derivationMethod: "available-carbohydrate-fibre-unknown",
 			}),
 		]);
 	});

@@ -225,7 +225,8 @@ const matchesEquivalentNutrient = (
 	return getConfiguredAppReferenceCatalog().nutrientEquivalences.some(
 		(equivalence) =>
 			equivalence.canonicalNutrientId === nutrientId &&
-			equivalence.sourceKey === sourceKey &&
+			(equivalence.relation === "alternate_basis" ||
+				equivalence.sourceKey === sourceKey) &&
 			((equivalence.sourceNutrientId !== null &&
 				Number(nutrient.nutrientId) === equivalence.sourceNutrientId) ||
 				(equivalence.sourceNutrientNumber !== null &&
