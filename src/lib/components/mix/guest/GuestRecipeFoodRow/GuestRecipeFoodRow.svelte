@@ -7,6 +7,7 @@
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import NumberInput from "$lib/components/common/forms/NumberInput/NumberInput.svelte";
 	import SelectField from "$lib/components/common/forms/SelectField/SelectField.svelte";
+	import type { SelectFieldListRegion } from "$lib/components/common/forms/SelectField/types";
 	import CircularMediaFrame from "$lib/components/common/images/CircularMediaFrame/CircularMediaFrame.svelte";
 	import {
 		formatGrams,
@@ -29,6 +30,7 @@
 		onOpenRecallNotice,
 	}: GuestRecipeFoodRowProps = $props();
 
+	let unitListRegion = $state<SelectFieldListRegion>({ listbox: null });
 	const editorId = $derived(`guest-recipe-food-${food.fdcId}-editor`);
 	const showsGrams = $derived(
 		portion.unit.kind !== "weight" && Number.isFinite(portion.grams),
@@ -128,6 +130,7 @@
 						value: unit.key,
 						label: unit.label,
 					}))}
+					bind:listRegion={unitListRegion}
 					onValueChange={(key) => {
 						const unit = units.find((item) => item.key === key);
 						if (!unit || unit.key === portion.unit.key) return;
@@ -157,6 +160,8 @@
 					onclick={onRemove}><Trash size={15} />Remove</RoundedActionButton
 				>
 			</span>
+			<!-- The unit list takes a row of its own, as wide as the editor. -->
+			{@render unitListRegion.listbox?.()}
 		</div>
 	{/if}
 </li>

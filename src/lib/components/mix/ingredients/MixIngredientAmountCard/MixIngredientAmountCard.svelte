@@ -18,6 +18,7 @@
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import NumberInput from "$lib/components/common/forms/NumberInput/NumberInput.svelte";
 	import SelectField from "$lib/components/common/forms/SelectField/SelectField.svelte";
+	import type { SelectFieldListRegion } from "$lib/components/common/forms/SelectField/types";
 	import type { MixIngredientAmountCardProps } from "./types";
 	import {
 		FOOD_PREFERENCE_WARNING_TITLE,
@@ -60,6 +61,7 @@
 	}: MixIngredientAmountCardProps = $props();
 
 	let detailsOpen = $state(false);
+	let measureListRegion = $state<SelectFieldListRegion>({ listbox: null });
 	let actionsOpen = $state(false);
 	let actionsElement = $state<HTMLDivElement | null>(null);
 	const getActionReturnTarget = () =>
@@ -189,6 +191,7 @@
 			width="content"
 			value={servingUnit}
 			options={servingUnitOptions}
+			bind:listRegion={measureListRegion}
 			onValueChange={(value) => updateServingUnit(value as ServingMeasureUnit)}
 		/>
 	</div>
@@ -239,60 +242,63 @@
 		</div>
 	{/if}
 
-	{#if detailsOpen}
-		<div
-			id={detailsElementId}
-			class="mix-ingredient-amount-card__details"
-			transition:slide={{
-				duration: getMotionSafeDuration(MOTION_DURATION_MS.feedback),
-			}}
-		>
-			<p><strong>Ingredient list:</strong> {sourceListLabel}</p>
-			{#if nutritionGaps.length}
-				<div class="mix-ingredient-amount-card__gap-details">
-					<p><strong>Excluded from these nutrient totals</strong></p>
-					<ul>
-						{#each nutritionGaps as gap (gap.id)}<li>
-								<strong>{gap.label}:</strong>
-								{gap.explanation}
-							</li>{/each}
-					</ul>
-					<p>Other available nutrients from this ingredient still count.</p>
-				</div>
-			{/if}
-			{#if servingConversionBasis}<p>{servingConversionBasis}</p>{/if}
-			{#if servingConversionWarningMessage}
-				<Popover
-					open={isServingConversionDetailsOpen}
-					buttonLabel="Review estimated conversion"
-					title="Volume conversion estimate"
-					onOpen={() => onOpenConversionDetails(food.fdcId)}
-					onClose={onCloseConversionDetails}
-				>
-					<p>{servingConversionWarningMessage}</p>
-				</Popover>
-			{/if}
-			{#if preferenceWarnings.length > 0}
-				<StatusMessage
-					tone="warning"
-					title={FOOD_PREFERENCE_WARNING_TITLE}
-					message={preferenceWarnings
-						.map(getFoodPreferenceWarningMessage)
-						.join(" ")}
-				/>
-			{/if}
-			{#if nutrientContributionChips.length > 0}
-				<div
-					class="mix-ingredient-amount-card__nutrient-chips"
-					aria-label="Top nutrient contributions"
-				>
-					{#each nutrientContributionChips as chip}<span
-							>{chip.label} {chip.value}</span
-						>{/each}
-				</div>
-			{/if}
-		</div>
-	{/if}
+	<div class="mix-ingredient-amount-card__expansion">
+		{@render measureListRegion.listbox?.()}
+		{#if detailsOpen}
+			<div
+				id={detailsElementId}
+				class="mix-ingredient-amount-card__details"
+				transition:slide={{
+					duration: getMotionSafeDuration(MOTION_DURATION_MS.feedback),
+				}}
+			>
+				<p><strong>Ingredient list:</strong> {sourceListLabel}</p>
+				{#if nutritionGaps.length}
+					<div class="mix-ingredient-amount-card__gap-details">
+						<p><strong>Excluded from these nutrient totals</strong></p>
+						<ul>
+							{#each nutritionGaps as gap (gap.id)}<li>
+									<strong>{gap.label}:</strong>
+									{gap.explanation}
+								</li>{/each}
+						</ul>
+						<p>Other available nutrients from this ingredient still count.</p>
+					</div>
+				{/if}
+				{#if servingConversionBasis}<p>{servingConversionBasis}</p>{/if}
+				{#if servingConversionWarningMessage}
+					<Popover
+						open={isServingConversionDetailsOpen}
+						buttonLabel="Review estimated conversion"
+						title="Volume conversion estimate"
+						onOpen={() => onOpenConversionDetails(food.fdcId)}
+						onClose={onCloseConversionDetails}
+					>
+						<p>{servingConversionWarningMessage}</p>
+					</Popover>
+				{/if}
+				{#if preferenceWarnings.length > 0}
+					<StatusMessage
+						tone="warning"
+						title={FOOD_PREFERENCE_WARNING_TITLE}
+						message={preferenceWarnings
+							.map(getFoodPreferenceWarningMessage)
+							.join(" ")}
+					/>
+				{/if}
+				{#if nutrientContributionChips.length > 0}
+					<div
+						class="mix-ingredient-amount-card__nutrient-chips"
+						aria-label="Top nutrient contributions"
+					>
+						{#each nutrientContributionChips as chip}<span
+								>{chip.label} {chip.value}</span
+							>{/each}
+					</div>
+				{/if}
+			</div>
+		{/if}
+	</div>
 </article>
 
 {#if hasMenuActions}
