@@ -8,6 +8,10 @@
 /* actions, so a 1280px desktop already gets the one-row card.*/
 $amount-beside-name-min-width: 40rem;
 
+/* Beside the name the amount controls take at most this width. A longer measure*/
+/* name drops under the quantity controls instead of squeezing the ingredient name.*/
+$amount-beside-name-max-width: 16rem;
+
 .mix-ingredient-amount-card {
 	@include ingredient-card-layout.frame;
 
@@ -103,10 +107,6 @@ $amount-beside-name-min-width: 40rem;
 	width: 4rem;
 }
 
-:global(.mix-ingredient-amount-card__unit-select) {
-	width: 3.75rem;
-}
-
 .mix-ingredient-amount-card__actions {
 	grid-area: actions;
 	@include ingredient-card-layout.action-row;
@@ -170,7 +170,7 @@ $amount-beside-name-min-width: 40rem;
 	}
 
 	.mix-ingredient-amount-card__amount {
-		flex-wrap: nowrap;
+		max-width: $amount-beside-name-max-width;
 		margin-inline-start: 0;
 	}
 }

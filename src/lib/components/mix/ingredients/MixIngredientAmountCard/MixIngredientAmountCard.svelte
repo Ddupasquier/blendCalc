@@ -183,7 +183,6 @@
 		<SelectField
 			id={`ingredient-${food.fdcId}-unit`}
 			name={`ingredient-${food.fdcId}-unit`}
-			class="mix-ingredient-amount-card__unit-select"
 			label={`Measure for ${food.description}`}
 			labelVisibility="sr-only"
 			size="small"

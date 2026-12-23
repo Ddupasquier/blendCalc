@@ -457,7 +457,9 @@ remain in status summaries and accessible text.
   ingredient-specific nutrition gaps while other available contributions still count.
 - Use one identity row followed by one amount-control row on compact cards. When the
   selected-ingredients list is at least `40rem` wide, as on a 1280px desktop, the amount
-  controls sit on the name row between the copy and the actions instead. Names, actions,
+  controls sit on the name row between the copy and the actions instead. There the amount
+  controls take at most `16rem`, so a measure name that does not fit beside the quantity
+  controls drops under them and the ingredient name keeps its room. Names, actions,
   units, and inputs must not compete for the same space.
 - Step controls use the shared accelerating circular buttons and the numeric input uses
   the shared focus treatment.
