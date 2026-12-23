@@ -4,7 +4,10 @@ import {
 	APP_NAME,
 	APP_PRODUCTION_ORIGIN,
 } from "$lib/config/brand";
-import { getPublicInformationPage } from "$lib/config/publicPages";
+import {
+	CALCULATOR_PAGE,
+	getPublicInformationPage,
+} from "$lib/config/publicPages";
 import { getIngredientRouteTitle } from "$lib/utils/ingredients/ingredientRouteState";
 import { getMixRouteTitle } from "$lib/utils/mix/navigation/mixRouteState";
 import { getProfileSettingsRouteTitle } from "$lib/utils/profile/profileRouteState";
@@ -42,7 +45,10 @@ export const getAppDocumentTitle = (
 	) {
 		return formatDocumentTitle(getIngredientRouteTitle(url, ingredientName));
 	}
-	if (pathname === "/mix" || pathname.startsWith("/mix/")) {
+	if (pathname === CALCULATOR_PAGE.path) {
+		return formatDocumentTitle(CALCULATOR_PAGE.title);
+	}
+	if (pathname.startsWith("/mix/")) {
 		return formatDocumentTitle(getMixRouteTitle(url));
 	}
 	if (pathname === "/saved" || pathname.startsWith("/saved/")) {
@@ -60,8 +66,10 @@ export const getAppDocumentTitle = (
 };
 
 /** The shared app description, except on public pages that own a specific one. */
-export const getAppDocumentDescription = (pathname: string) =>
-	getPublicInformationPage(pathname)?.description ?? APP_DESCRIPTION;
+export const getAppDocumentDescription = (pathname: string) => {
+	if (pathname === CALCULATOR_PAGE.path) return CALCULATOR_PAGE.description;
+	return getPublicInformationPage(pathname)?.description ?? APP_DESCRIPTION;
+};
 
 export const getCanonicalAppUrl = (url: ReadonlyURL) =>
 	`${APP_PRODUCTION_ORIGIN}${url.pathname}`;

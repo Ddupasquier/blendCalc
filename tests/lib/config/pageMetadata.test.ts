@@ -28,7 +28,10 @@ describe("page metadata", () => {
 			"Work out calories, protein, carbohydrate, fat and fiber for a homemade recipe: scale each ingredient, add them up and divide by servings, with a worked example.",
 		);
 		expect(getAppDocumentDescription("/")).toBe(APP_DESCRIPTION);
-		expect(getAppDocumentDescription("/mix")).toBe(APP_DESCRIPTION);
+		expect(getAppDocumentDescription("/mix")).toBe(
+			"Add foods by search, barcode or label, set the servings and see calories, protein, carbs and fat per serving and for the whole recipe. No account needed.",
+		);
+		expect(getAppDocumentDescription("/mix/options")).toBe(APP_DESCRIPTION);
 		expect(getAppDocumentTitle(url("/demo"))).toBe("blendCalc");
 	});
 
@@ -60,7 +63,12 @@ describe("page metadata", () => {
 		expect(formatDocumentTitle("Shopping List")).toBe(
 			"Shopping List · blendCalc",
 		);
-		expect(getAppDocumentTitle(url("/mix"))).toBe("Recipe · blendCalc");
+		expect(getAppDocumentTitle(url("/mix"))).toBe(
+			"Recipe Nutrition Calculator · blendCalc",
+		);
+		expect(getAppDocumentTitle(url("/mix/options"))).toBe(
+			"Recipe Options · blendCalc",
+		);
 		expect(getAppDocumentTitle(url("/saved"))).toBe(
 			"Saved Recipes · blendCalc",
 		);

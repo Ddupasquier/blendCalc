@@ -1,8 +1,12 @@
 import { APP_NAME, APP_PRODUCTION_ORIGIN } from "$lib/config/brand";
-import { PUBLIC_INFORMATION_PAGES } from "$lib/config/publicPages";
+import {
+	CALCULATOR_PAGE,
+	PUBLIC_INFORMATION_PAGES,
+} from "$lib/config/publicPages";
 
 export const PUBLIC_INDEXABLE_PATHS: readonly string[] = [
 	"/",
+	CALCULATOR_PAGE.path,
 	...PUBLIC_INFORMATION_PAGES.map((page) => page.path),
 ];
 

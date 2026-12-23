@@ -17,6 +17,18 @@ export const ABOUT_PAGE = {
 } as const satisfies PublicInformationPage;
 
 /**
+ * The guest recipe calculator. Only this exact address is indexable; every nested
+ * `/mix/*` overlay stays out of search. It is not an information page: Mix owns its
+ * route admission and layout, so it is absent from `PUBLIC_INFORMATION_PAGES`.
+ */
+export const CALCULATOR_PAGE = {
+	path: "/mix",
+	title: "Recipe Nutrition Calculator",
+	description:
+		"Add foods by search, barcode or label, set the servings and see calories, protein, carbs and fat per serving and for the whole recipe. No account needed.",
+} as const satisfies PublicInformationPage;
+
+/**
  * Indexable public information pages besides the landing page, in sitemap order. The
  * root server layout admits these exact paths, `searchDiscovery` lists them in the
  * sitemap and `pageMetadata` renders their titles and descriptions.
