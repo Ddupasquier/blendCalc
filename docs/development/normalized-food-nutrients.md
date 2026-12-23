@@ -173,6 +173,9 @@ Carbs figure:
   count as Carbs wherever a food has no total, and keeps it from being listed a second
   time beside one. It applies whichever source the value came from, because a saved
   copy of a food does not keep the source tag of each nutrient.
+- The list of nutrients a person can track, search and set goals for
+  (`getNutrientCatalog`) leaves out a nutrient that is only an `alternate_basis` of
+  another, so Mix offers one carbohydrate.
 
 UK CoFID additionally publishes starch, sugars and carbohydrate as monosaccharide
 equivalents, which weigh more than the carbohydrate itself (white sugar is published as
