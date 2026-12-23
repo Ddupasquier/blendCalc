@@ -231,6 +231,14 @@ both approved production hostnames against the budgets in
 - After a form submission that answers with a full document load, call
   `waitForAppReady` before navigating elsewhere. Leaving during startup cancels the
   app's own module and stylesheet loads, which WebKit reports as a page error.
+- WebKit also reports a fetch that a navigation cancels as a page error, even when the
+  app handles the rejection. Before a test navigates away from a page that may still be
+  waiting on its own background requests, let them answer with `trackPageRequests` from
+  the same support file: start it before the page loads and call `settle` before
+  leaving. An Ingredients page sends its other list and supporting data at once when an
+  overlay is open, otherwise when the browser is idle, or after five seconds in WebKit,
+  which has no idle callback. Pass `/api/ingredients/supporting-data` to `settle` there
+  so the wait also covers a request that has not been sent yet.
 - macOS Safari and WebKit leave a clicked button unfocused and focus its nearest
   focusable container instead, such as the app's `main` (`tabindex="-1"`). A test of
   focus returning to a clicked opener reproduces that on every engine with a capture

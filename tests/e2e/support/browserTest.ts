@@ -5,6 +5,7 @@ import {
 	type ConsoleMessage,
 	type Locator,
 	type Page,
+	type Request,
 } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
@@ -288,6 +289,61 @@ export const waitForAppReady = async (page: Page) => {
 		});
 		await expect(dailyWelcome).toBeHidden();
 	}
+};
+
+// WebKit reports a fetch that a navigation cancels as a page error, even when
+// the app handles the rejection. A test that leaves a page while the page's own
+// background requests are unanswered therefore fails there. Start tracking
+// before the page loads and call `settle` before navigating away. Pass the path
+// of a request the page sends late, such as one it defers until the browser is
+// idle, to wait until that request has been sent as well.
+export const trackPageRequests = (page: Page) => {
+	const unansweredRequests = new Set<Request>();
+	const requestedPaths = new Set<string>();
+	let documentRequested = false;
+	const startsDocument = (request: Request) => {
+		if (!request.isNavigationRequest()) return false;
+		try {
+			return request.frame() === page.mainFrame();
+		} catch {
+			return false;
+		}
+	};
+	page.on("request", (request) => {
+		if (startsDocument(request)) {
+			// The requests of the document being left go with it.
+			documentRequested = true;
+			unansweredRequests.clear();
+			requestedPaths.clear();
+			return;
+		}
+		if (!["fetch", "xhr"].includes(request.resourceType())) return;
+		unansweredRequests.add(request);
+		requestedPaths.add(new URL(request.url()).pathname);
+	});
+	const forgetRequest = (request: Request) => {
+		unansweredRequests.delete(request);
+	};
+	page.on("requestfinished", forgetRequest);
+	page.on("requestfailed", forgetRequest);
+
+	return {
+		settle: async (lateRequestPath?: string) => {
+			if (!documentRequested) return;
+			await expect
+				.poll(
+					() =>
+						unansweredRequests.size === 0 &&
+						(lateRequestPath === undefined ||
+							requestedPaths.has(lateRequestPath)),
+					{
+						message: "The page still has unanswered background requests.",
+						timeout: 20_000,
+					},
+				)
+				.toBe(true);
+		},
+	};
 };
 
 export const signInLocalQaAccount = async ({

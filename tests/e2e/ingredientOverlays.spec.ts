@@ -7,6 +7,7 @@ import {
 	expect,
 	expectFocusOutlineInsideBoundary,
 	test,
+	trackPageRequests,
 	waitForAppReady,
 } from "./support/browserTest";
 import type { Locator, Page } from "@playwright/test";
@@ -1548,6 +1549,16 @@ test("catalog review stays in Food passport, not saved cards or Nutrition Facts 
 		testInfo.parallelIndex,
 	);
 	let originalTheme: string | undefined;
+	// An Ingredients page asks for its other list and supporting data in the
+	// background: at once when an overlay is open, otherwise when the browser is
+	// idle, or after five seconds where it has no idle callback, as in WebKit.
+	// Each visit lets the page being left answer them first.
+	const pageRequests = trackPageRequests(page);
+	const visit = async (route: string) => {
+		await pageRequests.settle("/api/ingredients/supporting-data");
+		await page.goto(route);
+		await waitForAppReady(page);
+	};
 	try {
 		const { data: profile, error: profileError } = await supabase
 			.from("profiles")
@@ -1615,8 +1626,7 @@ test("catalog review stays in Food passport, not saved cards or Nutrition Facts 
 					});
 					if (error) throw error;
 				}
-				await page.goto(`/ingredients/${listType}`);
-				await waitForAppReady(page);
+				await visit(`/ingredients/${listType}`);
 				if (mode.largeText)
 					await page.addStyleTag({
 						content: "html { font-size: 125% !important; }",
@@ -1663,8 +1673,7 @@ test("catalog review stays in Food passport, not saved cards or Nutrition Facts 
 						)
 						.screenshot({ path: `test-results/dev093-${mode.name}-card.png` });
 				for (const [index, foodId] of fixture.foodIds.slice(0, 2).entries()) {
-					await page.goto(`/ingredients/${listType}/nutrition/${foodId}`);
-					await waitForAppReady(page);
+					await visit(`/ingredients/${listType}/nutrition/${foodId}`);
 					if (mode.largeText)
 						await page.addStyleTag({
 							content: "html { font-size: 125% !important; }",
@@ -1711,24 +1720,21 @@ test("catalog review stays in Food passport, not saved cards or Nutrition Facts 
 			});
 			if (error) throw error;
 		}
-		await page.goto("/ingredients/fridge/nutrition/9100003");
-		await waitForAppReady(page);
+		await visit("/ingredients/fridge/nutrition/9100003");
 		await expect(
 			page
 				.locator(".nf-heading")
 				.getByRole("img", { name: "Verification status: Verified" }),
 		).toBeVisible();
 		await expect(page.locator(".nf-food-details")).toContainText("Source:");
-		await page.goto(`/ingredients/fridge/nutrition/${fixture.foodIds[2]}`);
-		await waitForAppReady(page);
+		await visit(`/ingredients/fridge/nutrition/${fixture.foodIds[2]}`);
 		await expect(
 			page.locator(".nf-heading .ingredient-provenance-badges"),
 		).toHaveCount(0);
 		await expect(
 			page.locator(".food-passport-panel summary").first(),
 		).toContainText("Personal");
-		await page.goto("/ingredients/fridge");
-		await waitForAppReady(page);
+		await visit("/ingredients/fridge");
 		// The public search does not publish new pending submissions. Supply the real
 		// TEST fixture's state at the search UI boundary to preserve its badge contract.
 		const searchPattern = "**/api/foods/search?**";
@@ -1757,8 +1763,7 @@ test("catalog review stays in Food passport, not saved cards or Nutrition Facts 
 				.getByLabel("Verification status: Pending"),
 		).toBeVisible();
 		await page.unroute(searchPattern);
-		await page.goto("/ingredients/fridge");
-		await waitForAppReady(page);
+		await visit("/ingredients/fridge");
 		await openIngredientSearch(page);
 		await page.getByPlaceholder("Search ingredients...").fill("Greek Yogurt");
 		await expect(
