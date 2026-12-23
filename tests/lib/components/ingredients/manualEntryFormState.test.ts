@@ -260,3 +260,87 @@ describe("manual entry serving typed on a per-100 g scan", () => {
 		});
 	});
 });
+
+describe("manual entry of a UK or EU pack", () => {
+	const field = (
+		nutrientId: number,
+		nutrientName: string,
+		extra: Partial<ManualEntryNutrientDefinition> = {},
+	): ManualEntryNutrientDefinition => ({
+		...nutrientFields[1],
+		dedupeKey: String(nutrientId),
+		nutrientId,
+		nutrientName,
+		nutrientNumber: String(nutrientId),
+		label: nutrientName,
+		...extra,
+	});
+	const packFields = [
+		field(799001, "Carbohydrate", { standsInForNutrientId: 1005 }),
+		field(1079, "Fibre"),
+	];
+	const scanned = (nutrientId: number, value: number, extra = {}) => ({
+		nutrientId,
+		nutrientName: `Nutrient ${nutrientId}`,
+		nutrientNumber: String(nutrientId),
+		unitName: "G",
+		value,
+		...extra,
+	});
+	const loadUkScan = () =>
+		loadScan(
+			createScanDraft(
+				"Oat biscuits",
+				{ calories: 450, protein: 7, fat: 20, sodium: 300 },
+				{
+					nutrients: [
+						scanned(799001, 60),
+						scanned(1079, 8),
+						scanned(1005, 68, {
+							valueStatus: "derived",
+							derivationMethod: "available-carbohydrate-plus-fibre",
+						}),
+					],
+					reportedNutrientIds: [799001, 1079],
+				},
+			),
+		);
+	const savedValues = (form: ReturnType<typeof createManualEntryFormState>) =>
+		Object.fromEntries(
+			form
+				.getSaveNutrients(packFields)
+				.map((nutrient) => [nutrient.nutrientId, nutrient.value]),
+		);
+
+	it("holds the pack figure and saves it with the total worked out", () => {
+		const form = loadUkScan();
+		expect(form.getNutrientValue(packFields[0])).toBe(60);
+		expect(savedValues(form)).toEqual({ 799001: 60, 1079: 8, 1005: 68 });
+	});
+
+	it("works the total out again when fibre is corrected", () => {
+		const form = loadUkScan();
+		form.setNutrientValue(packFields[1], "5.5");
+		expect(savedValues(form)).toEqual({ 799001: 60, 1079: 5.5, 1005: 65.5 });
+	});
+
+	it("puts a label read's carbohydrate in the pack field", () => {
+		const form = loadUkScan();
+		form.applyNutritionLabelOcr(
+			{
+				candidates: [
+					{
+						nutrientId: 1005,
+						nutrientName: "Total Carbohydrate",
+						value: 62,
+						unitName: "G",
+					},
+				],
+				qualitativeFacts: [],
+				serving: null,
+			},
+			packFields,
+		);
+		expect(savedValues(form)).toEqual({ 799001: 62, 1079: 8, 1005: 70 });
+	});
+});

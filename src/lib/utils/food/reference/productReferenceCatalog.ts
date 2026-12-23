@@ -43,12 +43,29 @@ type ProductNutrientEquivalence = CanonicalNutrientDefinition & {
 	sourceNutrientNumber: string | null;
 };
 
+/**
+ * A different, app-defined nutrient that states the canonical one on another basis,
+ * such as carbohydrate without fibre for Total Carbohydrate.
+ */
+type ProductAlternateBasisNutrient = CanonicalNutrientDefinition & {
+	canonicalNutrientId: number;
+};
+
 export type ProductReferenceCatalog = {
 	sources: Record<string, ProductDataSource>;
 	nutrientMappings: NutrientSourceMapping[];
 	nutrientConversions: NutrientUnitConversion[];
 	nutrientEquivalences: ProductNutrientEquivalence[];
+	alternateBasisNutrients?: ProductAlternateBasisNutrient[];
 };
+
+export const getAlternateBasisProductNutrient = (
+	productReferenceCatalog: ProductReferenceCatalog,
+	canonicalNutrientId: number,
+) =>
+	productReferenceCatalog.alternateBasisNutrients?.find(
+		(nutrient) => nutrient.canonicalNutrientId === canonicalNutrientId,
+	) ?? null;
 
 const CANONICAL_NUTRIENT_NAMESPACE = "usda";
 
@@ -178,7 +195,7 @@ export const readProductReferenceCatalog = async (
 		supabase
 			.from("nutrient_equivalences")
 			.select(
-				"canonical_nutrient_id, source_nutrient_id, source_nutrient_number, source_key",
+				"canonical_nutrient_id, source_nutrient_id, source_nutrient_number, source_key, relation",
 			)
 			.eq("enabled", true),
 	]);
@@ -200,8 +217,27 @@ export const readProductReferenceCatalog = async (
 			},
 		]),
 	);
+	const alternateBasisNutrients = (equivalencesResult.data ?? []).flatMap(
+		(equivalence) => {
+			const definition =
+				equivalence.relation === "alternate_basis" &&
+				equivalence.source_nutrient_id !== null
+					? definitions.get(equivalence.source_nutrient_id)
+					: undefined;
+			return definition
+				? [
+						{
+							canonicalNutrientId: equivalence.canonical_nutrient_id,
+							...definition,
+						},
+					]
+				: [];
+		},
+	);
+	// An alternate basis is a different nutrient, never an alias to rewrite.
 	const nutrientEquivalences = (equivalencesResult.data ?? []).flatMap(
 		(equivalence) => {
+			if (equivalence.relation === "alternate_basis") return [];
 			const definition = definitions.get(equivalence.canonical_nutrient_id);
 			if (!definition) return [];
 			return [
@@ -266,6 +302,7 @@ export const readProductReferenceCatalog = async (
 			};
 		}),
 		nutrientEquivalences,
+		alternateBasisNutrients,
 	};
 };
 

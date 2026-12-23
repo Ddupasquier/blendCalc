@@ -188,6 +188,28 @@ export const getNutrientCatalog = (
 			);
 };
 
+/**
+ * The nutrient that states `canonicalNutrientId` on another basis, such as
+ * carbohydrate without fibre for Total Carbohydrate, with its DB-owned name.
+ */
+export const getAlternateBasisNutrient = (
+	canonicalNutrientId: number,
+	catalog: AppReferenceCatalog = configuredCatalog,
+) => {
+	const equivalence = catalog.nutrientEquivalences.find(
+		(candidate) =>
+			candidate.relation === "alternate_basis" &&
+			candidate.canonicalNutrientId === canonicalNutrientId &&
+			candidate.sourceNutrientId !== null,
+	);
+	if (!equivalence) return null;
+	return (
+		catalog.nutrients.find(
+			(nutrient) => Number(nutrient.id) === equivalence.sourceNutrientId,
+		) ?? null
+	);
+};
+
 export const getFoodSymbolDefinition = (
 	key: string | null | undefined,
 	catalog: AppReferenceCatalog = configuredCatalog,

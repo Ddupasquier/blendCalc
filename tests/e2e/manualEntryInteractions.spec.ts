@@ -125,13 +125,16 @@ const seedListMembershipTestFood = async (parallelWorkerIndex: number) => {
 	}
 };
 
-const cleanUpOptionalPhotoProduct = async (parallelWorkerIndex: number) => {
+const cleanUpOptionalPhotoProduct = async (
+	parallelWorkerIndex: number,
+	barcode = optionalPhotoProductBarcode,
+) => {
 	const supabase =
 		await getAuthenticatedLocalQaDatabaseClient(parallelWorkerIndex);
 	const { data: customFoods, error: customFoodsError } = await supabase
 		.from("custom_foods")
 		.select("id, fdc_id")
-		.eq("barcode", optionalPhotoProductBarcode);
+		.eq("barcode", barcode);
 	if (customFoodsError) throw customFoodsError;
 
 	for (const customFood of customFoods ?? []) {
@@ -1052,6 +1055,158 @@ test("a source product can save privately without optional photos", async ({
 		expect(savedValuesByNutrientId.get(1114)).toBe(0);
 	} finally {
 		await cleanUpOptionalPhotoProduct(testInfo.parallelIndex);
+	}
+});
+
+test("a UK pack's carbohydrate is entered as printed and saved with the total worked out", async ({
+	page,
+}, testInfo) => {
+	const barcode = "05000168001142";
+	const nutrient = (
+		nutrientId: number,
+		nutrientName: string,
+		nutrientNumber: string,
+		value: number,
+		extra: Record<string, string> = {},
+	) => ({
+		nutrientId,
+		nutrientName,
+		nutrientNumber,
+		unitName: nutrientId === 1008 ? "KCAL" : nutrientId === 1093 ? "MG" : "G",
+		value,
+		...extra,
+	});
+	await page.route(`**/api/products/barcode/${barcode}`, async (route) => {
+		await route.fulfill({
+			status: 200,
+			contentType: "application/json",
+			body: JSON.stringify({
+				status: "found",
+				draft: {
+					barcode,
+					name: "Oat Biscuits",
+					nameProvenance: "source",
+					brandOwner: "Example",
+					servingLabel: "100 g",
+					servingWeightGrams: 100,
+					hasSourceServing: true,
+					// What the lookup returns for a product sold in the United Kingdom:
+					// the pack's carbohydrate without fibre, and the total derived from it.
+					nutrients: [
+						nutrient(1008, "Calories", "208", 335),
+						nutrient(1004, "Total Fat", "204", 5),
+						nutrient(799001, "Carbohydrate", "CHOAVL", 60),
+						nutrient(1079, "Dietary Fiber", "291", 8),
+						nutrient(1003, "Protein", "203", 7),
+						nutrient(1093, "Sodium", "307", 300),
+						nutrient(1005, "Total Carbohydrate", "205", 68, {
+							valueOrigin: "derived",
+							valueStatus: "derived",
+							derivationMethod: "available-carbohydrate-plus-fibre",
+						}),
+					],
+					reportedNutrientIds: [1008, 1004, 799001, 1079, 1003, 1093],
+					categories: ["cereal grains and pasta"],
+					categoryOptionId: "qa-grains",
+					resolvedCategory: "Cereal Grains and Pasta",
+					categoryResolution: {
+						categoryOptionId: "qa-grains",
+						label: "Cereal Grains and Pasta",
+						sourceValue: "cereal grains and pasta",
+						confidence: "exact",
+					},
+					source: "open-food-facts",
+					sourceKey: "open-food-facts",
+					sourceLabel: "Open Food Facts",
+					sourceReference: barcode,
+					sourceMetadata: { carbohydrateLabelBasis: "without-fibre" },
+				},
+			}),
+		});
+	});
+
+	const savesTheProduct = testInfo.project.name === "desktop-chromium";
+	if (savesTheProduct)
+		await cleanUpOptionalPhotoProduct(testInfo.parallelIndex, barcode);
+	try {
+		await page.goto("/ingredients/fridge/manual-entry");
+		await waitForAppReady(page);
+		const dialog = page.getByRole("dialog", { name: "Type it in" });
+		await openMoreFromLabel(dialog);
+		const barcodeInput = dialog.getByLabel("UPC / Barcode");
+		await barcodeInput.fill(barcode);
+		await barcodeInput.press("Tab");
+		await expect(
+			dialog.getByText("Oat Biscuits · Example", { exact: true }),
+		).toBeVisible();
+		await dialog.getByRole("button", { name: "Autofill" }).click();
+
+		// The form reads as the pack does: one carbohydrate field, holding the
+		// printed figure, where Total Carbohydrates would be.
+		const carbohydrate = dialog.getByLabel(/^Carbohydrate \(g\)/);
+		await expect(carbohydrate).toHaveValue("60");
+		await expect(dialog.getByLabel(/^Total Carbohydrates/)).toHaveCount(0);
+		await expect(dialog.getByLabel(/^Calories \(kcal\)/)).toHaveValue("335");
+
+		// Sugars are checked against the printed figure, not the total with fibre.
+		await dialog
+			.locator("summary")
+			.filter({ hasText: /^\s*Carbohydrate details/ })
+			.click();
+		const sugars = dialog.getByLabel(/^Total Sugars \(g\)/);
+		const sugarsAboveCarbohydrate = dialog.getByText(
+			/sugars cannot exceed carbohydrate/i,
+		);
+		const savePrivately = dialog.getByRole("button", {
+			name: "Save just for me",
+		});
+		await sugars.fill("65");
+		await sugars.press("Tab");
+		// The check speaks when the person tries to save, and the save is refused.
+		await savePrivately.click();
+		await expect(sugarsAboveCarbohydrate.first()).toBeVisible();
+		await expect(dialog).toBeVisible();
+		await sugars.fill("20");
+		await sugars.press("Tab");
+		await expect(sugarsAboveCarbohydrate).toHaveCount(0);
+
+		if (!savesTheProduct) return;
+		await carbohydrate.fill("55");
+		await carbohydrate.press("Tab");
+		await savePrivately.click();
+		await expect(dialog).toBeHidden();
+
+		const supabase = await getAuthenticatedLocalQaDatabaseClient(
+			testInfo.parallelIndex,
+		);
+		const { data: savedFoods, error } = await supabase
+			.from("custom_foods")
+			.select("food")
+			.eq("barcode", barcode);
+		if (error) throw error;
+		expect(savedFoods).toHaveLength(1);
+		const saved = new Map(
+			(
+				(
+					savedFoods?.[0]?.food as {
+						foodNutrients?: {
+							nutrientId: number;
+							value: number;
+							valueStatus?: string;
+						}[];
+					}
+				).foodNutrients ?? []
+			).map((item) => [item.nutrientId, item]),
+		);
+		expect(saved.get(799001)?.value).toBe(55);
+		expect(saved.get(1079)?.value).toBe(8);
+		expect(saved.get(1005)).toMatchObject({
+			value: 63,
+			valueStatus: "derived",
+		});
+	} finally {
+		if (savesTheProduct)
+			await cleanUpOptionalPhotoProduct(testInfo.parallelIndex, barcode);
 	}
 });
 

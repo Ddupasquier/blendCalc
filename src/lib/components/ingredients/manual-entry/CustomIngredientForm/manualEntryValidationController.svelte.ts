@@ -20,6 +20,13 @@ import {
 } from "$lib/components/ingredients/manual-entry/utils/validationItems";
 import { getBarcodeCategoryWarningMessage } from "$lib/components/ingredients/manual-entry/utils/barcodeFlow";
 import { validateNutrientRelationshipRules } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
+import { withAlternateBasisField } from "$lib/utils/food/nutrients/nutrientDefinitions";
+import {
+	statesCarbohydrateWithoutFibre,
+	withDerivedTotalCarbohydrateAmount,
+} from "$lib/utils/food/nutrients/totalCarbohydrate";
+import { getAlternateBasisNutrient } from "$lib/utils/food/reference/appReferenceCatalog";
+import { NUTRIENT_IDS } from "$lib/utils/food/types";
 import { findNutritionPlausibilityIssues } from "$lib/utils/food/nutrients/nutritionPlausibility";
 import {
 	getManualEntryDisclosurePolicy,
@@ -47,9 +54,18 @@ export const createManualEntryValidationController = ({
 	});
 	let stepWarningTimer: ReturnType<typeof setTimeout> | null = null;
 
-	const nutrientFields = $derived(
-		getManualEntryNutrientFields(referenceData.state.nutrientGroups),
+	// A UK or EU product states carbohydrate without fibre, so its form shows the
+	// field the pack prints in place of Total Carbohydrate.
+	const nutrientGroups = $derived(
+		statesCarbohydrateWithoutFibre(form.data.importedNutrients)
+			? withAlternateBasisField(
+					referenceData.state.nutrientGroups,
+					NUTRIENT_IDS.CARBS,
+					getAlternateBasisNutrient(NUTRIENT_IDS.CARBS),
+				)
+			: referenceData.state.nutrientGroups,
 	);
+	const nutrientFields = $derived(getManualEntryNutrientFields(nutrientGroups));
 	const disclosurePolicy = $derived(
 		getManualEntryDisclosurePolicy({
 			profileKey: form.data.regulatoryDisclosure?.profileKey,
@@ -97,7 +113,9 @@ export const createManualEntryValidationController = ({
 	);
 	const nutrientRelationshipValidationItems = $derived<StepValidationItem[]>(
 		validateNutrientRelationshipRules(
-			getManualNutrientValuesById(form.data.manualNutrientValues),
+			withDerivedTotalCarbohydrateAmount(
+				getManualNutrientValuesById(form.data.manualNutrientValues),
+			),
 			referenceData.state.nutrientRelationshipRules,
 		).map((issue) => ({
 			message: issue.message,
@@ -302,6 +320,9 @@ export const createManualEntryValidationController = ({
 
 	return {
 		state,
+		get nutrientGroups() {
+			return nutrientGroups;
+		},
 		get nutrientFields() {
 			return nutrientFields;
 		},

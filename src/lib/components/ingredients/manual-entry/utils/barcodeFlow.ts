@@ -1,3 +1,4 @@
+import { withoutDerivedTotalCarbohydrate } from "$lib/utils/food/nutrients/totalCarbohydrate";
 import {
 	getDefaultServingMeasureUnit,
 	isVolumeOrCountServingMeasureUnit,
@@ -230,7 +231,11 @@ const getBarcodeLookupMessage = (
 export const getBarcodeDraftState = (
 	draft: BarcodeProductDraft,
 ): ManualEntryBarcodeDraftState => {
-	const validNutrients = draft.nutrients.flatMap((nutrient) => {
+	// The form shows the carbohydrate the pack prints; the total the app derives
+	// from it is worked out again when the form saves.
+	const validNutrients = withoutDerivedTotalCarbohydrate(
+		draft.nutrients,
+	).flatMap((nutrient) => {
 		const value = toFiniteNonnegativeNumber(nutrient.value);
 		return value === null ? [] : [{ ...nutrient, value }];
 	});

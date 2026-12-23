@@ -3,6 +3,7 @@ import {
 	dedupeManualEntryNutrients,
 	groupManualEntryNutrients,
 	readManualEntryNutrientGroups,
+	withAlternateBasisField,
 	type ManualEntryNutrientDefinition,
 } from "$lib/utils/food/nutrients/nutrientDefinitions";
 import type { Database } from "$lib/types/database.types";
@@ -28,6 +29,44 @@ const makeDefinition = (
 });
 
 describe("manual entry nutrient definitions", () => {
+	it("swaps a field for the one the pack prints and keeps its place", () => {
+		const groups = groupManualEntryNutrients([
+			makeDefinition({ nutrientId: 1008, nutrientName: "Calories" }),
+			makeDefinition({
+				dedupeKey: "macros:required-basics:total-carbohydrates-g",
+				nutrientId: 1005,
+				nutrientName: "Total Carbohydrates",
+				nutrientNumber: "205",
+				unitName: "g",
+				nutrientType: "macro",
+				sort: 30,
+				label: "Total Carbohydrates (g)",
+				requiredForManualEntry: true,
+			}),
+		]);
+
+		const swapped = withAlternateBasisField(groups, 1005, {
+			id: 799001,
+			label: "Carbohydrate",
+			nutrientNumber: "CHOAVL",
+		});
+
+		expect(swapped.macros[0].fields).toHaveLength(2);
+		expect(swapped.macros[0].fields[0]).toBe(groups.macros[0].fields[0]);
+		expect(swapped.macros[0].fields[1]).toMatchObject({
+			nutrientId: 799001,
+			nutrientName: "Carbohydrate",
+			nutrientNumber: "CHOAVL",
+			label: "Carbohydrate (g)",
+			unitName: "g",
+			sort: 30,
+			requiredForManualEntry: true,
+			standsInForNutrientId: 1005,
+			dedupeKey: "macros:required-basics:total-carbohydrates-g:alternate-basis",
+		});
+		expect(withAlternateBasisField(groups, 1005, null)).toBe(groups);
+	});
+
 	it("dedupes equivalent manual-entry nutrients and prefers canonical core IDs", () => {
 		const groups = groupManualEntryNutrients([
 			makeDefinition({

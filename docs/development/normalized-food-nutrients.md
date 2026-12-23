@@ -158,8 +158,8 @@ field.
 
 Sources state carbohydrate on two bases. US and Canadian sources and labels include
 fibre (`1005`, Total Carbohydrate). UK and EU sources and labels leave it out; that is
-a different nutrient, stored as `799001` (Carbohydrate, available). The app shows one
-Carbs figure:
+a different nutrient, stored as `799001` and named `Carbohydrate`, the word those
+packs print. The app shows one Carbs figure:
 
 - A reported Total Carbohydrate is used as it is.
 - A food with only the figure without fibre gets Total Carbohydrate added at the read
@@ -176,6 +176,22 @@ Carbs figure:
 - The list of nutrients a person can track, search and set goals for
   (`getNutrientCatalog`) leaves out a nutrient that is only an `alternate_basis` of
   another, so Mix offers one carbohydrate.
+- A barcode product from Open Food Facts is read by the countries it is sold in
+  (`getCarbohydrateLabelBasisForMarkets`). Sold in the United Kingdom or an EU member
+  state and not in the United States or Canada: the reported carbohydrate is stored as
+  `799001` and Total Carbohydrate is derived from it. Sold in the United States or
+  Canada only: the figure is Total Carbohydrate as reported. Sold in both, in neither,
+  or with no country recorded: the figure is left as reported. The decision is kept
+  as `carbohydrateLabelBasis` (`without-fibre`, `with-fibre` or `unknown`) in the
+  product's source metadata whenever the source lists a country.
+- The entry form for a food that carries `799001` shows that field, under its
+  database name, in the place of Total Carbohydrate, so the person compares the same
+  figure the pack prints. The form never holds the derived total: it is removed when a
+  food or scan loads and worked out again from the entered carbohydrate and fibre
+  when the form saves and when its checks run.
+- Sugars, sugar alcohols and starch are checked against `799001` by their own
+  `nutrient_relationship_rules` rows, which mirror the Total Carbohydrate rules but do
+  not require the parent. Fibre is not part of `799001` and has no rule against it.
 
 UK CoFID additionally publishes starch, sugars and carbohydrate as monosaccharide
 equivalents, which weigh more than the carbohydrate itself (white sugar is published as
