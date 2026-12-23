@@ -1179,6 +1179,12 @@ test("a UK pack's carbohydrate is entered as printed and saved with the total wo
 		});
 		await sugars.fill("65");
 		await sugars.press("Tab");
+		// Sharing starts on by default once the form has checked the product, and
+		// only then is the private save a button of its own. A press before that
+		// answer races the check, which turns the one save button into Save and share.
+		await expect(
+			dialog.getByRole("button", { name: "Save and share" }),
+		).toBeEnabled();
 		// The check speaks when the person tries to save, and the save is refused.
 		await savePrivately.click();
 		await expect(sugarsAboveCarbohydrate.first()).toBeVisible();
