@@ -1,5 +1,9 @@
 import type { Database, Json } from "$lib/types/database.types";
-import { parseSourceServingMeasure } from "$lib/utils/serving/servingAmount";
+import { ensureServerServingMeasureCatalog } from "$lib/server/serving/servingMeasureCatalog.server";
+import {
+	getServingMeasureDimension,
+	parseSourceWeightOrVolumeMeasure,
+} from "$lib/utils/serving/servingAmount";
 import { formatSourceProductName } from "$lib/utils/products/productNameFormatting.js";
 import type {
 	FoodItem,
@@ -272,43 +276,87 @@ const mapNutrientSourceReview = (
 		};
 	});
 
+const ONE_NAMED_PORTION = /^1\s+\p{L}/u;
+const ONE_MEDIUM_PORTION = /^1\s+medium\b/i;
+
+/**
+ * The portion a dataset food opens with. A national dataset lists its portions
+ * without marking the usual one, so this takes what a person reaches for first: one
+ * medium item, then the first single named item, then the first volume measure, then
+ * the first portion of any kind. Rows arrive lightest first.
+ */
+const getStartingPortion = (servings: FoodServing[]) => {
+	const named = servings.filter(
+		(serving) => !serving.unitKey && ONE_NAMED_PORTION.test(serving.label),
+	);
+	return (
+		named.find((serving) => ONE_MEDIUM_PORTION.test(serving.label)) ??
+		named[0] ??
+		servings.find(
+			(serving) =>
+				serving.unitKey &&
+				getServingMeasureDimension(serving.unitKey) === "volume",
+		) ??
+		servings[0]
+	);
+};
+
+/**
+ * Types each portion a dataset reports with its gram weight. A label that is only a
+ * weight is a reported weight and a label that is only a volume is a measure the
+ * catalog converts. Any other label, such as `1 medium` or `100 ml slices`, stays one
+ * complete reported serving: it never becomes a number of generic items.
+ */
 const mapServings = (
 	rows: GenericMeasureRow[],
 	sourceKey: GenericFoodSource,
 	sourceReference: string,
-): FoodServing[] =>
-	rows.flatMap((row, index) => {
+): FoodServing[] => {
+	const servings = rows.flatMap((row): FoodServing[] => {
 		const gramWeight = Number(row.gramWeight);
 		const label = row.description?.trim();
 		if (!label || !Number.isFinite(gramWeight) || gramWeight <= 0) return [];
-		const parsed = parseSourceServingMeasure(label);
+		const measure = parseSourceWeightOrVolumeMeasure(label);
+		const isReportedWeight =
+			measure !== null && getServingMeasureDimension(measure.unit) === "weight";
 		return [
 			{
 				label,
 				gramWeight,
-				amount: parsed?.quantity,
-				unitKey: parsed?.unit,
-				isPrimary: index === 0,
+				amount: measure?.quantity,
+				unitKey: measure?.unit,
+				isPrimary: false,
 				measureType: row.measureType?.trim() || undefined,
-				isHouseholdMeasure: true,
+				isHouseholdMeasure: !isReportedWeight,
 				sourceMeasureKey: row.sourceMeasureKey?.trim() || undefined,
-				origin: "source-household-measure" as const,
-				gramWeightMethod: "source-reported" as const,
+				origin: isReportedWeight ? "source-weight" : "source-household-measure",
+				gramWeightMethod: "source-reported",
 				source: sourceKey,
 				sourceReference,
-				confidence: "imported" as const,
+				confidence: "imported",
 			},
 		];
 	});
+	const startingPortion = getStartingPortion(servings);
+	return servings.map((serving) => ({
+		...serving,
+		isPrimary: serving === startingPortion,
+	}));
+};
 
 export const searchGenericFoods = async (
 	supabase: SupabaseClient<Database>,
 	query: string,
 ): Promise<FoodItem[]> => {
-	const { data, error } = await supabase.rpc("search_generic_food_records", {
-		p_query: query,
-		p_limit: GENERIC_FOOD_SEARCH_LIMIT,
-	});
+	// Portion labels are read against the unit catalog, which a request that reaches
+	// this search first has not loaded yet.
+	const [{ data, error }] = await Promise.all([
+		supabase.rpc("search_generic_food_records", {
+			p_query: query,
+			p_limit: GENERIC_FOOD_SEARCH_LIMIT,
+		}),
+		ensureServerServingMeasureCatalog(),
+	]);
 	if (error) throw error;
 
 	return ((data ?? []) as unknown as GenericFoodSearchRow[]).map((row) => {

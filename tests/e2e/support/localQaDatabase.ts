@@ -988,6 +988,32 @@ export const captureAndClearLocalQaIngredientLists = async (
 	return listItems ?? [];
 };
 
+/**
+ * Remove every list entry for one food name and leave the rest of the inventory in
+ * place, so an interrupted test can never strand the account without its fixtures.
+ */
+export const removeLocalQaIngredientListFood = async (
+	parallelWorkerIndex: number,
+	description: string,
+) => {
+	const supabase =
+		await getAuthenticatedLocalQaDatabaseClient(parallelWorkerIndex);
+	const { data, error } = await supabase
+		.from("user_food_list_items")
+		.select("fdc_id, list_type")
+		.eq("food->>description", description);
+	if (error) throw error;
+	for (const listItem of data ?? []) {
+		await retryOnDeadlock(async () => {
+			const { error: removeError } = await supabase.rpc(
+				"remove_user_food_list_item",
+				{ p_fdc_id: listItem.fdc_id, p_list_type: listItem.list_type },
+			);
+			if (removeError) throw removeError;
+		});
+	}
+};
+
 export const restoreLocalQaIngredientLists = async (
 	parallelWorkerIndex: number,
 	listItems: LocalQaIngredientListItem[],

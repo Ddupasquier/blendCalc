@@ -9,6 +9,7 @@ import {
 	parseServingAmount,
 	parseSourceServingMeasure,
 	parseSourceWeightMeasure,
+	parseSourceWeightOrVolumeMeasure,
 } from "$lib/utils/serving/servingAmount";
 import { getFoodNutrientAmountForServingConversion } from "$lib/utils/food/nutrients/foodNutrients";
 import type { FoodItem } from "$lib/utils/food/types";
@@ -117,6 +118,85 @@ describe("serving amount conversion", () => {
 			});
 		},
 	);
+
+	it("reads only a plain weight or volume as a catalog measure", () => {
+		expect(parseSourceWeightOrVolumeMeasure("30 g")).toEqual({
+			quantity: 30,
+			unit: "g",
+		});
+		expect(parseSourceWeightOrVolumeMeasure("250 ml")).toEqual({
+			quantity: 250,
+			unit: "ml",
+		});
+		expect(parseSourceWeightOrVolumeMeasure("1 1/2 cups")).toEqual({
+			quantity: 1.5,
+			unit: "cup",
+		});
+	});
+
+	it.each([
+		"1 medium (18cm to 20cm long)",
+		"100 ml slices",
+		"2 large eggs",
+		"1 cookie",
+		"1 undetermined",
+		"30",
+		"",
+	])("leaves the source-named portion %j without a catalog unit", (label) => {
+		expect(parseSourceWeightOrVolumeMeasure(label)).toBeNull();
+	});
+
+	it("weighs a counted amount by the serving that reports it", () => {
+		const crackers = {
+			fdcId: 12,
+			description: "Crackers",
+			foodNutrients: [
+				{
+					nutrientId: 1008,
+					nutrientName: "Energy",
+					nutrientNumber: "208",
+					unitName: "KCAL",
+					value: 400,
+				},
+			],
+			foodServings: [
+				{
+					label: "2 crackers (30 g)",
+					gramWeight: 30,
+					amount: 2,
+					unitKey: "item",
+					isPrimary: true,
+					origin: "package-label",
+					gramWeightMethod: "source-reported",
+				},
+			],
+		} satisfies FoodItem;
+
+		const conversion = convertServingAmount(4, "item", crackers);
+		expect(conversion).toMatchObject({
+			grams: 60,
+			milliliters: null,
+			servings: 2,
+			servingLabel: "2 crackers (30 g)",
+			dimension: "count",
+			method: "source-reported",
+		});
+		expect(
+			getFoodNutrientAmountForServingConversion(crackers, 1008, conversion),
+		).toBe(240);
+		expect(convertServingQuantityToUnit(4, "item", "g", crackers)).toBe(60);
+
+		// A count whose serving reports no weight still has none.
+		const unweighed = {
+			...crackers,
+			foodServings: [{ ...crackers.foodServings[0], gramWeight: undefined }],
+		} satisfies FoodItem;
+		expect(convertServingAmount(4, "item", unweighed)).toMatchObject({
+			grams: null,
+			servings: 2,
+			method: "unknown",
+		});
+	});
 
 	it("finds explicit source weights inside composite serving labels", () => {
 		expect(parseSourceWeightMeasure("2 tbsp (30 g)")).toMatchObject({
