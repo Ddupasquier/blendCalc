@@ -297,6 +297,11 @@ export type FoodSourceRecordMetadata = {
 	language?: string;
 	languages?: string[];
 	marketCountries?: string[];
+	/**
+	 * Which carbohydrate the label states, judged from the countries of sale:
+	 * `without-fibre` (UK and EU), `with-fibre` (US and Canada) or `unknown`.
+	 */
+	carbohydrateLabelBasis?: "with-fibre" | "without-fibre" | "unknown";
 	revision?: number;
 	schemaVersion?: number;
 	createdAt?: string;

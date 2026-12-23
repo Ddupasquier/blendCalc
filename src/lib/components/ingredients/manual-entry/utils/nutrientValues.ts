@@ -6,6 +6,11 @@ import type {
 import type { FoodNutrient } from "$lib/utils/food/types";
 import type { NutrientValueState } from "$lib/components/ingredients/manual-entry/formTypes";
 import { toFiniteNonnegativeNumber } from "$lib/utils/numbers/finiteNumbers";
+import {
+	statesCarbohydrateWithoutFibre,
+	withDerivedTotalCarbohydrate,
+	withoutDerivedTotalCarbohydrate,
+} from "$lib/utils/food/nutrients/totalCarbohydrate";
 
 export const getManualNutrientValuesById = (values: NutrientValueState) => {
 	const valuesById = new Map<number, number>();
@@ -160,5 +165,10 @@ export const buildSaveNutrients = ({
 		});
 	}
 
-	return [...nutrientsById.values()];
+	// The form holds the figure the pack prints. The Total Carbohydrate the app
+	// shows is worked out here from what is being saved, never carried over.
+	const nutrients = [...nutrientsById.values()];
+	return statesCarbohydrateWithoutFibre(nutrients)
+		? withDerivedTotalCarbohydrate(withoutDerivedTotalCarbohydrate(nutrients))
+		: nutrients;
 };

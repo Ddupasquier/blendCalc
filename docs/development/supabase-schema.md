@@ -684,6 +684,10 @@ Notes:
   `warning` rule is shown to the person entering a label and does nothing else. Fibre
   above carbohydrate is a warning, because UK and EU labels state carbohydrate without
   fibre; every other rule is an error.
+- Sugars, sugar alcohols and starch each have a second rule against `799001`
+  (carbohydrate without fibre) with `requires_parent` false, so a UK or EU pack is
+  checked like with like and a food stated with fibre is not asked for it. See
+  [carbohydrate with and without fibre](normalized-food-nutrients.md#carbohydrate-with-and-without-fibre).
 - Active shared catalog products are checked again inside PostgreSQL before insert or
   update. The canonical snapshot must contain known, unique nutrient IDs, valid
   non-negative values, canonical units, and no violation of an enabled, blocking

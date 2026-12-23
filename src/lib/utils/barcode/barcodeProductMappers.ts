@@ -10,6 +10,7 @@ import {
 	type BarcodeVolumeEquivalent,
 } from "$lib/utils/barcode/servingVolume";
 import {
+	NUTRIENT_IDS,
 	type FoodItem,
 	type FoodFieldProvenance,
 	type FoodFieldSource,
@@ -36,6 +37,7 @@ import {
 } from "$lib/utils/food/ingredients/ingredientStatementNormalization.js";
 import {
 	canonicalizeProductNutrients,
+	getAlternateBasisProductNutrient,
 	getCanonicalProductNutrientId,
 	getProductDataSource,
 	type ProductReferenceCatalog,
@@ -49,6 +51,10 @@ import {
 	parseSourceWeightMeasure,
 } from "$lib/utils/serving/servingAmount";
 import { getNutrientAmountForServingConversion } from "$lib/utils/food/nutrients/foodNutrients";
+import {
+	asCarbohydrateWithoutFibre,
+	getCarbohydrateLabelBasisForMarkets,
+} from "$lib/utils/food/nutrients/totalCarbohydrate";
 import { normalizeFoodServingIdentityLabel } from "$lib/utils/food/servings/foodServings";
 import { canonicalizeProviderServingLabel } from "$lib/utils/food/servings/providerServingLabels";
 import { formatSourceProductName } from "$lib/utils/products/productNameFormatting.js";
@@ -404,6 +410,13 @@ const parseOpenFoodFactsSourceMetadata = (
 						...splitDelimitedValues(product.countries),
 						...(product.countries_tags ?? []),
 					]),
+				}
+			: {}),
+		...(product.countries_tags?.length
+			? {
+					carbohydrateLabelBasis: getCarbohydrateLabelBasisForMarkets(
+						product.countries_tags,
+					),
 				}
 			: {}),
 		...(toOptionalInteger(product.rev) !== undefined
@@ -1003,7 +1016,7 @@ export const mapOpenFoodFactsProduct = (
 	const canonicalServingLabel = canonicalizeProviderServingLabel(
 		product.serving_size ?? "",
 	);
-	const nutrients = mapOpenFoodFactsNutrients(
+	const reportedNutrients = mapOpenFoodFactsNutrients(
 		product.nutriments ?? {},
 		servingWeightGrams,
 		useServingValues,
@@ -1023,6 +1036,19 @@ export const mapOpenFoodFactsProduct = (
 					}
 			: { kind: "mass" as const, quantity: 100, unitKey: "g" },
 	).map((nutrient) => ({ ...nutrient, sourceReference: canonicalBarcode }));
+	// A UK or EU pack states carbohydrate without fibre; a US or Canadian one
+	// includes it. Sold in both, in neither or nowhere recorded: left as reported.
+	const nutrients =
+		getCarbohydrateLabelBasisForMarkets(product.countries_tags) ===
+		"without-fibre"
+			? asCarbohydrateWithoutFibre(
+					reportedNutrients,
+					getAlternateBasisProductNutrient(
+						productReferenceCatalog,
+						NUTRIENT_IDS.CARBS,
+					),
+				)
+			: reportedNutrients;
 	const qualitativeFacts = mapOpenFoodFactsQualitativeNutrients(
 		product.nutriments ?? {},
 		product.nutrition_data_per,

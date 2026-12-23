@@ -5,9 +5,119 @@ import {
 	mapSharedCatalogFood,
 } from "$lib/utils/barcode/barcodeProductMappers";
 import { NUTRIENT_IDS } from "$lib/utils/food/types";
+import type { ProductReferenceCatalog } from "$lib/utils/food/reference/productReferenceCatalog";
 import { productReferenceCatalogFixture } from "../../../fixtures/referenceCatalogs";
 
 describe("barcode product mapping", () => {
+	describe("carbohydrate by country of sale", () => {
+		const catalogWithCarbohydrateWithoutFibre: ProductReferenceCatalog = {
+			...productReferenceCatalogFixture,
+			alternateBasisNutrients: [
+				{
+					canonicalNutrientId: NUTRIENT_IDS.CARBS,
+					nutrientId: NUTRIENT_IDS.CARBS_AVAILABLE,
+					nutrientName: "Carbohydrate",
+					nutrientNumber: "CHOAVL",
+					unitName: "G",
+				},
+			],
+		};
+		const mapProductSoldIn = (
+			countries_tags: string[] | undefined,
+			catalog = catalogWithCarbohydrateWithoutFibre,
+			nutriments: Record<string, number | string> = {
+				"energy-kcal_100g": 350,
+				carbohydrates_100g: 60,
+				fiber_100g: 8,
+				sugars_100g: 20,
+			},
+		) =>
+			mapOpenFoodFactsProduct(
+				{
+					product_name: "Oat Biscuits",
+					nutrition_data_per: "100g",
+					...(countries_tags ? { countries_tags } : {}),
+					nutriments,
+				},
+				"5000168001142",
+				catalog,
+			);
+		const carbohydrateOf = (
+			draft: NonNullable<ReturnType<typeof mapProductSoldIn>>,
+		) =>
+			Object.fromEntries(
+				draft.nutrients
+					.filter((nutrient) =>
+						[NUTRIENT_IDS.CARBS, NUTRIENT_IDS.CARBS_AVAILABLE].includes(
+							nutrient.nutrientId as 1005,
+						),
+					)
+					.map((nutrient) => [nutrient.nutrientId, nutrient.value]),
+			);
+
+		it.each([
+			["the United Kingdom", ["en:united-kingdom"]],
+			["EU countries", ["en:france", "en:spain"]],
+		])(
+			"reads a pack sold in %s as carbohydrate without fibre",
+			(_name, tags) => {
+				const draft = mapProductSoldIn(tags);
+				expect(draft).not.toBeNull();
+				expect(carbohydrateOf(draft!)).toEqual({ 799001: 60, 1005: 68 });
+				expect(
+					draft!.nutrients.find((nutrient) => nutrient.nutrientId === 1005),
+				).toMatchObject({
+					valueStatus: "derived",
+					derivationMethod: "available-carbohydrate-plus-fibre",
+					sourceReference: "05000168001142",
+				});
+				expect(draft!.sourceMetadata).toMatchObject({
+					carbohydrateLabelBasis: "without-fibre",
+				});
+			},
+		);
+
+		it("estimates the total when a UK pack gives no fibre", () => {
+			const draft = mapProductSoldIn(
+				["en:united-kingdom"],
+				catalogWithCarbohydrateWithoutFibre,
+				{ "energy-kcal_100g": 350, carbohydrates_100g: 60 },
+			);
+			expect(carbohydrateOf(draft!)).toEqual({ 799001: 60, 1005: 60 });
+			expect(
+				draft!.nutrients.find((nutrient) => nutrient.nutrientId === 1005),
+			).toMatchObject({ valueStatus: "estimated" });
+		});
+
+		it.each([
+			["the United States", ["en:united-states"], "with-fibre"],
+			["both kinds of market", ["en:united-states", "en:france"], "unknown"],
+			["another country", ["en:australia"], "unknown"],
+		])("keeps the figure as reported for %s", (_name, tags, basis) => {
+			const draft = mapProductSoldIn(tags);
+			expect(carbohydrateOf(draft!)).toEqual({ 1005: 60 });
+			expect(draft!.sourceMetadata).toMatchObject({
+				carbohydrateLabelBasis: basis,
+			});
+		});
+
+		it("keeps the figure and records no basis when no country is given", () => {
+			const draft = mapProductSoldIn(undefined);
+			expect(carbohydrateOf(draft!)).toEqual({ 1005: 60 });
+			expect(draft!.sourceMetadata ?? {}).not.toHaveProperty(
+				"carbohydrateLabelBasis",
+			);
+		});
+
+		it("keeps the figure when the catalog defines no nutrient without fibre", () => {
+			const draft = mapProductSoldIn(
+				["en:united-kingdom"],
+				productReferenceCatalogFixture,
+			);
+			expect(carbohydrateOf(draft!)).toEqual({ 1005: 60 });
+		});
+	});
+
 	it("retains every reviewed nutrient reported for UPC 00030000581728", () => {
 		const draft = mapOpenFoodFactsProduct(
 			{

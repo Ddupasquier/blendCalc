@@ -15,7 +15,7 @@ describe("nutrient catalog search", () => {
 	it("offers one carbohydrate: a nutrient that is only another basis is left out", () => {
 		const withoutFibre = {
 			id: 799001,
-			label: "Carbohydrate, available",
+			label: "Carbohydrate",
 			unit: "g",
 			nutrientNumber: "CHOAVL",
 		};

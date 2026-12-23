@@ -153,6 +153,45 @@ describe("sparse alcohol barcode form state", () => {
 		expect(message).toContain("Missing values remain unknown");
 	});
 
+	it("shows a UK pack's carbohydrate as printed and leaves the derived total out", () => {
+		const nutrient = (nutrientId: number, value: number, extra = {}) => ({
+			nutrientId,
+			nutrientName: `Nutrient ${nutrientId}`,
+			nutrientNumber: String(nutrientId),
+			unitName: "g",
+			value,
+			...extra,
+		});
+		const state = getBarcodeDraftState(
+			makeSparseDraft({
+				source: "open-food-facts",
+				nutrients: [
+					nutrient(799001, 60),
+					nutrient(1079, 8),
+					nutrient(1005, 68, {
+						valueStatus: "derived",
+						derivationMethod: "available-carbohydrate-plus-fibre",
+					}),
+				],
+				reportedNutrientIds: [799001, 1079],
+			}),
+		);
+		expect(state.manualNutrientValues).toEqual({ 799001: 60, 1079: 8 });
+		expect(state.importedNutrients.map((item) => item.nutrientId)).toEqual([
+			799001, 1079,
+		]);
+
+		// A US pack's reported total stays on the form.
+		const usState = getBarcodeDraftState(
+			makeSparseDraft({
+				source: "open-food-facts",
+				nutrients: [nutrient(1005, 60), nutrient(1079, 8)],
+				reportedNutrientIds: [1005, 1079],
+			}),
+		);
+		expect(usState.manualNutrientValues).toEqual({ 1005: 60, 1079: 8 });
+	});
+
 	it("counts every accepted value for the investigated UPC without naming form steps", () => {
 		const macroIds = [
 			1008, 1003, 1004, 1005, 1079, 2000, 1235, 1093, 1258, 1257, 1293, 1292,
