@@ -50,8 +50,11 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   Both use the same recipe state, serving conversion, nutrition calculation, recovery
   and save review; the guest calculator has its own simpler page, described in
   [Guest Calculator](mix.md#guest-calculator). Guest admission is an explicit set of
-  calculator routes, not a blanket permission for every `/mix/*` path. Public
-  availability does not make private workspace routes indexable.
+  calculator routes, not a blanket permission for every `/mix/*` path. The exact
+  address `/mix` is indexable (owner decision, December 22, 2026), with its own
+  title "Recipe Nutrition Calculator" and description; a crawler only ever receives
+  the guest calculator there. Every nested `/mix/*` address and every other
+  workspace route stays `noindex`.
 - Guests can search permitted catalog foods, enter label facts and experiment without
   creating a cloud recipe, personal food collection, profile or hidden account. Public
   reads hydrate only the allowed food/reference projection; Fridge, Shopping, Saved,
@@ -100,8 +103,8 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   who makes blendCalc, where its numbers come from and their limits, how the service is
   paid for, and how to get in touch. About, the privacy notice, the terms and the guide
   corrections line all show `contact@moderncraft.build`.
-- The landing page, `/guides`, the five guides and `/about` are the indexable routes in
-  the canonical sitemap. The retired `/demo` address answers with a permanent `308`
+- The landing page, `/mix`, `/guides`, the five guides and `/about` are the indexable
+  routes in the canonical sitemap. The retired `/demo` address answers with a permanent `308`
   redirect to the homemade recipe guide. Nested or similarly prefixed paths of these
   addresses do not inherit public admission.
 - `/guides/homemade-recipe-nutrition` is the canonical guide for calculating the

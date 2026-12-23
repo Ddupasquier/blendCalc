@@ -34,6 +34,35 @@ test("the signed-out root exposes the complete public search contract", async ({
 	});
 });
 
+test("the guest calculator is indexable and its overlays are not", async ({
+	page,
+}) => {
+	const response = await page.goto("/mix?campaign=ignored");
+
+	expect(response?.status()).toBe(200);
+	expect(response?.headers()["x-robots-tag"]).toBeUndefined();
+	await waitForAppReady(page);
+	await expect(page).toHaveTitle("Recipe Nutrition Calculator · blendCalc");
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+		"content",
+		"index,follow,max-image-preview:large",
+	);
+	await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+		"href",
+		"https://www.blendcalc.food/mix",
+	);
+	await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+		"content",
+		/^Add foods by search, barcode or label/,
+	);
+
+	const overlayResponse = await page.request.get("/mix/ingredients/add");
+	expect(overlayResponse.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+	expect(await overlayResponse.text()).toMatch(
+		/<meta name="robots" content="noindex,nofollow"\s*\/?>/,
+	);
+});
+
 test("private, API, auth, and missing surfaces fail closed", async ({
 	page,
 }) => {
@@ -80,8 +109,9 @@ test("robots and sitemap expose only the intended public routes", async ({
 		"application/xml",
 	);
 	const sitemap = await sitemapResponse.text();
-	expect(sitemap.match(/<url>/g)).toHaveLength(8);
+	expect(sitemap.match(/<url>/g)).toHaveLength(9);
 	expect(sitemap).toContain("<loc>https://www.blendcalc.food/</loc>");
+	expect(sitemap).toContain("<loc>https://www.blendcalc.food/mix</loc>");
 	expect(sitemap).toContain("<loc>https://www.blendcalc.food/guides</loc>");
 	expect(sitemap).toContain(
 		"<loc>https://www.blendcalc.food/guides/homemade-recipe-nutrition</loc>",

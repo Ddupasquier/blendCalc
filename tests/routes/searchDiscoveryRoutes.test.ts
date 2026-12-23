@@ -24,8 +24,10 @@ describe("public search discovery routes", () => {
 			"application/xml; charset=utf-8",
 		);
 		expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
-		expect(xml.match(/<url>/g)).toHaveLength(8);
+		expect(xml.match(/<url>/g)).toHaveLength(9);
 		expect(xml).toContain("<loc>https://www.blendcalc.food/</loc>");
+		expect(xml).toContain("<loc>https://www.blendcalc.food/mix</loc>");
+		expect(xml).not.toContain("https://www.blendcalc.food/mix/");
 		expect(xml).toContain("<loc>https://www.blendcalc.food/guides</loc>");
 		expect(xml).toContain(
 			"<loc>https://www.blendcalc.food/guides/homemade-recipe-nutrition</loc>",
