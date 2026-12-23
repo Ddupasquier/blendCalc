@@ -197,7 +197,7 @@ describe("blendCalcAPI v1 route responses", () => {
 	it("returns the same public result for withheld and absent products", async () => {
 		mocks.readBlendCalcAPIV1ProductByBarcode.mockResolvedValue(null);
 		const responses = await Promise.all(
-			["00021130493609", "00000000000000"].map((barcode) =>
+			["00021130493609", "00099999999990"].map((barcode) =>
 				getProduct({
 					locals: createLocals(),
 					params: { barcode },
