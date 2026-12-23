@@ -256,7 +256,9 @@ the authenticated root layout load resolves `profiles.appearance_theme`, and the
 `handle` hook renders the document with it and writes the cookie onto that same
 response. A load that answers a data request first, such as the signed-in `/`
 redirect, leaves the write to the next request. Invalid or missing values resolve to
-the device theme.
+the device theme. Like the app's other cookies, it is `Secure` only when the request
+arrived over HTTPS, so every engine also stores it on the plain-HTTP local and test
+origins.
 
 Profile-image policy acceptances preserve upload consent, while
 `profile_image_reports` owns private, exact-image report and review history. Ordinary

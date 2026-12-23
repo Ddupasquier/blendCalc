@@ -49,10 +49,13 @@ export const applyThemePreference = (
 	return resolvedTheme;
 };
 
-export const getThemePreferenceCookieOptions = (secure: boolean) => ({
+// Secure follows the request's scheme, as the app's other cookies do. A browser
+// may refuse a Secure cookie that arrives over plain HTTP, and WebKit does so
+// even on localhost, which would leave a stale theme in place there.
+export const getThemePreferenceCookieOptions = (url: URL) => ({
 	path: "/",
 	httpOnly: false,
 	sameSite: "lax" as const,
-	secure,
+	secure: url.protocol === "https:",
 	maxAge: 60 * 60 * 24 * 365,
 });

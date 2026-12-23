@@ -48,6 +48,29 @@ const scrollIngredientListAwayFromTop = async (page: Page) => {
 	await waitForIngredientListLayoutToSettle(page);
 };
 
+// A card the scroll left completely in view. Starting a selection on a clipped
+// card first scrolls it into view, and engines place it differently: Firefox
+// centers it, which returns a list this short to the top.
+const fullyVisibleIngredientCard = async (page: Page) => {
+	const list = ingredientList(page);
+	const cardIndex = await list.evaluate((element) => {
+		const listBounds = element.getBoundingClientRect();
+		const fullyVisibleIndexes = Array.from(
+			element.querySelectorAll<HTMLElement>(".saved-ingredient-card"),
+		).flatMap((card, index) => {
+			const bounds = card.getBoundingClientRect();
+			return bounds.top >= listBounds.top && bounds.bottom <= listBounds.bottom
+				? [index]
+				: [];
+		});
+		return (
+			fullyVisibleIndexes[Math.floor(fullyVisibleIndexes.length / 2)] ?? -1
+		);
+	});
+	expect(cardIndex).toBeGreaterThanOrEqual(0);
+	return list.locator(".saved-ingredient-card").nth(cardIndex);
+};
+
 // On phones the compact header slides away or back after the list scrolls,
 // which resizes the list over several frames, so a snapshot is comparable only
 // once the list geometry and scroll offset have stopped moving.
@@ -189,10 +212,7 @@ test("Manual Entry preserves loaded Shopping List cards, selection, and scroll p
 	await revealAnotherIngredientPage(page);
 	await scrollIngredientListAwayFromTop(page);
 
-	await startIngredientSelection(
-		page,
-		ingredientList(page).locator(".saved-ingredient-card").nth(4),
-	);
+	await startIngredientSelection(page, await fullyVisibleIngredientCard(page));
 	await waitForIngredientListLayoutToSettle(page);
 	const expectedSnapshot = await readIngredientListSnapshot(page);
 	expect(expectedSnapshot.activeTabLabel).toContain("Shopping List");

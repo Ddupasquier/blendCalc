@@ -40,12 +40,22 @@ describe("theme preference", () => {
 	});
 
 	it("uses a durable, non-HttpOnly preference cookie", () => {
-		expect(getThemePreferenceCookieOptions(true)).toEqual({
+		expect(
+			getThemePreferenceCookieOptions(
+				new URL("https://www.blendcalc.food/mix"),
+			),
+		).toEqual({
 			path: "/",
 			httpOnly: false,
 			sameSite: "lax",
 			secure: true,
 			maxAge: 31_536_000,
 		});
+	});
+
+	it("keeps the preference cookie storable on a plain HTTP origin", () => {
+		expect(
+			getThemePreferenceCookieOptions(new URL("http://localhost:5174/mix")),
+		).toMatchObject({ secure: false });
 	});
 });
