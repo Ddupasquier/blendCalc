@@ -629,7 +629,7 @@ Both lists share the same card and list behavior:
 - Cards show the accepted image or centered category symbol in the shared left circle,
   beside an inset body with title, category, and meaningful actions. Images stay fully
   opaque inside the circle. Warning frames are strongest on the right edge and fade
-  toward the left, distinct from the subtle gold Favorite ring; neither changes image
+  toward the left, distinct from the bright gold Favorite ring; neither changes image
   placement or exposes provider rank.
 - Missing-image symbols come from the shared database catalog. A reviewed category
   selects the broad symbol family, then the canonical food name may select a more
@@ -661,8 +661,8 @@ Both lists share the same card and list behavior:
 
 Saved food cards and Favorite foods expose a named Favorite/Remove favorite row in
 their `…` menu; Food check details retain the compact outlined/filled star. Both use
-the same pressed state and mutation owner. A confirmed Favorite adds a 3px gold ring with a thin surface-colored separator
-to the card's circular media. Selection-only search/chooser cards do not gain a menu;
+the same pressed state and mutation owner. A confirmed Favorite adds a 3px bright gold ring, with a darker outer edge in the
+light theme and a thin surface-colored separator, to the card's circular media. Selection-only search/chooser cards do not gain a menu;
 known Favorite state may still provide the ring and an accessible status description.
 Unknown public state creates no status request per card.
 

@@ -58,6 +58,11 @@ test(
 					(element) => getComputedStyle(element, "::after").borderTopWidth,
 				),
 			).toBe("2px");
+			expect(
+				await media.evaluate(
+					(element) => getComputedStyle(element, "::before").borderTopWidth,
+				),
+			).toBe("0px");
 			await card
 				.getByRole("button", {
 					name: `Open actions for ${food.description}`,
@@ -87,6 +92,15 @@ test(
 					(element) => getComputedStyle(element, "::after").outlineWidth,
 				),
 			).toBe("1px");
+			// In the light theme the ring's outer edge is darker than its bright band.
+			const favoriteRing = await media.evaluate((element) => ({
+				band: getComputedStyle(element, "::after").borderTopColor,
+				edge: getComputedStyle(element, "::before").borderTopColor,
+				edgeWidth: getComputedStyle(element, "::before").borderTopWidth,
+			}));
+			expect(favoriteRing.edgeWidth).toBe("1px");
+			expect(favoriteRing.band).toBe("rgb(255, 214, 10)");
+			expect(favoriteRing.edge).toBe("rgb(168, 119, 0)");
 			await page.keyboard.press("Escape");
 			await expect(menu).toBeHidden();
 			await expect(
