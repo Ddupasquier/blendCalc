@@ -582,6 +582,8 @@ export const NUTRIENT_IDS = {
 	CALORIES: 1008,
 	PROTEIN: 1003,
 	CARBS: 1005,
+	/** Carbohydrate without fibre, as UK and EU sources and labels state it. */
+	CARBS_AVAILABLE: 799001,
 	FAT: 1004,
 	ALCOHOL: 1018,
 	FIBER: 1079,

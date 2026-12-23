@@ -11914,6 +11914,10 @@ export type Database = {
 				Args: { p_food_id: number };
 				Returns: Json;
 			};
+			restate_cofid_carbohydrate_by_weight: {
+				Args: { p_dataset_key: string };
+				Returns: number;
+			};
 			restore_mix_state: {
 				Args: {
 					p_expected_state_token: string;

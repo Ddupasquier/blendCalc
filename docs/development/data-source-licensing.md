@@ -360,6 +360,10 @@ Dataset reference: [UK Composition of Foods Integrated Dataset 2021](https://www
   policy evidence and limitations.
 - Source food/nutrient identifiers and source basis are retained. Records whose basis is
   per 100 ml remain identified as such instead of being silently converted to per 100 g.
+- Starch, sugar and carbohydrate values are adapted, as the licence permits: CoFID
+  publishes them as monosaccharide equivalents and blendCalc restates them as grams by
+  weight. Each restated value is marked as derived and keeps the published figure
+  beside it, so the adaptation is never presented as the provider's own number.
 - Import preflight refuses duplicate food codes or conflicting worksheet identities
   before replacement. Legal permission does not resolve source identity ambiguity;
   corrected source evidence must be reviewed rather than inventing a code or selecting

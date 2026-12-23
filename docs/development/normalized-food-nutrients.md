@@ -154,6 +154,38 @@ embedded snapshot, invent zeroes, or copy values from a similar food. Migration 
 backfill work must populate applicable rows before readers depend on a new normalized
 field.
 
+### Carbohydrate With And Without Fibre
+
+Sources state carbohydrate on two bases. US and Canadian sources and labels include
+fibre (`1005`, Total Carbohydrate). UK and EU sources and labels leave it out; that is
+a different nutrient, stored as `799001` (Carbohydrate, available). The app shows one
+Carbs figure:
+
+- A reported Total Carbohydrate is used as it is.
+- A food with only the figure without fibre gets Total Carbohydrate added at the read
+  boundary (`withDerivedTotalCarbohydrate`), so every food has one Carbs figure and
+  recipe totals add like with like. With a known fibre amount on the same basis the
+  total is their sum, marked `derived` with the method
+  `available-carbohydrate-plus-fibre`. With fibre unknown the total is the figure
+  without fibre, marked `estimated` with the method
+  `available-carbohydrate-fibre-unknown`, because the true total is at least that much.
+- The `alternate_basis` row in `nutrient_equivalences` makes the figure without fibre
+  count as Carbs wherever a food has no total, and keeps it from being listed a second
+  time beside one. It applies whichever source the value came from, because a saved
+  copy of a food does not keep the source tag of each nutrient.
+
+UK CoFID additionally publishes starch, sugars and carbohydrate as monosaccharide
+equivalents, which weigh more than the carbohydrate itself (white sugar is published as
+105 g per 100 g). `restate_cofid_carbohydrate_by_weight` restates them by weight:
+starch divided by 1.10; sucrose, lactose and maltose divided by 1.05; glucose, fructose
+and galactose unchanged. Total sugars and carbohydrate lose exactly what their measured
+components lost. Each restated row keeps the published figure in
+`metadata.sourceAmountPer100g`, records `sourceExpression` and `derivationMethod`, and
+reads as a `derived` value. Total sugars with no measured sugar breakdown cannot be
+split; they keep the published figure and are marked
+`not-converted-no-sugar-breakdown`. The import calls the function after loading the
+published values and before the dataset goes live, and running it again changes nothing.
+
 Saved recipes intentionally retain their embedded composition snapshots. Loading a saved recipe
 continues to reproduce what the user saved rather than silently changing historical
 recipe nutrition when catalog data changes.

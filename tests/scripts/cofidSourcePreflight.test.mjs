@@ -314,6 +314,10 @@ describe("actual CoFID entrypoint refusal ordering", () => {
 	const databaseFixture = (nutrientCount = 9) => {
 		const events = [];
 		const client = {
+			async rpc(name, args) {
+				events.push({ rpc: name, args });
+				return { data: 3, error: null };
+			},
 			from(table) {
 				const chain = {
 					select(_columns, options) {
@@ -373,6 +377,16 @@ describe("actual CoFID entrypoint refusal ordering", () => {
 			food_count: 1,
 			nutrient_value_count: 9,
 		});
+		// Carbohydrate is restated by weight before the counts are checked or the
+		// dataset goes live.
+		const restatement = events.findIndex(
+			(event) => event.rpc === "restate_cofid_carbohydrate_by_weight",
+		);
+		expect(events[restatement].args).toEqual({ p_dataset_key: "cofid-2021" });
+		expect(restatement).toBeGreaterThan(-1);
+		expect(restatement).toBeLessThan(
+			events.indexOf("count:generic_food_nutrients"),
+		);
 	});
 	it("dry-run performs neither discard, live writes, count reconciliation nor activation", async () => {
 		const { client, events } = databaseFixture();

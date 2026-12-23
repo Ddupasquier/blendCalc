@@ -275,6 +275,18 @@ for (const { sheet, data } of nutrientSheets) {
 }
 await nutrientWriter.finish();
 
+// CoFID publishes carbohydrate as monosaccharide equivalents. The database owns the
+// restatement by weight and keeps each published figure beside the restated one.
+let carbohydrateValuesRestatedByWeight = 0;
+if (!dryRun) {
+	const { data, error } = await supabase.rpc(
+		"restate_cofid_carbohydrate_by_weight",
+		{ p_dataset_key: DATASET_KEY },
+	);
+	if (error) throw error;
+	carbohydrateValuesRestatedByWeight = data ?? 0;
+}
+
 if (nutrientValueCount !== sourceCounts.distinctNutrientCount) {
 	throw new Error(
 		"CoFID prepared nutrient counts disagree with source preflight; activation refused.",
@@ -295,6 +307,7 @@ const summary = {
 	inputNutrientValues: sourceCounts.inputNutrientCount,
 	persistedNutrientValues: persistedCounts?.nutrients ?? null,
 	traceValues: traceValueCount,
+	carbohydrateValuesRestatedByWeight,
 	presentUnquantifiedValues: unquantifiedValueCount,
 	unmappedObservedTags: observedUnmappedTags.size,
 	invalidValues: invalidValueCount,

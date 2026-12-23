@@ -9,6 +9,7 @@ import type {
 	FoodNutrientValueStatus,
 	FoodServing,
 } from "$lib/utils/food/types";
+import { withDerivedTotalCarbohydrate } from "$lib/utils/food/nutrients/totalCarbohydrate";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const GENERIC_FOOD_SEARCH_LIMIT = 100;
@@ -27,6 +28,7 @@ type GenericNutrientRow = {
 	valueStatus?: string | null;
 	mappingMethod?: string | null;
 	mappingReviewReference?: string | null;
+	derivationMethod?: string | null;
 	sourceUpdatedAt?: string | null;
 	metadata?: Json;
 };
@@ -133,6 +135,7 @@ const mapNutrients = (
 				? undefined
 				: Number(row.standardError);
 		const valueQualifier = getGenericValueQualifier(row);
+		const derivationMethod = getGenericDerivationMethod(row);
 		return [
 			{
 				nutrientId,
@@ -144,17 +147,20 @@ const mapNutrients = (
 					measurementBasis === "per_100ml"
 						? { kind: "volume" as const, quantity: 100, unitKey: "ml" }
 						: { kind: "mass" as const, quantity: 100, unitKey: "g" },
-				valueOrigin:
-					valueQualifier === "source-estimate"
+				valueOrigin: derivationMethod
+					? ("derived" as const)
+					: valueQualifier === "source-estimate"
 						? ("estimated" as const)
 						: ("reported" as const),
-				valueStatus:
-					valueQualifier === "source-estimate"
+				valueStatus: derivationMethod
+					? ("derived" as const)
+					: valueQualifier === "source-estimate"
 						? ("estimated" as const)
 						: value === 0
 							? ("reported-zero" as const)
 							: ("reported" as const),
 				...(valueQualifier ? { valueQualifier } : {}),
+				...(derivationMethod ? { derivationMethod } : {}),
 				standardError:
 					Number.isFinite(standardError) && Number(standardError) >= 0
 						? standardError
@@ -185,10 +191,16 @@ const getGenericValueQualifier = (
 	return undefined;
 };
 
+/** Set when the stored amount restates the published one, as for UK carbohydrate. */
+const getGenericDerivationMethod = (
+	row: GenericNutrientRow,
+): string | undefined => row.derivationMethod?.trim() || undefined;
+
 const mapGenericValueStatus = (
 	row: GenericNutrientRow,
 ): FoodNutrientValueStatus => {
 	if (row.valueStatus === "measured") {
+		if (getGenericDerivationMethod(row)) return "derived";
 		if (getGenericValueQualifier(row) === "source-estimate") return "estimated";
 		return Number(row.value) === 0 ? "reported-zero" : "reported";
 	}
@@ -252,6 +264,9 @@ const mapNutrientSourceReview = (
 			...(row.mappingReviewReference?.trim()
 				? { mappingReviewReference: row.mappingReviewReference.trim() }
 				: {}),
+			...(getGenericDerivationMethod(row)
+				? { derivationMethod: getGenericDerivationMethod(row) }
+				: {}),
 			source: sourceKey,
 			sourceReference,
 		};
@@ -302,11 +317,13 @@ export const searchGenericFoods = async (
 			row.source_food_key,
 		);
 		const sourceKey = row.source_key as GenericFoodSource;
-		const foodNutrients = mapNutrients(
-			asRecordArray<GenericNutrientRow>(row.nutrients),
-			sourceKey,
-			sourceReference,
-			row.measurement_basis,
+		const foodNutrients = withDerivedTotalCarbohydrate(
+			mapNutrients(
+				asRecordArray<GenericNutrientRow>(row.nutrients),
+				sourceKey,
+				sourceReference,
+				row.measurement_basis,
+			),
 		);
 		const nutrientSourceReview = mapNutrientSourceReview(
 			asRecordArray<GenericNutrientRow>(row.nutrients),

@@ -867,6 +867,11 @@ Notes:
 - Runtime barcode mapping resolves enabled `nutrient_equivalences` before form
   autofill, so source aliases such as USDA `1085` cannot bypass the canonical Total Fat
   field. Exact canonical rows take precedence if a response contains both forms.
+- A `nutrient_equivalences` row with relation `alternate_basis` is not an alias. It
+  names a different, app-defined nutrient that stands in for the canonical one when a
+  food has no value for it, whichever source the value came from, as carbohydrate
+  without fibre does for Total Carbohydrate. See
+  [carbohydrate with and without fibre](normalized-food-nutrients.md#carbohydrate-with-and-without-fibre).
 - Enabled mappings are reviewed identity decisions, not name-similarity decisions.
   Exact provider nutrient IDs, reviewed source keys, and approved dataset identities
   retain review evidence. Taxonomy/name similarity remains disabled and pending until
@@ -2679,6 +2684,12 @@ rows. The application splits canonical measured values into `foodNutrients` and 
 all source rows in the review-only `nutrientSourceReview` contract. The prior ranked
 search implementation is private so browser roles cannot bypass the wrapper or query
 raw generic tables directly.
+
+`restate_cofid_carbohydrate_by_weight(dataset_key)` restates a CoFID dataset's starch,
+sugar and carbohydrate rows from monosaccharide equivalents to grams by weight and
+keeps each published figure in the row's metadata. Only the service role may run it;
+the CoFID import does so before activation. The rules belong to
+[carbohydrate with and without fibre](normalized-food-nutrients.md#carbohydrate-with-and-without-fibre).
 
 The current provider capability and intake-state inventory belongs in
 [`api-structures/source-data-inventory.md`](api-structures/source-data-inventory.md);

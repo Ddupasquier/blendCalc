@@ -453,7 +453,9 @@ CoFID validates the complete source identity set before creating a database clie
 deactivating/deleting an existing dataset. Duplicate food codes, inconsistent worksheet
 food identities and repeated nutrient keys refuse; no arrival-order winner or synthetic
 source code is chosen. After live writes, exact dataset-scoped food/nutrient counts must
-match preflight before activation. Dry runs report input/distinct counts, not persisted
+match preflight before activation. Before that check, a live run asks the database to
+restate carbohydrate values by weight (`restate_cofid_carbohydrate_by_weight`); the
+summary reports how many values changed. Dry runs report input/distinct counts, not persisted
 counts; after source validation they still read the configured approval/mapping registry.
 Later write failures are not an atomic rollback of the existing replacement workflow.
 
