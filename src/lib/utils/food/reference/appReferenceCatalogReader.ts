@@ -98,7 +98,7 @@ export const readAppReferenceCatalog = async (
 		supabase
 			.from("nutrient_equivalences")
 			.select(
-				"canonical_nutrient_id, source_nutrient_id, source_nutrient_number, source_key",
+				"canonical_nutrient_id, source_nutrient_id, source_nutrient_number, source_key, relation",
 			)
 			.eq("enabled", true),
 		supabase
@@ -173,9 +173,9 @@ export const readAppReferenceCatalog = async (
 		"mix_popular",
 	]);
 	const nutrientDisplayProfiles = (profilesResult.data ?? []).map((profile) => {
-		if (!validPurposes.has(
-			profile.purpose as NutrientDisplayProfile["purpose"],
-		)) {
+		if (
+			!validPurposes.has(profile.purpose as NutrientDisplayProfile["purpose"])
+		) {
 			throw new Error(
 				`Unsupported nutrient display purpose ${profile.purpose}.`,
 			);
@@ -251,6 +251,8 @@ export const readAppReferenceCatalog = async (
 			sourceNutrientId: row.source_nutrient_id,
 			sourceNutrientNumber: row.source_nutrient_number,
 			sourceKey: row.source_key,
+			relation: row.relation as
+				"equivalent" | "legacy_alias" | "alternate_basis",
 		})),
 		mixGoalTemplates: (templatesResult.data ?? []).map((template) => {
 			const version = template.current_version_id

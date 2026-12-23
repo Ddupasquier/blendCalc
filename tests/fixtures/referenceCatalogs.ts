@@ -194,6 +194,13 @@ export const appReferenceCatalogFixture: AppReferenceCatalog = {
 	],
 	nutrientEquivalences: [
 		{
+			canonicalNutrientId: NUTRIENT_IDS.CARBS,
+			sourceNutrientId: NUTRIENT_IDS.CARBS_AVAILABLE,
+			sourceNutrientNumber: null,
+			sourceKey: "uk-cofid",
+			relation: "alternate_basis",
+		},
+		{
 			canonicalNutrientId: NUTRIENT_IDS.CALORIES,
 			sourceNutrientId: 2047,
 			sourceNutrientNumber: null,

@@ -26,6 +26,12 @@ type NutrientEquivalence = {
 	sourceNutrientId: number | null;
 	sourceNutrientNumber: string | null;
 	sourceKey: string;
+	/**
+	 * `alternate_basis` names a different, app-defined nutrient that stands in for the
+	 * canonical one, whichever source the value came from. Other relations are one
+	 * source's aliases.
+	 */
+	relation?: "equivalent" | "legacy_alias" | "alternate_basis";
 };
 
 export type MixRuntimeConfiguration = {
