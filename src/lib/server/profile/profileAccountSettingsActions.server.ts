@@ -1,4 +1,3 @@
-import { dev } from "$app/env";
 import { fail, type RequestEvent } from "@sveltejs/kit";
 import {
 	saveCurrentUserAppearanceTheme,
@@ -36,7 +35,7 @@ type ProfileAccountSettingsActionEvent = Pick<
 >;
 type ProfileAppearanceActionEvent = Pick<
 	RequestEvent,
-	"locals" | "request" | "cookies"
+	"locals" | "request" | "cookies" | "url"
 >;
 
 const getProfileFormValues = (formData: FormData) => ({
@@ -128,6 +127,7 @@ export const saveProfileAppearance = async ({
 	locals,
 	request,
 	cookies,
+	url,
 }: ProfileAppearanceActionEvent) => {
 	await requireAuthenticatedProfileUser(locals);
 	const formData = await readLimitedFormData(
@@ -156,7 +156,7 @@ export const saveProfileAppearance = async ({
 	cookies.set(
 		THEME_PREFERENCE_COOKIE,
 		appearanceTheme,
-		getThemePreferenceCookieOptions(!dev),
+		getThemePreferenceCookieOptions(url),
 	);
 
 	return {
