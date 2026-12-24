@@ -7,7 +7,7 @@ const APP_CONTACT_EMAIL = "support@blendcalc.food";
 /** ModernCraft LLC's contact address, shown to visitors on About, privacy, terms and guides. */
 export const MODERNCRAFT_CONTACT_EMAIL = "contact@moderncraft.build";
 export const APP_DESCRIPTION =
-	"Calculate recipe nutrition from your food labels without an account. Sign in to find foods, organize ingredients, and save recipes.";
+	"Calculate recipe nutrition without an account: search for foods or type in a label and see the whole recipe and each serving. Sign in to save recipes.";
 export const APP_SOCIAL_PREVIEW_URL = `${APP_PRODUCTION_ORIGIN}/social-preview.png?v=20260831`;
 export const APP_SOCIAL_PREVIEW_ALT = `${APP_NAME} preview for food organization, nutrition, recalls, allergens, dietary details, and recipes`;
 export const APP_USER_AGENT = `${APP_NAME}/${APP_VERSION} (${APP_CONTACT_EMAIL})`;
