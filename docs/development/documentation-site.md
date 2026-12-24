@@ -6,6 +6,16 @@ ownership in [Repository scripts](../../scripts/README.md), and each subject in 
 existing guide. Private workspace files, personal notes and environment values never
 enter the build.
 
+## Quick Navigation
+
+| Need                             | Section                                                       |
+| -------------------------------- | ------------------------------------------------------------- |
+| Preview the site                 | [Preview Locally](#preview-locally)                           |
+| Add, move or classify a page     | [Add Or Organize A Page](#add-or-organize-a-page)             |
+| Change the home, menus or search | [Presentation Ownership](#presentation-ownership)             |
+| Run the checks                   | [Verify The Site](#verify-the-site)                           |
+| Publish to GitHub Pages          | [Prepare A GitHub Pages Build](#prepare-a-github-pages-build) |
+
 ## Preview Locally
 
 Use Node.js 24 and install the committed dependencies. No application credentials or
@@ -33,7 +43,9 @@ to terminate another process; pass `--port 4179` to choose an unused one.
    New, unclassified Markdown fails the build rather than publishing automatically.
    Add a public page's source, stable route, friendly label and short description to
    `config/documentation/navigation.mjs`. The registry supplies both sidebars, page
-   metadata, reading order and search labels.
+   metadata, reading order and search labels. It also names the user guide sections
+   that the menus and the homepage offer as tasks; a task whose heading no longer
+   exists fails the build.
 3. Keep links in source Markdown relative to the repository. The builder maps public
    Markdown to site routes, checks local anchors, and links other tracked source files
    to GitHub. A published section may not link to a repository-only guide; the build
@@ -53,9 +65,13 @@ The build rejects unlisted public Markdown, missing targets, duplicate routes an
 broken generated anchors. Explicit HTML IDs and GitHub-style duplicate heading suffixes
 are preserved. Executable HTML and inline event handlers are rejected.
 
-User help leads the navigation. Selected architecture, app-behavior, design, nutrition,
-provenance and API references live under **For developers**; that heading does not imply
-the API is publicly available. Its existing availability guidance remains authoritative.
+User help leads the navigation: the calculator, the welcome page, the user guide and the
+guide's sections offered by name as tasks. Selected architecture, app-behavior, design,
+nutrition, provenance and API references wait behind one collapsed **For developers**
+entry in both menus and on the homepage. The entry is a native disclosure, so it opens
+without JavaScript, and it stays open in the menus while one of its pages is being read.
+That heading does not imply the API is publicly available. Its existing availability
+guidance remains authoritative.
 Mixed reference documents use reviewed section allowlists in the same registry. Internal
 runbooks are excluded from the rendered body, outline and search without editing the
 source document. Links to omitted sections open the original GitHub heading instead.
@@ -80,9 +96,21 @@ self-hosted from pinned font packages, including their license files. Small
 documentation-only shadows are permitted; the application remains shadow-free. Green
 text uses a stronger contrast-safe shade instead of the button fill color.
 
-The homepage leads with first-use app tasks and the user guide. Contributor setup
-appears after the guide directory, with deeper development references in their own
-navigation group. The repository README remains the local setup owner.
+The homepage leads with the calculator and the first recipe, then lists the user guide's
+other sections as tasks. Developer references follow behind the collapsed entry, beside a
+link to the repository README's setup section. The README remains the local setup owner:
+the site links to its commands and never repeats them.
+
+Reading order stays with its audience. The user guide ends with a link to the calculator
+rather than the first developer reference, and developer references follow one another.
+
+Search holds one entry for each page and each section. User help is listed first, and
+developer matches follow as one group under the **For developers** heading. Tables that
+only repeat a page's navigation are not indexed. Each search suggested in the search box
+must find user help; `tests/config/documentationSite.test.ts` checks that.
+
+The not-found page is the homepage under its own title, heading and message, so a
+mistyped address still offers the calculator, the tasks and search.
 
 The header version comes from `package.json` at build time. Do not type release numbers
 into the shell or navigation.
@@ -98,8 +126,9 @@ npm run format:check
 
 The docs browser suite starts its own preview on port 4179; leave that port free.
 It uses the existing Chromium, Firefox and WebKit installations without application
-Auth or a database. Its projects cover desktop, 390px mobile and tablet layouts. The
-ordinary application browser suite remains separate.
+Auth or a database. Its projects cover desktop, 390px mobile and tablet layouts, and one
+test in each project runs with JavaScript turned off. The ordinary application browser
+suite remains separate.
 
 ## Prepare A GitHub Pages Build
 

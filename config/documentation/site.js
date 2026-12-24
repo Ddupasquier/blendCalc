@@ -62,6 +62,10 @@ for (const dialog of document.querySelectorAll("dialog")) {
 const menuToggle = document.querySelector(".menu-toggle");
 const drawer = document.querySelector(".mobile-drawer");
 menuToggle.addEventListener("click", () => openDialog(drawer, menuToggle));
+// A task on the page being read only scrolls, so a followed link closes the drawer itself.
+drawer.addEventListener("click", (event) => {
+	if (event.target.closest("a")) drawer.close();
+});
 matchMedia("(min-width: 1024px)").addEventListener("change", (event) => {
 	if (event.matches && drawer.open) drawer.close();
 });
@@ -126,12 +130,23 @@ const updateResults = () => {
 			};
 		})
 		.filter(({ score }) => score > 0)
-		.sort((a, b) => b.score - a.score)
+		// User help leads; developer references follow as one group.
+		.sort(
+			(a, b) =>
+				Number(a.entry.developer) - Number(b.entry.developer) ||
+				b.score - a.score,
+		)
 		.slice(0, 20);
 	searchStatus.textContent = matches.length
 		? `${matches.length} result${matches.length === 1 ? "" : "s"}${matches.length === 20 ? " (showing the first 20)" : ""}.`
-		: "No results yet. Try a shorter phrase, such as “profile” or “database”.";
-	for (const { entry } of matches) {
+		: "No results yet. Try a shorter phrase, such as “profile” or “barcode”.";
+	for (const [position, { entry }] of matches.entries()) {
+		if (entry.developer && !matches[position - 1]?.entry.developer) {
+			const group = document.createElement("h2");
+			group.className = "search-group";
+			group.textContent = results.dataset.developerGroup;
+			results.append(group);
+		}
 		const link = document.createElement("a");
 		link.className = "search-result";
 		link.href = entry.url;

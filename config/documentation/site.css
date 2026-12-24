@@ -257,13 +257,27 @@ kbd {
 .nav-section {
 	margin-bottom: 1.5rem;
 }
-.nav-section h2 {
+.nav-section h2,
+.search-group {
 	color: var(--ink);
 	font-family: var(--font-body);
 	font-size: 0.76rem;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
 	margin: 0 0 0.45rem 0.75rem;
+}
+.nav-section summary {
+	padding: 0.4rem 0.75rem;
+	border-radius: 7px;
+	font-size: 0.76rem;
+}
+.nav-section summary:hover {
+	background: var(--page);
+}
+.nav-section summary h2,
+.doc-directory summary h2 {
+	display: inline;
+	margin: 0;
 }
 .nav-section ul,
 .page-outline ul {
@@ -291,6 +305,9 @@ kbd {
 	color: var(--accent-ink);
 	font-weight: 700;
 	border-left-color: var(--accent);
+}
+.nav-tasks a {
+	padding-left: 1.5rem;
 }
 .sidebar-note {
 	border-top: 1px solid var(--line);
@@ -565,10 +582,23 @@ kbd {
 .doc-directory li a {
 	font-weight: 700;
 }
-.doc-directory li p {
+.doc-directory li p,
+.doc-directory summary span {
+	display: block;
 	margin: 0.3rem 0 0;
 	color: var(--muted);
 	font-size: 0.9rem;
+	font-weight: 400;
+}
+.doc-directory details {
+	margin: 0;
+}
+.doc-directory details li:last-child {
+	padding-bottom: 0;
+	border-bottom: 0;
+}
+.doc-directory details[open] summary {
+	margin-bottom: 1rem;
 }
 .reading-column {
 	min-width: 0;
@@ -716,14 +746,6 @@ pre code {
 	padding: 0;
 	font-size: inherit;
 }
-.setup-snippet {
-	max-width: 31rem;
-	margin: 0;
-	background: var(--panel);
-}
-.setup-snippet pre {
-	padding: 0.75rem 1rem;
-}
 .copy-status:not(.sr-only) {
 	display: block;
 	padding: 0.5rem 1rem;
@@ -810,7 +832,7 @@ hr {
 	border-top: 1px solid var(--line);
 	margin: 2rem 0;
 }
-details {
+.prose details {
 	border: 1px solid var(--line);
 	border-radius: 10px;
 	padding: 1rem;
@@ -840,7 +862,7 @@ summary {
 .pagination-link:hover {
 	border-color: var(--accent-ink);
 }
-.pagination-link span {
+.pagination-link > span {
 	color: var(--muted);
 	font-size: 0.76rem;
 	display: block;
@@ -946,6 +968,9 @@ dialog::backdrop {
 .search-result p {
 	margin: 0.35rem 0 0;
 }
+.search-group {
+	margin-top: 1rem;
+}
 .search-footer {
 	color: var(--muted);
 	font-size: 0.76rem;
@@ -963,7 +988,7 @@ dialog::backdrop {
 	padding: 1rem;
 	padding-top: max(1rem, env(safe-area-inset-top));
 }
-.mobile-drawer .nav-section a {
+.mobile-drawer .nav-section :is(a, summary) {
 	min-height: 44px;
 	padding-block: 0.65rem;
 }
