@@ -9,11 +9,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { JSDOM } from "jsdom";
 import { afterAll, describe, expect, it } from "vitest";
 import {
+	calculatorUrl,
 	documentationPages,
 	documentationSections,
 	repositoryOnlyDocumentation,
+	userGuide,
 } from "../../config/documentation/navigation.mjs";
 import { buildDocumentation } from "../../scripts/generators/documentation/build_documentation.mjs";
 import {
@@ -43,15 +46,158 @@ describe("public static documentation", () => {
 		expect(invalid.stderr).toContain("Usage: npm run docs");
 	});
 	it("puts user help first and clearly separates developer references", () => {
-		expect(documentationSections.map((section) => section.title)).toEqual([
-			"Start here",
-			"For developers",
+		expect(
+			documentationSections.map(({ title, developer }) => [title, developer]),
+		).toEqual([
+			["Start here", false],
+			["For developers", true],
 		]);
 		expect(documentationSections[0].pages.map(([source]) => source)).toEqual([
 			"docs/README.md",
-			"docs/user/README.md",
+			userGuide.source,
 		]);
 	});
+	it("leads with the calculator, names user tasks and collapses developer references", () => {
+		buildDocumentation({ base: "/blendCalc/", output: temporaryOutput });
+		const read = (route: string) =>
+			new JSDOM(
+				readFileSync(join(temporaryOutput, route, "index.html"), "utf8"),
+			).window.document;
+		const hrefs = (document: Document, selector: string) =>
+			[...document.querySelectorAll(selector)].map((link) =>
+				link.getAttribute("href"),
+			);
+		const developerRoutes = documentationPages
+			.filter(({ developer }) => developer)
+			.map(({ route }) => `/blendCalc/${route}`);
+		const taskLinks = userGuide.tasks.map(([id]) => `/blendCalc/user/#${id}`);
+		const firstRecipe = `/blendCalc/user/#${userGuide.firstTask[0]}`;
+
+		const home = read("");
+		expect(hrefs(home, ".hero-actions a")).toEqual([
+			calculatorUrl,
+			firstRecipe,
+		]);
+		expect(home.querySelector(".hero-actions")?.textContent).toMatch(
+			/Open calculator[\s\S]*Make your first recipe/,
+		);
+		expect(home.querySelectorAll(".pathway")).toHaveLength(3);
+		expect(hrefs(home, "article section li > a")).toEqual(taskLinks);
+		// The one collapsed entry holds every developer reference and the setup link.
+		const directory = home.querySelectorAll("article details");
+		expect(directory).toHaveLength(1);
+		expect(directory[0].hasAttribute("open")).toBe(false);
+		expect(hrefs(home, "article details li > a")).toEqual(developerRoutes);
+		expect(hrefs(home, "article details p > a")).toEqual([
+			expect.stringMatching(
+				/^https:\/\/github\.com\/Ddupasquier\/blendCalc\/blob\/[a-f0-9]{40}\/README\.md#start-developing$/,
+			),
+		]);
+		expect(home.querySelector("article pre")).toBeNull();
+		expect(home.body.textContent).not.toContain("npm ci");
+		for (const anchor of [
+			"guides",
+			"blendcalc-documentation",
+			"for-developers",
+			"developer-setup-title",
+		])
+			expect(home.getElementById(anchor), anchor).not.toBeNull();
+
+		// Both menus list the calculator, the guide's tasks and one developer entry.
+		for (const menu of ["aside nav", "dialog nav"]) {
+			expect(hrefs(home, `${menu} section a`)).toEqual([
+				calculatorUrl,
+				"/blendCalc/",
+				"/blendCalc/user/",
+				firstRecipe,
+				...taskLinks,
+			]);
+			expect(hrefs(home, `${menu} details a`)).toEqual(developerRoutes);
+			expect(home.querySelectorAll(`${menu} details`)).toHaveLength(1);
+		}
+		const guide = read("user/");
+		const architecture = read("development/data-architecture/");
+		expect(guide.querySelector("aside nav details[open]")).toBeNull();
+		expect(
+			architecture.querySelector("aside nav details[open]"),
+		).not.toBeNull();
+
+		// The user guide ends at the calculator; developer pages keep their own order.
+		expect(hrefs(guide, ".page-pagination a")).toEqual([
+			"/blendCalc/",
+			calculatorUrl,
+		]);
+		expect(hrefs(architecture, ".page-pagination a")).toEqual([
+			developerRoutes[1],
+		]);
+		expect(
+			hrefs(
+				read(documentationPages[documentationPages.length - 1].route),
+				".page-pagination a",
+			),
+		).toEqual([developerRoutes[developerRoutes.length - 2]]);
+
+		const notFound = new JSDOM(
+			readFileSync(join(temporaryOutput, "404.html"), "utf8"),
+		).window.document;
+		expect(notFound.title).toBe("Page not found · BlendCalc docs");
+		expect(notFound.querySelector("[aria-current]")).toBeNull();
+		expect(notFound.querySelector("h1")?.textContent).toBe(
+			"That page wandered off.",
+		);
+		expect(notFound.querySelector(".hero-description")?.textContent).toBe(
+			"Use the menu or search to find your way back.",
+		);
+	}, 30_000);
+	it("indexes each page and section once, with user help apart from developer references", () => {
+		buildDocumentation({ base: "/blendCalc/", output: temporaryOutput });
+		const index: {
+			title: string;
+			section: string;
+			url: string;
+			text: string;
+			developer: boolean;
+		}[] = JSON.parse(
+			readFileSync(join(temporaryOutput, "search-index.json"), "utf8"),
+		);
+		expect(new Set(index.map(({ url }) => url)).size).toBe(index.length);
+		expect(index.filter(({ title }) => / navigation$/i.test(title))).toEqual(
+			[],
+		);
+		expect(index.filter(({ url }) => url === "/blendCalc/")).toEqual([
+			expect.objectContaining({ text: documentationPages[0].description }),
+		]);
+		for (const entry of index) {
+			const route = entry.url.slice("/blendCalc/".length).split("#")[0];
+			expect(entry.developer, entry.url).toBe(
+				documentationPages.find((page) => page.route === route)?.developer,
+			);
+		}
+		// Every search the dialog suggests finds user help.
+		const placeholder =
+			new JSDOM(
+				readFileSync(join(temporaryOutput, "index.html"), "utf8"),
+			).window.document
+				.querySelector("#docs-search")
+				?.getAttribute("placeholder") ?? "";
+		const suggestions = [...placeholder.matchAll(/“([^”]+)”/g)].map(
+			([, phrase]) => phrase,
+		);
+		expect(suggestions).not.toHaveLength(0);
+		for (const suggestion of suggestions)
+			expect(
+				index.some(
+					(entry) =>
+						!entry.developer &&
+						suggestion
+							.split(" ")
+							.every((word) =>
+								`${entry.title} ${entry.text}`.toLowerCase().includes(word),
+							),
+				),
+				suggestion,
+			).toBe(true);
+	}, 30_000);
 	it("builds every page, local link, source alias and section index beneath a Pages base", () => {
 		const result = buildDocumentation({
 			base: "/blendCalc/",

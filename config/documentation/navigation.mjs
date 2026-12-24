@@ -99,7 +99,7 @@ const registeredSections = [
 				"docs/user/README.md",
 				"user/",
 				"Using BlendCalc",
-				"Organize foods, build a Mix and save useful recipes.",
+				"Build a recipe, organize foods and save the recipes you’ll use again.",
 			],
 			[
 				"docs/development/ui-functionality/ingredients.md",
@@ -303,7 +303,35 @@ const registeredSections = [
 const publicPages = registeredSections.flatMap((section) =>
 	section.pages.filter(([source]) => !repositoryOnlyDocumentation.has(source)),
 );
-const startingSources = new Set(["docs/README.md", "docs/user/README.md"]);
+
+// The calculator: where the home page leads and where the user guide's reading order ends.
+export const calculatorUrl = "https://www.blendcalc.food/mix";
+
+// The user guide's sections, offered by name as tasks. The first recipe leads the home
+// page beside the calculator, the navigation lists every task beneath the guide's link,
+// and the home page describes the rest. Each ID is a heading in the guide; the build
+// rejects one that no longer exists.
+export const userGuide = {
+	source: "docs/user/README.md",
+	firstTask: ["make-your-first-recipe", "Make your first recipe"],
+	tasks: [
+		["ingredients", "Ingredients", "Scan a barcode or organize food."],
+		["recipe", "Recipe", "Change portions or nutrition goals."],
+		["saved-recipes", "Saved Recipes", "Reuse or share a recipe."],
+		["profile", "Profile", "Change units, appearance or food preferences."],
+		[
+			"warnings-and-data-confidence",
+			"Warnings and data confidence",
+			"Understand a warning or missing value.",
+		],
+		[
+			"privacy-and-sharing",
+			"Privacy and sharing",
+			"See what other people can access.",
+		],
+	],
+};
+const startingSources = new Set(["docs/README.md", userGuide.source]);
 
 // Mixed reference documents also contain internal operating instructions. Only these
 // reviewed sections appear on the site; the original documents remain unchanged.
@@ -403,13 +431,17 @@ export const repositoryOnlyReferenceSections = new Map([
 	],
 ]);
 
+// Developer references wait behind one collapsed entry, keep their own reading order and
+// form their own group in search results.
 export const documentationSections = [
 	{
 		title: "Start here",
+		developer: false,
 		pages: publicPages.filter(([source]) => startingSources.has(source)),
 	},
 	{
 		title: "For developers",
+		developer: true,
 		pages: publicPages.filter(([source]) => !startingSources.has(source)),
 	},
 ];
@@ -421,5 +453,6 @@ export const documentationPages = documentationSections.flatMap((section) =>
 		title,
 		description,
 		section: section.title,
+		developer: section.developer,
 	})),
 );

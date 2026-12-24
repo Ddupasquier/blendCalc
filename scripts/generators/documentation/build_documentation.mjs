@@ -174,35 +174,50 @@ export function buildDocumentation({
 		const links = [...document.querySelectorAll("a[href]")].map(
 			(link) => link.getAttribute("href") ?? "",
 		);
-		const entries = [
-			{
-				title: page.title,
-				section: page.section,
-				url: `${base}${page.route}`,
-				text: page.description,
-			},
-		];
 		const article = document.querySelector("article");
 		if (!article) throw new Error(`Missing article: ${page.source}`);
+		// One search entry per page and per section, so no result appears twice. A page's
+		// own entry carries its description and introduction. The home page's directory is
+		// navigation, so only its description is indexed.
 		let entry = {
 			title: page.title,
 			section: page.section,
 			url: `${base}${page.route}`,
-			text: "",
+			text: page.description,
+			developer: page.developer,
 		};
-		for (const element of article.children) {
+		/** @type {(typeof entry)[]} */
+		const entries = [];
+		// A navigation table only repeats its page's sections, so it is no result of its own.
+		const addEntry = () => {
+			if (entry.text.trim() && !/ navigation$/i.test(entry.title))
+				entries.push(entry);
+		};
+		let parentSection = "";
+		for (const element of page.route ? article.children : []) {
 			if (/^H[23]$/.test(element.tagName)) {
-				if (entry.text.trim()) entries.push(entry);
+				addEntry();
+				const title = (element.textContent ?? "").replace(/#$/, "");
+				if (element.tagName === "H2") parentSection = title;
 				entry = {
-					title: (element.textContent ?? "").replace(/#$/, ""),
-					section: `${page.title} · ${page.section}`,
+					title,
+					// A subsection names its parent, which tells repeated subsection titles apart.
+					section: [
+						element.tagName === "H3" ? parentSection : "",
+						page.title,
+						page.section,
+					]
+						.filter(Boolean)
+						.join(" · "),
 					url: `${base}${page.route}#${element.id}`,
 					text: "",
+					developer: page.developer,
 				};
-			} else
+			} else if (!element.classList.contains("source-title"))
+				// The source title only repeats the page's own title.
 				entry.text += ` ${(element.textContent ?? "").replace(/\s+/g, " ")}`;
 		}
-		if (entry.text.trim()) entries.push(entry);
+		addEntry();
 		dom.window.close();
 		return { page, html, ids: new Set(ids), links, entries };
 	});
@@ -307,15 +322,27 @@ export function buildDocumentation({
 		}
 		write("search-index.json", JSON.stringify(index));
 		write(".nojekyll", "");
-		write(
-			"404.html",
-			documents[0].html
-				.replace("BlendCalc,<br />well documented.", "That page wandered off.")
-				.replace(
-					"Find the guide you need. Everything in one place.",
-					"Use the menu or search to find your way back.",
-				),
-		);
+		// The not-found page is the home page under its own title and introduction, with
+		// no menu entry marked as the page being read.
+		const home = documents.find(({ page }) => page.route === "");
+		if (!home) throw new Error("The documentation home page is missing.");
+		const notFound = new JSDOM(home.html);
+		for (const link of notFound.window.document.querySelectorAll(
+			"[aria-current]",
+		))
+			link.removeAttribute("aria-current");
+		const notFoundText = [
+			["title", "Page not found · BlendCalc docs"],
+			["#hero-title", "That page wandered off."],
+			[".hero-description", "Use the menu or search to find your way back."],
+		];
+		for (const [selector, text] of notFoundText) {
+			const element = notFound.window.document.querySelector(selector);
+			if (!element) throw new Error(`Missing not-found content: ${selector}`);
+			element.textContent = text;
+		}
+		write("404.html", notFound.serialize());
+		notFound.window.close();
 		const assets = [
 			["config/documentation/site.css", "site.css"],
 			["config/documentation/site.js", "site.js"],
