@@ -46,10 +46,10 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   calculator's own optional starters, such as a smoothie or a salad, so the bowl is not
   mistaken for what the calculator opens with.
 - The support note carries the approved optional Buy Me a Coffee support link, which is
-  not a subscription, required payment or purchase of ad-free access, and a quiet
-  Instagram link that displays the Instagram mark and `@blendcalc`, linking directly to
-  `https://www.instagram.com/blendcalc/` without an embed or tracker. The shared footer
-  carries the page's one maker credit. ModernCraft's developer tools are introduced on
+  not a subscription, required payment or purchase of ad-free access, and a quiet text
+  link to blendCalc's LinkedIn page, without an embed or tracker. `APP_LINKEDIN_URL` in
+  `src/lib/config/brand.ts` owns that address for the landing page and About. The shared
+  footer carries the page's one maker credit. ModernCraft's developer tools are introduced on
   About, and promotional email settings in the privacy notice, not here. Keep
   BlendCalc's recipe calculator and account entry as the page's primary actions.
 
@@ -112,7 +112,8 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   who makes blendCalc, naming Rehearsal and Rehearsal for VS Code in one sentence that
   links their official project documentation; what a guest can do without an account,
   including search, label entry and the one barcode lookup; where its numbers come from
-  and their limits; how the service is paid for; and how to get in touch. About, the
+  and their limits; how the service is paid for; and how to get in touch, by email or
+  through the LinkedIn page. About, the
   privacy notice, the terms and the guide corrections line all show
   `contact@moderncraft.build`.
 - The landing page, `/mix`, `/guides`, the five guides and `/about` are the indexable

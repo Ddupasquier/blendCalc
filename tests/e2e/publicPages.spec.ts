@@ -2,6 +2,7 @@ import { expect, test, waitForAppReady } from "./support/browserTest";
 
 const GUIDE_PATH = "/guides/homemade-recipe-nutrition";
 const GUIDE_URL = `https://www.blendcalc.food${GUIDE_PATH}`;
+const LINKEDIN_URL = "https://www.linkedin.com/company/blendcalc/";
 
 test.use({
 	storageState: { cookies: [], origins: [] },
@@ -111,14 +112,11 @@ test("@mobile @compatibility the public landing links the working calculator, su
 	page,
 }) => {
 	await page.goto("/");
-	const instagram = page.getByRole("link", {
-		name: "Follow @blendcalc on Instagram",
-	});
-	await expect(instagram).toHaveAttribute(
-		"href",
-		"https://www.instagram.com/blendcalc/",
-	);
-	await expect(instagram.locator("svg")).toHaveAttribute("aria-hidden", "true");
+	await expect(
+		page.getByRole("link", { name: "Follow blendCalc on LinkedIn" }),
+	).toHaveAttribute("href", LINKEDIN_URL);
+	// blendCalc has no Instagram account to link.
+	await expect(page.locator('a[href*="instagram.com"]')).toHaveCount(0);
 
 	await waitForAppReady(page);
 	await expect(
@@ -432,6 +430,10 @@ test("@mobile @compatibility guests browse the guides, About and site navigation
 	await expect(
 		page.getByRole("link", { name: "Rehearsal", exact: true }),
 	).toHaveAttribute("href", "https://ddupasquier.github.io/rehearsal-db/");
+	await expect(
+		page.getByRole("link", { name: "blendCalc on LinkedIn" }),
+	).toHaveAttribute("href", LINKEDIN_URL);
+	await expect(page.locator('a[href*="instagram.com"]')).toHaveCount(0);
 	await expectFitsViewport();
 	await page.screenshot({
 		path: `test-results/public-pages/about-${test.info().project.name}-light.png`,
