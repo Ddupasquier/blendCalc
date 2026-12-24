@@ -344,6 +344,9 @@ Notes:
   Fridge and Shopping List for the same user.
 - `place_user_food_list_item` performs an atomic add or confirmed move and reports when
   a move needs user confirmation.
+- A placement is JSON the signed-in person sends, so it cannot add to shared reference
+  data. A nutrient that `nutrient_definitions` does not hold stays in `food` and gets
+  no normalized row; the placement still succeeds.
 - `move_user_food_list_items` moves a checked set in one transaction. It rejects stale
   or partial selections instead of moving only part of the requested set.
 - Indexed for user/list sorting, pagination, source filtering, and text search.
@@ -510,11 +513,20 @@ Notes:
 
 - This table is the anchor for manual entry, normalized nutrients, nutrient goal
   selection, and nutrient relationship validation.
-- Food snapshots never change an existing definition. `replace_food_nutrients`
-  registers a nutrient identifier it has not seen before and leaves every known
-  name, code and default unit untouched, whatever source the snapshot claims. A
-  first-seen nutrient keeps its code only when no other definition holds it.
-  Corrections to a definition are made through a reviewed migration.
+- Food snapshots never change an existing definition: `replace_food_nutrients`
+  leaves every known name, code and default unit untouched, whatever source the
+  snapshot claims. Corrections to a definition are made through a reviewed migration.
+- Only a provider record the server fetched itself may add a definition: a
+  `shared_product_observations` row whose stored `source` is `usda` or
+  `open-food-facts`. The stored row decides, not an argument or a field inside the
+  food JSON. The new definition takes the record's name, the catalog code for its unit
+  (`private.normalize_nutrient_unit_name`, so `µg` and `mcg` become `UG`), and its
+  nutrient code only when no other definition holds that code. It has no
+  `nutrient_manual_entry_fields` row, so the entry form does not offer it until a
+  reviewed classification is added.
+- Every other food parent (a list item, personal food, submission, shared product,
+  revision or `user-label` observation) adds nothing. A nutrient the list does not
+  know stays in that food's own JSON and gets no normalized row.
 - `nutrient_name` uses nutrition-label wording for every nutrient that can appear on a
   label; `docs/development/normalized-food-nutrients.md` owns the naming rule.
 
@@ -2738,7 +2750,7 @@ category, or serving fields.
 | `save_current_user_profile_image_description`          | Updates accessible text for the authenticated account's exact current avatar without replacing it                                                                                                                                                                                                              |
 | `clear_current_user_profile_image`                     | Clears the authenticated account's avatar only while its exact expected Storage path remains current                                                                                                                                                                                                           |
 | `delete_current_user_account_data`                     | Deletes the authenticated account's private data in one transaction, clears its actor and owner references on shared data, logs role removals and consent withdrawals, ends every session, and returns a count summary; the Auth user stays (see [`user-profiles.md`](user-profiles.md#account-data-deletion)) |
-| `replace_food_nutrients`                               | Replaces normalized nutrient rows for exactly one food parent; never edits a known nutrient definition                                                                                                                                                                                                         |
+| `replace_food_nutrients`                               | Replaces normalized nutrient rows for exactly one food parent; never edits a known nutrient definition, and adds one only for a stored USDA or Open Food Facts observation                                                                                                                                     |
 | `apply_food_nutrient_uncertainty`                      | Trigger helper that retains exact source status, standard error, mapping, and derivation metadata without changing the accepted amount                                                                                                                                                                         |
 | `replace_food_servings`                                | Replaces normalized serving rows for exactly one food parent; parent triggers call it after relevant writes                                                                                                                                                                                                    |
 | `normalize_food_nutrient_lineage`                      | Links normalized nutrients to exact selected observations and leaves unsupported provider-derived lineage unknown                                                                                                                                                                                              |
