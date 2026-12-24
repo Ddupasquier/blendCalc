@@ -330,7 +330,10 @@ Notes:
   pending catalog submission for that barcode.
 - A database trigger resolves both links and derives `source_key` and `trust_status`
   from current catalog evidence. Product publication, retirement, moderation approval,
-  rejection, and new pending submissions refresh matching list rows automatically.
+  rejection, and new pending submissions refresh matching list rows automatically. The
+  product refresh (`zzz_refresh_food_list_catalog_state_for_product`) is named to run
+  after the product's own normalized rows are rebuilt, so a refreshed list row is
+  compared with the product's current values.
 - `trust_status` can be `source-verified`, `imported`, `corroborated`,
   `moderator-reviewed`, `pending-review`, `unverified`, or `user-private`. `Imported` is
   retained only as a legacy/internal ingestion method; provider-only rows project to
@@ -591,6 +594,15 @@ Notes:
 - Exact USDA identifier lineage follows the same database enforcement and backfill as
   `food_nutrients`, so native serving measurements and their derived per-100g projection
   cannot disagree about mapping status.
+- A row whose parent is a list item, a personal food or a pending submission is built
+  from a request, so `confirm_food_nutrient_measurement_lineage` settles its `source`,
+  `source_reference` and `confidence` before it is stored. A list value takes the
+  lineage of the active shared product its item is linked to only when its amount, unit
+  (spelling aside) and basis equal that product's row. Every other value keeps the
+  origin it states and never a verified level: `user-label` is stored as
+  `user-reported`, `unknown` as `unknown`, and any other origin keeps a stated
+  `imported`, `user-reported` or `unknown` and otherwise becomes `imported`. Rows of
+  products, revisions and observations keep the lineage the catalog wrote.
 - Mass values may project into `food_nutrients.amount_per_100g`. Volume and serving
   values remain native unless an exact measured conversion supports a mass projection.
 - A source serving such as `1 cookie`, `2 crackers`, or `1 bottle` uses the `serving`
@@ -2755,6 +2767,7 @@ category, or serving fields.
 | `replace_food_servings`                                | Replaces normalized serving rows for exactly one food parent; parent triggers call it after relevant writes                                                                                                                                                                                                    |
 | `normalize_food_nutrient_lineage`                      | Links normalized nutrients to exact selected observations and leaves unsupported provider-derived lineage unknown                                                                                                                                                                                              |
 | `normalize_food_serving_lineage`                       | Links normalized servings to exact selected observations and leaves unsupported provider-derived lineage unknown                                                                                                                                                                                               |
+| `confirm_food_nutrient_measurement_lineage`            | Trigger helper that stores a request-written exact measurement at a verified level only when it equals the linked active shared product's value                                                                                                                                                                |
 | `enforce_shared_product_mass_volume_policy_evidence`   | Rejects a reviewed mass-volume policy when its source observation belongs to another product barcode                                                                                                                                                                                                           |
 | `enforce_shared_product_serving_mass_volume_policy`    | Rejects calculated shared-product mass-volume conversions unless one active reviewed product/observation policy supports the exact ratio                                                                                                                                                                       |
 | `shared_product_has_exact_primary_serving`             | Reports whether a shared product has a primary serving on an exact positive mass, volume, or recognized amount basis                                                                                                                                                                                           |
