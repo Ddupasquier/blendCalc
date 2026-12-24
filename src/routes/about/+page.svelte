@@ -18,9 +18,25 @@
 		<h2 id="maker-title">Who makes it</h2>
 		<p>
 			blendCalc is made by ModernCraft LLC, a small independent business in
-			Oregon. You can use the calculator right away without an account, and sign
-			in only when you want to save recipes or keep lists of what you have and
-			what you need to buy.
+			Oregon. ModernCraft also makes
+			<a href="https://ddupasquier.github.io/rehearsal-db/">Rehearsal</a>, which
+			helps developers test database changes against realistic data before they
+			ship, and
+			<a href="https://ddupasquier.github.io/rehearsal-db/vscode/"
+				>Rehearsal for VS Code</a
+			>, which brings the same checks into the editor.
+		</p>
+	</section>
+
+	<section class="public-article__section" aria-labelledby="account-title">
+		<h2 id="account-title">What you can do without an account</h2>
+		<p>
+			Search for a food or type in the numbers from its label, set the amounts
+			and see the totals for the whole recipe and for each serving. You can also
+			look up one product by scanning its barcode; after that, scanning needs an
+			account, while search and label entry stay available. Sign in when you
+			want to save recipes or keep lists of what you have and what you need to
+			buy.
 		</p>
 	</section>
 

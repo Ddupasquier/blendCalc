@@ -98,13 +98,6 @@ figcaption {
 }
 
 .recipe-title {
-	display: flex;
-	align-items: end;
-	justify-content: space-between;
-	gap: $app-gap-md;
-}
-
-.recipe-title > div {
 	display: grid;
 	gap: $app-gap-xs;
 }
@@ -114,25 +107,40 @@ figcaption {
 }
 
 .recipe-title p:last-child,
-.recipe-weight {
-	color: $app-shell-text-muted;
+.recipe-basis {
 	font-size: $app-font-size-sm;
 }
 
-.recipe-weight {
-	white-space: nowrap;
+.recipe-totals {
+	display: grid;
+	gap: $app-gap-md;
+	padding-block: $app-gap-md;
+	border-block: $app-border;
+}
+
+/* What the numbers below add up: the whole recipe, its servings and its weight.*/
+.recipe-basis {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: $app-gap-xs $app-gap-md;
+}
+
+.recipe-basis span:first-child {
+	color: $app-shell-text-primary;
+	font-weight: $app-font-weight-medium;
 }
 
 .recipe-facts {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: $app-gap-md;
-	padding-block: $app-gap-md;
-	border-block: $app-border;
 }
 
+/* Every number stays on the same line when a neighbour's unit wraps under it.*/
 .recipe-facts > div {
 	display: grid;
+	align-content: start;
 	gap: $app-gap-xs;
 }
 
@@ -141,9 +149,13 @@ figcaption {
 	font-size: $app-font-size-sm;
 }
 
+/* The unit drops under its number when enlarged text leaves no room beside it.*/
 .recipe-facts dd {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: $app-gap-xs;
 	margin: 0;
-	white-space: nowrap;
 	font-size: $app-font-size-xl;
 	font-weight: $app-font-weight-medium;
 }
@@ -165,9 +177,12 @@ figcaption {
 	font-size: $app-font-size-xs;
 }
 
-.recipe-link a {
+/* A link that ends in an arrow.*/
+.recipe-link a,
+.landing-guides__intro a {
 	display: inline-flex;
 	align-items: center;
+	gap: $app-gap-xs;
 	min-height: $app-shell-control-height-narrow;
 	font-size: $app-font-size-sm;
 }
@@ -213,7 +228,7 @@ figcaption {
 }
 
 .landing-guides,
-.landing-maker {
+.landing-support {
 	display: grid;
 	grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
 	gap: calc($app-gap-lg * 3);
@@ -222,7 +237,7 @@ figcaption {
 }
 
 .landing-guides__intro,
-.landing-maker__copy {
+.landing-support__copy {
 	display: grid;
 	align-content: start;
 	gap: $app-gap-md;
@@ -246,12 +261,7 @@ figcaption {
 }
 
 .landing-guides__intro a {
-	display: inline-flex;
-	align-items: center;
 	justify-self: start;
-	gap: $app-gap-xs;
-	min-height: $app-shell-control-height-narrow;
-	font-size: $app-font-size-sm;
 }
 
 /* An even gap, not a minimum height, so wrapped titles keep the same rhythm.*/
@@ -268,25 +278,25 @@ figcaption {
 	font-weight: $app-font-weight-medium;
 }
 
-.landing-maker h2 {
+.landing-support h2 {
 	font-family: $app-font-family-interface;
 	font-size: $app-font-size-lg;
 	font-weight: $app-font-weight-medium;
 }
 
-.landing-maker p,
-.landing-maker a {
+.landing-support p,
+.landing-support a {
 	font-size: $app-font-size-sm;
 }
 
-.landing-maker__links {
+.landing-support__links {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: $app-gap-sm $app-gap-lg;
 }
 
-.landing-maker__links a {
+.landing-support__links a {
 	display: inline-flex;
 	align-items: center;
 	gap: $app-gap-sm;
@@ -315,7 +325,7 @@ figcaption {
 		gap: $app-gap-md;
 	}
 	.landing-guides,
-	.landing-maker {
+	.landing-support {
 		grid-template-columns: minmax(0, 1fr);
 		gap: $app-gap-lg;
 	}
@@ -331,7 +341,7 @@ figcaption {
 	}
 	.landing-features,
 	.landing-guides,
-	.landing-maker {
+	.landing-support {
 		padding-block: $app-gap-lg;
 	}
 }
