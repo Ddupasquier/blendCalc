@@ -85,7 +85,7 @@ Dylan Dupasquier builds blendCalc through ModernCraft LLC in Oregon.
 Please leave out private health information.
 
 <p align="center">
-  <a href="https://www.instagram.com/blendcalc/"><img src="https://img.shields.io/badge/Instagram-%40blendcalc-CB5C86?style=for-the-badge&amp;logo=instagram&amp;logoColor=white&amp;labelColor=1A1A2E" alt="Follow @blendcalc on Instagram" /></a>
+  <a href="https://www.linkedin.com/company/blendcalc/"><img src="https://img.shields.io/badge/LinkedIn-blendCalc-0A66C2?style=for-the-badge&amp;labelColor=1A1A2E" alt="Follow blendCalc on LinkedIn" /></a>
   <a href="https://buymeacoffee.com/dylandupasquier"><img src="https://img.shields.io/badge/Support-Buy_Me_a_Coffee-F4B942?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=white&amp;labelColor=1A1A2E" alt="Support Dylan on Buy Me a Coffee" /></a>
 </p>
 

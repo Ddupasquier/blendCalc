@@ -1,9 +1,9 @@
 <script lang="ts">
-	import Instagram from "$lib/assets/icons/Instagram/Instagram.svelte";
 	import { resolve } from "$app/paths";
 	import ActionLink from "$lib/components/common/buttons/ActionLink/ActionLink.svelte";
 	import BreakfastBowlIllustration from "$lib/components/public/BreakfastBowlIllustration/BreakfastBowlIllustration.svelte";
 	import PublicPageShell from "$lib/components/public/PublicPageShell/PublicPageShell.svelte";
+	import { APP_LINKEDIN_URL } from "$lib/config/brand";
 	import { formatNutritionAmount } from "$lib/utils/food/nutrients/nutritionDisplay";
 	import {
 		GUIDES_INDEX_PAGE,
@@ -156,9 +156,9 @@
 				<a href="https://buymeacoffee.com/dylandupasquier"
 					>Support on Buy Me a Coffee <span aria-hidden="true">↗</span></a
 				>
-				<a href="https://www.instagram.com/blendcalc/" rel="me">
-					<Instagram /> <span>Follow @blendcalc on Instagram</span>
-				</a>
+				<a href={APP_LINKEDIN_URL} rel="me"
+					>Follow blendCalc on LinkedIn <span aria-hidden="true">↗</span></a
+				>
 			</div>
 		</div>
 	</section>

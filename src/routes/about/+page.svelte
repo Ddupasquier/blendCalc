@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import PublicArticle from "$lib/components/public/PublicArticle/PublicArticle.svelte";
-	import { MODERNCRAFT_CONTACT_EMAIL } from "$lib/config/brand";
+	import {
+		APP_LINKEDIN_URL,
+		MODERNCRAFT_CONTACT_EMAIL,
+	} from "$lib/config/brand";
 	import { HOMEMADE_RECIPE_NUTRITION_GUIDE } from "$lib/utils/guides/guideRoutes";
 </script>
 
@@ -85,9 +88,7 @@
 			<a href={`mailto:${MODERNCRAFT_CONTACT_EMAIL}`}
 				>{MODERNCRAFT_CONTACT_EMAIL}</a
 			>, and please leave out private health information. You can also follow
-			<a href="https://www.instagram.com/blendcalc/" rel="me"
-				>@blendcalc on Instagram</a
-			>.
+			<a href={APP_LINKEDIN_URL} rel="me">blendCalc on LinkedIn</a>.
 		</p>
 	</section>
 </PublicArticle>
