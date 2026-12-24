@@ -755,8 +755,15 @@ together.
   serving weight is judged at 100 g.
 - A value whose basis is a volume or a serving with no weight has nothing to compare
   with and is not judged in the database.
+- Each amount is judged in the catalog unit of its nutrient. Spellings of one unit are
+  the same unit: `µg`, `mcg` and `UG`, or `Gram` and `G`. A personal-food save that
+  states a different unit for a nutrient is refused with
+  `Nutrient <id> must be stated in <unit>.`, and a value with no unit is read in the
+  catalog unit. The shared-catalog check is stricter: a product snapshot spells each
+  unit exactly as the catalog does, and anything else is `unit_mismatch:<id>`.
 - Existing rows were not changed or re-validated when the check was added
-  (`20261222110000`); a row that fails is refused the next time its nutrition is written.
+  (`20261222110000`) or when it began judging by the catalog unit (`20261224060000`); a
+  row that fails is refused the next time its nutrition is written.
 
 ## Product Reference Data And Serving Measures
 
