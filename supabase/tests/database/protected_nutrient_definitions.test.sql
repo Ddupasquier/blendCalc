@@ -1,6 +1,6 @@
 begin;
 
-select plan(10);
+select plan(25);
 
 select results_eq(
 	$$
@@ -37,6 +37,30 @@ select results_eq(
 	'label nutrients read as a label names them; others keep the scientific name'
 );
 
+select results_eq(
+	$$
+		select nutrient_name, nutrient_number, default_unit_name
+		from public.nutrient_definitions
+		where nutrient_id = 1096
+	$$,
+	$$ values ('Chromium'::text, '310'::text, 'UG'::text) $$,
+	'Chromium reads as a label names it and uses the microgram code'
+);
+
+select ok(
+	not has_function_privilege(
+		'authenticated',
+		'public.replace_food_nutrients(jsonb, uuid, uuid, uuid, uuid, uuid, uuid, uuid, text, text, text)',
+		'execute'
+	)
+	and not has_function_privilege(
+		'anon',
+		'public.replace_food_nutrients(jsonb, uuid, uuid, uuid, uuid, uuid, uuid, uuid, text, text, text)',
+		'execute'
+	),
+	'browser roles cannot call the nutrient sync directly'
+);
+
 insert into auth.users (id, aud, role, email)
 values (
 	'74100000-0000-4000-8000-000000000001',
@@ -45,60 +69,115 @@ values (
 	'protected-definitions@blendcalc.local'
 );
 
--- A dataset food reaches the list as browser JSON: it has an fdcId, no barcode
--- source, and its own names, codes and units for nutrients blendCalc already knows.
-select lives_ok(
-	$$
-		insert into public.user_food_list_items (id, user_id, list_type, fdc_id, food)
-		values (
-			'74100000-0000-4000-8000-000000000002',
-			'74100000-0000-4000-8000-000000000001',
-			'fridge',
-			7410001,
+-- A dataset food reaches the list as JSON a signed-in person sends: its own names,
+-- codes and units for nutrients blendCalc knows, and nutrients it does not know.
+create function pg_temp.qa_dataset_food()
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+	select jsonb_build_object(
+		'fdcId', 7410001,
+		'description', 'QA dataset food',
+		'foodNutrients', jsonb_build_array(
 			jsonb_build_object(
-				'fdcId', 7410001,
-				'description', 'QA dataset food',
-				'foodNutrients', jsonb_build_array(
-					jsonb_build_object(
-						'nutrientId', 1008,
-						'nutrientName', 'kcal',
-						'nutrientNumber', 'KCALS',
-						'unitName', 'kJ',
-						'value', 120
-					),
-					jsonb_build_object(
-						'nutrientId', 1003,
-						'nutrientName', 'Renamed protein',
-						'nutrientNumber', '208',
-						'unitName', 'mg',
-						'value', 4
-					),
-					jsonb_build_object(
-						'nutrientId', 987650001,
-						'nutrientName', 'QA first-seen nutrient',
-						'nutrientNumber', 'QA-NEW-1',
-						'unitName', 'mg',
-						'value', 2
-					),
-					jsonb_build_object(
-						'nutrientId', 987650002,
-						'nutrientName', 'QA nutrient reusing a code',
-						'nutrientNumber', '203',
-						'unitName', 'g',
-						'value', 1
-					),
-					jsonb_build_object(
-						'nutrientId', 987650003,
-						'nutrientName', 'QA nutrient repeating a new code',
-						'nutrientNumber', 'QA-NEW-1',
-						'unitName', 'g',
-						'value', 1
-					)
-				)
+				'nutrientId', 1008,
+				'nutrientName', 'kcal',
+				'nutrientNumber', 'KCALS',
+				'unitName', 'kJ',
+				'value', 120
+			),
+			jsonb_build_object(
+				'nutrientId', 1003,
+				'nutrientName', 'Renamed protein',
+				'nutrientNumber', '208',
+				'unitName', 'mg',
+				'value', 4
+			),
+			jsonb_build_object(
+				'nutrientId', 987650001,
+				'nutrientName', 'QA first-seen nutrient',
+				'nutrientNumber', 'QA-NEW-1',
+				'unitName', 'mg',
+				'value', 2
+			),
+			jsonb_build_object(
+				'nutrientId', 987650002,
+				'nutrientName', 'QA nutrient reusing a code',
+				'nutrientNumber', '203',
+				'unitName', 'g',
+				'value', 1
 			)
 		)
+	)
+$$;
+
+create function pg_temp.qa_personal_food(p_fdc_id bigint, p_extra_nutrient_id bigint)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+	select jsonb_build_object(
+		'fdcId', p_fdc_id,
+		'description', 'QA personal food ' || p_fdc_id::text,
+		'customFood', true,
+		'customServingWeightGrams', 100,
+		'categoryOptionId', category.id,
+		'categories', jsonb_build_array(category.label),
+		'foodNutrients', jsonb_build_array(
+			jsonb_build_object('nutrientId', 1008, 'value', 52),
+			jsonb_build_object('nutrientId', p_extra_nutrient_id, 'value', 2)
+		)
+	)
+	from public.custom_food_category_options category
+	where category.enabled
+	order by category.id
+	limit 1
+$$;
+
+set local role authenticated;
+select set_config(
+	'request.jwt.claims',
+	'{"sub":"74100000-0000-4000-8000-000000000001","role":"authenticated","app_role":"user"}',
+	true
+);
+
+select is(
+	public.place_user_food_list_item('fridge', 7410001, pg_temp.qa_dataset_food(), false),
+	'added',
+	'a list placement naming nutrients the list does not know still saves'
+);
+
+select is(
+	public.save_custom_food(-7410002, pg_temp.qa_personal_food(-7410002, 1003)),
+	'saved',
+	'a personal food naming only nutrients the list knows saves'
+);
+
+select throws_ok(
+	$$
+		select public.save_custom_food(
+			-7410003,
+			pg_temp.qa_personal_food(-7410003, 987650001)
+		)
 	$$,
-	'a food snapshot with its own nutrient names, codes and units still saves'
+	'22023',
+	'Nutrient 987650001 is not in the active nutrient catalog.',
+	'a personal food naming a nutrient the list does not know is still refused'
+);
+
+reset role;
+
+select is(
+	(
+		select count(*)
+		from public.nutrient_definitions
+		where nutrient_id in (987650001, 987650002)
+	),
+	0::bigint,
+	'a list placement adds nothing to the shared nutrient list'
 );
 
 select results_eq(
@@ -113,71 +192,335 @@ select results_eq(
 			('Protein'::text, '203'::text, 'G'::text),
 			('Calories', '208', 'KCAL')
 	$$,
-	'a food snapshot cannot rename, recode or change the unit of a known nutrient'
+	'a list placement cannot rename, recode or change the unit of a known nutrient'
+);
+
+select results_eq(
+	$$
+		select nutrient_id, unit_name
+		from public.food_nutrients
+		where user_food_list_item_id = (
+			select id
+			from public.user_food_list_items
+			where user_id = '74100000-0000-4000-8000-000000000001'
+				and fdc_id = 7410001
+		)
+		order by nutrient_id
+	$$,
+	$$ values (1003::bigint, 'MG'::text), (1008, 'KJ') $$,
+	'the list item normalizes the nutrients the list knows, in the units it reported'
+);
+
+select results_eq(
+	$$
+		select (nutrient.value ->> 'nutrientId')::bigint, (nutrient.value ->> 'value')::numeric
+		from public.user_food_list_items item
+		cross join lateral jsonb_array_elements(item.food -> 'foodNutrients') nutrient(value)
+		where item.user_id = '74100000-0000-4000-8000-000000000001'
+			and item.fdc_id = 7410001
+			and (nutrient.value ->> 'nutrientId')::bigint >= 987650001
+		order by 1
+	$$,
+	$$ values (987650001::bigint, 2::numeric), (987650002, 1) $$,
+	'the saved food keeps the values the shared list has no nutrient for'
+);
+
+-- The same snapshot marked as a USDA barcode result is the path that used to
+-- overwrite definitions. A claim inside the JSON earns nothing.
+set local role authenticated;
+
+select is(
+	public.place_user_food_list_item(
+		'fridge',
+		7410001,
+		pg_temp.qa_dataset_food() || jsonb_build_object('barcodeSource', 'usda'),
+		false
+	),
+	'duplicate',
+	'the same placement claiming a USDA source still saves'
+);
+
+reset role;
+
+select is(
+	(
+		select count(*)
+		from public.nutrient_definitions
+		where nutrient_id in (987650001, 987650002)
+	),
+	0::bigint,
+	'a placement claiming a USDA source adds nothing to the shared nutrient list'
+);
+
+select results_eq(
+	$$
+		select nutrient_name, nutrient_number, default_unit_name
+		from public.nutrient_definitions
+		where nutrient_id in (1003, 1008)
+		order by nutrient_id
+	$$,
+	$$
+		values
+			('Protein'::text, '203'::text, 'G'::text),
+			('Calories', '208', 'KCAL')
+	$$,
+	'a placement claiming a USDA source cannot change a known nutrient either'
+);
+
+-- Provider records are written by the server. One fetched from USDA or Open Food
+-- Facts may add a nutrient the list does not know; a label a person entered may not.
+insert into public.shared_product_observations (
+	id,
+	barcode,
+	source,
+	source_reference,
+	source_license,
+	raw_payload,
+	normalized_food,
+	content_hash
+)
+values
+(
+	'74100000-0000-4000-8000-000000000011',
+	'00741000000011',
+	'usda',
+	'7410011',
+	'CC0-1.0',
+	'{}'::jsonb,
+	jsonb_build_object(
+		'description', 'QA provider record',
+		'foodNutrients', jsonb_build_array(
+			jsonb_build_object(
+				'nutrientId', 1008,
+				'nutrientName', 'Energy',
+				'nutrientNumber', 'ENERC',
+				'unitName', 'kJ',
+				'value', 250
+			),
+			jsonb_build_object(
+				'nutrientId', 987650011,
+				'nutrientName', 'QA provider nutrient',
+				'nutrientNumber', 'QA-PROV-1',
+				'unitName', 'µg',
+				'value', 3
+			),
+			jsonb_build_object(
+				'nutrientId', 987650012,
+				'nutrientName', 'QA provider nutrient reusing a code',
+				'nutrientNumber', '203',
+				'unitName', 'g',
+				'value', 1
+			),
+			jsonb_build_object(
+				'nutrientId', 987650013,
+				'nutrientName', 'QA provider nutrient repeating a new code',
+				'nutrientNumber', 'QA-PROV-1',
+				'unitName', 'mcg',
+				'value', 1
+			)
+		)
+	),
+	repeat('a', 64)
+),
+(
+	'74100000-0000-4000-8000-000000000012',
+	'00741000000012',
+	'open-food-facts',
+	'00741000000012',
+	'ODbL-1.0',
+	'{}'::jsonb,
+	jsonb_build_object(
+		'description', 'QA second provider record',
+		'foodNutrients', jsonb_build_array(
+			jsonb_build_object(
+				'nutrientId', 987650021,
+				'nutrientName', 'QA second provider nutrient',
+				'unitName', 'Milligram',
+				'value', 5
+			)
+		)
+	),
+	repeat('b', 64)
+),
+(
+	'74100000-0000-4000-8000-000000000013',
+	'00741000000013',
+	'user-label',
+	null,
+	'user-submission-terms',
+	'{}'::jsonb,
+	jsonb_build_object(
+		'description', 'QA entered label',
+		'foodNutrients', jsonb_build_array(
+			jsonb_build_object(
+				'nutrientId', 1003,
+				'nutrientName', 'Protein',
+				'unitName', 'g',
+				'value', 6
+			),
+			jsonb_build_object(
+				'nutrientId', 987650031,
+				'nutrientName', 'QA entered-label nutrient',
+				'unitName', 'mg',
+				'value', 7
+			)
+		)
+	),
+	repeat('c', 64)
+);
+
+select results_eq(
+	$$
+		select nutrient_id, nutrient_name, nutrient_number, default_unit_name
+		from public.nutrient_definitions
+		where nutrient_id in (987650011, 987650012, 987650013, 987650021)
+		order by nutrient_id
+	$$,
+	$$
+		values
+			(987650011::bigint, 'QA provider nutrient'::text, 'QA-PROV-1'::text, 'UG'::text),
+			(987650012, 'QA provider nutrient reusing a code', null, 'G'),
+			(987650013, 'QA provider nutrient repeating a new code', null, 'UG'),
+			(987650021, 'QA second provider nutrient', null, 'MG')
+	$$,
+	'a USDA or Open Food Facts record adds its new nutrients with catalog unit codes and unclaimed codes only'
 );
 
 select is(
 	(
 		select count(*)
 		from public.food_nutrients
-		where user_food_list_item_id = '74100000-0000-4000-8000-000000000002'
+		where shared_product_observation_id = '74100000-0000-4000-8000-000000000011'
 	),
-	5::bigint,
-	'every nutrient in the snapshot is still normalized for the list item'
+	4::bigint,
+	'every nutrient in a provider record is normalized'
 );
 
 select is(
 	(
 		select unit_name
 		from public.food_nutrients
-		where user_food_list_item_id = '74100000-0000-4000-8000-000000000002'
+		where shared_product_observation_id = '74100000-0000-4000-8000-000000000011'
 			and nutrient_id = 1008
 	),
 	'KJ',
-	'the list item keeps the unit its own snapshot reported'
+	'a provider record keeps the unit it reported for its own value'
 );
 
 select results_eq(
 	$$
 		select nutrient_name, nutrient_number, default_unit_name
 		from public.nutrient_definitions
-		where nutrient_id = 987650001
+		where nutrient_id = 1008
 	$$,
-	$$ values ('QA first-seen nutrient'::text, 'QA-NEW-1'::text, 'MG'::text) $$,
-	'a nutrient seen for the first time is registered'
+	$$ values ('Calories'::text, '208'::text, 'KCAL'::text) $$,
+	'a provider record cannot rename, recode or change the unit of a known nutrient'
 );
 
 select is(
-	(select nutrient_number from public.nutrient_definitions where nutrient_id = 987650002),
-	null,
-	'a first-seen nutrient does not take a code another definition holds'
+	(
+		select count(*)
+		from public.nutrient_manual_entry_fields
+		where nutrient_id in (987650011, 987650012, 987650013, 987650021)
+	),
+	0::bigint,
+	'a nutrient a provider record adds is not offered in the entry form before it is reviewed'
 );
 
 select is(
-	(select nutrient_number from public.nutrient_definitions where nutrient_id = 987650003),
-	null,
-	'a code repeated inside one snapshot is kept once'
+	(select count(*) from public.nutrient_definitions where nutrient_id = 987650031),
+	0::bigint,
+	'a label a person entered adds nothing to the shared nutrient list'
 );
-
--- The same snapshot marked as a USDA barcode result is the path that used to
--- overwrite definitions.
-update public.user_food_list_items
-set food = food || jsonb_build_object('barcodeSource', 'usda')
-where id = '74100000-0000-4000-8000-000000000002';
 
 select results_eq(
 	$$
-		select nutrient_name, nutrient_number, default_unit_name
-		from public.nutrient_definitions
-		where nutrient_id in (1003, 1008)
+		select nutrient_id
+		from public.food_nutrients
+		where shared_product_observation_id = '74100000-0000-4000-8000-000000000013'
 		order by nutrient_id
 	$$,
+	$$ values (1003::bigint) $$,
+	'an entered label normalizes only the nutrients the list knows'
+);
+
+-- The stored observation decides, not what a caller says about it.
+select lives_ok(
 	$$
-		values
-			('Protein'::text, '203'::text, 'G'::text),
-			('Calories', '208', 'KCAL')
+		select public.replace_food_nutrients(
+			jsonb_build_object(
+				'foodNutrients', jsonb_build_array(
+					jsonb_build_object(
+						'nutrientId', 987650032,
+						'nutrientName', 'QA mislabelled nutrient',
+						'unitName', 'mg',
+						'value', 1
+					)
+				)
+			),
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			'74100000-0000-4000-8000-000000000013',
+			'usda',
+			'7410013',
+			'source-verified'
+		)
 	$$,
-	'a snapshot claiming a USDA source cannot change a known nutrient either'
+	'the sync accepts an entered label described as a USDA record'
+);
+
+select is(
+	(select count(*) from public.nutrient_definitions where nutrient_id = 987650032),
+	0::bigint,
+	'an entered label described as a USDA record still adds nothing'
+);
+
+-- A nutrient a provider record added is one the list knows from then on.
+set local role authenticated;
+
+select is(
+	public.place_user_food_list_item(
+		'shopping',
+		7410004,
+		jsonb_build_object(
+			'fdcId', 7410004,
+			'description', 'QA food with a provider-added nutrient',
+			'foodNutrients', jsonb_build_array(
+				jsonb_build_object(
+					'nutrientId', 987650011,
+					'nutrientName', 'Renamed provider nutrient',
+					'unitName', 'mg',
+					'value', 9
+				)
+			)
+		),
+		false
+	),
+	'added',
+	'a list placement naming a provider-added nutrient saves'
+);
+
+reset role;
+
+select results_eq(
+	$$
+		select nutrient.nutrient_id, nutrient.amount_per_100g, definition.nutrient_name
+		from public.food_nutrients nutrient
+		join public.nutrient_definitions definition
+			on definition.nutrient_id = nutrient.nutrient_id
+		where nutrient.user_food_list_item_id = (
+			select id
+			from public.user_food_list_items
+			where user_id = '74100000-0000-4000-8000-000000000001'
+				and fdc_id = 7410004
+		)
+	$$,
+	$$ values (987650011::bigint, 9::numeric, 'QA provider nutrient'::text) $$,
+	'a list item normalizes a provider-added nutrient without renaming it'
 );
 
 select * from finish();

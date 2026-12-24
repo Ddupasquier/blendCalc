@@ -370,6 +370,11 @@ unchanged.
 - Normalized nutrient and serving rows retain an exact source observation when one
   exists. Provider identity, an FDC ID, or a product-level source cannot independently
   verify a nutrient or serving; unsupported lineage remains `unknown`.
+- An exact-basis nutrient value saved with a list item, a personal food or a pending
+  submission never carries a verified level on its own word. A list value takes its
+  linked active product's lineage only when the amount, unit and basis are the same.
+  The `food_nutrient_measurements` notes in [`supabase-schema.md`](supabase-schema.md)
+  own the rule.
 - Moderators and admins can inspect full field candidates and observation metadata
   through the role-gated, non-cacheable provenance endpoint. Public reads never expose
   raw payloads, submitter identity, private evidence, or reviewer identity.

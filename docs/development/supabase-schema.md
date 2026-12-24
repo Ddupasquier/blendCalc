@@ -330,7 +330,10 @@ Notes:
   pending catalog submission for that barcode.
 - A database trigger resolves both links and derives `source_key` and `trust_status`
   from current catalog evidence. Product publication, retirement, moderation approval,
-  rejection, and new pending submissions refresh matching list rows automatically.
+  rejection, and new pending submissions refresh matching list rows automatically. The
+  product refresh (`zzz_refresh_food_list_catalog_state_for_product`) is named to run
+  after the product's own normalized rows are rebuilt, so a refreshed list row is
+  compared with the product's current values.
 - `trust_status` can be `source-verified`, `imported`, `corroborated`,
   `moderator-reviewed`, `pending-review`, `unverified`, or `user-private`. `Imported` is
   retained only as a legacy/internal ingestion method; provider-only rows project to
@@ -344,6 +347,9 @@ Notes:
   Fridge and Shopping List for the same user.
 - `place_user_food_list_item` performs an atomic add or confirmed move and reports when
   a move needs user confirmation.
+- A placement is JSON the signed-in person sends, so it cannot add to shared reference
+  data. A nutrient that `nutrient_definitions` does not hold stays in `food` and gets
+  no normalized row; the placement still succeeds.
 - `move_user_food_list_items` moves a checked set in one transaction. It rejects stale
   or partial selections instead of moving only part of the requested set.
 - Indexed for user/list sorting, pagination, source filtering, and text search.
@@ -510,11 +516,20 @@ Notes:
 
 - This table is the anchor for manual entry, normalized nutrients, nutrient goal
   selection, and nutrient relationship validation.
-- Food snapshots never change an existing definition. `replace_food_nutrients`
-  registers a nutrient identifier it has not seen before and leaves every known
-  name, code and default unit untouched, whatever source the snapshot claims. A
-  first-seen nutrient keeps its code only when no other definition holds it.
-  Corrections to a definition are made through a reviewed migration.
+- Food snapshots never change an existing definition: `replace_food_nutrients`
+  leaves every known name, code and default unit untouched, whatever source the
+  snapshot claims. Corrections to a definition are made through a reviewed migration.
+- Only a provider record the server fetched itself may add a definition: a
+  `shared_product_observations` row whose stored `source` is `usda` or
+  `open-food-facts`. The stored row decides, not an argument or a field inside the
+  food JSON. The new definition takes the record's name, the catalog code for its unit
+  (`private.normalize_nutrient_unit_name`, so `µg` and `mcg` become `UG`), and its
+  nutrient code only when no other definition holds that code. It has no
+  `nutrient_manual_entry_fields` row, so the entry form does not offer it until a
+  reviewed classification is added.
+- Every other food parent (a list item, personal food, submission, shared product,
+  revision or `user-label` observation) adds nothing. A nutrient the list does not
+  know stays in that food's own JSON and gets no normalized row.
 - `nutrient_name` uses nutrition-label wording for every nutrient that can appear on a
   label; `docs/development/normalized-food-nutrients.md` owns the naming rule.
 
@@ -579,6 +594,15 @@ Notes:
 - Exact USDA identifier lineage follows the same database enforcement and backfill as
   `food_nutrients`, so native serving measurements and their derived per-100g projection
   cannot disagree about mapping status.
+- A row whose parent is a list item, a personal food or a pending submission is built
+  from a request, so `confirm_food_nutrient_measurement_lineage` settles its `source`,
+  `source_reference` and `confidence` before it is stored. A list value takes the
+  lineage of the active shared product its item is linked to only when its amount, unit
+  (spelling aside) and basis equal that product's row. Every other value keeps the
+  origin it states and never a verified level: `user-label` is stored as
+  `user-reported`, `unknown` as `unknown`, and any other origin keeps a stated
+  `imported`, `user-reported` or `unknown` and otherwise becomes `imported`. Rows of
+  products, revisions and observations keep the lineage the catalog wrote.
 - Mass values may project into `food_nutrients.amount_per_100g`. Volume and serving
   values remain native unless an exact measured conversion supports a mass projection.
 - A source serving such as `1 cookie`, `2 crackers`, or `1 bottle` uses the `serving`
@@ -731,8 +755,15 @@ together.
   serving weight is judged at 100 g.
 - A value whose basis is a volume or a serving with no weight has nothing to compare
   with and is not judged in the database.
+- Each amount is judged in the catalog unit of its nutrient. Spellings of one unit are
+  the same unit: `µg`, `mcg` and `UG`, or `Gram` and `G`. A personal-food save that
+  states a different unit for a nutrient is refused with
+  `Nutrient <id> must be stated in <unit>.`, and a value with no unit is read in the
+  catalog unit. The shared-catalog check is stricter: a product snapshot spells each
+  unit exactly as the catalog does, and anything else is `unit_mismatch:<id>`.
 - Existing rows were not changed or re-validated when the check was added
-  (`20261222110000`); a row that fails is refused the next time its nutrition is written.
+  (`20261222110000`) or when it began judging by the catalog unit (`20261224060000`); a
+  row that fails is refused the next time its nutrition is written.
 
 ## Product Reference Data And Serving Measures
 
@@ -2738,11 +2769,12 @@ category, or serving fields.
 | `save_current_user_profile_image_description`          | Updates accessible text for the authenticated account's exact current avatar without replacing it                                                                                                                                                                                                              |
 | `clear_current_user_profile_image`                     | Clears the authenticated account's avatar only while its exact expected Storage path remains current                                                                                                                                                                                                           |
 | `delete_current_user_account_data`                     | Deletes the authenticated account's private data in one transaction, clears its actor and owner references on shared data, logs role removals and consent withdrawals, ends every session, and returns a count summary; the Auth user stays (see [`user-profiles.md`](user-profiles.md#account-data-deletion)) |
-| `replace_food_nutrients`                               | Replaces normalized nutrient rows for exactly one food parent; never edits a known nutrient definition                                                                                                                                                                                                         |
+| `replace_food_nutrients`                               | Replaces normalized nutrient rows for exactly one food parent; never edits a known nutrient definition, and adds one only for a stored USDA or Open Food Facts observation                                                                                                                                     |
 | `apply_food_nutrient_uncertainty`                      | Trigger helper that retains exact source status, standard error, mapping, and derivation metadata without changing the accepted amount                                                                                                                                                                         |
 | `replace_food_servings`                                | Replaces normalized serving rows for exactly one food parent; parent triggers call it after relevant writes                                                                                                                                                                                                    |
 | `normalize_food_nutrient_lineage`                      | Links normalized nutrients to exact selected observations and leaves unsupported provider-derived lineage unknown                                                                                                                                                                                              |
 | `normalize_food_serving_lineage`                       | Links normalized servings to exact selected observations and leaves unsupported provider-derived lineage unknown                                                                                                                                                                                               |
+| `confirm_food_nutrient_measurement_lineage`            | Trigger helper that stores a request-written exact measurement at a verified level only when it equals the linked active shared product's value                                                                                                                                                                |
 | `enforce_shared_product_mass_volume_policy_evidence`   | Rejects a reviewed mass-volume policy when its source observation belongs to another product barcode                                                                                                                                                                                                           |
 | `enforce_shared_product_serving_mass_volume_policy`    | Rejects calculated shared-product mass-volume conversions unless one active reviewed product/observation policy supports the exact ratio                                                                                                                                                                       |
 | `shared_product_has_exact_primary_serving`             | Reports whether a shared product has a primary serving on an exact positive mass, volume, or recognized amount basis                                                                                                                                                                                           |

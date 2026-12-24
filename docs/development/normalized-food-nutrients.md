@@ -21,9 +21,12 @@ it from legacy embedded JSON or invent a mass conversion.
 ## Data Ownership
 
 - `nutrient_definitions` owns canonical nutrient identity, number, name, unit, and
-  display/reference metadata. A food snapshot can register a nutrient identifier
-  that is new to blendCalc; it can never rename, recode or change the unit of one
-  that already exists.
+  display/reference metadata. No food snapshot can rename, recode or change the unit
+  of a nutrient that already exists. Only a USDA or Open Food Facts record the server
+  fetched and stored can add a nutrient that is new to blendCalc. It stays out of the
+  entry form until it is reviewed. A fridge or shopping-list placement, a personal
+  food and an entered label add nothing: a value for a nutrient blendCalc does not
+  know stays in that food's saved JSON and has no normalized row.
 - A definition's name reads the way a nutrition label names the nutrient (Calories,
   Total Fat, Dietary Fiber, Zinc), because it is what people read wherever no display
   profile supplies a label. A nutrient that never appears on a label, such as a single
@@ -54,6 +57,13 @@ Each value retains reported-versus-derived status, source/reference, confidence,
 exact selected source observation when canonical provenance supports one. The schema
 map owns the column list and relationships; this document owns how those rows are
 created and consumed.
+
+A value saved with a list item, a personal food or a pending submission arrives with
+the source and confidence its request states. The database keeps the stated origin and
+never stores a verified confidence for it. The catalog confirms one case instead: a
+list item's value with the same amount, unit and basis as the value of the active
+shared product the item is linked to takes that product's source, reference and
+confidence.
 
 ## Synchronization
 
