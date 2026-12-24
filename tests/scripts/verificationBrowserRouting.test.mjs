@@ -412,6 +412,41 @@ describe("real workflow browser routing", () => {
 		]);
 	});
 
+	it("leaves a changed documentation spec to the documentation suite", () => {
+		const documentationSpec = "tests/e2e/documentation/documentation.spec.ts";
+		const applicationSpec = "tests/e2e/nutritionServingSelector.spec.ts";
+		const readSelection = (fixture) =>
+			JSON.parse(
+				readFileSync(
+					join(fixture.root, "test-results/affected-test-selection.json"),
+					"utf8",
+				),
+			).browserSelection;
+
+		// Alone, it selects nothing, so no application browser run starts.
+		const alone = createFixture([documentationSpec]);
+		const result = spawnSync(
+			process.execPath,
+			[selectorPath, "browser", "--prepare"],
+			{
+				cwd: alone.root,
+				env: { ...alone.env, TEST_BASE_REF: "staging" },
+				encoding: "utf8",
+			},
+		);
+		expect(result.status, result.stderr).toBe(0);
+		expect(result.stdout).toContain("Playwright is not required");
+		expect(readSelection(alone).specs).toEqual([]);
+
+		// Beside an application spec, only the application spec is selected.
+		const mixed = createFixture([documentationSpec, applicationSpec]);
+		execFileSync(process.execPath, [selectorPath, "browser", "--plan-only"], {
+			cwd: mixed.root,
+			env: { ...mixed.env, TEST_BASE_REF: "staging" },
+		});
+		expect(readSelection(mixed).specs).toEqual([applicationSpec]);
+	});
+
 	it.each([
 		["supabase/migrations/20261015000000_example.sql", true],
 		["supabase/tests/database/example.test.sql", true],

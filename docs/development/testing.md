@@ -172,8 +172,10 @@ npm run test:e2e:affected
 The selector maps Mix, Ingredients, Profile, Saved, and Auth ownership to their routed
 browser specs. Shared unit-test configuration expands Quick Check to every Vitest
 project. Shared shell, style, browser support, or Playwright configuration changes
-expand affected browser verification to all desktop Chromium specs. Do not rerun browser tests
-after documentation, comments, or unrelated source-only edits.
+expand affected browser verification to all desktop Chromium specs. A changed spec under
+`tests/e2e/documentation/` is left to the documentation suite (`npm run docs -- test`),
+because the application Playwright configuration ignores that directory. Do not rerun
+browser tests after documentation, comments, or unrelated source-only edits.
 
 ### Release Confidence
 
