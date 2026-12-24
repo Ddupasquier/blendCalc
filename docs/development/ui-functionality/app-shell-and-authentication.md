@@ -19,30 +19,39 @@ welcome, and guided tutorial. Auth configuration and security details remain in
 ## Signed-Out Landing Page
 
 - The public root explains, in plain language, adding ingredients, trying changes and
-  saving recipes, and keeps information limits, privacy, optional email preferences and
-  owner-configured donations quiet. Keep account creation optional for using the public
-  recipe calculator. Authenticated root visits restore the last meaningful primary
-  workspace when its account-scoped route hint is valid; otherwise they open Mix. An
-  explicit safe return destination keeps priority.
+  saving recipes, and keeps information limits, privacy and owner-configured donations
+  quiet. Keep account creation optional for using the public recipe calculator.
+  Authenticated root visits restore the last meaningful primary workspace when its
+  account-scoped route hint is valid; otherwise they open Mix. An explicit safe return
+  destination keeps priority.
 - Use the established cream/navy/green palette, existing food illustrations, a sample
   Mix preview, and clear calculator and account-entry links. The public marketing canvas has
   a local 68rem maximum width; at the existing compact breakpoint its columns stack.
   This does not change the authenticated app's content cap or authentication shell.
 - Keep the landing calm and concise, in this order: a recipe-focused hero with an
-  original vector breakfast-bowl illustration and calculated sample Mix totals; three
+  original vector breakfast-bowl illustration and calculated example totals; three
   short steps (add ingredients, try a change, save the good ones); the guide titles with
-  a link to all guides; one quiet information-limits and privacy note; and who makes
-  blendCalc. Avoid app-only nouns a first-time visitor cannot place. The landing has its
+  a link to all guides; one quiet information-limits and privacy note; and a support
+  note. Avoid app-only nouns a first-time visitor cannot place. The landing has its
   own shell variant, with stronger supporting ink derived from the existing
   primary/surface colors for contrast on cream; other public pages keep the default
   illustrated background.
-- “Who makes blendCalc” names ModernCraft LLC, Oregon, and mentions Rehearsal and
-  Rehearsal for VS Code naturally in one sentence, linking their official project
-  documentation. It carries the approved optional Buy Me a Coffee support link, which is
-  not a subscription, required payment or purchase of ad-free access, and a quiet
-  Instagram link that displays the Instagram mark and `@blendcalc`, linking directly to
-  `https://www.instagram.com/blendcalc/` without an embed or tracker. Keep BlendCalc's
-  recipe calculator and account entry as the page's primary actions.
+- The primary action reads `Calculate my recipe` and opens `/mix`; the line under it
+  reads `No account needed. Sign in to save recipes.` The page's description, which
+  link previews show, says the same and never puts finding foods behind sign-in.
+- The breakfast bowl is the homemade guide's worked example and says so. Its totals
+  carry the label `Whole recipe · 2 servings`, taken from the example data, and its link
+  opens the guide at the worked example
+  (`/guides/homemade-recipe-nutrition#worked-example-title`). The first step names the
+  calculator's own optional starters, such as a smoothie or a salad, so the bowl is not
+  mistaken for what the calculator opens with.
+- The support note carries the approved optional Buy Me a Coffee support link, which is
+  not a subscription, required payment or purchase of ad-free access, and a quiet text
+  link to blendCalc's LinkedIn page, without an embed or tracker. `APP_LINKEDIN_URL` in
+  `src/lib/config/brand.ts` owns that address for the landing page and About. The shared
+  footer carries the page's one maker credit. ModernCraft's developer tools are introduced on
+  About, and promotional email settings in the privacy notice, not here. Keep
+  BlendCalc's recipe calculator and account entry as the page's primary actions.
 
 ## Guest Recipe Calculator
 
@@ -100,9 +109,13 @@ welcome, and guided tutorial. Auth configuration and security details remain in
   per serving versus per 100 g, raw versus cooked weight, homemade recipe nutrition and
   batch cooking for meal prep. Each guide stays brief, shows the arithmetic of a worked
   example, ends with the recipe calculator and lists the other guides. `/about` explains
-  who makes blendCalc, where its numbers come from and their limits, how the service is
-  paid for, and how to get in touch. About, the privacy notice, the terms and the guide
-  corrections line all show `contact@moderncraft.build`.
+  who makes blendCalc, naming Rehearsal and Rehearsal for VS Code in one sentence that
+  links their official project documentation; what a guest can do without an account,
+  including search, label entry and the one barcode lookup; where its numbers come from
+  and their limits; how the service is paid for; and how to get in touch, by email or
+  through the LinkedIn page. About, the
+  privacy notice, the terms and the guide corrections line all show
+  `contact@moderncraft.build`.
 - The landing page, `/mix`, `/guides`, the five guides and `/about` are the indexable
   routes in the canonical sitemap. The retired `/demo` address answers with a permanent `308`
   redirect to the homemade recipe guide. Nested or similarly prefixed paths of these

@@ -2,6 +2,7 @@ import { expect, test, waitForAppReady } from "./support/browserTest";
 
 const GUIDE_PATH = "/guides/homemade-recipe-nutrition";
 const GUIDE_URL = `https://www.blendcalc.food${GUIDE_PATH}`;
+const LINKEDIN_URL = "https://www.linkedin.com/company/blendcalc/";
 
 test.use({
 	storageState: { cookies: [], origins: [] },
@@ -111,28 +112,40 @@ test("@mobile @compatibility the public landing links the working calculator, su
 	page,
 }) => {
 	await page.goto("/");
-	const instagram = page.getByRole("link", {
-		name: "Follow @blendcalc on Instagram",
-	});
-	await expect(instagram).toHaveAttribute(
-		"href",
-		"https://www.instagram.com/blendcalc/",
-	);
-	await expect(instagram.locator("svg")).toHaveAttribute("aria-hidden", "true");
+	await expect(
+		page.getByRole("link", { name: "Follow blendCalc on LinkedIn" }),
+	).toHaveAttribute("href", LINKEDIN_URL);
+	// blendCalc has no Instagram account to link.
+	await expect(page.locator('a[href*="instagram.com"]')).toHaveCount(0);
 
 	await waitForAppReady(page);
 	await expect(
 		page.getByRole("heading", { name: "What’s in the food you make?" }),
 	).toBeVisible();
-	await expect(page.getByLabel("Example breakfast bowl")).toContainText(
-		"437 kcal",
-	);
 	await expect(
-		page.getByRole("link", { name: "How this sample is calculated" }),
-	).toHaveAttribute("href", GUIDE_PATH);
+		page.getByText("No account needed. Sign in to save recipes."),
+	).toBeVisible();
+	// The totals say what they cover: the whole recipe, not one serving.
+	const exampleBowl = page.getByLabel("Example breakfast bowl");
+	await expect(exampleBowl).toContainText("Whole recipe · 2 servings");
+	await expect(exampleBowl).toContainText("437 kcal");
+	const exampleLink = page.getByRole("link", {
+		name: "How this example is calculated",
+	});
+	await expect(exampleLink).toHaveAttribute(
+		"href",
+		`${GUIDE_PATH}#worked-example-title`,
+	);
 	await expect(
 		page.getByRole("link", { name: "Support on Buy Me a Coffee" }),
 	).toHaveAttribute("href", "https://buymeacoffee.com/dylandupasquier");
+	// The maker's developer tools are introduced on About, not here.
+	await expect(page.getByRole("link", { name: /Rehearsal/ })).toHaveCount(0);
+	// Link previews must not put finding foods behind sign-in.
+	await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+		"content",
+		/^Calculate recipe nutrition without an account: search for foods/,
+	);
 	for (const colorScheme of ["light", "dark"] as const) {
 		await page.emulateMedia({ colorScheme });
 		expect(
@@ -162,11 +175,43 @@ test("@mobile @compatibility the public landing links the working calculator, su
 				animations: "disabled",
 			});
 		}
+		// 200% text on a phone lays out like a 195px-wide page. Loaded at that
+		// width, no example number runs into the one beside it.
+		await page.setViewportSize({ width: 195, height: 450 });
+		await page.reload();
+		await waitForAppReady(page);
+		const overlaps = await exampleBowl
+			.getByRole("definition")
+			.evaluateAll((values) =>
+				values.map((value) => {
+					const text = document.createRange();
+					text.selectNodeContents(value);
+					const column = value.parentElement!;
+					const nextColumn = column.nextElementSibling;
+					const limit = nextColumn
+						? nextColumn.getBoundingClientRect().left
+						: column.getBoundingClientRect().right;
+					return text.getBoundingClientRect().right - limit;
+				}),
+			);
+		expect(overlaps).toHaveLength(3);
+		for (const overlap of overlaps) expect(overlap).toBeLessThanOrEqual(1);
 		await page.setViewportSize(original);
 	}
+	// The example link opens the guide at the worked example it describes.
+	await exampleLink.click();
+	await expect(page).toHaveURL(
+		new RegExp(`${GUIDE_PATH}#worked-example-title$`),
+	);
+	await expect(
+		page.getByRole("heading", {
+			name: "Worked example: a breakfast bowl for two",
+		}),
+	).toBeInViewport();
+	await page.goBack();
+	await expect(page).toHaveURL(/\/$/);
 	await page
-		.getByRole("link", { name: "Recipe calculator", exact: true })
-		.first()
+		.getByRole("link", { name: "Calculate my recipe", exact: true })
 		.click();
 	await expect(page).toHaveURL(/\/mix$/);
 	await page
@@ -227,7 +272,7 @@ test("@mobile the landing renders the system font stacks without loading a web f
 	).toEqual(textStack);
 	expect(
 		await hero
-			.getByRole("link", { name: "Recipe calculator", exact: true })
+			.getByRole("link", { name: "Calculate my recipe", exact: true })
 			.evaluate(fontFamilies),
 	).toEqual(textStack);
 	expect(
@@ -376,6 +421,19 @@ test("@mobile @compatibility guests browse the guides, About and site navigation
 	await expect(
 		page.getByRole("link", { name: "contact@moderncraft.build" }),
 	).toHaveAttribute("href", "mailto:contact@moderncraft.build");
+	// About says what a guest can do, including the one barcode lookup.
+	await expect(
+		page.getByText("look up one product by scanning its barcode", {
+			exact: false,
+		}),
+	).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: "Rehearsal", exact: true }),
+	).toHaveAttribute("href", "https://ddupasquier.github.io/rehearsal-db/");
+	await expect(
+		page.getByRole("link", { name: "blendCalc on LinkedIn" }),
+	).toHaveAttribute("href", LINKEDIN_URL);
+	await expect(page.locator('a[href*="instagram.com"]')).toHaveCount(0);
 	await expectFitsViewport();
 	await page.screenshot({
 		path: `test-results/public-pages/about-${test.info().project.name}-light.png`,
@@ -496,7 +554,7 @@ test("production reporting queues initial and SPA pageviews with installed SDKs"
 			.toEqual([["pageview", { route: "/", path: "/" }]]);
 		await page
 			.getByRole("link", {
-				name: "How this sample is calculated",
+				name: "How this example is calculated",
 				exact: false,
 			})
 			.first()
