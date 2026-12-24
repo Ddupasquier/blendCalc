@@ -155,10 +155,15 @@ const globalUnitOwners = [
 	"scripts/operations/quality/run_affected_tests.mjs",
 ];
 
+// The documentation suite runs these specs through `npm run docs -- test` with its own
+// Playwright configuration; the application configuration ignores them.
+const documentationSpecDirectory = "tests/e2e/documentation/";
+
 const getBrowserSelection = (changedFiles) => {
 	const directlyChangedSpecs = changedFiles.filter(
 		(file) =>
 			file.startsWith("tests/e2e/") &&
+			!file.startsWith(documentationSpecDirectory) &&
 			file.endsWith(".spec.ts") &&
 			existsSync(resolve(repositoryRoot, file)),
 	);

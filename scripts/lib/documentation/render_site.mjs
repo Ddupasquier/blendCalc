@@ -2,7 +2,11 @@
  * Purpose: Wrap existing public documentation in the shared branded static shell.
  * Do not run directly; imported by the documentation builder.
  */
-import { escapeHtml } from "./render_markdown.mjs";
+import {
+	calculatorUrl,
+	userGuide,
+} from "../../../config/documentation/navigation.mjs";
+import { escapeHtml, headingSlug } from "./render_markdown.mjs";
 
 /** @typedef {typeof import('../../../config/documentation/navigation.mjs').documentationPages[number]} DocumentationPage */
 /** @typedef {typeof import('../../../config/documentation/navigation.mjs').documentationSections} DocumentationSections */
@@ -35,23 +39,67 @@ const icon = (name) => {
 	</svg>`;
 };
 
-/** @param {DocumentationSections} sections @param {string} current @param {string} base */
+// Marks a link that leaves the documentation site.
+const leavesSite = '<span aria-hidden="true">↗</span>';
+
+/** @param {DocumentationSections} sections @param {DocumentationPage} current @param {string} base */
 function renderNavigation(sections, current, base) {
 	return sections
-		.map(
-			(section) =>
-				/* HTML */ ` <section class="nav-section">
-					<h2>${escapeHtml(section.title)}</h2>
-					<ul>
-						${section.pages.map(([_source, route, title]) => /* HTML */ `<li><a href="${base}${route}" ${route === current ? ' aria-current="page"' : ""}>${escapeHtml(title)}</a></li>`).join("")}
-					</ul>
-				</section>`,
-		)
+		.map((section) => {
+			const links = section.pages
+				.map(
+					([source, route, title]) =>
+						/* HTML */ `<li>
+							<a
+								href="${base}${route}"
+								${route === current.route ? ' aria-current="page"' : ""}
+								>${escapeHtml(title)}</a
+							>${
+								source === userGuide.source
+									? /* HTML */ `<ul class="nav-tasks">
+											${[userGuide.firstTask, ...userGuide.tasks]
+												.map(
+													([id, label]) =>
+														/* HTML */ `<li>
+															<a href="${base}${route}#${id}"
+																>${escapeHtml(label)}</a
+															>
+														</li>`,
+												)
+												.join("")}
+										</ul>`
+									: ""
+							}
+						</li>`,
+				)
+				.join("");
+			// Developer references open only on request, or while one of them is being read.
+			return section.developer
+				? /* HTML */ `<details
+						class="nav-section"
+						${current.developer ? " open" : ""}
+					>
+						<summary><h2>${escapeHtml(section.title)}</h2></summary>
+						<ul>
+							${links}
+						</ul>
+					</details>`
+				: /* HTML */ `<section class="nav-section">
+						<h2>${escapeHtml(section.title)}</h2>
+						<ul>
+							<li>
+								<a href="${calculatorUrl}">Open calculator ${leavesSite}</a>
+							</li>
+							${links}
+						</ul>
+					</section>`;
+		})
 		.join("");
 }
 
-/** @param {string} base */
-function renderHero(base) {
+/** @param {string} base @param {string} guideRoute */
+function renderHero(base, guideRoute) {
+	const [firstTask, firstTaskLabel] = userGuide.firstTask;
 	return /* HTML */ ` <section class="hero" aria-labelledby="hero-title">
 			<div class="hero-copy">
 				<p class="eyebrow">A little clarity. A better blend.</p>
@@ -61,11 +109,13 @@ function renderHero(base) {
 					you can use again.
 				</p>
 				<div class="hero-actions">
-					<a class="button button--primary" href="${base}user/"
-						>Get started ${icon("arrow")}</a
+					<a class="button button--primary" href="${calculatorUrl}"
+						>Open calculator ${leavesSite}</a
 					>
-					<a class="button button--outline" href="#guides"
-						>Browse guides ${icon("book")}</a
+					<a
+						class="button button--outline"
+						href="${base}${guideRoute}#${firstTask}"
+						>${escapeHtml(firstTaskLabel)} ${icon("arrow")}</a
 					>
 				</div>
 			</div>
@@ -94,19 +144,19 @@ function renderHero(base) {
 				<h2 id="pathways-title">Quick links</h2>
 			</div>
 			<div class="pathway-grid">
-				<a class="pathway" href="${base}user/#make-your-first-recipe"
+				<a class="pathway" href="${base}${guideRoute}#make-your-first-recipe"
 					><span class="pathway-icon">${icon("leaf")}</span>
 					<h3>Make your first recipe</h3>
 					<p>Add foods, set amounts, and see the nutrition.</p>
 					<span class="pathway-action">View guide ${icon("arrow")}</span></a
 				>
-				<a class="pathway" href="${base}user/#ingredients"
+				<a class="pathway" href="${base}${guideRoute}#ingredients"
 					><span class="pathway-icon pathway-icon--lilac">${icon("code")}</span>
 					<h3>Organize your ingredients</h3>
 					<p>Keep foods you have and foods you need.</p>
 					<span class="pathway-action">View guide ${icon("arrow")}</span></a
 				>
-				<a class="pathway" href="${base}user/#saved-recipes"
+				<a class="pathway" href="${base}${guideRoute}#saved-recipes"
 					><span class="pathway-icon pathway-icon--peach">${icon("book")}</span>
 					<h3>Use a saved recipe</h3>
 					<p>Reopen a combination and make it your own.</p>
@@ -116,14 +166,43 @@ function renderHero(base) {
 		</section>`;
 }
 
-/** @param {DocumentationSections} sections @param {string} base */
-function renderDirectory(sections, base) {
+/** @param {DocumentationSections} sections @param {string} base @param {string} guideRoute */
+function renderDirectory(sections, base, guideRoute) {
 	return /* HTML */ `<div id="guides" class="doc-directory">
-		<span id="blendcalc-documentation"></span>${sections
+		<span id="blendcalc-documentation"></span>
+		<section>
+			<h2>What would you like to do?</h2>
+			<ul>
+				${userGuide.tasks
+					.map(
+						([id, label, description]) =>
+							/* HTML */ `<li>
+								<a href="${base}${guideRoute}#${id}">${escapeHtml(label)}</a>
+								<p>${escapeHtml(description)}</p>
+							</li>`,
+					)
+					.join("")}
+			</ul>
+		</section>
+		${sections
+			.filter(({ developer }) => developer)
 			.map(
+				// The summary's note keeps the former setup section's address working.
 				(section) =>
-					/* HTML */ `<section>
-						<h2>${escapeHtml(section.title)}</h2>
+					/* HTML */ `<details id="${headingSlug(section.title)}">
+						<summary>
+							<h2>${escapeHtml(section.title)}</h2>
+							<span id="developer-setup-title"
+								>Setup, architecture, design and API references</span
+							>
+						</summary>
+						<p>
+							Developing BlendCalc? Start with the
+							<a
+								href="https://github.com/Ddupasquier/blendCalc/blob/main/README.md#start-developing"
+								>repository setup guide</a
+							>.
+						</p>
 						<ul>
 							${section.pages
 								.map(
@@ -135,53 +214,46 @@ function renderDirectory(sections, base) {
 								)
 								.join("")}
 						</ul>
-					</section>`,
+					</details>`,
 			)
 			.join("")}
-		<section aria-labelledby="developer-setup-title">
-			<h2 id="developer-setup-title">Developing BlendCalc?</h2>
-			<p>
-				Use Node.js 24 and the committed lockfile. Start with the
-				<a
-					href="https://github.com/Ddupasquier/blendCalc/blob/main/README.md#start-developing"
-					>repository setup guide</a
-				>
-				before choosing an application environment.
-			</p>
-			<div class="setup-snippet code-block">
-				<div class="code-toolbar">
-					<span>Project setup · Node 24</span
-					><button
-						class="copy-button"
-						type="button"
-						aria-label="Copy setup command"
-					>
-						Copy
-					</button>
-				</div>
-				<pre tabindex="0" aria-label="Setup command"><code>nvm use 24
-npm ci --ignore-scripts</code></pre>
-				<span class="copy-status sr-only" role="status"></span>
-			</div>
-		</section>
 	</div>`;
 }
 
-/** @param {(DocumentationPage | undefined)[]} adjacent @param {string} base */
-function renderPagination(adjacent, base) {
-	return adjacent
-		.map((item, index) =>
-			item
-				? /* HTML */ ` <a
-						href="${base}${item.route}"
-						class="pagination-link${index ? " pagination-link--next" : ""}"
+/**
+ * A reading order stays with its audience: user help ends at the calculator instead of
+ * running on into the developer references.
+ * @param {DocumentationPage} page @param {DocumentationPage[]} pages @param {string} base
+ */
+function renderPagination(page, pages, base) {
+	const order = pages.filter(({ developer }) => developer === page.developer);
+	const position = order.findIndex(({ source }) => source === page.source);
+	const [previous, next] = [order[position - 1], order[position + 1]];
+	return [
+		previous
+			? /* HTML */ `<a href="${base}${previous.route}" class="pagination-link">
+					<span>Previous</span>
+					<strong>${escapeHtml(previous.title)}</strong>
+				</a>`
+			: "<span></span>",
+		next
+			? /* HTML */ `<a
+					href="${base}${next.route}"
+					class="pagination-link pagination-link--next"
+				>
+					<span>Up next</span>
+					<strong>${escapeHtml(next.title)} →</strong>
+				</a>`
+			: page.developer
+				? "<span></span>"
+				: /* HTML */ `<a
+						href="${calculatorUrl}"
+						class="pagination-link pagination-link--next"
 					>
-						<span>${index ? "Up next" : "Previous"}</span>
-						<strong>${escapeHtml(item.title)} ${index ? "→" : ""}</strong>
-					</a>`
-				: "<span></span>",
-		)
-		.join("");
+						<span>Ready to try it?</span>
+						<strong>Open calculator ${leavesSite}</strong>
+					</a>`,
+	].join("");
 }
 
 /** @param {DocumentationHeading[]} headings */
@@ -206,11 +278,12 @@ export function renderSite({
 	headings,
 }) {
 	const home = page.route === "";
-	const pageIndex = pages.findIndex((item) => item.source === page.source);
-	const navigation = renderNavigation(sections, page.route, base);
+	const guide = pages.find(({ source }) => source === userGuide.source);
+	if (!guide) throw new Error("The user guide has no documentation page.");
+	const navigation = renderNavigation(sections, page, base);
 	// Keep the source heading's established anchor without repeating the page title.
 	const article = home
-		? renderDirectory(sections, base)
+		? renderDirectory(sections, base, guide.route)
 		: content
 				.replace(/<h1\b/, '<p class="source-title"')
 				.replace(/<\/h1>/, "</p>");
@@ -278,7 +351,7 @@ export function renderSite({
 						<a
 							class="github-link"
 							href="https://github.com/Ddupasquier/blendCalc"
-							>GitHub <span aria-hidden="true">↗</span></a
+							>GitHub ${leavesSite}</a
 						>
 						<button
 							class="icon-button menu-toggle"
@@ -303,7 +376,7 @@ export function renderSite({
 				>
 					${
 						home
-							? renderHero(base)
+							? renderHero(base, guide.route)
 							: /* HTML */ `<div class="page-heading">
 									<p class="eyebrow">${escapeHtml(page.section)}</p>
 									<h1 class="page-title">${escapeHtml(page.title)}</h1>
@@ -318,7 +391,7 @@ export function renderSite({
 								${article}
 							</article>
 							<nav class="page-pagination" aria-label="Previous and next pages">
-								${renderPagination([pages[pageIndex - 1], pages[pageIndex + 1]], base)}
+								${renderPagination(page, pages, base)}
 							</nav>
 							<footer class="page-footer">
 								<span>Made with care. Built for clarity.</span
@@ -372,7 +445,7 @@ export function renderSite({
 						${icon("search")}<input
 							id="docs-search"
 							type="search"
-							placeholder="Try “Google sign-in” or “nutrition”"
+							placeholder="Try “saved recipes” or “nutrition”"
 							autocomplete="off"
 							maxlength="160"
 						/>
@@ -380,7 +453,10 @@ export function renderSite({
 					<p id="docs-search-status" role="status">
 						Search pages and sections. Your query stays in this browser.
 					</p>
-					<div id="docs-search-results"></div>
+					<div
+						id="docs-search-results"
+						data-developer-group="${escapeHtml(sections.find(({ developer }) => developer)?.title ?? "")}"
+					></div>
 					<div class="search-footer">
 						Tab through results · Enter to open · Esc to close
 					</div>
