@@ -58,6 +58,13 @@ exact selected source observation when canonical provenance supports one. The sc
 map owns the column list and relationships; this document owns how those rows are
 created and consumed.
 
+A value saved with a list item, a personal food or a pending submission arrives with
+the source and confidence its request states. The database keeps the stated origin and
+never stores a verified confidence for it. The catalog confirms one case instead: a
+list item's value with the same amount, unit and basis as the value of the active
+shared product the item is linked to takes that product's source, reference and
+confidence.
+
 ## Synchronization
 
 Database triggers rebuild a parent's exact-basis rows whenever its nutrition JSON or
