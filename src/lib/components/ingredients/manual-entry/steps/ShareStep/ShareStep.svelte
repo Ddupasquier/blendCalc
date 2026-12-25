@@ -30,6 +30,7 @@
 		shareUnavailableMessage,
 		shareHelpMessage,
 		shareWithCatalog,
+		sharingAnswerOutstanding = false,
 		barcodeShareMismatch,
 		lookingUpBarcode,
 		validatingBarcodeShare,
@@ -132,12 +133,21 @@
 				Boolean(frontPhoto || nutritionPhoto || barcodePhoto) ||
 				Boolean(evidenceProgress)),
 	);
+	// Both saves show from the moment sharing may turn on, each in its own place.
+	// The share save waits for the answer, so the answer makes it ready or
+	// removes it and never turns a private save into a share save. While a
+	// sharing check runs, the private save waits too, so a food is never saved
+	// under a sharing choice the check is about to change.
 	const offersBothSaves = $derived(
 		!catalogSubmissionOnly &&
 			!reviewedUpdate &&
-			shareWithCatalog &&
+			(shareWithCatalog || sharingAnswerOutstanding) &&
 			destinationAction.kind === "add" &&
 			!destinationAction.disabled,
+	);
+	const shareSaveWaits = $derived(
+		validatingBarcodeShare ||
+			(offersBothSaves && (!shareWithCatalog || sharingAnswerOutstanding)),
 	);
 	const primaryLabel = $derived(
 		catalogSubmissionComplete
@@ -146,7 +156,7 @@
 				? "Submit Correction"
 				: temporaryUse || reviewedUpdate || destinationAction.kind !== "add"
 					? destinationAction.label
-					: shareWithCatalog
+					: offersBothSaves
 						? "Save and share"
 						: "Save just for me",
 	);
@@ -467,7 +477,7 @@
 				<RoundedActionButton
 					fullWidth
 					busy={saving}
-					disabled={validatingBarcodeShare ||
+					disabled={shareSaveWaits ||
 						(!catalogSubmissionOnly && destinationAction.disabled)}
 					onclick={catalogSubmissionComplete
 						? onCatalogSubmissionComplete
@@ -477,7 +487,7 @@
 					<RoundedActionButton
 						fullWidth
 						variant="neutral"
-						disabled={saving}
+						disabled={saving || validatingBarcodeShare}
 						onclick={onSavePrivately}>{privateSaveLabel}</RoundedActionButton
 					>
 				{:else if offersBarcodeToShare}

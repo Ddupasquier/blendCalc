@@ -68,7 +68,9 @@ export const createManualEntryBarcodeController = ({
 	let manualBarcodeLookupQueued = $state(false);
 	let lookupGeneration = 0;
 	let shareValidationGeneration = 0;
-	let defaultShareAttemptKey = "";
+	// The product the default check last started for. It decides whether the
+	// share save is still waiting for that check.
+	let defaultShareAttemptKey = $state("");
 	let defaultShareCheck: Promise<void> = Promise.resolve();
 
 	const normalizedBarcode = $derived(normalizeBarcode(form.data.barcode));
@@ -181,6 +183,28 @@ export const createManualEntryBarcodeController = ({
 						: "unchanged",
 				].join(":")
 			: "",
+	);
+	// The default check the product needs as it stands. Empty while there is
+	// nothing to check or the person has made the choice themselves.
+	const defaultSharingAttemptKey = $derived(
+		defaultSharingCandidateKey &&
+			validation.normalizedName.length >= 3 &&
+			form.data.shareSelectionSource !== "declined" &&
+			form.data.shareSelectionSource !== "user"
+			? `${defaultSharingCandidateKey}|${validation.normalizedName}`
+			: "",
+	);
+	// True from the moment a product can be shared by default until the default
+	// check answers for the product as it stands, and while any sharing check
+	// runs. The share save shows and waits through it, so an answer makes it
+	// ready or removes it and never turns a private save into a share save.
+	const sharingAnswerOutstanding = $derived(
+		form.data.validatingBarcodeShare ||
+			(Boolean(defaultSharingCandidateKey) &&
+				form.data.shareSelectionSource !== "declined" &&
+				form.data.shareSelectionSource !== "user" &&
+				(!defaultSharingAttemptKey ||
+					defaultSharingAttemptKey !== defaultShareAttemptKey)),
 	);
 	const privateCustomFood = $derived(
 		form.data.keptUnmatchedPrivate ||
@@ -741,19 +765,8 @@ export const createManualEntryBarcodeController = ({
 	// and a short pause in typing, and runs again when the name or the product's
 	// edits change. A declined or deliberate choice is never replaced.
 	$effect(() => {
-		const candidateKey = defaultSharingCandidateKey;
-		const name = validation.normalizedName;
-		const selectionSource = form.data.shareSelectionSource;
-		if (
-			!candidateKey ||
-			name.length < 3 ||
-			selectionSource === "declined" ||
-			selectionSource === "user"
-		) {
-			return;
-		}
-		const attemptKey = `${candidateKey}|${name}`;
-		if (attemptKey === defaultShareAttemptKey) return;
+		const attemptKey = defaultSharingAttemptKey;
+		if (!attemptKey || attemptKey === defaultShareAttemptKey) return;
 		const timer = setTimeout(() => {
 			if (attemptKey === defaultShareAttemptKey) return;
 			defaultShareAttemptKey = attemptKey;
@@ -766,17 +779,8 @@ export const createManualEntryBarcodeController = ({
 	// check: this starts the check now when it is still waiting, then waits for
 	// its answer.
 	const settleDefaultSharing = async () => {
-		const candidateKey = defaultSharingCandidateKey;
-		const name = validation.normalizedName;
-		const selectionSource = form.data.shareSelectionSource;
-		const attemptKey = `${candidateKey}|${name}`;
-		if (
-			candidateKey &&
-			name.length >= 3 &&
-			selectionSource !== "declined" &&
-			selectionSource !== "user" &&
-			attemptKey !== defaultShareAttemptKey
-		) {
+		const attemptKey = defaultSharingAttemptKey;
+		if (attemptKey && attemptKey !== defaultShareAttemptKey) {
 			defaultShareAttemptKey = attemptKey;
 			defaultShareCheck = validateCatalogSharing("automatic");
 		}
@@ -796,6 +800,9 @@ export const createManualEntryBarcodeController = ({
 		},
 		get canShareWithCatalog() {
 			return canShareWithCatalog;
+		},
+		get sharingAnswerOutstanding() {
+			return sharingAnswerOutstanding;
 		},
 		get requiresCatalogEvidence() {
 			return requiresCatalogEvidence;

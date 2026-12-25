@@ -3244,6 +3244,261 @@ describe("CustomIngredientForm", () => {
 		);
 	});
 
+	it("shows both saves as soon as a typed barcode can be shared", async () => {
+		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
+
+		// Without a barcode there is nothing to share.
+		expect(
+			screen.queryByRole("button", { name: "Save and share" }),
+		).not.toBeInTheDocument();
+
+		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
+			target: { value: "4006381333931" },
+		});
+
+		// The name is still too short for the sharing check, so the share save
+		// waits in its place and the private save is already beside it.
+		expect(
+			screen.getByRole("button", { name: "Save and share" }),
+		).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: "Save just for me" }),
+		).not.toBeDisabled();
+		expect(validateBarcodeProductForSharing).not.toHaveBeenCalled();
+	});
+
+	it("makes both saves wait while the default sharing check runs", async () => {
+		const onCreate = vi.fn();
+		let answerSharingCheck: (answer: unknown) => void = () => {};
+		validateBarcodeProductForSharing.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answerSharingCheck = resolve;
+				}),
+		);
+		render(CustomIngredientForm, { props: { onCreate } });
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() =>
+			expect(
+				screen.getAllByText("Checking this barcode before sharing").length,
+			).toBeGreaterThan(0),
+		);
+
+		// Neither save can be pressed under a choice the check may still change.
+		const shareSave = screen.getByRole("button", { name: "Save and share" });
+		const privateSave = screen.getByRole("button", {
+			name: "Save just for me",
+		});
+		expect(shareSave).toBeDisabled();
+		expect(privateSave).toBeDisabled();
+		await fireEvent.click(privateSave);
+		expect(onCreate).not.toHaveBeenCalled();
+
+		answerSharingCheck({
+			status: "not-found",
+			barcode: "04006381333931",
+			requiresCatalogEvidence: true,
+		});
+		await waitFor(() => expect(privateSave).not.toBeDisabled());
+		expect(shareSave).not.toBeDisabled();
+
+		// The private save is still the private save once the check has answered.
+		await fireEvent.click(privateSave);
+		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+		expect(onCreate.mock.calls[0][0]).toMatchObject({
+			barcode: "04006381333931",
+			customFood: true,
+		});
+		expect(submitSharedProduct).not.toHaveBeenCalled();
+	});
+
+	it("makes the share save ready in place when the default check answers", async () => {
+		let answerSharingCheck: (answer: unknown) => void = () => {};
+		validateBarcodeProductForSharing.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answerSharingCheck = resolve;
+				}),
+		);
+		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() =>
+			expect(
+				screen.getAllByText("Checking this barcode before sharing").length,
+			).toBeGreaterThan(0),
+		);
+		const shareSave = screen.getByRole("button", { name: "Save and share" });
+		const privateSave = screen.getByRole("button", {
+			name: "Save just for me",
+		});
+
+		answerSharingCheck({
+			status: "not-found",
+			barcode: "04006381333931",
+			requiresCatalogEvidence: true,
+		});
+
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
+		// The same two buttons: neither was replaced or renamed by the answer.
+		expect(screen.getByRole("button", { name: "Save and share" })).toBe(
+			shareSave,
+		);
+		expect(screen.getByRole("button", { name: "Save just for me" })).toBe(
+			privateSave,
+		);
+		expect(shareSave).not.toBeDisabled();
+	});
+
+	it("leaves only the private save when the default check keeps sharing off", async () => {
+		const draft = {
+			barcode: "04006381333931",
+			name: "Reference tomato product",
+			nameProvenance: "source" as const,
+			brandOwner: "Reference brand",
+			servingLabel: "100g serving",
+			servingWeightGrams: 100,
+			nutrients: makeTestNutrients({
+				calories: 18,
+				fat: 0.2,
+				carbs: 3.9,
+				fiber: 1.2,
+				sugar: 2.6,
+				protein: 0.9,
+				sodium: 5,
+			}),
+			reportedNutrientIds: [1008, 1004, 1005, 1003, 1093],
+			categories: ["Other"],
+			resolvedCategory: "Other",
+			categoryResolution: createTestCategoryResolution("other", "Other"),
+			source: "usda" as const,
+			sourceLabel: "USDA FDC",
+			sourceReference: "12345",
+		};
+		validateBarcodeProductForSharing.mockResolvedValue({
+			status: "name-mismatch",
+			barcode: draft.barcode,
+			draft,
+			message: `This barcode belongs to “${draft.name}”.`,
+		});
+		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
+
+		await fillRequiredCustomIngredient("Motor oil", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() =>
+			expect(
+				screen.getByText(/product name does not match this barcode/i),
+			).toBeInTheDocument(),
+		);
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("button", { name: "Save and share" }),
+			).not.toBeInTheDocument(),
+		);
+		expect(
+			screen.getByRole("button", { name: "Save just for me" }),
+		).not.toBeDisabled();
+		expect(screen.getByLabelText(/share with community/i)).not.toBeChecked();
+	});
+
+	it("makes both saves wait for a sharing check the person started", async () => {
+		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
+		await fireEvent.click(screen.getByLabelText(/share with community/i));
+		expect(
+			screen.queryByRole("button", { name: "Save and share" }),
+		).not.toBeInTheDocument();
+
+		let answerSharingCheck: (answer: unknown) => void = () => {};
+		validateBarcodeProductForSharing.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answerSharingCheck = resolve;
+				}),
+		);
+		await fireEvent.click(screen.getByLabelText(/share with community/i));
+
+		expect(
+			screen.getByRole("button", { name: "Save and share" }),
+		).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: "Save just for me" }),
+		).toBeDisabled();
+
+		answerSharingCheck({
+			status: "not-found",
+			barcode: "04006381333931",
+			requiresCatalogEvidence: true,
+		});
+		await waitFor(() =>
+			expect(
+				screen.getByRole("button", { name: "Save and share" }),
+			).not.toBeDisabled(),
+		);
+		expect(
+			screen.getByRole("button", { name: "Save just for me" }),
+		).not.toBeDisabled();
+	});
+
+	it("makes both recipe-only actions wait while the label is checked", async () => {
+		const onUseFood = vi.fn();
+		let answerSharingCheck: (answer: unknown) => void = () => {};
+		validateBarcodeProductForSharing.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answerSharingCheck = resolve;
+				}),
+		);
+		render(CustomIngredientForm, {
+			props: { onCreate: vi.fn(), onUseFood },
+		});
+
+		await fillRequiredCustomIngredient("Recipe granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() =>
+			expect(
+				screen.getAllByText("Checking this barcode before sharing").length,
+			).toBeGreaterThan(0),
+		);
+
+		// Add to recipe would submit the label for review, so it waits, and the
+		// private action waits beside it.
+		const privateAdd = screen.getByRole("button", {
+			name: "Add without sharing",
+		});
+		expect(
+			screen.getByRole("button", { name: /add to recipe/i }),
+		).toBeDisabled();
+		expect(privateAdd).toBeDisabled();
+
+		answerSharingCheck({
+			status: "not-found",
+			barcode: "04006381333931",
+			requiresCatalogEvidence: true,
+		});
+		await waitFor(() => expect(privateAdd).not.toBeDisabled());
+		await fireEvent.click(privateAdd);
+
+		await waitFor(() => expect(onUseFood).toHaveBeenCalledOnce());
+		expect(submitSharedProduct).not.toHaveBeenCalled();
+	});
+
 	it("offers the private save when sharing needs a missing core nutrient", async () => {
 		const onCreate = vi.fn();
 		render(CustomIngredientForm, { props: { onCreate } });
