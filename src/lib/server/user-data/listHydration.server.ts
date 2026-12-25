@@ -10,9 +10,15 @@ import {
 } from "$lib/server/products/productSafetyAlerts.server";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import { normalizeBarcode } from "$lib/utils/barcode/barcode";
-import { hydrateFoodWithNormalizedNutrients } from "$lib/utils/food/nutrients/normalizedNutrients";
+import {
+	hydrateFoodWithNormalizedNutrients,
+	type NormalizedNutrientRow,
+} from "$lib/utils/food/nutrients/normalizedNutrients";
 import type { FoodCompatibilitySummary } from "$lib/utils/food/quality/compatibility";
-import { hydrateFoodWithNormalizedServings } from "$lib/utils/food/servings/normalizedServings";
+import {
+	hydrateFoodWithNormalizedServings,
+	type NormalizedServingRow,
+} from "$lib/utils/food/servings/normalizedServings";
 import type { FoodItem } from "$lib/utils/food/types";
 import { hydrateFoodWithCatalogState } from "$lib/utils/ingredients/ingredientCatalogState";
 import {
@@ -117,6 +123,14 @@ const hydrateFoodWithSharedProductMetadata = (
 		modifiedDate: canonicalFood.modifiedDate ?? food.modifiedDate,
 		availableDate: canonicalFood.availableDate ?? food.availableDate,
 		discontinuedDate: canonicalFood.discontinuedDate ?? food.discontinuedDate,
+		// The product's own serving and density figures replace any the item saved.
+		customServingLabel: canonicalFood.customServingLabel,
+		customServingWeightGrams: canonicalFood.customServingWeightGrams,
+		customDensityGramsPerMilliliter:
+			canonicalFood.customDensityGramsPerMilliliter,
+		customDensityLabel: canonicalFood.customDensityLabel,
+		customDensityVariancePercent: canonicalFood.customDensityVariancePercent,
+		customDensityConfidence: canonicalFood.customDensityConfidence,
 		fieldProvenance: toFoodFieldProvenance(fieldProvenance),
 		compatibilitySummary: canonicalSummary,
 		safetyAlerts,
@@ -139,6 +153,12 @@ export const sortFoodListRowsNewestFirst = <
 			right.id.localeCompare(left.id),
 	);
 
+/**
+ * Hydrates saved Fridge and Shopping List rows. A row linked to an active catalog
+ * product shows that product's nutrients and servings, so its card, Nutrition details
+ * and Mix all use the numbers the product's trust describes; numbers the person saved
+ * on the item stay in its record but are not shown while the link lasts.
+ */
 export const hydrateCloudFoodListRows = async (
 	supabase: SupabaseClient<Database>,
 	rows: CloudFoodListHydrationRow[],
@@ -147,6 +167,9 @@ export const hydrateCloudFoodListRows = async (
 	const sharedProductIds = [
 		...new Set(rows.map((row) => row.shared_product_id).filter(Boolean)),
 	] as string[];
+	const unlinkedRowIds = rows
+		.filter((row) => !row.shared_product_id)
+		.map((row) => row.id);
 	const baseFoods = rows.map((row) =>
 		hydrateFoodWithCatalogState(
 			normalizeFoodProductName({
@@ -172,6 +195,8 @@ export const hydrateCloudFoodListRows = async (
 	const [
 		normalizedRows,
 		servingRows,
+		productNutrientRows,
+		productServingRows,
 		foodsWithImages,
 		sharedProductCompatibilityRows,
 		sharedProductFieldProvenanceRows,
@@ -181,13 +206,27 @@ export const hydrateCloudFoodListRows = async (
 		readNormalizedNutrientsByParent(
 			supabase,
 			"user_food_list_item_id",
-			rows.map((row) => row.id),
+			unlinkedRowIds,
 		),
 		readFoodServingsByParent(
 			supabase,
 			"user_food_list_item_id",
-			rows.map((row) => row.id),
+			unlinkedRowIds,
 		),
+		catalogReadClient
+			? readNormalizedNutrientsByParent(
+					catalogReadClient,
+					"shared_product_id",
+					sharedProductIds,
+				)
+			: Promise.resolve(new Map<string, NormalizedNutrientRow[]>()),
+		catalogReadClient
+			? readFoodServingsByParent(
+					catalogReadClient,
+					"shared_product_id",
+					sharedProductIds,
+				)
+			: Promise.resolve(new Map<string, NormalizedServingRow[]>()),
 		hydrateFoodsWithCachedImages(supabase, baseFoods),
 		readSharedProductCompatibilityRows(supabase, rows),
 		catalogReadClient
@@ -240,11 +279,15 @@ export const hydrateCloudFoodListRows = async (
 		);
 		const foodWithNutrients = hydrateFoodWithNormalizedNutrients(
 			foodWithMetadata,
-			normalizedRows.get(row.id) ?? [],
+			(row.shared_product_id
+				? productNutrientRows.get(row.shared_product_id)
+				: normalizedRows.get(row.id)) ?? [],
 		);
 		return hydrateFoodWithNormalizedServings(
 			foodWithNutrients,
-			servingRows.get(row.id) ?? [],
+			(row.shared_product_id
+				? productServingRows.get(row.shared_product_id)
+				: servingRows.get(row.id)) ?? [],
 		);
 	});
 };

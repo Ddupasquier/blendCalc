@@ -38,11 +38,11 @@ const food = {
 	foodNutrients: [],
 } satisfies FoodItem;
 
-const createReadClient = () => {
+const createReadClient = (savedFood: FoodItem = food) => {
 	const maybeSingle = vi.fn().mockResolvedValue({
 		data: {
 			id: "custom-1",
-			food,
+			food: savedFood,
 			source_key: "custom",
 			trust_status: "user-private",
 		},
@@ -124,4 +124,25 @@ describe("custom-food Supabase storage", () => {
 			expect(query.matchValue).toHaveBeenCalledWith(column, value);
 		},
 	);
+
+	it("takes no catalog link from a product the saved JSON names", async () => {
+		const query = createReadClient({
+			...food,
+			sharedProductId: "81000000-0000-4000-8000-000000000011",
+			sharedProductSubmissionId: "81000000-0000-4000-8000-000000000012",
+			sharedProductConfidence: "source-verified",
+		});
+
+		const savedFood = await readCloudCustomFoodByBarcode("00012345678905", {
+			supabase: query.client,
+			userId: "user-1",
+		});
+
+		expect(savedFood).toMatchObject({
+			customFood: true,
+			trustStatus: "user-private",
+		});
+		expect(savedFood?.sharedProductId).toBeUndefined();
+		expect(savedFood?.sharedProductSubmissionId).toBeUndefined();
+	});
 });

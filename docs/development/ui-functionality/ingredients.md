@@ -653,6 +653,10 @@ Both lists share the same card and list behavior:
   food remains a personal list alias; Nutrition details continue to show that food's
   canonical source name. The rename dialog explains which behavior applies before the
   user saves the change.
+- A saved Fridge or Shopping List item whose barcode matches an active catalog product
+  shows that product's nutrition and servings on its card, in Nutrition details and in
+  Mix, under the product's status. Numbers the person saved on the item stay in their
+  record but are not shown while the product stays in the catalog.
 - Remove uses the shared two-step confirmation inside the card's `…` menu. Rename and
   item actions use the shared routed overlays.
 - A truly empty Fridge or Shopping List uses a quiet icon, a title, one line naming the
