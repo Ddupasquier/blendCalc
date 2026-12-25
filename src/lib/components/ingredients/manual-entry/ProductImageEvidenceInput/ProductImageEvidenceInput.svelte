@@ -33,6 +33,9 @@
 	}: ProductImageEvidenceInputProps = $props();
 
 	let selectedPreviewUrl = $state("");
+	// Automatic placement reads the prepared preview itself: the policy refuses a
+	// fetch of its `blob:` address.
+	let selectedPreview = $state.raw<Blob | null>(null);
 	let isPreparingPreview = $state(false);
 	let previewPreparationFailed = $state(false);
 	let replacingTrustedImage = $state(false);
@@ -54,6 +57,7 @@
 		untrack(() => {
 			clearActivePreview();
 			selectedPreviewUrl = "";
+			selectedPreview = null;
 			isPreparingPreview = Boolean(selectedPhoto);
 			previewPreparationFailed = false;
 			if (!selectedPhoto) return;
@@ -65,6 +69,7 @@
 				.then((previewBlob) => {
 					if (controller.signal.aborted) return;
 					activePreparedUrl = URL.createObjectURL(previewBlob);
+					selectedPreview = previewBlob;
 					selectedPreviewUrl = activePreparedUrl;
 				})
 				.catch(() => {
@@ -171,7 +176,7 @@
 				? "Drag the trusted image in the card preview or use the controls below."
 				: "Drag the image in the card preview or use the controls below."}
 			editable={Boolean(previewUrl)}
-			smartPlacementSource={selectedPreviewUrl || previewUrl}
+			smartPlacementSource={selectedPreview ?? previewUrl}
 			{onPlacementProcessingStateChange}
 			value={placement}
 			onChange={onPlacementChange}

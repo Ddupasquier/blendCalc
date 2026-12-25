@@ -137,6 +137,7 @@
 		"@jsquash/webp": "^1.5.0",
 		"@supabase/ssr": "^0.12.4",
 		"@supabase/supabase-js": "^2.111.0",
+		"@tesseract.js-data/eng": "^1.0.0",
 		"@vercel/analytics": "2.1.0-canary.5",
 		"@vercel/speed-insights": "2.1.0-canary",
 		"@zxing/browser": "^0.2.1",
@@ -144,6 +145,7 @@
 		"dotenv": "^17.4.2",
 		"sharp": "^0.35.3",
 		"tesseract.js": "^7.0.0",
+		"tesseract.js-core": "^7.0.0",
 		"ws": "^8.23.1"
 	},
 	"allowScripts": {

@@ -907,6 +907,12 @@ live outside the public schema so database helpers do not silently expand the Da
   deadline; termination releases pending work and nested threads. Nutrition jobs
   retain their serial queue and 20-second warm reuse window. Engine chatter stays
   private; callers retain their existing safe failure and manual-entry fallback.
+- `src/lib/utils/food/ocr/ocrWorkerCoordinator.client.ts`: owns the browser photo
+  reader behind `Place automatically`. One Tesseract worker runs at a time and is
+  released after a short idle period. Its worker script, engine and English data are
+  bundled assets served by BlendCalc, never fetched from a public CDN; a browser
+  without WebAssembly SIMD gets the baseline engine. Automatic placement reads a
+  newly chosen photo from its prepared preview, never from a `blob:` address.
 - `src/routes/**/+page.server.ts`: route authentication handoff and thin load wiring.
 - `src/lib/server/moderation`: shared moderator role enforcement and bounded privileged
   read repositories. Catalog health uses the caller's authenticated client so the RPC

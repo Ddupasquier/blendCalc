@@ -4,9 +4,49 @@ import type {
 	RecognizeOptions,
 	RecognizeResult,
 	Worker,
+	WorkerOptions,
 } from "tesseract.js";
+// The reader's files are bundled and served by BlendCalc, never by a public CDN.
+import readerWorkerUrl from "tesseract.js/dist/worker.min.js?url";
+import baselineEngineUrl from "tesseract.js-core/tesseract-core-lstm.wasm.js?url";
+import simdEngineUrl from "tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url";
+import englishLanguageDataUrl from "@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url";
 
 export const OCR_WORKER_IDLE_TIMEOUT_MILLISECONDS = 5_000;
+
+// The WebAssembly SIMD check from wasm-feature-detect 1.8.0, which Tesseract.js uses to
+// choose the same engine when it loads its files from a CDN.
+const WEBASSEMBLY_SIMD_PROBE = new Uint8Array([
+	0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8,
+	0, 65, 0, 253, 15, 253, 98, 11,
+]);
+
+const supportsWebAssemblySimd = () => {
+	try {
+		return WebAssembly.validate(WEBASSEMBLY_SIMD_PROBE);
+	} catch {
+		return false;
+	}
+};
+
+// The worker resolves relative paths against its own script, so hand it full URLs.
+const toAbsoluteUrl = (url: string) => new URL(url, import.meta.url).href;
+
+/**
+ * Points Tesseract.js at the bundled worker, engine and English data. Tesseract
+ * fetches `${langPath}/eng.traineddata.gz`; ending the path in `?` turns that suffix
+ * into an ignored query, so the hashed asset is fetched as built.
+ */
+const createOcrWorkerAssetOptions = (): Partial<WorkerOptions> => ({
+	workerPath: toAbsoluteUrl(readerWorkerUrl),
+	workerBlobURL: false,
+	corePath: toAbsoluteUrl(
+		supportsWebAssemblySimd() ? simdEngineUrl : baselineEngineUrl,
+	),
+	langPath: `${toAbsoluteUrl(englishLanguageDataUrl)}?`,
+	gzip: true,
+	cacheMethod: "none",
+});
 
 type OcrWorkerProgress = { status: string; progress: number };
 
@@ -76,6 +116,7 @@ const getWorker = async () => {
 		workerPromise = import("tesseract.js")
 			.then(({ createWorker }) =>
 				createWorker("eng", 1, {
+					...createOcrWorkerAssetOptions(),
 					errorHandler: () => undefined,
 					logger: (message) => {
 						activeProgress?.({

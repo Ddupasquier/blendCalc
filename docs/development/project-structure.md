@@ -326,7 +326,9 @@ and refuses to stop the VM while other containers run.
 `config/contentSecurityPolicy.js` owns build-time CSP source composition. Local CSP
 uses the explicitly configured application and publication service origins, rejects
 non-loopback or credential-bearing URLs, and never adds a wildcard to accommodate
-another runtime. Hosted policy remains independent of those local mappings.
+another runtime. Hosted policy remains independent of those local mappings and names no
+public package CDN: the browser photo reader's worker, engine and English data are
+bundled assets that BlendCalc serves itself.
 Dependency audit evaluation belongs in `scripts/lib/security/`; the public command is
 `scripts/operations/quality/audit_dependencies.mjs`. Both production and development
 audits must be clean; there is no active vulnerability exception or allowlist.

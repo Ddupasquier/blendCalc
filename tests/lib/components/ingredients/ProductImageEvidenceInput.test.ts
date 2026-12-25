@@ -17,6 +17,14 @@ vi.mock("$lib/utils/food/images/selectedImagePreview.client", () => ({
 	prepareSelectedImagePreview: selectedPreview.prepare,
 }));
 
+const smartPlacement = vi.hoisted(() => ({
+	suggestImagePlacement: vi.fn(),
+}));
+
+vi.mock("$lib/utils/food/images/smartImagePlacement.client", () => ({
+	suggestImagePlacement: smartPlacement.suggestImagePlacement,
+}));
+
 describe("ProductImageEvidenceInput", () => {
 	let createObjectUrlSpy: ReturnType<typeof vi.spyOn>;
 	let revokeObjectUrlSpy: ReturnType<typeof vi.spyOn>;
@@ -215,6 +223,67 @@ describe("ProductImageEvidenceInput", () => {
 		expect(
 			screen.getByRole("button", { name: "Restore default" }),
 		).toBeInTheDocument();
+	});
+
+	it("gives automatic placement the prepared preview itself, not its blob address", async () => {
+		const preparedPreview = new Blob(["bounded-preview"], {
+			type: "image/webp",
+		});
+		selectedPreview.prepare.mockResolvedValueOnce(preparedPreview);
+		smartPlacement.suggestImagePlacement.mockResolvedValue(null);
+		const frameSize = vi
+			.spyOn(HTMLElement.prototype, "getBoundingClientRect")
+			.mockReturnValue({
+				width: 80,
+				height: 68,
+				x: 0,
+				y: 0,
+				top: 0,
+				right: 80,
+				bottom: 68,
+				left: 0,
+				toJSON: () => ({}),
+			});
+		try {
+			render(ProductImageEvidenceInput, {
+				props: {
+					frontPhoto: new File(["photo"], "package.jpg", {
+						type: "image/jpeg",
+					}),
+					placement: createFullImagePlacement(),
+					foodName: "Sempio Gochu Jang",
+					brandName: "Sempio",
+					onFrontPhotoChange: vi.fn(),
+					onPlacementChange: vi.fn(),
+				},
+			});
+			const cardImage = await screen.findByRole("img", {
+				name: "Product package preview",
+			});
+			Object.defineProperties(cardImage, {
+				naturalWidth: { configurable: true, value: 1200 },
+				naturalHeight: { configurable: true, value: 800 },
+			});
+			await fireEvent.load(cardImage);
+			const placeAutomatically = screen.getByRole("button", {
+				name: "Place automatically",
+			});
+			await waitFor(() => expect(placeAutomatically).toBeEnabled());
+
+			await fireEvent.click(placeAutomatically);
+
+			await waitFor(() =>
+				expect(smartPlacement.suggestImagePlacement).toHaveBeenCalledTimes(1),
+			);
+			const request = smartPlacement.suggestImagePlacement.mock.calls[0]?.[0];
+			expect(request?.image).toBe(preparedPreview);
+			expect(request).toMatchObject({
+				productName: "Sempio Gochu Jang",
+				brandName: "Sempio",
+			});
+		} finally {
+			frameSize.mockRestore();
+		}
 	});
 
 	it("keeps controls usable while a large preview is still preparing", () => {
