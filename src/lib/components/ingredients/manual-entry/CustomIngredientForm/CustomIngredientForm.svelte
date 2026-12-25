@@ -262,7 +262,9 @@
 	});
 
 	// Turning sharing off is remembered, so the default never switches it back on.
+	// Like every save, this one waits for a running sharing check.
 	const handleSavePrivately = async () => {
+		if (form.data.validatingBarcodeShare) return;
 		barcode.handleShareChange(false);
 		await handleDestinationSubmit();
 	};
@@ -885,6 +887,7 @@
 		shareUnavailableMessage: barcode.shareUnavailableMessage,
 		shareHelpMessage: barcode.shareHelpMessage,
 		shareWithCatalog: form.data.shareWithCatalog,
+		sharingAnswerOutstanding: barcode.sharingAnswerOutstanding,
 		barcodeShareMismatch: barcode.barcodeShareMismatch,
 		lookingUpBarcode: barcode.state.lookingUpBarcode,
 		validatingBarcodeShare: form.data.validatingBarcodeShare,

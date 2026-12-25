@@ -962,6 +962,11 @@ test("a source product can save privately without optional photos", async ({
 	const supabase = await getAuthenticatedLocalQaDatabaseClient(
 		testInfo.parallelIndex,
 	);
+	let sharedSubmissionCount = 0;
+	await page.route("**/api/intake/v1/product-observations", async (route) => {
+		sharedSubmissionCount += 1;
+		await route.abort();
+	});
 
 	let releaseShareValidation!: () => void;
 	const shareValidationReleased = new Promise<void>((resolve) => {
@@ -1015,19 +1020,21 @@ test("a source product can save privately without optional photos", async ({
 		const savePrivately = dialog.getByRole("button", {
 			name: "Save just for me",
 		});
+		const saveAndShare = dialog.getByRole("button", {
+			name: "Save and share",
+		});
 		const privateShareToggle = dialog.getByLabel("Share with community");
 		// Sharing starts on by default after a barcode check that is held here;
 		// saving must wait for its answer instead of saving under a choice it may
-		// change.
+		// change. Both saves already sit in their places, and both wait.
 		await expect(
 			dialog.getByText("Checking this barcode before sharing").first(),
 		).toBeVisible();
 		await expect(savePrivately).toBeDisabled();
+		await expect(saveAndShare).toBeDisabled();
 		releaseShareValidation();
 		await expect(privateShareToggle).toBeChecked();
-		await expect(
-			dialog.getByRole("button", { name: "Save and share" }),
-		).toBeEnabled();
+		await expect(saveAndShare).toBeEnabled();
 
 		// A private save stays one tap while sharing is on.
 		await savePrivately.click();
@@ -1039,6 +1046,7 @@ test("a source product can save privately without optional photos", async ({
 			.eq("barcode", optionalPhotoProductBarcode);
 		if (privateFoodError) throw privateFoodError;
 		expect(privateFoods).toHaveLength(1);
+		expect(sharedSubmissionCount).toBe(0);
 		const savedNutrients =
 			(
 				privateFoods?.[0]?.food as {
@@ -1056,6 +1064,82 @@ test("a source product can save privately without optional photos", async ({
 	} finally {
 		await cleanUpOptionalPhotoProduct(testInfo.parallelIndex);
 	}
+});
+
+test("both saves keep their names and places when the sharing check answers", async ({
+	page,
+}) => {
+	await page.route(
+		`**/api/products/barcode/${optionalPhotoProductBarcode}`,
+		async (route) => {
+			await route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify(optionalPhotoProductLookupResponse),
+			});
+		},
+	);
+	// The default sharing check is held, so the test decides when it answers.
+	let answerSharingCheck!: () => void;
+	const sharingCheckAnswered = new Promise<void>((resolve) => {
+		answerSharingCheck = resolve;
+	});
+	await page.route(
+		`**/api/products/barcode/${optionalPhotoProductBarcode}/share-validation`,
+		async (route) => {
+			await sharingCheckAnswered;
+			await route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify({
+					...optionalPhotoProductLookupResponse,
+					status: "matched",
+					defaultSharingAllowed: true,
+					requiresCatalogEvidence: false,
+				}),
+			});
+		},
+	);
+
+	await page.goto("/ingredients/fridge/manual-entry");
+	await waitForAppReady(page);
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
+	const barcodeInput = dialog.getByLabel("UPC / Barcode");
+	await barcodeInput.fill(optionalPhotoProductBarcode);
+	await barcodeInput.press("Tab");
+	await expect(
+		dialog.getByText("Caramel Rice Crisps · Quaker", { exact: true }),
+	).toBeVisible();
+	await dialog.getByRole("button", { name: "Autofill" }).click();
+	await expect(dialog.getByLabel(/^Calories \(kcal\)/)).toHaveValue(/^110/);
+	await expect(
+		dialog.getByText("Checking this barcode before sharing").first(),
+	).toBeVisible();
+
+	const saveAndShare = dialog.getByRole("button", { name: "Save and share" });
+	const savePrivately = dialog.getByRole("button", {
+		name: "Save just for me",
+	});
+	const readSavePlaces = async () => ({
+		share: await saveAndShare.boundingBox(),
+		private: await savePrivately.boundingBox(),
+	});
+
+	// While the answer is held, both saves wait in the places they keep.
+	await expect(saveAndShare).toBeDisabled();
+	await expect(savePrivately).toBeDisabled();
+	const placesWhileChecking = await readSavePlaces();
+	expect(placesWhileChecking.share).not.toBeNull();
+	expect(placesWhileChecking.private).not.toBeNull();
+
+	answerSharingCheck();
+	await expect(dialog.getByLabel("Share with community")).toBeChecked();
+	await expect(saveAndShare).toBeEnabled();
+	await expect(savePrivately).toBeEnabled();
+	// The answer made both saves ready. It renamed and moved nothing, so a
+	// press aimed at either save lands on the same save.
+	expect(await readSavePlaces()).toEqual(placesWhileChecking);
 });
 
 test("a UK pack's carbohydrate is entered as printed and saved with the total worked out", async ({
@@ -1179,12 +1263,6 @@ test("a UK pack's carbohydrate is entered as printed and saved with the total wo
 		});
 		await sugars.fill("65");
 		await sugars.press("Tab");
-		// Sharing starts on by default once the form has checked the product, and
-		// only then is the private save a button of its own. A press before that
-		// answer races the check, which turns the one save button into Save and share.
-		await expect(
-			dialog.getByRole("button", { name: "Save and share" }),
-		).toBeEnabled();
 		// The check speaks when the person tries to save, and the save is refused.
 		await savePrivately.click();
 		await expect(sugarsAboveCarbohydrate.first()).toBeVisible();
