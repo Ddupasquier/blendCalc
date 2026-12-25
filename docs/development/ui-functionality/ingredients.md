@@ -254,8 +254,9 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   is not an unchanged shared-catalog match), guests and Mix-only labels included. Keep
   an immediate opt-out that sticks: validation, edits and late barcode checks never turn
   it back on. The default check waits for a name of three characters and a short pause
-  in typing, and runs again when the name, the barcode or the product's edits change,
-  so later edits leave the default on. An edit to an autofilled product re-checks it
+  in typing, and runs again whenever an edit, a scan or a form reset clears its answer,
+  even when the product returns to a state it already checked, so later edits leave the
+  default on. An edit to an autofilled product re-checks it
   and asks for the package evidence a changed product needs. A verified-name mismatch
   leaves sharing off and shows the verified-product choices. A correction to an
   existing shared product remains the explicit `Update and share` choice, including

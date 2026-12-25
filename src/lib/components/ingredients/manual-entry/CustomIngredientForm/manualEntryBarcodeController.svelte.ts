@@ -69,7 +69,8 @@ export const createManualEntryBarcodeController = ({
 	let lookupGeneration = 0;
 	let shareValidationGeneration = 0;
 	// The product the default check last started for. It decides whether the
-	// share save is still waiting for that check.
+	// share save is still waiting for that check. An edit, a scan or a reset that
+	// clears the answer clears it too.
 	let defaultShareAttemptKey = $state("");
 	let defaultShareCheck: Promise<void> = Promise.resolve();
 
@@ -295,6 +296,14 @@ export const createManualEntryBarcodeController = ({
 		}
 	};
 
+	// An edit, a scan or a reset clears the sharing answer, so the default check
+	// runs again, even for a product state it checked before. A choice the person
+	// made, and the check's own guest path, clear the answer and keep the record.
+	const clearSharingAnswerForProductChange = () => {
+		clearBarcodeShareValidation();
+		defaultShareAttemptKey = "";
+	};
+
 	const checkManualBarcodeReference = async () => {
 		clearBarcodeLookupDebounce();
 		if (!getAllowAutofill()) return;
@@ -375,7 +384,7 @@ export const createManualEntryBarcodeController = ({
 		form.data.nameProvenance = normalizeBarcode(form.data.barcode)
 			? "barcode"
 			: "user";
-		clearBarcodeShareValidation();
+		clearSharingAnswerForProductChange();
 	};
 
 	const detachAcceptedSourceState = () => {
@@ -441,7 +450,7 @@ export const createManualEntryBarcodeController = ({
 			? { captureMethod: "manual-entry" }
 			: undefined;
 		form.data.nameProvenance = normalizeBarcode(value) ? "barcode" : "user";
-		clearBarcodeShareValidation();
+		clearSharingAnswerForProductChange();
 		form.data.barcodeSource = "manual";
 		form.data.checkedBarcodeReferenceKey = "";
 		form.data.barcodeReferenceDraft = null;
@@ -460,7 +469,7 @@ export const createManualEntryBarcodeController = ({
 	const applyBarcodeProductDraft = (draft: BarcodeProductDraft) => {
 		form.data.keptUnmatchedPrivate = false;
 		form.data.submissionIntent = "catalog_share";
-		clearBarcodeShareValidation();
+		clearSharingAnswerForProductChange();
 		Object.assign(form.data, getBarcodeDraftState(draft));
 		form.data.manualTouchedNutrientIds = {};
 		form.data.barcodeReferenceSourceDraft = draft;
@@ -739,7 +748,7 @@ export const createManualEntryBarcodeController = ({
 
 	const reset = () => {
 		invalidateBarcodeLookup();
-		clearBarcodeShareValidation();
+		clearSharingAnswerForProductChange();
 		state.lookingUpBarcode = false;
 		state.scannerOpen = false;
 	};
