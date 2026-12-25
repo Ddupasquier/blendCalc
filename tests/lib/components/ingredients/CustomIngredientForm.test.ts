@@ -1,4 +1,3 @@
-import { tick } from "svelte";
 import {
 	fireEvent,
 	render,
@@ -755,14 +754,18 @@ describe("CustomIngredientForm", () => {
 			Promise.resolve(lookup),
 		);
 		const onCreate = vi.fn();
-		render(CustomIngredientForm, {
+		const view = render(CustomIngredientForm, {
 			props: { onCreate, scanSignal: 1, ...props },
 		});
 		await waitFor(() =>
 			expect(barcodeScannerMocks.startWebBarcodeScanner).toHaveBeenCalledOnce(),
 		);
 		scannerCallbacks?.onDetected(scannedBarcode);
-		return { onCreate };
+		return {
+			onCreate,
+			view,
+			detectAgain: () => scannerCallbacks?.onDetected(scannedBarcode),
+		};
 	};
 
 	it("shows lookup progress, then one confirmation card for a scanned product", async () => {
@@ -1050,6 +1053,43 @@ describe("CustomIngredientForm", () => {
 		);
 
 		expect(onScanAgain).toHaveBeenCalledOnce();
+	});
+
+	it("turns default sharing on again when the same product is scanned again", async () => {
+		const { view, detectAgain } = await scanBarcodeInForm({
+			status: "found",
+			draft: scannedProductDraft,
+		});
+		await screen.findByRole("region", { name: "Is this your product?" });
+		await waitFor(() =>
+			expect(validateBarcodeProductForSharing).toHaveBeenCalled(),
+		);
+		const checksBeforeRescan =
+			validateBarcodeProductForSharing.mock.calls.length;
+
+		barcodeLookupMocks.lookupBarcodeProduct.mockReturnValueOnce(
+			Promise.resolve({ status: "found", draft: scannedProductDraft }),
+		);
+		await view.rerender({ scanSignal: 2 });
+		await waitFor(() =>
+			expect(barcodeScannerMocks.startWebBarcodeScanner).toHaveBeenCalledTimes(
+				2,
+			),
+		);
+		detectAgain();
+
+		// The scan cleared the answer, so the same product is checked again.
+		await waitFor(() =>
+			expect(validateBarcodeProductForSharing).toHaveBeenCalledTimes(
+				checksBeforeRescan + 1,
+			),
+		);
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Fix something" }),
+		);
+		await waitFor(() =>
+			expect(screen.getByLabelText(/share with community/i)).toBeChecked(),
+		);
 	});
 
 	it("requires explicit package ABV for a regulated alcohol label", async () => {
@@ -3236,11 +3276,92 @@ describe("CustomIngredientForm", () => {
 		await fireEvent.input(screen.getByLabelText(/upc \/ barcode/i), {
 			target: { value: "00021130462506" },
 		});
-		await tick();
+		await fireEvent.input(screen.getByLabelText(/food name/i), {
+			target: { value: "Typed granolas" },
+		});
+		await fireEvent.input(screen.getByLabelText(/food name/i), {
+			target: { value: "Typed granola" },
+		});
+		await new Promise((resolve) => setTimeout(resolve, 400));
 
 		expect(screen.getByLabelText(/share with community/i)).not.toBeChecked();
 		expect(validateBarcodeProductForSharing).toHaveBeenCalledTimes(
 			checksBeforeEdits,
+		);
+	});
+
+	it("turns default sharing back on when a name edit is undone before the check runs", async () => {
+		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
+		const share = () => screen.getByLabelText(/share with community/i);
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() => expect(share()).toBeChecked());
+		const checksBeforeEdit = validateBarcodeProductForSharing.mock.calls.length;
+
+		const name = screen.getByLabelText(/food name/i);
+		await fireEvent.input(name, { target: { value: "Typed granolas" } });
+		await fireEvent.input(name, { target: { value: "Typed granola" } });
+		// The edit cleared the answer for the product as it stood.
+		expect(share()).not.toBeChecked();
+
+		await waitFor(() => expect(share()).toBeChecked());
+		// Only the product as it stands is checked again, never the undone edit.
+		expect(validateBarcodeProductForSharing).toHaveBeenCalledTimes(
+			checksBeforeEdit + 1,
+		);
+	});
+
+	it("turns default sharing back on when the same barcode is typed again", async () => {
+		render(CustomIngredientForm, { props: { onCreate: vi.fn() } });
+		const share = () => screen.getByLabelText(/share with community/i);
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() => expect(share()).toBeChecked());
+		const checksBeforeEdit = validateBarcodeProductForSharing.mock.calls.length;
+
+		const barcodeField = screen.getByLabelText(/upc \/ barcode/i);
+		await fireEvent.input(barcodeField, { target: { value: "400638133393" } });
+		await fireEvent.input(barcodeField, {
+			target: { value: "4006381333931" },
+		});
+		expect(share()).not.toBeChecked();
+
+		await waitFor(() => expect(share()).toBeChecked());
+		expect(validateBarcodeProductForSharing).toHaveBeenCalledTimes(
+			checksBeforeEdit + 1,
+		);
+	});
+
+	it("turns default sharing on again for the same product after a save", async () => {
+		const onCreate = vi.fn();
+		render(CustomIngredientForm, { props: { onCreate } });
+		const share = () => screen.getByLabelText(/share with community/i);
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+		});
+		await waitFor(() => expect(share()).toBeChecked());
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Save just for me" }),
+		);
+		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+		await waitFor(() =>
+			expect(screen.getByLabelText(/food name/i)).toHaveValue(""),
+		);
+		const checksBeforeReentry =
+			validateBarcodeProductForSharing.mock.calls.length;
+
+		await fillRequiredCustomIngredient("Typed granola", {
+			barcode: "4006381333931",
+		});
+
+		await waitFor(() => expect(share()).toBeChecked());
+		expect(validateBarcodeProductForSharing).toHaveBeenCalledTimes(
+			checksBeforeReentry + 1,
 		);
 	});
 
