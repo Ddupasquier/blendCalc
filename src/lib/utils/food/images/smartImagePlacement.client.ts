@@ -86,14 +86,16 @@ const loadBitmap = async (blob: Blob) => {
 	}
 };
 
+const PHOTO_UNAVAILABLE_MESSAGE =
+	"We couldn't load this photo for automatic placement. You can still adjust it by hand.";
+
 const loadRemoteImage = async (url: string) => {
 	let response: Response;
 	try {
 		response = await fetch(url, { credentials: "omit", mode: "cors" });
 	} catch (error) {
 		throw new SmartImagePlacementError({
-			message:
-				"We couldn't load this photo for automatic placement. Check your connection or adjust it by hand.",
+			message: PHOTO_UNAVAILABLE_MESSAGE,
 			phase: "image-load",
 			reasonCode: "photo-unavailable",
 			cause: error,
@@ -101,8 +103,7 @@ const loadRemoteImage = async (url: string) => {
 	}
 	if (!response.ok) {
 		throw new SmartImagePlacementError({
-			message:
-				"We couldn't load this photo for automatic placement. You can still adjust it by hand.",
+			message: PHOTO_UNAVAILABLE_MESSAGE,
 			phase: "image-load",
 			reasonCode: "photo-unavailable",
 		});
@@ -201,7 +202,9 @@ const recognizeImage = async (
 			error instanceof OcrWorkerCoordinatorError ? error.phase : "recognition";
 		throw new SmartImagePlacementError({
 			message:
-				"We couldn't find the product name in this photo. You can still adjust it by hand or try again.",
+				coordinatorPhase === "worker-load"
+					? "Automatic placement isn't available right now. You can still adjust it by hand or try again."
+					: "We couldn't find the product name in this photo. You can still adjust it by hand or try again.",
 			phase: coordinatorPhase,
 			reasonCode:
 				coordinatorPhase === "worker-load"

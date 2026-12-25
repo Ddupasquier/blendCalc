@@ -63,18 +63,20 @@ describe("content security policy", () => {
 		expect(createImageSources("production")).toContain("blob:");
 	});
 
-	it("limits on-device OCR assets to the Tesseract CDN and local workers", () => {
-		expect(createScriptSources("production")).toContain(
-			"https://cdn.jsdelivr.net",
-		);
-		expect(createWorkerSources("production")).toContain(
-			"https://cdn.jsdelivr.net",
-		);
-		expect(createScriptSources("production")).toContain("wasm-unsafe-eval");
-		expect(createScriptSources("test")).not.toContain(
-			"https://cdn.jsdelivr.net",
-		);
-	});
+	it.each(["production", "staging", "test"])(
+		"serves on-device OCR from BlendCalc without a package CDN in %s",
+		(mode) => {
+			for (const sources of [
+				createConnectSources(mode),
+				createScriptSources(mode, {}),
+				createWorkerSources(),
+			]) {
+				expect(sources).not.toContain("https://cdn.jsdelivr.net");
+			}
+			expect(createWorkerSources()).toContain("self");
+			expect(createScriptSources(mode, {})).toContain("wasm-unsafe-eval");
+		},
+	);
 
 	it("allows only the official Turnstile origin for the Auth challenge", () => {
 		expect(createConnectSources("production")).toContain(

@@ -233,7 +233,7 @@
 				fallback:
 					"We couldn't check this photo automatically. You can still position it by hand or try again.",
 				network:
-					"We couldn't load this photo for automatic placement. Check your connection or adjust it by hand.",
+					"We couldn't load this photo for automatic placement. You can still adjust it by hand.",
 				timeout:
 					"Automatic placement took too long. Try again, or position the photo by hand.",
 			});

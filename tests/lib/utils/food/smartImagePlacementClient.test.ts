@@ -211,6 +211,46 @@ describe("smart image placement client", () => {
 		expect(terminate).toHaveBeenCalledTimes(1);
 	});
 
+	it("explains a remote photo it cannot fetch without blaming the connection", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+		);
+
+		const placement = suggestImagePlacement({
+			image: "https://images.openfoodfacts.org/images/products/front.jpg",
+			geometry,
+			productName: "Sample Product",
+		});
+
+		await expect(placement).rejects.toMatchObject({
+			phase: "image-load",
+			reasonCode: "photo-unavailable",
+			message:
+				"We couldn't load this photo for automatic placement. You can still adjust it by hand.",
+		});
+		expect(tesseract.createWorker).not.toHaveBeenCalled();
+	});
+
+	it("says automatic placement is unavailable when the photo reader cannot load", async () => {
+		tesseract.createWorker.mockRejectedValueOnce(
+			new Error("reader files unavailable"),
+		);
+
+		await expect(
+			suggestImagePlacement({
+				image: new Blob(["reader-photo"], { type: "image/jpeg" }),
+				geometry,
+				productName: "Sample Product",
+			}),
+		).rejects.toMatchObject({
+			phase: "worker-load",
+			reasonCode: "ocr-unavailable",
+			message:
+				"Automatic placement isn't available right now. You can still adjust it by hand or try again.",
+		});
+	});
+
 	it("classifies an unreadable photo before starting an OCR worker", async () => {
 		vi.mocked(createImageBitmap).mockRejectedValueOnce(
 			new Error("private corrupt image bytes"),
