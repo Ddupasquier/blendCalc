@@ -329,11 +329,16 @@ Notes:
   its normalized barcode. `shared_product_submission_id` links the current user's
   pending catalog submission for that barcode.
 - A database trigger resolves both links and derives `source_key` and `trust_status`
-  from current catalog evidence. Product publication, retirement, moderation approval,
-  rejection, and new pending submissions refresh matching list rows automatically. The
-  product refresh (`zzz_refresh_food_list_catalog_state_for_product`) is named to run
-  after the product's own normalized rows are rebuilt, so a refreshed list row is
-  compared with the product's current values.
+  from current catalog evidence. Product publication, retirement, a change to the
+  product's food record, moderation approval, rejection, and new pending submissions
+  refresh matching list rows automatically. The product refresh
+  (`zzz_refresh_food_list_catalog_state_for_product`) is named to run after the
+  product's own normalized rows are rebuilt, so a refreshed list row is compared with
+  the product's current values.
+- A linked row is shown with its product's own nutrient and serving rows and serving
+  figures. The numbers saved on the item stay in its record but are not shown while the
+  link lasts, so its card, Nutrition details and Mix use the numbers the product's
+  trust describes.
 - `trust_status` can be `source-verified`, `imported`, `corroborated`,
   `moderator-reviewed`, `pending-review`, `unverified`, or `user-private`. `Imported` is
   retained only as a legacy/internal ingestion method; provider-only rows project to
@@ -393,6 +398,10 @@ Notes:
   values. Internal JSON property names, nutrient values, provenance internals, URLs,
   and quality diagnostics are deliberately excluded.
 - Normalized nutrients for a custom food live in `food_nutrients`.
+- `source_key` and `trust_status` are generated from the saved record. `trust_status`
+  is `user-private` for a private label and `unverified` otherwise. The database holds
+  no catalog link for a personal food, so a product or confidence its saved JSON names
+  gives it neither catalog trust nor catalog lineage on its nutrient and serving rows.
 - Externally sourced ingredient text carries versioned normalization metadata. The
   service-only normalization backfill may update an exact unchanged imported snapshot,
   but it rejects user-authored provenance and preserves every unrelated private field.
@@ -582,6 +591,13 @@ Notes:
 - `apply_food_nutrient_uncertainty` populates these columns only from the exact parent
   food snapshot. It does not infer uncertainty from provider identity or a similar
   nutrient.
+- A row whose parent is a list item or a personal food is built from a request, so
+  `normalize_food_nutrient_lineage` settles its lineage. A list value takes the
+  observation, source, reference and confidence of its linked active shared product's
+  row for the same nutrient only when the amounts are equal and the units are the same
+  (spelling aside). Every other such value has no observation and is stored as
+  `user-reported` when its source is `user-label`, otherwise as `unknown`. A personal
+  food never takes catalog lineage.
 
 ### `food_nutrient_measurements`
 
@@ -1065,6 +1081,10 @@ Notes:
 - `source_observation_id` identifies the exact observation supporting the serving.
   A provider name, FDC ID, or product-level source is not sufficient field evidence;
   rows without an observation remain explicitly `unknown`.
+- A list serving takes the lineage of one of its linked active shared product's
+  servings only when its label, grams, milliliters, amount and unit all equal that
+  serving's. Any other list or personal-food serving has no observation and is stored
+  as `user-reported` when its source is `user-label`, otherwise as `unknown`.
 - Canonical products retain both complete `serving` provenance and the normalized
   `servingWeightGrams` provenance used for nutrient math. The serving-lineage trigger
   accepts either path when linking an existing normalized row, preferring complete
@@ -2782,8 +2802,8 @@ category, or serving fields.
 | `replace_food_nutrients`                               | Replaces normalized nutrient rows for exactly one food parent; never edits a known nutrient definition, and adds one only for a stored USDA or Open Food Facts observation                                                                                                                                     |
 | `apply_food_nutrient_uncertainty`                      | Trigger helper that retains exact source status, standard error, mapping, and derivation metadata without changing the accepted amount                                                                                                                                                                         |
 | `replace_food_servings`                                | Replaces normalized serving rows for exactly one food parent; parent triggers call it after relevant writes                                                                                                                                                                                                    |
-| `normalize_food_nutrient_lineage`                      | Links normalized nutrients to exact selected observations and leaves unsupported provider-derived lineage unknown                                                                                                                                                                                              |
-| `normalize_food_serving_lineage`                       | Links normalized servings to exact selected observations and leaves unsupported provider-derived lineage unknown                                                                                                                                                                                               |
+| `normalize_food_nutrient_lineage`                      | Links normalized nutrients to exact selected observations; a list value takes its linked active product's lineage only when its amount and unit equal that product's row, a personal food never takes catalog lineage, and unsupported lineage stays unknown                                                   |
+| `normalize_food_serving_lineage`                       | Links normalized servings to exact selected observations; a list serving takes its linked active product's lineage only when it equals one of that product's servings, a personal food never takes catalog lineage, and unsupported lineage stays unknown                                                      |
 | `confirm_food_nutrient_measurement_lineage`            | Trigger helper that stores a request-written exact measurement at a verified level only when it equals the linked active shared product's value                                                                                                                                                                |
 | `enforce_shared_product_mass_volume_policy_evidence`   | Rejects a reviewed mass-volume policy when its source observation belongs to another product barcode                                                                                                                                                                                                           |
 | `enforce_shared_product_serving_mass_volume_policy`    | Rejects calculated shared-product mass-volume conversions unless one active reviewed product/observation policy supports the exact ratio                                                                                                                                                                       |

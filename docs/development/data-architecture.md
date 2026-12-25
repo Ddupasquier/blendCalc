@@ -914,6 +914,10 @@ live outside the public schema so database helpers do not silently expand the Da
 - `src/lib/server/user-data`: page-level server coordination.
 - `src/lib/server/user-data/foodListPlacement.server.ts`: exact-source enrichment before
   authoritative Fridge or Shopping List placement.
+- `src/lib/server/user-data/listHydration.server.ts`: saved-list reads. A row linked to
+  an active catalog product takes that product's nutrient and serving rows and its
+  serving and density figures, so cards, Nutrition details and Mix use the numbers the
+  product's trust describes; an unlinked row keeps its own.
 - `src/lib/utils/food/records/exactSourceListEnrichment.ts`: evidence-aware list
   snapshot resolution. Exact identity permits field comparison, not whole-record
   replacement. Missing fields may be filled, while populated fields change only for
