@@ -100,6 +100,64 @@ describe("OCR worker coordinator", () => {
 		expect(terminate).toHaveBeenCalledOnce();
 	});
 
+	it("loads the reader's bundled files instead of a package CDN", async () => {
+		recognize.mockResolvedValue(result("label"));
+		await runCoordinatedOcrRecognition({
+			image: new Blob(["label"]),
+			parameters: { tessedit_pageseg_mode: "11" },
+			timeoutMilliseconds: 1_000,
+		});
+
+		const options = tesseract.createWorker.mock.calls[0]?.[2] as Record<
+			string,
+			unknown
+		>;
+		expect(options).toMatchObject({
+			workerBlobURL: false,
+			gzip: true,
+			cacheMethod: "none",
+		});
+		expect(String(options.workerPath)).toMatch(
+			/\/tesseract\.js\/dist\/worker\.min\.js$/,
+		);
+		expect(String(options.corePath)).toMatch(
+			/\/tesseract-core-simd-lstm\.wasm\.js$/,
+		);
+		// Tesseract appends "/eng.traineddata.gz", which the trailing "?" makes a query.
+		expect(String(options.langPath)).toMatch(
+			/\/4\.0\.0_best_int\/eng\.traineddata\.gz\?$/,
+		);
+		for (const path of [
+			options.workerPath,
+			options.corePath,
+			options.langPath,
+		]) {
+			expect(String(path)).not.toMatch(/jsdelivr|unpkg/);
+		}
+	});
+
+	it("uses the baseline engine where WebAssembly SIMD is unavailable", async () => {
+		const validate = vi.spyOn(WebAssembly, "validate").mockReturnValue(false);
+		try {
+			recognize.mockResolvedValue(result("label"));
+			await runCoordinatedOcrRecognition({
+				image: new Blob(["label"]),
+				parameters: { tessedit_pageseg_mode: "11" },
+				timeoutMilliseconds: 1_000,
+			});
+		} finally {
+			validate.mockRestore();
+		}
+
+		const options = tesseract.createWorker.mock.calls[0]?.[2] as Record<
+			string,
+			unknown
+		>;
+		expect(String(options.corePath)).toMatch(
+			/\/tesseract-core-lstm\.wasm\.js$/,
+		);
+	});
+
 	it("releases a warm worker after the short reuse window", async () => {
 		vi.useFakeTimers();
 		recognize.mockResolvedValue(result("label"));

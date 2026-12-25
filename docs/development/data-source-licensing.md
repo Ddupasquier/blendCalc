@@ -67,7 +67,7 @@ future public API.
 | Australian Food Composition Database Release 3 | Candidate generic-food dataset                               | FSANZ agreement based on CC BY-SA 3.0 Australia                                                                                 | Import and canonical use blocked                                                                                                                                                        |
 | UCUM                                           | Reviewed local unit reference standard                       | UCUM Licence v1.2                                                                                                               | Active as bounded database reference data; no NLM service request                                                                                                                       |
 | GS1 Digital Link                               | Local GTIN extraction from supported QR identifiers          | GS1 standards terms and trademark/IP notices                                                                                    | Identifier parsing only; no GS1 product-data redistribution                                                                                                                             |
-| Tesseract.js label OCR                         | Private background label text recognition                    | Apache License 2.0                                                                                                              | Allowed as a software dependency; temporary crops stay private and output remains user-confirmed label data                                                                             |
+| Tesseract.js label OCR                         | Private label text recognition and photo placement           | Apache License 2.0                                                                                                              | Allowed as a software dependency; temporary crops stay private and output remains user-confirmed label data                                                                             |
 | Wikimedia Commons                              | Schema-supported image source                                | Per-file licence and attribution                                                                                                | No general import approval; each asset must be reviewed individually                                                                                                                    |
 | FoodRepo                                       | Retired source candidate                                     | Provider terms                                                                                                                  | Disabled; no production traffic                                                                                                                                                         |
 | Community/user label submissions               | Moderated product corrections and additions                  | User consent plus future blendCalc submission terms                                                                             | Private evidence is protected; public API grant must be finalized before launch                                                                                                         |
@@ -465,6 +465,8 @@ Current status: no GS1 product database is ingested or redistributed.
 - OCR output is not authoritative source data. The package label and the user's
   confirmation are the evidence for accepted values.
 - Software distribution must retain required copyright and licence notices.
+- `@tesseract.js-data/eng` (package licence: MIT) supplies the English recognition
+  data.
 
 ### Current blendCalc Handling
 
@@ -479,6 +481,11 @@ Current status: no GS1 product database is ingested or redistributed.
 - A separately selected label photo remains private moderation evidence under the
   product-image rules. The OCR crop is transient processing input, not moderation
   evidence and not a reusable product image.
+- `Place automatically` runs Tesseract.js in the browser on a bounded copy of the
+  chosen photo. Its worker script, `tesseract.js-core` engine and `@tesseract.js-data/eng`
+  English data (the `4.0.0_best_int` model) are bundled with the app and served by
+  blendCalc; no reader file comes from a public CDN, and the production Content Security
+  Policy names none.
 
 Current status: the data boundary is appropriate. Before public distribution, confirm
 that the built application's third-party software notices preserve Apache-2.0 notices.
@@ -593,7 +600,8 @@ Not watched:
 5. **Wikimedia Commons:** do not start bulk image ingestion without per-asset licence and
    attribution enforcement.
 6. **Third-party software notices:** verify that production distributions preserve
-   required notices for Tesseract.js and all other redistributed dependencies.
+   required notices for Tesseract.js, including the reader engine and English data that
+   blendCalc serves, and all other redistributed dependencies.
 7. **Periodic review:** terms can change. [Source document checks](#source-document-checks)
    flag a changed or unreadable document weekly but do not judge the change. Review
    enabled external sources before major integration changes and before every public

@@ -3,7 +3,6 @@ const HOSTED_CONNECT_SOURCES = [
 	"https://api.nal.usda.gov",
 	"https://world.openfoodfacts.org",
 	"https://images.openfoodfacts.org",
-	"https://cdn.jsdelivr.net",
 	"https://challenges.cloudflare.com",
 	"https://*.supabase.co",
 	"wss://*.supabase.co",
@@ -162,16 +161,10 @@ export const createScriptSources = (
 		: []),
 	"self",
 	"wasm-unsafe-eval",
-	...(SAFE_LOCAL_MODES.has(mode)
-		? []
-		: ["https://cdn.jsdelivr.net", "https://challenges.cloudflare.com"]),
+	...(SAFE_LOCAL_MODES.has(mode) ? [] : ["https://challenges.cloudflare.com"]),
 ];
 
-export const createWorkerSources = (mode = readViteMode()) => [
-	"self",
-	"blob:",
-	...(SAFE_LOCAL_MODES.has(mode) ? [] : ["https://cdn.jsdelivr.net"]),
-];
+export const createWorkerSources = () => ["self", "blob:"];
 
 const SVELTEKIT_OUTPUT_DIRECTORIES = [
 	".svelte-kit",

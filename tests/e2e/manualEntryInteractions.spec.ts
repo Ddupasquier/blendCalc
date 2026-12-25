@@ -1607,6 +1607,99 @@ test("@desktop @mobile @compatibility front-photo upload stays responsive before
 	).toBeInViewport();
 });
 
+test("@compatibility Place automatically frames a fresh front photo with the reader BlendCalc serves", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		const violations: string[] = [];
+		Object.defineProperty(window, "__policyViolations", { value: violations });
+		document.addEventListener("securitypolicyviolation", (event) => {
+			violations.push(`${event.effectiveDirective} ${event.blockedURI}`);
+		});
+	});
+	await page.route(
+		`**/api/products/barcode/${optionalPhotoProductBarcode}/share-validation`,
+		async (route) => {
+			const response = await route.fetch();
+			const result = (await response.json()) as Record<string, unknown>;
+			await route.fulfill({
+				response,
+				contentType: "application/json",
+				body: JSON.stringify({
+					...result,
+					defaultSharingAllowed: true,
+					requiresCatalogEvidence: false,
+				}),
+			});
+		},
+	);
+
+	await page.goto("/ingredients/fridge/manual-entry");
+	await waitForAppReady(page);
+	const dialog = page.getByRole("dialog", { name: "Type it in" });
+	await openMoreFromLabel(dialog);
+	const barcodeInput = dialog.getByLabel("UPC / Barcode");
+	await barcodeInput.fill(optionalPhotoProductBarcode);
+	await barcodeInput.press("Tab");
+	await expect(
+		dialog.getByText("Caramel Rice Crisps · Quaker", { exact: true }),
+	).toBeVisible();
+	await dialog.getByRole("button", { name: "Autofill" }).click();
+	await expect(dialog.getByLabel("Share with community")).toBeChecked({
+		timeout: 30_000,
+	});
+
+	// A package front drawn by the browser under test, with the product's own name.
+	const frontPhoto = await page.evaluate(async () => {
+		const canvas = document.createElement("canvas");
+		canvas.width = 1200;
+		canvas.height = 900;
+		const context = canvas.getContext("2d");
+		if (!context) throw new Error("Canvas drawing is unavailable.");
+		context.fillStyle = "#f4efe3";
+		context.fillRect(0, 0, canvas.width, canvas.height);
+		context.fillStyle = "#1f2933";
+		context.textAlign = "center";
+		context.textBaseline = "middle";
+		context.font = "bold 72px sans-serif";
+		context.fillText("QUAKER", 600, 300);
+		context.font = "bold 88px sans-serif";
+		context.fillText("Caramel Rice Crisps", 600, 480);
+		const photo = await new Promise<Blob | null>((resolve) =>
+			canvas.toBlob(resolve, "image/jpeg", 0.92),
+		);
+		if (!photo) throw new Error("The photo could not be encoded.");
+		return Array.from(new Uint8Array(await photo.arrayBuffer()));
+	});
+	await dialog.getByLabel("Choose existing front of package").setInputFiles({
+		name: "caramel-rice-crisps-front.jpg",
+		mimeType: "image/jpeg",
+		buffer: Buffer.from(frontPhoto),
+	});
+	const placeAutomatically = dialog.getByRole("button", {
+		name: "Place automatically",
+	});
+	await expect(placeAutomatically).toBeEnabled({ timeout: 15_000 });
+
+	await placeAutomatically.click();
+
+	await expect(
+		dialog.getByText(
+			"We found the product label and placed it in the card. You can fine-tune it before saving.",
+		),
+	).toBeVisible({ timeout: 20_000 });
+	await expect(
+		dialog.getByText(/couldn't load this photo for automatic placement/),
+	).toHaveCount(0);
+	expect(
+		await page.evaluate(
+			() =>
+				(window as unknown as { __policyViolations: string[] })
+					.__policyViolations,
+		),
+	).toEqual([]);
+});
+
 test("regulated alcohol lookup keeps sparse nutrition honest", async ({
 	page,
 }) => {
