@@ -166,7 +166,14 @@ Required behavior:
   name, and keep the picker as the way to change it. A category that came with a
   barcode product or that the person chose is never replaced;
 - offer two saves. `Save just for me` saves privately in one tap from this screen.
-  `Save and share` is the main action while sharing is on. Without a barcode a product
+  `Save and share` is the main action while sharing is on. Both saves show, each in
+  the place it keeps, from the moment a product can be shared by default.
+  `Save and share` waits there until the default sharing check allows it, and the
+  answer makes that save ready or removes it: after an answer that leaves sharing off,
+  or once the person turns sharing off, only `Save just for me` remains. No answer
+  turns `Save just for me`, or the place it sits in, into a share save, so a press
+  aimed at the private save cannot land on a share save. While a sharing check runs,
+  both saves wait, as the sharing-check rule below requires. Without a barcode a product
   cannot be shared, so the main action is `Save just for me` and `Add a barcode to
 share` opens `More from the label` on the barcode field. Mix-only labels, reviewed
   updates, moves and moderator corrections keep their own action names;

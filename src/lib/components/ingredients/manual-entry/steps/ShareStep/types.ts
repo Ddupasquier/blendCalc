@@ -29,6 +29,8 @@ export type ShareStepProps = {
 	shareUnavailableMessage: string;
 	shareHelpMessage: string;
 	shareWithCatalog: boolean;
+	/** Shows the share save, waiting, while a sharing answer is outstanding. */
+	sharingAnswerOutstanding?: boolean;
 	barcodeShareMismatch: ManualEntryBarcodeShareMismatch;
 	lookingUpBarcode: boolean;
 	validatingBarcodeShare: boolean;
