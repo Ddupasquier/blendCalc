@@ -519,6 +519,11 @@ Notes:
 - Food snapshots never change an existing definition: `replace_food_nutrients`
   leaves every known name, code and default unit untouched, whatever source the
   snapshot claims. Corrections to a definition are made through a reviewed migration.
+- A change to a `default_unit_name` is refused when its transaction commits while an
+  active shared product still writes that nutrient's unit another way (the deferred
+  constraint trigger `refuse_unit_change_that_strands_shared_products`). A migration
+  that corrects a unit respells those products in the same transaction, in either
+  order.
 - Only a provider record the server fetched itself may add a definition: a
   `shared_product_observations` row whose stored `source` is `usda` or
   `open-food-facts`. The stored row decides, not an argument or a field inside the
@@ -720,6 +725,11 @@ Notes:
   Before this enforcement was enabled, recognized microgram spellings such as Unicode
   `ΜG` and provider `MCG` were normalized to the canonical `UG` unit in active product
   snapshots; unknown or dimensionally different units were not rewritten.
+  That clean-up respelled a unit only to the list's spelling at the time, so two USDA
+  products kept `ΜG` for nutrients the list then also spelled `ΜG`, and failed the
+  check once `20261221203000` restored the list to `UG`. `20261224200000` respelled
+  every stored spelling of a nutrient's catalog unit to the catalog code, again leaving
+  a different unit alone.
   An explicit empty nutrient array remains valid identity-only data: it preserves
   “nutrition not reported” as unknown and is withheld by blendCalcAPI completeness
   policy rather than inventing zeroes.
