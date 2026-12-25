@@ -56,10 +56,10 @@ export const searchUserCustomFoods = async (
 		const catalogFood = hydrateFoodWithCatalogState(
 			row.food as unknown as FoodItem,
 			{
-				shared_product_id:
-					(row.food as unknown as FoodItem).sharedProductId ?? null,
-				shared_product_submission_id:
-					(row.food as unknown as FoodItem).sharedProductSubmissionId ?? null,
+				// A personal food is the person's own record. The database holds no
+				// catalog link for it, so a product its saved JSON names is ignored.
+				shared_product_id: null,
+				shared_product_submission_id: null,
 				source_key: row.source_key,
 				trust_status: row.trust_status,
 			},

@@ -59,11 +59,19 @@ map owns the column list and relationships; this document owns how those rows ar
 created and consumed.
 
 A value saved with a list item, a personal food or a pending submission arrives with
-the source and confidence its request states. The database keeps the stated origin and
-never stores a verified confidence for it. The catalog confirms one case instead: a
-list item's value with the same amount, unit and basis as the value of the active
-shared product the item is linked to takes that product's source, reference and
-confidence.
+the source and confidence its request states, and the database never stores a verified
+confidence for it. An exact-basis row keeps the stated origin; a per-100g row or a
+serving without supporting evidence is stored as `user-reported` for a `user-label`
+source and otherwise as `unknown`. The catalog confirms one case instead: a list item's
+value or serving equal to one the active shared product it is linked to holds (the same
+amount, unit and basis for a nutrient; the same label and measures for a serving) takes
+that product's source, reference and confidence. A personal food never takes catalog
+lineage or trust from its saved JSON.
+
+A saved list item linked to an active product is shown with that product's nutrients
+and servings, so its card, Nutrition details and Mix use the numbers the product's
+trust describes. Values the person saved on the item stay in their record but are not
+shown while the link lasts.
 
 ## Synchronization
 
