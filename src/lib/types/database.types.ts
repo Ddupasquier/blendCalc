@@ -11858,6 +11858,14 @@ export type Database = {
 				Args: Record<PropertyKey, never>;
 				Returns: number;
 			};
+			resolve_catalog_conflict_queue_admission: {
+				Args: {
+					p_conflict_id: string;
+					p_evidence_snapshot: Json;
+					p_reason_code: string;
+				};
+				Returns: boolean;
+			};
 			resolve_catalog_conflict_without_correction: {
 				Args: {
 					p_conflict_id: string;
