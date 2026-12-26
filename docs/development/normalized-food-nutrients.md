@@ -23,8 +23,10 @@ it from legacy embedded JSON or invent a mass conversion.
 - `nutrient_definitions` owns canonical nutrient identity, number, name, unit, and
   display/reference metadata. No food snapshot can rename, recode or change the unit
   of a nutrient that already exists. Only a USDA or Open Food Facts record the server
-  fetched and stored can add a nutrient that is new to blendCalc. It stays out of the
-  entry form until it is reviewed. A fridge or shopping-list placement, a personal
+  fetched and stored can add a nutrient that is new to blendCalc. Its name is still the
+  provider's wording, so it is stored with `label_reviewed` false until a forward
+  migration gives it a label name and sets the flag. It stays out of the entry form
+  until a reviewed classification adds it. A fridge or shopping-list placement, a personal
   food and an entered label add nothing: a value for a nutrient blendCalc does not
   know stays in that food's saved JSON and has no normalized row.
 - A definition's name reads the way a nutrition label names the nutrient (Calories,
@@ -32,7 +34,8 @@ it from legacy embedded JSON or invent a mass conversion.
   profile supplies a label. A nutrient that never appears on a label, such as a single
   amino acid or fatty acid, keeps its scientific name. A label name is never
   given to two definitions. Source codes stay in `nutrient_number`; a source's own wording is not copied
-  into the name.
+  into a reviewed name. A nutrient a provider record adds keeps the provider's wording
+  only while `label_reviewed` is false.
 - `food_nutrient_measurements` owns one exact-basis value for exactly one parent:
   fridge or shopping-list item, custom food, pending shared-product submission, active
   shared product, shared-product revision, or source observation.
