@@ -2489,7 +2489,12 @@ FDA.gov or FSIS denies Edge traffic; the same proxy secret must be configured
 server-side in the deployed app. The relay accepts only the FDA recall index, allowed
 FDA notice paths, and the fixed FSIS recall endpoint. Worker requests authenticate with
 the dedicated `x-blendcalc-food-safety-relay-secret` header so deployment-protection
-authentication cannot consume the relay credential.
+authentication cannot consume the relay credential. When the official source refuses,
+the relay answers 502 with its `upstreamStatus`; when no answer comes, it answers 503
+with a `failure` of `timeout`, `too_large`, `invalid_data`, or `request_failed`. Each
+failed feed's entry in `catalog_monitor_runs.error_summary` keeps `scope` and `code`
+and adds the `status` the worker received, the relayed `upstreamStatus`, and the
+`failure` when known. A 401 or 403 from the official source records `access_denied`.
 `FDA_RECALL_PROXY_PROTECTION_BYPASS_SECRET` is optional and is sent only to that fixed
 relay when its Vercel preview uses Deployment Protection. Production does not require
 it when the canonical domain is public. Enable

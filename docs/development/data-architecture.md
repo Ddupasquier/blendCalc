@@ -607,7 +607,8 @@ available to the deployed app server, current FDA announcement index/detail read
 the fixed FSIS recall dataset may use the
 fixed-origin, secret-authenticated `/api/internal/food-safety/fda-recall-source` relay.
 The relay accepts no arbitrary upstream host, caps response size, preserves conditional
-request metadata, and remains unavailable to browsers and unauthenticated callers.
+request metadata, passes on the official source's status when it refuses, and remains
+unavailable to browsers and unauthenticated callers.
 The database matches exact normalized GTINs automatically, sends strong brand/product/
 package identity matches to moderation, and ignores weak title-only similarity. Exact
 and confirmed active matches are hydrated onto catalog-backed foods, enqueue owner-only
