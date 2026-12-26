@@ -23,6 +23,11 @@ const FDA_ANNOUNCEMENT_INITIAL_LOOKBACK_DAYS = 90;
 const FDA_ANNOUNCEMENT_REFRESH_LOOKBACK_DAYS = 14;
 const FDA_ANNOUNCEMENT_BATCH_SIZE = 10;
 const FDA_ANNOUNCEMENT_PARSER_VERSION = 2;
+// The FDA source reads two feeds. Each failed feed is named in the run's error
+// summary, and each successful one records its own time in the cursor's
+// feedLastSuccessfulAt, so Admin tools can show one feed failing while the other works.
+const OPEN_FDA_ENFORCEMENT_FEED = "open-fda-enforcement";
+const FDA_RECALL_ANNOUNCEMENTS_FEED = "fda-recall-announcements";
 const FSIS_INITIAL_LOOKBACK_DAYS = 90;
 const FSIS_REFRESH_LOOKBACK_DAYS = 14;
 
@@ -1000,11 +1005,11 @@ export const fetchOpenFdaAlertPage = async (
 	}
 	const sourceErrors = [
 		enforcementResult.status === "rejected"
-			? describeSourceError("open-fda-enforcement", enforcementResult.reason)
+			? describeSourceError(OPEN_FDA_ENFORCEMENT_FEED, enforcementResult.reason)
 			: null,
 		announcementResult.status === "rejected"
 			? describeSourceError(
-					"fda-recall-announcements",
+					FDA_RECALL_ANNOUNCEMENTS_FEED,
 					announcementResult.reason,
 				)
 			: null,
@@ -1013,6 +1018,19 @@ export const fetchOpenFdaAlertPage = async (
 		enforcementResult.status === "fulfilled" ? enforcementResult.value : null;
 	const announcementPage =
 		announcementResult.status === "fulfilled" ? announcementResult.value : null;
+	const checkedAt = new Date().toISOString();
+	const previousSuccesses = asObject(cursor.feedLastSuccessfulAt);
+	const feedLastSuccessfulAt: JsonObject = {};
+	for (const [feed, succeeded] of [
+		[FDA_RECALL_ANNOUNCEMENTS_FEED, announcementPage !== null],
+		[OPEN_FDA_ENFORCEMENT_FEED, enforcementPage !== null],
+	] as const) {
+		const previous = asString(previousSuccesses[feed]);
+		if (succeeded) feedLastSuccessfulAt[feed] = checkedAt;
+		else if (previous && !Number.isNaN(Date.parse(previous))) {
+			feedLastSuccessfulAt[feed] = previous;
+		}
+	}
 	const latestSourceUpdate =
 		[enforcementPage?.sourceUpdatedAt, announcementPage?.sourceUpdatedAt]
 			.filter((value): value is string => Boolean(value))
@@ -1038,6 +1056,7 @@ export const fetchOpenFdaAlertPage = async (
 				fdaAnnouncementLastModified: cursor.fdaAnnouncementLastModified,
 				fdaAnnouncementSweepComplete: cursor.fdaAnnouncementSweepComplete,
 			}),
+			feedLastSuccessfulAt,
 			hasMore:
 				enforcementPage?.nextCursor.hasMore === true ||
 				announcementPage?.nextCursor.hasMore === true,
