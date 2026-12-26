@@ -19,6 +19,8 @@ export type TextFieldProps = {
 	maxlength?: number;
 	showCharacterCount?: boolean;
 	autocomplete?: HTMLInputAttributes["autocomplete"];
+	/** Keyboard a phone shows for a single-line field, such as "numeric" for a barcode. */
+	inputmode?: HTMLInputAttributes["inputmode"];
 	/** Starts a dialog with the cursor here instead of on its title. Single-line only. */
 	dialogInitialFocus?: boolean;
 	multiline?: boolean;

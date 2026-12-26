@@ -231,5 +231,10 @@ $viewport-height-dynamic: 100dvh;
 		&.sheet-base--fill .sheet-base__panel--bottom {
 			height: min(44rem, 100%);
 		}
+
+		// A short confirmation keeps the sheet's own phone width.
+		&.sheet-base--compact-desktop-dialog .sheet-base__panel--bottom {
+			max-width: $app-shell-content-max-width;
+		}
 	}
 }

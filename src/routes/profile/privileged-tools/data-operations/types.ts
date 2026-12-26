@@ -3,5 +3,6 @@ import type { CatalogDataOperationsWorkspaceData } from "$lib/server/moderation/
 export type CatalogDataOperationsPageProps = {
 	data: CatalogDataOperationsWorkspaceData & {
 		datasetEvidenceRecorded: boolean;
+		catalogProductDeleted: boolean;
 	};
 };
