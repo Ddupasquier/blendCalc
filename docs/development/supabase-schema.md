@@ -1618,6 +1618,18 @@ Notes:
   already reflected by exact canonical values/evidence, and normalized-equivalent
   product-name or brand conflicts. `resolve_catalog_submission_queue_admission` accepts
   only a current product/revision evidence snapshot produced by the trusted server.
+- `resolve_catalog_conflict_queue_admission` closes one open conflict after the trusted
+  server found that each provider's latest record agrees with the stored value
+  (`provider_latest_record_agrees`) or that the provider value cannot be true
+  (`provider_value_impossible`). It returns false and changes nothing unless the
+  conflict's field and observed values, the product's `updated_at`, and every named
+  provider snapshot are exactly what the server compared; each snapshot must be its
+  provider's latest record for the product and observed after the conflict opened.
+  Observed values are compared through `private.jsonb_with_double_numbers`, which reads
+  every number as a double, because the server's JSON copy cannot keep the extra digits
+  of differences the database computed. It refuses a conflict a pending provider change
+  or a linked correction owns, and dismisses a correction origin still waiting on the
+  closed conflict.
 
 ### `shared_product_revisions` and `shared_product_revision_changes`
 
