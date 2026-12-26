@@ -721,6 +721,9 @@ record; USDA checks only a known FDC id. Recently used products move forward in 
 queue, while inactive products pause.
 
 Every changed response becomes an immutable source observation and normalized snapshot.
+An Open Food Facts serving keeps the unit its label prints for the serving quantity,
+such as grams in `1.5 cups (85 g)`, even when the provider stores another unit; older
+snapshots compare the same way, so that correction is never reported as a change.
 Identity, serving, nutrient, ingredient, allergen, image, and ABV differences are
 compared field by field. Material differences create a review record while the last
 approved canonical revision remains active. A moderator may dismiss a provider change,

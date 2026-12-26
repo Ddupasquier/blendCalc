@@ -43,6 +43,58 @@ describe("catalog provider change monitoring", () => {
 		expect(snapshot.alcoholByVolume).toBeNull();
 	});
 
+	it("keeps the unit the serving label prints for the serving quantity", () => {
+		const serving = (
+			serving_size: string,
+			serving_quantity: number,
+			serving_quantity_unit: string,
+		) =>
+			normalizeOpenFoodFactsSnapshot({
+				product: { serving_size, serving_quantity, serving_quantity_unit },
+			}).serving;
+
+		expect(serving("1.5 cups (85 g)", 85, "ml")).toEqual({
+			label: "1.5 cups (85 g)",
+			quantity: 85,
+			unit: "g",
+		});
+		expect(serving("2 tbsp (30 ml)", 30, "g")).toMatchObject({ unit: "ml" });
+		expect(serving("28.3495g", 28.3495, "g")).toMatchObject({ unit: "g" });
+		// A label that names no amount, or another amount, leaves the unit alone.
+		expect(serving("1 cup", 240, "ml")).toMatchObject({ unit: "ml" });
+		expect(serving("1 bar (1.4 oz)", 40, "g")).toMatchObject({ unit: "g" });
+		expect(serving("1 pouch (90 g)", 3, "ml")).toMatchObject({ unit: "ml" });
+	});
+
+	it("does not report the serving-unit correction as a provider change", () => {
+		const stored = normalizeOpenFoodFactsSnapshot({
+			product: {
+				serving_size: "1.5 cups (85 g)",
+				serving_quantity: 85,
+				serving_quantity_unit: "ml",
+			},
+		});
+		// A snapshot recorded before the correction still holds millilitres.
+		const previous = {
+			...stored,
+			serving: { label: "1.5 cups (85 g)", quantity: 85, unit: "ml" },
+		};
+
+		expect(compareProviderSnapshots(previous, stored)).toEqual([]);
+		expect(
+			compareProviderSnapshots(previous, {
+				...stored,
+				serving: { label: "1 cup (57 g)", quantity: 57, unit: "ml" },
+			}),
+		).toEqual([
+			expect.objectContaining({
+				field: "serving",
+				previousValue: { label: "1.5 cups (85 g)", quantity: 85, unit: "g" },
+				observedValue: { label: "1 cup (57 g)", quantity: 57, unit: "g" },
+			}),
+		]);
+	});
+
 	it("normalizes USDA data and reports only actual material differences", async () => {
 		const previous = normalizeUsdaSnapshot({
 			fdcId: 123,
