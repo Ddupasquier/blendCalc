@@ -291,3 +291,23 @@ export const getBlockingNutritionPlausibilityIssues = (
 	issues: NutritionPlausibilityIssue[],
 ): NutritionPlausibilityIssue[] =>
 	issues.filter((issue) => issue.severity === "error");
+
+const SINGLE_AMOUNT_ISSUE_CODES = new Set<NutritionPlausibilityIssueCode>([
+	"NUTRIENT_AMOUNT_EXCEEDS_WEIGHT",
+	"NUTRIENT_ENERGY_EXCEEDS_WEIGHT",
+]);
+
+/**
+ * The nutrients whose own amount cannot be true: heavier than the food it is
+ * stated for, or more energy than pure fat holds. Protein, fat and
+ * carbohydrate that only together outweigh the food are left out, because the
+ * total does not say which of them is wrong.
+ */
+export const findImpossibleNutrientIds = (
+	issues: NutritionPlausibilityIssue[],
+): Set<number> =>
+	new Set(
+		getBlockingNutritionPlausibilityIssues(issues)
+			.filter((issue) => SINGLE_AMOUNT_ISSUE_CODES.has(issue.code))
+			.flatMap((issue) => issue.nutrientIds),
+	);
