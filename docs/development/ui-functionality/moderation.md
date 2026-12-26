@@ -89,9 +89,9 @@ form values and never asks the operator to choose a device mode. This exception 
 only to privileged tools; ordinary right sheets remain capped to the standard app-shell
 width.
 
-Every route in the `/profile/privileged-tools` family also exposes desktop-only
-**Product lookup** and **Delete product** toolbar actions above that same breakpoint,
-including the privileged landing page. Focused workspaces keep the toolbar in the persistent left instruction
+Every route in the `/profile/privileged-tools` family also exposes a desktop-only
+**Product lookup** toolbar action above that same breakpoint, including the privileged
+landing page. Focused workspaces keep the toolbar in the persistent left instruction
 rail rather than competing with the app header or primary work column. It opens a
 movable, non-modal inspector so the current form, disclosure
 state, and unsaved values remain visible and untouched. The inspector can search the
@@ -112,14 +112,20 @@ through an explicit control. Dragging is limited to the viewport, arrow keys can
 the inspector, Escape closes it, and closing restores focus to the toolbar action. At
 `680px` and below the toolbar and inspector do not render as operable UI.
 
-Delete product is restricted to MFA-verified data operators. It always starts with a
-read-only exact-UPC preview and names the selected product and record families. Apply
-requires a 10–1000 character reason plus retyping the normalized UPC. The destructive
-copy explicitly states that approval permanently removes the catalog product,
-submissions, revisions, evidence, moderation work, provider cache, and user list or
-saved-mix copies; closing or declining changes nothing. A successful result reports the
-database purge id and private Storage cleanup count. This tool is never available in
-mobile privileged layouts.
+A product is deleted from its own Data operations page. MFA-verified data operators who
+can run catalog repairs see a **Remove from the catalog** card there, and its
+**Delete product…** action opens a dialog: a bottom sheet on phones and a centered dialog
+at the desktop breakpoint. The dialog says that the product leaves the shared catalog
+with its provider records, photos and review history, that this can't be undone, that
+people's own foods, lists and saved recipes keep their copies, and that scanning the
+barcode again looks it up as a new product. It shows the product's barcode with a
+**Copy** button, and **Delete product** stays disabled until the operator types or
+pastes that same barcode. The server checks the permission and the barcode again,
+records a standard audit reason, removes the product's private evidence photos and
+returns to Data operations with a **Product deleted** notice. Cancel, Escape or closing
+the dialog changes nothing, and the dialog can't be closed while the deletion runs. A
+failure keeps the dialog open with a plain message; when some photos could not be
+removed, the message says not to delete the product again.
 
 If an additive moderation detail RPC is temporarily unavailable during a schema-first
 rollout, the route must keep independently current readiness data usable and clearly

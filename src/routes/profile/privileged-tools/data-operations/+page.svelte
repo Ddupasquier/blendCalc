@@ -47,6 +47,13 @@
 	}}
 	onClose={closeAction}
 >
+	{#if data.catalogProductDeleted}
+		<StatusMessage
+			tone="success"
+			title="Product deleted"
+			message="It is no longer in the shared catalog. People’s own foods, lists and saved recipes kept their copies."
+		/>
+	{/if}
 	{#if data.datasetEvidenceRecorded}
 		<StatusMessage
 			tone="success"

@@ -1,3 +1,4 @@
+/** Rows the purge removed, as counted by `private.run_catalog_product_purge`. */
 type CatalogProductPurgeCounts = {
 	products: number;
 	submissions: number;
@@ -8,17 +9,7 @@ type CatalogProductPurgeCounts = {
 	images: number;
 	warningReports: number;
 	apiCacheEntries: number;
-	userListItems: number;
-	customFoods: number;
-	savedMixes: number;
-};
-
-export type CatalogProductPurgePreview = {
-	normalizedBarcode: string;
-	found: boolean;
-	productName: string | null;
-	brandOwner: string | null;
-	counts: CatalogProductPurgeCounts;
+	productFavorites: number;
 };
 
 export type CatalogProductPurgeResult = {
@@ -29,10 +20,10 @@ export type CatalogProductPurgeResult = {
 	storageObjectsDeleted: number;
 };
 
-export type CatalogProductPurgeResponse =
-	| { action: "preview"; preview: CatalogProductPurgePreview }
-	| { action: "purge"; result: CatalogProductPurgeResult };
+export type CatalogProductPurgeResponse = {
+	result: CatalogProductPurgeResult;
+};
 
-export const getCatalogProductPurgeSelectedCount = (
-	counts: CatalogProductPurgeCounts,
-) => Object.values(counts).reduce((total, count) => total + count, 0);
+/** Query parameter Data operations reads to confirm a product was deleted. */
+export const CATALOG_PRODUCT_DELETED_SEARCH_PARAM = "productDeleted";
+export const CATALOG_PRODUCT_DELETED_SEARCH_VALUE = "recorded";

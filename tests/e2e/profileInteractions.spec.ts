@@ -2290,4 +2290,137 @@ test.describe("administrator data operations", () => {
 			}
 		}
 	});
+
+	test("deletes a product from its page only after its barcode is typed or pasted", async ({
+		context,
+		page,
+	}, testInfo) => {
+		test.skip(
+			testInfo.project.name !== "desktop-chromium",
+			"One isolated Chromium project owns the shared administrator MFA persona.",
+		);
+		const productBarcode = "00072360002031";
+		const productPath = `${dataOperationsPath}/products/81000000-0000-4000-8000-000000000061`;
+		const deletionRequests: unknown[] = [];
+		// The seeded product must survive for other tests, so the browser stops at the
+		// request; database and route tests own the purge itself.
+		await page.route("**/api/moderation/product-purge", async (route) => {
+			deletionRequests.push(route.request().postDataJSON());
+			await route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify({
+					result: {
+						purgeId: "00000000-0000-4000-8000-000000000210",
+						normalizedBarcode: productBarcode,
+						deleted: true,
+						counts: {},
+						storageObjectsDeleted: 0,
+					},
+				}),
+			});
+		});
+		await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+
+		try {
+			await signInLocalQaAdministratorWithAal2(page, productPath);
+			await waitForAppReady(page);
+			const productSheet = page.getByRole("dialog", {
+				name: "Product readiness",
+			});
+			const deletionCard = productSheet.getByRole("region", {
+				name: "Remove from the catalog",
+			});
+			await expect(deletionCard).toContainText(
+				"People’s own foods, lists and saved recipes keep their copies.",
+			);
+			const launcher = deletionCard.getByRole("button", {
+				name: "Delete product…",
+			});
+			await launcher.click();
+			const deletionDialog = page.getByRole("dialog", {
+				name: "Delete Jalapeno Sauce, Jalapeno?",
+			});
+			await expect(deletionDialog).toBeVisible();
+			const deletionPanel = deletionDialog.locator(".sheet-base__panel");
+			const viewportWidth = page.viewportSize()?.width ?? 0;
+			await expect
+				.poll(async () => {
+					const box = await deletionPanel.boundingBox();
+					return box
+						? Math.abs(box.x + box.width / 2 - viewportWidth / 2) <= 1 &&
+								box.width < viewportWidth / 2
+						: false;
+				})
+				.toBe(true);
+			await expect(
+				deletionDialog.getByText(productBarcode, { exact: true }),
+			).toBeVisible();
+
+			const confirmation = deletionDialog.getByLabel(
+				"Paste or type the barcode to confirm",
+			);
+			const deleteButton = deletionDialog.getByRole("button", {
+				name: "Delete product",
+				exact: true,
+			});
+			await expect(deleteButton).toBeDisabled();
+			// Another product's valid barcode, then a mistyped check digit.
+			for (const wrongBarcode of ["072360002048", "00072360002032"]) {
+				await confirmation.fill(wrongBarcode);
+				await expect(deleteButton).toBeDisabled();
+			}
+			await deletionDialog
+				.getByRole("button", { name: "Copy barcode" })
+				.click();
+			await expect(
+				deletionDialog.getByRole("button", { name: "Barcode copied" }),
+			).toBeVisible();
+			const copiedBarcode = await page.evaluate(() =>
+				navigator.clipboard.readText(),
+			);
+			expect(copiedBarcode).toBe(productBarcode);
+			await confirmation.fill(copiedBarcode);
+			await expect(deleteButton).toBeEnabled();
+			await page.keyboard.press("Escape");
+			await expect(deletionDialog).toBeHidden();
+			await expect(productSheet).toBeVisible();
+			await expect(launcher).toBeFocused();
+			expect(deletionRequests).toEqual([]);
+
+			await page.setViewportSize({ width: 390, height: 844 });
+			await launcher.click();
+			await expect(deletionDialog).toBeVisible();
+			await expect(confirmation).toHaveValue("");
+			await expect
+				.poll(async () => {
+					const box = await deletionPanel.boundingBox();
+					return box
+						? Math.round(box.x) === 0 &&
+								Math.round(box.width) === 390 &&
+								box.y > 844 / 4 &&
+								box.y + box.height <= 844
+						: false;
+				})
+				.toBe(true);
+			await confirmation.fill("0 72360 00203 1");
+			await expect(deleteButton).toBeInViewport();
+			await deleteButton.click();
+			await expect(page).toHaveURL(
+				(url) =>
+					url.pathname === dataOperationsPath &&
+					url.searchParams.get("productDeleted") === "recorded",
+			);
+			await expect(
+				page
+					.getByRole("dialog", { name: "Data operations" })
+					.getByText("Product deleted", { exact: true }),
+			).toBeVisible();
+			expect(deletionRequests).toEqual([
+				{ barcode: productBarcode, confirmationBarcode: "0 72360 00203 1" },
+			]);
+		} finally {
+			await deleteLocalQaAuthenticatorFactorsForEmail(adminEmail);
+		}
+	});
 });

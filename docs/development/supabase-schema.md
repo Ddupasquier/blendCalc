@@ -1198,7 +1198,9 @@ removes those aliases after all application callers switch to the canonical
 | `product_submission_blocks`                | `id`                    | One auth user per block event      | Immutable history of public catalog submission suspensions                                                                 | `user_id → auth.users.id`, optional source submission                                                    |
 
 An MFA-verified data operator can preview and then purge one exact UPC / GTIN through
-`preview_catalog_product_purge` and `purge_catalog_product_by_barcode`. The apply
+`preview_catalog_product_purge` and `purge_catalog_product_by_barcode`. The product
+page's delete dialog calls only the purge, after the operator retypes the barcode, with
+a standard reason; nothing in the app calls the preview any more. The apply
 function takes an advisory lock, selects the explicit catalog relationship graph,
 removes catalog, evidence, moderation, provider-cache, and Storage evidence records, and
 fails closed if primary barcode rows remain. It never deletes anyone's private foods,

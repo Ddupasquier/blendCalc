@@ -12,6 +12,8 @@ export type BottomSheetProps = {
 	comfortable?: boolean;
 	/** Becomes a centered modal dialog on desktop widths. */
 	desktopDialog?: boolean;
+	/** Keeps that dialog at the sheet's phone width, for a short confirmation. */
+	compactDesktopDialog?: boolean;
 	returnFocusTarget?: DialogReturnFocusTarget;
 	titleAccessory?: Snippet;
 	children: Snippet;

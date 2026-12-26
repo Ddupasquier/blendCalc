@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import CatalogProductDeletion from "$lib/components/moderation/CatalogProductDeletion/CatalogProductDeletion.svelte";
 	import CatalogProductRepairControls from "$lib/components/moderation/CatalogProductRepairControls/CatalogProductRepairControls.svelte";
 	import CatalogProductReadinessPassport from "$lib/components/moderation/CatalogProductReadinessPassport/CatalogProductReadinessPassport.svelte";
 	import CatalogProductReviewDisposition from "$lib/components/moderation/CatalogProductReviewDisposition/CatalogProductReviewDisposition.svelte";
@@ -111,6 +112,10 @@
 			category="diagnostic"
 			canFinishReview={data.canRunRepairs}
 			{form}
+		/>
+		<CatalogProductDeletion
+			productName={data.passport.product.productName}
+			barcode={data.passport.product.barcode}
 		/>
 	{/if}
 </PrivilegedToolWorkspaceView>
