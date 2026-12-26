@@ -17,6 +17,37 @@ export type ProductEvidenceFiles = Partial<Record<ProductEvidenceRole, File>>;
 export const hasCompleteProductEvidence = (paths: ProductEvidencePaths) =>
 	PRODUCT_EVIDENCE_ROLES.every((role) => Boolean(paths[role]));
 
+/**
+ * How a moderator may approve a shared product: "standard" (from its package photos,
+ * or a submission that needs none), "matched-record" (no photos, but an exact
+ * Open Food Facts barcode match that the moderator compares with that record; owner
+ * decision, December 25, 2026), or null when it can only be rejected.
+ */
+export type ProductSubmissionApprovalPath = "standard" | "matched-record";
+
+export const getProductSubmissionApprovalPath = (submission: {
+	evidenceComplete: boolean;
+	evidencePaths: ProductEvidencePaths;
+	verificationStatus: string;
+	matchedSource: string | null;
+	sourceAutoPublishEligible?: boolean;
+	requiredEvidenceRoles?: readonly ProductEvidenceRole[];
+}): ProductSubmissionApprovalPath | null => {
+	if (!submission.evidenceComplete) return null;
+	const needsPackagePhotos =
+		submission.sourceAutoPublishEligible === false &&
+		submission.requiredEvidenceRoles === undefined;
+	if (
+		!needsPackagePhotos ||
+		hasCompleteProductEvidence(submission.evidencePaths)
+	)
+		return "standard";
+	return submission.verificationStatus === "exact_identity" &&
+		submission.matchedSource === "open-food-facts"
+		? "matched-record"
+		: null;
+};
+
 const validateEvidenceFile = async (file: File, role: ProductEvidenceRole) => {
 	if (!file.size) throw new Error(`Add the ${role} photo.`);
 	return normalizePrivateImageEvidence(file, PRODUCT_EVIDENCE_MAX_BYTES);

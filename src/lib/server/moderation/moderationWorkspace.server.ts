@@ -17,8 +17,19 @@ import { getDefaultDisplayName } from "$lib/utils/profile/profileValidation";
 import {
 	approveCommunityProductSubmission,
 	listPendingProductSubmissions,
+	ProductApprovalRefusedError,
 	rejectProductSubmission,
 } from "$lib/server/products/catalog.server";
+import {
+	getProductSubmissionApprovalPath,
+	type ProductEvidencePaths,
+} from "$lib/server/products/productEvidence.server";
+import {
+	describeProductSubmissionApproval,
+	getCatalogSourceName,
+	loadMatchedRecordReviews,
+} from "$lib/server/moderation/productSubmissionApproval.server";
+import type { ProductEvidenceRole } from "$lib/utils/products/productEvidenceRequirements";
 import type { FoodItem } from "$lib/utils/food/types";
 import { mapWithConcurrency } from "$lib/server/concurrency/mapWithConcurrency";
 import {
@@ -390,6 +401,40 @@ export const loadModerationWorkspaceData = async (
 		};
 	});
 
+	const approvalPathBySubmissionId = new Map(
+		pendingProductSubmissions.map((submission) => {
+			const report = submission.validation_report as {
+				sourceAutoPublishEligible?: boolean;
+				requiredEvidenceRoles?: ProductEvidenceRole[];
+			};
+			return [
+				submission.id,
+				getProductSubmissionApprovalPath({
+					evidenceComplete: submission.evidence_complete,
+					evidencePaths: submission.evidence_paths as ProductEvidencePaths,
+					verificationStatus: submission.verification_status,
+					matchedSource: submission.matched_source,
+					sourceAutoPublishEligible: report.sourceAutoPublishEligible,
+					requiredEvidenceRoles: report.requiredEvidenceRoles,
+				}),
+			] as const;
+		}),
+	);
+	const matchedRecordReviews = await loadMatchedRecordReviews(
+		admin,
+		pendingProductSubmissions
+			.filter(
+				(submission) =>
+					approvalPathBySubmissionId.get(submission.id) === "matched-record",
+			)
+			.map((submission) => ({
+				submissionId: submission.id,
+				barcode: submission.barcode,
+				matchedReference: submission.matched_reference,
+				sharedFood: submission.food as unknown as FoodItem,
+			})),
+	);
+
 	const productSubmissions = pendingProductSubmissions.map((submission) => {
 		const food = submission.food as unknown as FoodItem;
 		const validationReport = submission.validation_report as {
@@ -423,15 +468,26 @@ export const loadModerationWorkspaceData = async (
 				)
 			: [];
 		const updateSummary = readCatalogUpdateSummary(submission.change_summary);
+		const isQaFixture = validationReport.qaSeed === true;
+		const matchedRecordReview = matchedRecordReviews.get(submission.id) ?? null;
+		const approval = describeProductSubmissionApproval({
+			approvalPath: approvalPathBySubmissionId.get(submission.id) ?? null,
+			evidencePaths: submission.evidence_paths as ProductEvidencePaths,
+			matchedSource: submission.matched_source,
+			conflictCount: validationReport.conflictCount ?? 0,
+			externalLookupFailed: validationReport.externalLookupFailed ?? false,
+			isQaFixture,
+			matchedRecordReview,
+		});
 		return {
 			id: submission.id,
 			barcode: submission.barcode,
 			productName: submission.product_name,
 			brandOwner: submission.brand_owner,
-			matchedSource: submission.matched_source,
 			matchedReference: submission.matched_reference,
 			createdAt: submission.created_at,
-			evidenceComplete: submission.evidence_complete,
+			...approval,
+			matchedRecordReview,
 			evidence: [
 				{
 					key: "front",
@@ -461,13 +517,12 @@ export const loadModerationWorkspaceData = async (
 				suggestionVersion: validationReport.imageCrop?.suggestionVersion,
 				suggestionConfidence: validationReport.imageCrop?.suggestionConfidence,
 			}),
-			conflictCount: validationReport.conflictCount ?? 0,
 			externalLookupFailed: validationReport.externalLookupFailed ?? false,
 			validationIssues,
 			trustDisposition:
 				validationReport.trustDisposition ??
 				(validationReport.valid === false ? "unverified" : "source-aligned"),
-			isQaFixture: validationReport.qaSeed === true,
+			isQaFixture,
 			submissionKind: submission.submission_kind,
 			submissionIntent: submission.submission_intent,
 			labelObservedAt: submission.label_observed_at,
@@ -483,10 +538,7 @@ export const loadModerationWorkspaceData = async (
 							submittedValue: formatCatalogChangeValue(change.submittedValue),
 						})),
 						sourceChecks: updateSummary.sourceChecks.map((sourceCheck) => ({
-							source:
-								sourceCheck.source === "usda"
-									? "USDA FoodData Central"
-									: "Open Food Facts",
+							source: getCatalogSourceName(sourceCheck.source),
 							status:
 								sourceCheck.status === "error"
 									? "Check failed"
@@ -727,9 +779,25 @@ export const moderationWorkspaceActions = {
 		}
 
 		try {
-			await approveCommunityProductSubmission(submissionId, user.id, imageCrop);
+			await approveCommunityProductSubmission(
+				submissionId,
+				user.id,
+				imageCrop,
+				{
+					matchedRecordCompared:
+						formData.get("matchedRecordCompared") === "yes",
+				},
+			);
 			return { productReviewSuccess: "Product approved for shared search." };
-		} catch {
+		} catch (error) {
+			if (error instanceof ProductApprovalRefusedError) {
+				return fail(400, {
+					productReviewError:
+						error.reason === "matched-record-not-compared"
+							? "Confirm that you compared the shared values with the Open Food Facts record, then approve."
+							: "This submission needs its package photos before it can be approved.",
+				});
+			}
 			return fail(500, {
 				productReviewError: "The product could not be approved.",
 			});

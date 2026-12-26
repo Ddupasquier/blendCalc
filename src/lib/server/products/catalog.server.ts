@@ -41,7 +41,7 @@ import {
 } from "./catalogSubmissionReview.server";
 import {
 	createProductEvidenceSignedUrlBatches,
-	hasCompleteProductEvidence,
+	getProductSubmissionApprovalPath,
 	type ProductEvidencePaths,
 } from "./productEvidence.server";
 import {
@@ -80,6 +80,7 @@ type PendingProductSubmission = {
 	food: Json;
 	matched_source: string | null;
 	matched_reference: string | null;
+	verification_status: string;
 	validation_report: Json;
 	evidence_paths: Json;
 	evidence_complete: boolean;
@@ -96,6 +97,17 @@ type CatalogSubmissionSuspension = {
 	sharing_suspended_until: string;
 	moderator_rejection_count: number;
 };
+
+/** Why a moderator approval was refused before anything was published. */
+export type ProductApprovalRefusal =
+	"photos-required" | "matched-record-not-compared";
+
+export class ProductApprovalRefusedError extends Error {
+	constructor(readonly reason: ProductApprovalRefusal) {
+		super(reason);
+		this.name = "ProductApprovalRefusedError";
+	}
+}
 
 export class ProductSubmissionBlockedError extends Error {
 	status = 429;
@@ -466,7 +478,7 @@ export const listPendingProductSubmissions = async () => {
 	const { data, error } = await admin
 		.from("shared_product_submissions")
 		.select(
-			"id, submitted_by, guest_actor_id, barcode, product_name, brand_owner, category_option_id, food, matched_source, matched_reference, validation_report, evidence_paths, evidence_complete, submission_kind, target_shared_product_id, base_revision_id, change_summary, submission_intent, label_observed_at, created_at",
+			"id, submitted_by, guest_actor_id, barcode, product_name, brand_owner, category_option_id, food, matched_source, matched_reference, verification_status, validation_report, evidence_paths, evidence_complete, submission_kind, target_shared_product_id, base_revision_id, change_summary, submission_intent, label_observed_at, created_at",
 		)
 		.eq("status", "pending")
 		.order("created_at", { ascending: true })
@@ -488,12 +500,16 @@ export const approveCommunityProductSubmission = async (
 	submissionId: string,
 	moderatorId: string,
 	imageCrop?: FoodImagePlacementValues,
+	options: {
+		/** The moderator confirmed comparing a no-photo submission with its matched record. */
+		matchedRecordCompared?: boolean;
+	} = {},
 ) => {
 	const admin = getSupabaseAdminClient();
 	const { data: submission, error } = await admin
 		.from("shared_product_submissions")
 		.select(
-			"id, barcode, product_name, brand_owner, category_option_id, food, status, evidence_complete, evidence_paths, validation_report, submission_kind, target_shared_product_id, change_summary",
+			"id, barcode, product_name, brand_owner, category_option_id, food, status, evidence_complete, evidence_paths, validation_report, verification_status, matched_source, submission_kind, target_shared_product_id, change_summary",
 		)
 		.eq("id", submissionId)
 		.single();
@@ -507,14 +523,17 @@ export const approveCommunityProductSubmission = async (
 	const evidencePaths = submission.evidence_paths as ProductEvidencePaths;
 	const validationReport =
 		submission.validation_report as CatalogSubmissionValidationReport;
-	if (
-		validationReport.sourceAutoPublishEligible === false &&
-		validationReport.requiredEvidenceRoles === undefined &&
-		!hasCompleteProductEvidence(evidencePaths)
-	) {
-		throw new Error(
-			"This source-only submission cannot be approved as user-label evidence without complete package photos.",
-		);
+	const approvalPath = getProductSubmissionApprovalPath({
+		evidenceComplete: submission.evidence_complete,
+		evidencePaths,
+		verificationStatus: submission.verification_status,
+		matchedSource: submission.matched_source,
+		sourceAutoPublishEligible: validationReport.sourceAutoPublishEligible,
+		requiredEvidenceRoles: validationReport.requiredEvidenceRoles,
+	});
+	if (!approvalPath) throw new ProductApprovalRefusedError("photos-required");
+	if (approvalPath === "matched-record" && !options.matchedRecordCompared) {
+		throw new ProductApprovalRefusedError("matched-record-not-compared");
 	}
 
 	const submittedFood = normalizeFoodForStorage(
@@ -568,6 +587,7 @@ export const approveCommunityProductSubmission = async (
 			: buildModeratorReviewedCatalogBundle(
 					categorizedFood,
 					`catalog-submission:${submissionId}`,
+					approvalPath === "matched-record" ? "exact-barcode" : "label-review",
 				);
 	const sharedProductId = await publishCatalogSubmission({
 		submissionId,
