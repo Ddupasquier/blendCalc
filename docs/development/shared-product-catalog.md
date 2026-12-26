@@ -949,7 +949,9 @@ outcomes:
 
 Provider records are observations, not whole-product winners. A field that violates a
 DB-backed nutrient relationship is excluded without discarding unrelated valid fields
-from that source. Material USDA/Open Food Facts disagreements require current package
+from that source, and so is a value the food cannot hold: more of one nutrient than the
+food weighs, or more energy than pure fat holds. An excluded value opens no conflict.
+Material USDA/Open Food Facts disagreements require current package
 evidence; low differences remain measurable without manufacturing moderator work.
 Source publication and modification dates stay attached to the values under review.
 The existing canonical revision remains available while a correction waits.

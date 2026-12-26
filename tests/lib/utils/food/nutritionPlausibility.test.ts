@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	findFoodNutritionPlausibilityIssues,
+	findImpossibleNutrientIds,
 	findNutritionPlausibilityIssues,
 	getBlockingNutritionPlausibilityIssues,
 } from "$lib/utils/food/nutrients/nutritionPlausibility";
@@ -210,5 +211,44 @@ describe("findFoodNutritionPlausibilityIssues", () => {
 			measurementBasis: { kind: "volume", quantity: 30, unitKey: "ml" },
 		}));
 		expect(findFoodNutritionPlausibilityIssues(volumeFood)).toEqual([]);
+	});
+});
+
+describe("findImpossibleNutrientIds", () => {
+	const impossibleIds = (
+		amounts: Parameters<typeof findNutritionPlausibilityIssues>[0]["amounts"],
+	) =>
+		[
+			...findImpossibleNutrientIds(
+				findNutritionPlausibilityIssues({ amounts, weightGrams: 100 }),
+			),
+		].sort((left, right) => left - right);
+
+	it("names a nutrient heavier than the food and energy beyond pure fat", () => {
+		expect(
+			impossibleIds([
+				grams(NUTRIENT_IDS.FAT, 125.96, "Total Fat"),
+				grams(NUTRIENT_IDS.PROTEIN, 3.57, "Protein"),
+				calories(950),
+			]),
+		).toEqual([NUTRIENT_IDS.FAT, NUTRIENT_IDS.CALORIES]);
+	});
+
+	it("leaves out macros that are only too heavy together, and warnings", () => {
+		expect(
+			impossibleIds([
+				grams(NUTRIENT_IDS.FAT, 40, "Total Fat"),
+				grams(NUTRIENT_IDS.CARBS, 50, "Total Carbohydrate"),
+				grams(NUTRIENT_IDS.PROTEIN, 20, "Protein"),
+			]),
+		).toEqual([]);
+		expect(impossibleIds(label(400, 1, 1, 1))).toEqual([]);
+	});
+
+	it("allows label rounding at the weight it was stated for", () => {
+		expect(
+			impossibleIds([grams(NUTRIENT_IDS.FAT, 100.5, "Total Fat")]),
+		).toEqual([]);
+		expect(impossibleIds([calories(915)])).toEqual([]);
 	});
 });

@@ -6,6 +6,10 @@ import {
 	getBlockingNutrientRelationshipIssues,
 	type NutrientRelationshipRule,
 } from "$lib/utils/food/nutrients/nutrientRelationshipRules";
+import {
+	findFoodNutritionPlausibilityIssues,
+	findImpossibleNutrientIds,
+} from "$lib/utils/food/nutrients/nutritionPlausibility";
 import { productNamesAreUnrelated } from "$lib/utils/products/productIdentity";
 import { compareNormalizedFoods } from "$lib/utils/products/productDifferenceEngine";
 import {
@@ -95,9 +99,12 @@ export const assessProviderDraftNutrientAccuracy = (
 		createNutrientValueMapFromFood(food),
 		[...rules],
 	);
-	const invalidNutrientIds = new Set(
-		issues.map((issue) => issue.childNutrientId),
-	);
+	// A value the food cannot hold is a provider error, never evidence: it opens
+	// no conflict and reaches no catalog value.
+	const invalidNutrientIds = new Set([
+		...issues.map((issue) => issue.childNutrientId),
+		...findImpossibleNutrientIds(findFoodNutritionPlausibilityIssues(food)),
+	]);
 	const metricIncrements = [...invalidNutrientIds].flatMap(
 		(nutrientId): ProductSourceFieldMetricIncrement[] => {
 			const increment = createMetricIncrement(draft, `nutrient:${nutrientId}`, {

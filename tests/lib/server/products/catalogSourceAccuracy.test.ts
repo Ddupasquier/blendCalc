@@ -108,6 +108,41 @@ describe("catalog source accuracy", () => {
 		);
 	});
 
+	it("sets aside a provider value the food cannot hold instead of opening a conflict", () => {
+		const fat = (value: number, source: "usda" | "open-food-facts") => ({
+			nutrientId: 1004,
+			nutrientName: "Total lipid (fat)",
+			nutrientNumber: "204",
+			unitName: "G",
+			value,
+			source,
+		});
+		const assessment = assessCatalogSourceAccuracy({
+			usdaDraft: createDraft("usda", {
+				nutrients: [fat(35.71, "usda")],
+				reportedNutrientIds: [1004],
+			}),
+			openFoodFactsDraft: createDraft("open-food-facts", {
+				nutrients: [fat(125.96, "open-food-facts")],
+				reportedNutrientIds: [1004],
+			}),
+			nutrientRelationshipRules: [],
+			policy: PRODUCT_RESOLUTION_POLICY_FIXTURE,
+		});
+
+		expect(assessment.openFoodFactsDraft?.reportedNutrientIds).toEqual([]);
+		expect(assessment.conflicts).not.toContainEqual(
+			expect.objectContaining({ fieldPath: "nutrient:1004" }),
+		);
+		expect(assessment.metricIncrements).toContainEqual(
+			expect.objectContaining({
+				sourceKey: "open-food-facts",
+				fieldPath: "nutrient:1004",
+				internallyInvalidCount: 1,
+			}),
+		);
+	});
+
 	it("requires label review for a material cross-provider nutrient disagreement", () => {
 		const assessment = assessCatalogSourceAccuracy({
 			usdaDraft: createDraft("usda", {
