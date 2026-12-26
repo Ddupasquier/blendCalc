@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
 	getSupabaseAdminClient: vi.fn(),
 	getDefaultProductResolutionPolicy: vi.fn(),
+	applyCatalogConflictProviderRecheck: vi.fn(),
 }));
 
 vi.mock("$lib/supabase/admin.server", () => ({
@@ -10,6 +11,10 @@ vi.mock("$lib/supabase/admin.server", () => ({
 }));
 vi.mock("$lib/server/products/productResolutionPolicy.server", () => ({
 	getDefaultProductResolutionPolicy: mocks.getDefaultProductResolutionPolicy,
+}));
+vi.mock("$lib/server/moderation/catalogConflictProviderRecheck.server", () => ({
+	applyCatalogConflictProviderRecheck:
+		mocks.applyCatalogConflictProviderRecheck,
 }));
 
 import { runPrivilegedQueueAdmission } from "$lib/server/moderation/privilegedQueueAdmission.server";
@@ -37,6 +42,7 @@ describe("privileged queue admission", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.getDefaultProductResolutionPolicy.mockResolvedValue(policy);
+		mocks.applyCatalogConflictProviderRecheck.mockResolvedValue(undefined);
 	});
 
 	it("rechecks old submissions and closes an exact current-catalog match", async () => {
@@ -132,6 +138,33 @@ describe("privileged queue admission", () => {
 		await expect(
 			runPrivilegedQueueAdmission({} as never, ["catalog_review"]),
 		).rejects.toMatchObject({ code: "XX000" });
+		expect(mocks.applyCatalogConflictProviderRecheck).not.toHaveBeenCalled();
+	});
+
+	it("rechecks open conflicts against provider records after catalog admission", async () => {
+		const rpc = vi.fn().mockResolvedValue({ data: null, error: null });
+		mocks.getSupabaseAdminClient.mockReturnValue({ rpc });
+
+		await runPrivilegedQueueAdmission({} as never, ["catalog_review"]);
+
+		expect(rpc).toHaveBeenCalledWith("apply_catalog_queue_admission", {
+			p_limit: 100,
+		});
+		expect(mocks.applyCatalogConflictProviderRecheck).toHaveBeenCalledTimes(1);
+		expect(rpc.mock.invocationCallOrder[0]).toBeLessThan(
+			mocks.applyCatalogConflictProviderRecheck.mock.invocationCallOrder[0],
+		);
+	});
+
+	it("leaves the provider recheck to catalog review", async () => {
+		mocks.getSupabaseAdminClient.mockReturnValue({
+			from: vi.fn(() => resultQuery([])),
+			rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
+		});
+
+		await runPrivilegedQueueAdmission({} as never, ["product_submissions"]);
+
+		expect(mocks.applyCatalogConflictProviderRecheck).not.toHaveBeenCalled();
 	});
 
 	it("dry-runs and applies only an exact data-operations repair candidate", async () => {

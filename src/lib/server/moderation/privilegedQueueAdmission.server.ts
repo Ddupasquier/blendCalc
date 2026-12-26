@@ -5,6 +5,7 @@ import type { FoodItem } from "$lib/utils/food/types";
 import { mapWithConcurrency } from "$lib/server/concurrency/mapWithConcurrency";
 import { compareCatalogSubmissionToExistingProduct } from "$lib/utils/products/catalogSubmissionComparison";
 import { getDefaultProductResolutionPolicy } from "$lib/server/products/productResolutionPolicy.server";
+import { applyCatalogConflictProviderRecheck } from "./catalogConflictProviderRecheck.server";
 
 const ADMISSION_LIMIT = 100;
 const PRODUCT_SUBMISSION_ADMISSION_CONCURRENCY = 4;
@@ -250,6 +251,9 @@ export const runPrivilegedQueueAdmission = async (
 	const scopeSet = new Set(scopes);
 	if (scopeSet.has("catalog_review") || scopeSet.has("product_submissions")) {
 		await applyCatalogAdmission();
+	}
+	if (scopeSet.has("catalog_review")) {
+		await applyCatalogConflictProviderRecheck();
 	}
 	if (scopeSet.has("product_submissions")) {
 		await applyProductSubmissionAdmission();
