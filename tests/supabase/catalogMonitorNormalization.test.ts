@@ -861,6 +861,45 @@ describe("official food safety alert normalization and matching", () => {
 			}
 		});
 
+		it("blames the relay, not the source, when the relay answers for itself", async () => {
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async () => relayAnswer({ message: "Unauthorized" }, 401)),
+			);
+
+			try {
+				const failure = await fetchFsisAlertPage(null, {}, 100, relay).catch(
+					(error: unknown) => error,
+				);
+
+				expect(failure).toBeInstanceOf(SafetyAlertRequestError);
+				expect(failure).toMatchObject({
+					code: "relay_error",
+					details: { status: 401 },
+				});
+			} finally {
+				vi.unstubAllGlobals();
+			}
+
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async () => new Response("Forbidden", { status: 403 })),
+			);
+
+			try {
+				const failure = await fetchFsisAlertPage(null, {}, 100, {}).catch(
+					(error: unknown) => error,
+				);
+
+				expect(failure).toMatchObject({
+					code: "access_denied",
+					details: { status: 403 },
+				});
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
 		it("names the FDA announcement feed and why its relay request failed", async () => {
 			for (const [answer, expected] of [
 				[
@@ -873,7 +912,15 @@ describe("official food safety alert normalization and matching", () => {
 				],
 				[
 					new Response("<html>Gateway Timeout</html>", { status: 504 }),
-					{ code: "provider_unavailable", status: 504 },
+					{ code: "relay_error", status: 504 },
+				],
+				[
+					new Response("The deployment could not be found", { status: 404 }),
+					{ code: "relay_error", status: 404 },
+				],
+				[
+					relayAnswer({ message: "Unauthorized" }, 401),
+					{ code: "relay_error", status: 401 },
 				],
 			] as const) {
 				vi.stubGlobal(
