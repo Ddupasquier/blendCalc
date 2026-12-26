@@ -712,6 +712,59 @@ describe("official food safety alert normalization and matching", () => {
 		}
 	});
 
+	it("records each FDA feed's own last success", async () => {
+		let announcementsAvailable = false;
+		const fetchMock = vi.fn(async (input: string | URL | Request) => {
+			const url = String(input);
+			if (url.startsWith("https://api.fda.gov/food/enforcement.json")) {
+				return announcementsAvailable
+					? new Response("Unavailable", { status: 503 })
+					: new Response(JSON.stringify({ results: [] }), { status: 200 });
+			}
+			if (url.includes("datatables-json/recalls-market-withdrawals.json")) {
+				return announcementsAvailable
+					? new Response(JSON.stringify([]), { status: 200 })
+					: new Response("Unavailable", { status: 503 });
+			}
+			throw new TypeError("unexpected request");
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-26T05:00:00.000Z"));
+
+		try {
+			const enforcementOnly = await fetchOpenFdaAlertPage(
+				null,
+				{
+					feedLastSuccessfulAt: {
+						"fda-recall-announcements": "not a time",
+						"open-fda-enforcement": "2026-12-20T00:00:00.000Z",
+						"retired-feed": "2026-01-01T00:00:00.000Z",
+					},
+				},
+				100,
+			);
+			expect(enforcementOnly.nextCursor.feedLastSuccessfulAt).toEqual({
+				"open-fda-enforcement": "2026-12-26T05:00:00.000Z",
+			});
+
+			announcementsAvailable = true;
+			vi.setSystemTime(new Date("2026-12-26T08:00:00.000Z"));
+			const announcementsOnly = await fetchOpenFdaAlertPage(
+				null,
+				enforcementOnly.nextCursor,
+				100,
+			);
+			expect(announcementsOnly.nextCursor.feedLastSuccessfulAt).toEqual({
+				"fda-recall-announcements": "2026-12-26T08:00:00.000Z",
+				"open-fda-enforcement": "2026-12-26T05:00:00.000Z",
+			});
+		} finally {
+			vi.unstubAllGlobals();
+			vi.useRealTimers();
+		}
+	});
+
 	it("uses the protected app relay for FDA announcement indexes and details", async () => {
 		const fetchMock = vi.fn(
 			async (input: string | URL | Request, init?: RequestInit) => {
