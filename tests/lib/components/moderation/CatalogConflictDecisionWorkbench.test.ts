@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import CatalogConflictDecisionWorkbench from "$lib/components/moderation/CatalogConflictDecisionWorkbench/CatalogConflictDecisionWorkbench.svelte";
 
 const handoff = {
@@ -18,6 +18,7 @@ const handoff = {
 				index: null,
 				source: "USDA FoodData Central · record 373595",
 				sourceKey: "usda",
+				sourceName: "USDA FoodData Central",
 				sourceReference: "373595",
 				value: "59 mg · per 100 g",
 				amountPer100g: 59,
@@ -32,6 +33,7 @@ const handoff = {
 					index: 0,
 					source: "Open Food Facts · record 00000000772914",
 					sourceKey: "open-food-facts",
+					sourceName: "Open Food Facts",
 					sourceReference: "00000000772914",
 					value: "40 mg · per 100 g",
 					amountPer100g: 40,
@@ -126,5 +128,163 @@ describe("CatalogConflictDecisionWorkbench", () => {
 			container.querySelector<HTMLInputElement>('input[name="decisions"]')
 				?.value,
 		).toContain('"outcome":"insufficient_evidence"');
+	});
+});
+
+const basisFinding = (
+	id: string,
+	fieldLabel: string,
+	stored: number,
+	provider: number,
+	unit = "g",
+) => ({
+	...handoff.findings[0],
+	id,
+	fieldLabel,
+	affectedFieldPaths: [`nutrient:${id}`],
+	currentValue: {
+		...handoff.findings[0].currentValue,
+		value: `${stored} ${unit} · per 100 g`,
+		amountPer100g: stored,
+		unit,
+	},
+	evidence: [
+		{
+			...handoff.findings[0].evidence[0],
+			value: `${provider} ${unit} · per 100 g`,
+			amountPer100g: provider,
+			unit,
+		},
+	],
+});
+
+/** A provider that reported one 28 g serving as if it were 100 g. */
+const basisHandoff = {
+	...handoff,
+	servingWeightGrams: 28,
+	findings: [
+		basisFinding("fat-id", "Total lipid (fat)", 32.14, 9),
+		basisFinding("protein-id", "Protein", 7.14, 2),
+		basisFinding("sodium-id", "Sodium, Na", 535.71, 150, "mg"),
+	],
+};
+
+describe("CatalogConflictDecisionWorkbench basis groups", () => {
+	it("shows nutrients one provider reports at one multiple as a single decision", () => {
+		const onDecisionCountChange = vi.fn();
+		render(CatalogConflictDecisionWorkbench, {
+			props: {
+				productId: "product-id",
+				handoff: basisHandoff,
+				onDecisionCountChange,
+			},
+		});
+
+		expect(screen.getByText("Decide the 3 actual conflicts")).toBeVisible();
+		expect(screen.getByText("Decision 1 of 1")).toBeVisible();
+		expect(
+			screen.getByRole("heading", { name: "Nutrition basis" }),
+		).toBeVisible();
+		expect(
+			screen.getByText(
+				/Open Food Facts reports all 3 of these nutrients at 0\.28× the stored value.*match one 28 g serving rather than 100 g\./u,
+			),
+		).toBeVisible();
+		expect(screen.getByText("150 mg (0.28×)")).toBeVisible();
+		expect(screen.getByText("535.71 mg")).toBeVisible();
+		expect(onDecisionCountChange).toHaveBeenLastCalledWith(1);
+	});
+
+	it("records the group's outcome and note for every nutrient in it", async () => {
+		const { container } = render(CatalogConflictDecisionWorkbench, {
+			props: { productId: "product-id", handoff: basisHandoff },
+		});
+		const finish = screen.getByRole("button", {
+			name: "Finish product review",
+		});
+
+		await fireEvent.click(
+			screen.getByRole("combobox", {
+				name: "What should happen to these 3 nutrients?",
+			}),
+		);
+		await fireEvent.click(
+			screen.getByRole("option", { name: "Use the Open Food Facts values" }),
+		);
+		expect(
+			screen.getByText(/use the Open Food Facts values for these 3 nutrients/u),
+		).toBeVisible();
+		await fireEvent.click(
+			screen.getByRole("combobox", {
+				name: "What should happen to these 3 nutrients?",
+			}),
+		);
+		await fireEvent.click(
+			screen.getByRole("option", { name: "Keep the stored values" }),
+		);
+		expect(finish).toBeDisabled();
+		const note =
+			"Open Food Facts lists one 28 g serving as 100 g; the label matches the stored values.";
+		await fireEvent.input(
+			screen.getByRole("textbox", {
+				name: "Why are the stored values better supported?",
+			}),
+			{ target: { value: note } },
+		);
+
+		expect(finish).toBeEnabled();
+		expect(screen.getByText("1 of 1 decisions complete")).toBeVisible();
+		const decisions = JSON.parse(
+			container.querySelector<HTMLInputElement>('input[name="decisions"]')
+				?.value ?? "[]",
+		);
+		expect(decisions).toEqual(
+			["fat-id", "protein-id", "sodium-id"].map((conflictId) => ({
+				conflictId,
+				outcome: "keep_current",
+				note,
+			})),
+		);
+	});
+
+	it("splits a group into one decision per nutrient, keeping the choice", async () => {
+		const onDecisionCountChange = vi.fn();
+		const { container } = render(CatalogConflictDecisionWorkbench, {
+			props: {
+				productId: "product-id",
+				handoff: basisHandoff,
+				onDecisionCountChange,
+			},
+		});
+
+		await fireEvent.click(
+			screen.getByRole("combobox", {
+				name: "What should happen to these 3 nutrients?",
+			}),
+		);
+		await fireEvent.click(
+			screen.getByRole("option", { name: "Use the Open Food Facts values" }),
+		);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Decide each nutrient separately" }),
+		);
+
+		expect(screen.getByText("Decision 3 of 3")).toBeVisible();
+		expect(
+			screen.queryByRole("heading", { name: "Nutrition basis" }),
+		).not.toBeInTheDocument();
+		expect(onDecisionCountChange).toHaveBeenLastCalledWith(3);
+		const decisions = JSON.parse(
+			container.querySelector<HTMLInputElement>('input[name="decisions"]')
+				?.value ?? "[]",
+		);
+		expect(decisions).toEqual(
+			["fat-id", "protein-id", "sodium-id"].map((conflictId) => ({
+				conflictId,
+				outcome: "use_observation",
+				note: "",
+				observationIndex: 0,
+			})),
+		);
 	});
 });

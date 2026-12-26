@@ -11,4 +11,6 @@ export type CatalogReviewProductQueuesProps = {
 	correctionAvailable?: boolean;
 	onOpenCorrection?: (evidenceRoles: ProductEvidenceRole[]) => void;
 	onCountsChange?: (counts: CatalogReviewWorkSummary["counts"]) => void;
+	/** How many decisions the conflict review takes once basis groups are counted. */
+	onConflictDecisionCountChange?: (count: number) => void;
 };

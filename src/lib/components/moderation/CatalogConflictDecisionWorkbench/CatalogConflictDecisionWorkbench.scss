@@ -124,6 +124,10 @@
 	border-radius: $app-shell-radius-control;
 }
 
+.catalog-conflict-workbench__split {
+	@include patterns.wrap-row;
+}
+
 .catalog-conflict-workbench__number-label {
 	display: grid;
 	gap: $app-gap-xs;
