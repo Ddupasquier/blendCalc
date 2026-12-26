@@ -1,6 +1,6 @@
 begin;
 
-select plan(21);
+select plan(33);
 
 select ok(
 	has_function_privilege(
@@ -118,6 +118,99 @@ join public.shared_product_observations observation
 where product.id = '81000000-0000-4000-8000-000000000031'
 limit 1;
 
+-- One person's own copies of the product: a private food with its barcode, a fridge
+-- item built from the catalog product, a saved recipe and a current mix draft whose
+-- text contains the barcode, and a favorite of the product itself.
+insert into public.custom_foods (id, user_id, fdc_id, food)
+values (
+	'99920000-0000-4000-8000-000000000021',
+	'99920000-0000-4000-8000-000000000001',
+	-999200021,
+	jsonb_build_object(
+		'fdcId', -999200021,
+		'description', 'Purge private fixture',
+		'barcode', '00869759000149',
+		'customFood', true,
+		'foodIdentityType', 'private-custom',
+		'customServingWeightGrams', 100,
+		'categoryOptionId', (
+			select id from public.custom_food_category_options
+			where enabled order by id limit 1
+		),
+		'foodNutrients', (
+			select jsonb_agg(jsonb_build_object('nutrientId', nutrient_id, 'value', 0))
+			from public.nutrient_manual_entry_required_nutrients
+			where enabled
+		)
+	)
+);
+
+insert into public.user_food_list_items (user_id, list_type, fdc_id, food)
+select
+	'99920000-0000-4000-8000-000000000001',
+	'fridge',
+	(product.food ->> 'fdcId')::bigint,
+	product.food
+from public.shared_products product
+where product.id = '81000000-0000-4000-8000-000000000031';
+
+insert into public.saved_drinks (id, user_id, name, drink)
+select
+	'99920000-0000-4000-8000-000000000022',
+	'99920000-0000-4000-8000-000000000001',
+	'Purge recipe fixture',
+	jsonb_build_object(
+		'name', 'Purge recipe fixture',
+		'foods', jsonb_build_array(product.food || '{"grams":30}'::jsonb)
+	)
+from public.shared_products product
+where product.id = '81000000-0000-4000-8000-000000000031';
+
+insert into public.mix_preferences (user_id, mix_state)
+select
+	'99920000-0000-4000-8000-000000000001',
+	jsonb_build_object('foods', jsonb_build_array(product.food))
+from public.shared_products product
+where product.id = '81000000-0000-4000-8000-000000000031';
+
+insert into public.user_shared_product_favorites (user_id, product_id)
+values (
+	'99920000-0000-4000-8000-000000000001',
+	'81000000-0000-4000-8000-000000000031'
+);
+
+select is(
+	(
+		select item.shared_product_id
+		from public.user_food_list_items item
+		where item.user_id = '99920000-0000-4000-8000-000000000001'
+	),
+	'81000000-0000-4000-8000-000000000031'::uuid,
+	'the fixture fridge item starts linked to the catalog product'
+);
+
+create temporary table purge_user_rows on commit drop as
+select 'list_item:' || item.id::text as row_key, md5(item.food::text) as digest
+from public.user_food_list_items item
+where public.food_normalized_barcode(item.food) = '00869759000149'
+union all
+select 'list_item_nutrients', count(*)::text
+from public.food_nutrients nutrient
+join public.user_food_list_items item on item.id = nutrient.user_food_list_item_id
+where public.food_normalized_barcode(item.food) = '00869759000149'
+union all
+select 'custom_food', md5(food.food::text)
+from public.custom_foods food
+where food.id = '99920000-0000-4000-8000-000000000021'
+union all
+select 'saved_recipe', md5(saved.drink::text)
+from public.saved_drinks saved
+where saved.id = '99920000-0000-4000-8000-000000000022'
+union all
+select 'mix_draft', md5(preference.mix_state::text)
+from public.mix_preferences preference
+where preference.user_id = '99920000-0000-4000-8000-000000000001';
+
 set local role authenticated;
 select set_config(
 	'request.jwt.claims',
@@ -174,6 +267,23 @@ select is(
 	)::integer,
 	1,
 	'the preview includes the immutable provider snapshot'
+);
+select is(
+	(
+		public.preview_catalog_product_purge('00869759000149')
+		-> 'counts'
+		->> 'productFavorites'
+	)::integer,
+	1,
+	'the preview counts the favorite that goes with the product'
+);
+select ok(
+	not (
+		public.preview_catalog_product_purge('00869759000149')
+		-> 'counts'
+		?| array['userListItems', 'customFoods', 'savedMixes']
+	),
+	'the preview no longer selects anyone''s private foods, list items or recipes'
 );
 select throws_ok(
 	$$select public.purge_catalog_product_by_barcode('00869759000149', '00011110904416', 'A deliberately mismatched confirmation.')$$,
@@ -236,8 +346,91 @@ select is(
 );
 select is(
 	(select count(*) from public.user_food_list_items where public.food_normalized_barcode(food) = '00869759000149'),
+	(select count(*) from purge_user_rows where row_key like 'list_item:%'),
+	'every list item with the barcode is kept'
+);
+select is(
+	(
+		select count(*)
+		from public.user_food_list_items item
+		join purge_user_rows saved
+			on saved.row_key = 'list_item:' || item.id::text
+			and saved.digest = md5(item.food::text)
+	),
+	(select count(*) from purge_user_rows where row_key like 'list_item:%'),
+	'every kept list item keeps its exact food'
+);
+select is(
+	(
+		select count(*)
+		from public.user_food_list_items item
+		where public.food_normalized_barcode(item.food) = '00869759000149'
+			and item.shared_product_id is not null
+	),
 	0::bigint,
-	'user-owned list copies are deleted as disclosed'
+	'kept list items no longer point at the deleted product'
+);
+select is(
+	(
+		select count(*)::text
+		from public.food_nutrients nutrient
+		join public.user_food_list_items item on item.id = nutrient.user_food_list_item_id
+		where public.food_normalized_barcode(item.food) = '00869759000149'
+	),
+	(select digest from purge_user_rows where row_key = 'list_item_nutrients'),
+	'kept list items keep their nutrient rows'
+);
+select is(
+	(
+		select md5(food.food::text)
+		from public.custom_foods food
+		where food.id = '99920000-0000-4000-8000-000000000021'
+	),
+	(select digest from purge_user_rows where row_key = 'custom_food'),
+	'the private food with the same barcode is untouched'
+);
+select is(
+	(
+		select md5(saved.drink::text)
+		from public.saved_drinks saved
+		where saved.id = '99920000-0000-4000-8000-000000000022'
+	),
+	(select digest from purge_user_rows where row_key = 'saved_recipe'),
+	'a saved recipe whose text contains the barcode is untouched'
+);
+select is(
+	(
+		select md5(preference.mix_state::text)
+		from public.mix_preferences preference
+		where preference.user_id = '99920000-0000-4000-8000-000000000001'
+	),
+	(select digest from purge_user_rows where row_key = 'mix_draft'),
+	'a current mix draft whose text contains the barcode is untouched'
+);
+select is(
+	(
+		select count(*)
+		from public.user_shared_product_favorites favorite
+		where favorite.product_id = '81000000-0000-4000-8000-000000000031'
+	),
+	0::bigint,
+	'the favorite of the deleted product goes with it'
+);
+select ok(
+	not (
+		private.collect_catalog_product_purge_targets('00869759000149') ->> 'found'
+	)::boolean,
+	'a preview after the purge finds nothing left to delete while users keep their rows'
+);
+select ok(
+	exists (
+		select 1
+		from public.catalog_product_purge_audit audit
+		where audit.completed_at = now()
+			and audit.deletion_summary ->> 'productFavorites' = '1'
+			and not (audit.deletion_summary ?| array['userListItems', 'customFoods', 'savedMixes'])
+	),
+	'the audit counts the removed favorite and no user-owned rows'
 );
 select ok(
 	not exists (

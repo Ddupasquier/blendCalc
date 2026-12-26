@@ -1200,8 +1200,14 @@ removes those aliases after all application callers switch to the canonical
 An MFA-verified data operator can preview and then purge one exact UPC / GTIN through
 `preview_catalog_product_purge` and `purge_catalog_product_by_barcode`. The apply
 function takes an advisory lock, selects the explicit catalog relationship graph,
-removes catalog, evidence, moderation, provider-cache, Storage evidence, and user-owned
-copies, and fails closed if primary barcode rows remain. Immutable submission and
+removes catalog, evidence, moderation, provider-cache, and Storage evidence records, and
+fails closed if primary barcode rows remain. It never deletes anyone's private foods,
+list items, current mix draft, or saved recipes, and it never matches recipe text. A
+list item that pointed at the product keeps its food and nutrient rows; the
+`user_food_list_items` foreign keys clear its catalog link. A favorite of the product
+is removed with it, and the preview and the audit count those as `productFavorites`.
+Preview `found` counts catalog, submission, observation, and cache records only, so a
+barcode that exists only in people's own foods has nothing to purge. Immutable submission and
 provider-snapshot triggers remain enabled; they recognize only the transaction-local
 maintenance context established inside the protected purge function. The audit retains
 the actor, reason, source, counts, and completion time but deliberately does not retain
