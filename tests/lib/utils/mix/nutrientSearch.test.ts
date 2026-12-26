@@ -40,6 +40,39 @@ describe("nutrient catalog search", () => {
 		).toBe(true);
 	});
 
+	it("leaves out a nutrient a provider record added until its label name is reviewed", () => {
+		const waiting = {
+			id: 987650021,
+			label: "Fluoride, F",
+			unit: "µg",
+			nutrientNumber: "313",
+			labelReviewed: false,
+		};
+		const catalog = {
+			...appReferenceCatalogFixture,
+			nutrients: [...appReferenceCatalogFixture.nutrients, waiting],
+		};
+
+		const offered = getNutrientCatalog(catalog);
+		expect(offered.some((nutrient) => nutrient.id === 987650021)).toBe(false);
+		expect(offered).toHaveLength(appReferenceCatalogFixture.nutrients.length);
+		expect(searchNutrientCatalog(offered, "fluoride")).not.toContainEqual(
+			expect.objectContaining({ id: 987650021 }),
+		);
+
+		// Once a migration reviews its label name, the nutrient is offered.
+		const reviewed = getNutrientCatalog({
+			...catalog,
+			nutrients: [
+				...appReferenceCatalogFixture.nutrients,
+				{ ...waiting, label: "Fluoride", labelReviewed: true },
+			],
+		});
+		expect(searchNutrientCatalog(reviewed, "fluoride")).toContainEqual(
+			expect.objectContaining({ id: 987650021, label: "Fluoride" }),
+		);
+	});
+
 	it("ranks direct nutrient-name matches before broader matches", () => {
 		const results = searchNutrientCatalog(getNutrientCatalog(), "magnesium");
 

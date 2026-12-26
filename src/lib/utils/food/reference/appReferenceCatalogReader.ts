@@ -69,7 +69,7 @@ export const readAppReferenceCatalog = async (
 		: supabase
 				.from("nutrient_definitions")
 				.select(
-					"nutrient_id, nutrient_name, nutrient_number, default_unit_name",
+					"nutrient_id, nutrient_name, nutrient_number, default_unit_name, label_reviewed",
 				)
 				.order("nutrient_name", { ascending: true });
 	const [
@@ -143,6 +143,7 @@ export const readAppReferenceCatalog = async (
 		label: definition.nutrient_name,
 		unit: formatNutrientUnitNameForDisplay(definition.default_unit_name),
 		nutrientNumber: definition.nutrient_number ?? "",
+		labelReviewed: definition.label_reviewed,
 	}));
 	const nutrientsById = new Map(
 		baseNutrients.map((nutrient) => [nutrient.id, nutrient]),
