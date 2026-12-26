@@ -5531,6 +5531,7 @@ export type Database = {
 				Row: {
 					created_at: string;
 					default_unit_name: string;
+					label_reviewed: boolean;
 					nutrient_id: number;
 					nutrient_name: string;
 					nutrient_number: string | null;
@@ -5540,6 +5541,7 @@ export type Database = {
 				Insert: {
 					created_at?: string;
 					default_unit_name: string;
+					label_reviewed?: boolean;
 					nutrient_id: number;
 					nutrient_name: string;
 					nutrient_number?: string | null;
@@ -5548,6 +5550,7 @@ export type Database = {
 				Update: {
 					created_at?: string;
 					default_unit_name?: string;
+					label_reviewed?: boolean;
 					nutrient_id?: number;
 					nutrient_name?: string;
 					nutrient_number?: string | null;
