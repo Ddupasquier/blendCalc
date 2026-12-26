@@ -5,6 +5,7 @@
 	import CatalogReviewProductRail from "$lib/components/moderation/CatalogReviewProductRail/CatalogReviewProductRail.svelte";
 	import { untrack } from "svelte";
 	import PrivilegedToolWorkspaceView from "$lib/components/moderation/PrivilegedToolWorkspaceView/PrivilegedToolWorkspaceView.svelte";
+	import { countCatalogConflictDecisions } from "$lib/utils/moderation/catalogConflictBasisGroups";
 	import ProfilePage from "../../../../+page.svelte";
 	import type { ProductEvidenceRole } from "$lib/utils/products/productEvidenceRequirements";
 	import type { CatalogReviewProductPageProps } from "./types";
@@ -17,6 +18,16 @@
 			providerChanges: data.reviewPages.providerChanges.total,
 			safetyMatches: data.reviewPages.safetyMatches.total,
 		})),
+	);
+	// The workbench reports later changes; this first count keeps the server
+	// render and the loaded review in agreement.
+	let conflictDecisionCount = $state(
+		untrack(() =>
+			countCatalogConflictDecisions(
+				data.reviewPages.conflicts.items,
+				data.reviewPages.conflicts.total,
+			),
+		),
 	);
 	let correctionOpen = $state(false);
 	let correctionEvidenceRoles = $state<ProductEvidenceRole[] | undefined>();
@@ -72,7 +83,7 @@
 		title:
 			conflictCount > 0
 				? decisionWorkbenchAvailable
-					? `Finish ${conflictCount} field ${conflictCount === 1 ? "decision" : "decisions"}`
+					? `Finish ${conflictDecisionCount} conflict ${conflictDecisionCount === 1 ? "decision" : "decisions"}`
 					: `Review ${conflictCount} conflicting ${conflictCount === 1 ? "field" : "fields"}`
 				: directDecisionCount > 0
 					? "Finish the remaining review action"
@@ -82,7 +93,7 @@
 		description:
 			conflictCount > 0
 				? decisionWorkbenchAvailable
-					? "Compare the stored value with the provider evidence, choose one outcome for every field, explain each decision, then finish once."
+					? "Compare the stored values with the provider evidence, choose one outcome for each decision, explain it, then finish once."
 					: "Compare the stored value with every provider observation below, then open one prefilled correction containing the supported changes. Nothing changes until that correction is reviewed."
 				: directDecisionCount > 0
 					? "Complete the action below. Its card explains exactly what approval and rejection will do."
@@ -90,9 +101,9 @@
 						? "This product has left the conflict queue. Open its linked submission below; approval applies the reviewed correction, while rejection returns unresolved conflicts here."
 						: "The current evidence does not identify a catalog-review decision for this product.",
 		completion: decisionWorkbenchAvailable
-			? "Every field has one recorded outcome. Any replacement becomes one pending correction; keeping a value closes that conflict; insufficient evidence removes only the unchanged evidence snapshot from this queue."
+			? "Every conflicting field has one recorded outcome. Any replacement becomes one pending correction; keeping a value closes that conflict; insufficient evidence removes only the unchanged evidence snapshot from this queue."
 			: "One correction submission is created for the supported changes. Approval applies it; rejection leaves the catalog unchanged and returns unresolved conflicts for another review.",
-		countLabel: "field decisions",
+		countLabel: "conflict decisions",
 	}}
 	sidebar={productSidebar}
 	feedbackMessage={form?.catalogReviewError ?? form?.catalogReviewSuccess}
@@ -109,6 +120,9 @@
 			{scrollContainer}
 			onCountsChange={(counts) => {
 				reviewCounts = counts;
+			}}
+			onConflictDecisionCountChange={(count) => {
+				conflictDecisionCount = count;
 			}}
 		/>
 	{/key}

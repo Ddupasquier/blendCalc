@@ -135,6 +135,39 @@ const normalizeUsdaNutrients = (value: unknown) =>
 		})
 		.sort((left, right) => left.id - right.id);
 
+const SERVING_LABEL_AMOUNT_PATTERN =
+	/(\d+(?:[.,]\d+)?)\s*(g|grams?|ml|millilit(?:er|re)s?)(?![a-z])/giu;
+
+/**
+ * The unit a serving label prints for the serving quantity, such as the "g" in
+ * "1.5 cups (85 g)". Open Food Facts sometimes stores the quantity's unit wrong
+ * while the label names it, and the label is what the package says.
+ */
+const readServingLabelUnit = (
+	label: string | null,
+	quantity: number | null,
+) => {
+	if (!label || quantity === null) return null;
+	for (const match of label.matchAll(SERVING_LABEL_AMOUNT_PATTERN)) {
+		const amount = Number(match[1].replace(",", "."));
+		if (Math.abs(amount - quantity) <= 1e-9 * Math.max(1, Math.abs(quantity)))
+			return match[2].toLowerCase().startsWith("g") ? "g" : "ml";
+	}
+	return null;
+};
+
+/** A serving keeps the unit its label names for the quantity. */
+const withServingLabelUnit = (serving: JsonObject | null) => {
+	if (!serving) return serving;
+	const unit = readServingLabelUnit(
+		asString(serving.label),
+		typeof serving.quantity === "number" ? serving.quantity : null,
+	);
+	return unit && asString(serving.unit)?.toLowerCase() !== unit
+		? { ...serving, unit }
+		: serving;
+};
+
 const stableValue = (value: unknown): unknown => {
 	if (Array.isArray(value)) return value.map(stableValue);
 	if (!value || typeof value !== "object") return value;
@@ -176,11 +209,11 @@ export const normalizeOpenFoodFactsSnapshot = (
 		brandOwner: asString(product.brands),
 		serving:
 			asString(product.serving_size) || asFiniteNumber(product.serving_quantity)
-				? {
+				? withServingLabelUnit({
 						label: asString(product.serving_size),
 						quantity: asFiniteNumber(product.serving_quantity),
 						unit: asString(product.serving_quantity_unit),
-					}
+					})
 				: null,
 		nutrition: normalizeNutrimentEntries(nutriments),
 		ingredients:
@@ -272,16 +305,26 @@ export const compareProviderSnapshots = (
 	observed: NormalizedProviderSnapshot,
 ): ProviderSnapshotChange[] => {
 	if (!previous) return [];
+	// Snapshots stored before the monitor read the serving label's unit compare
+	// the way it reads them now, so that correction is never reported as a change.
+	const before = {
+		...previous,
+		serving: withServingLabelUnit(previous.serving),
+	};
+	const after = {
+		...observed,
+		serving: withServingLabelUnit(observed.serving),
+	};
 	return CHANGE_FIELDS.flatMap(({ key, label, severity }) =>
-		stableStringify(previous[key]) === stableStringify(observed[key])
+		stableStringify(before[key]) === stableStringify(after[key])
 			? []
 			: [
 					{
 						field: key,
 						label,
 						severity,
-						previousValue: previous[key],
-						observedValue: observed[key],
+						previousValue: before[key],
+						observedValue: after[key],
 					},
 				],
 	);

@@ -1,6 +1,10 @@
 @use "../../../../styles/variables" as *;
 @use "../../../../styles/patterns" as patterns;
 
+// The finish explanation's narrowest comfortable width. When the footer is
+// narrower, the finish action moves onto its own line instead.
+$finish-copy-min-width: 15rem;
+
 .catalog-conflict-workbench,
 .catalog-conflict-workbench > ol,
 .catalog-conflict-workbench__finding,
@@ -124,6 +128,10 @@
 	border-radius: $app-shell-radius-control;
 }
 
+.catalog-conflict-workbench__split {
+	@include patterns.wrap-row;
+}
+
 .catalog-conflict-workbench__number-label {
 	display: grid;
 	gap: $app-gap-xs;
@@ -142,6 +150,7 @@
 
 .catalog-conflict-workbench__finish {
 	@include patterns.split-row($gap: $app-gap-md);
+	flex-wrap: wrap;
 	position: sticky;
 	bottom: 0;
 	/* Stay above ordinary cards, but below the shared SelectField option menu.*/
@@ -153,10 +162,16 @@
 }
 
 .catalog-conflict-workbench__finish > div {
+	flex: 1 1 $finish-copy-min-width;
 	display: grid;
 	min-width: 0;
 	overflow-wrap: anywhere;
 	gap: $app-gap-inline-compact;
+}
+
+/* The finish action keeps its whole label. */
+.catalog-conflict-workbench__finish > :global(.action-button) {
+	flex: none;
 }
 
 @media (max-width: $app-breakpoint-sm) {
@@ -164,6 +179,11 @@
 	.catalog-conflict-workbench__finish {
 		align-items: stretch;
 		flex-direction: column;
+	}
+
+	/* In the stacked footer the explanation's minimum width is not a height. */
+	.catalog-conflict-workbench__finish > div {
+		flex-basis: auto;
 	}
 
 	.catalog-conflict-workbench__comparison {

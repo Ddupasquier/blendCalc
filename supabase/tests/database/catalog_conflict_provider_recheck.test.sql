@@ -1,6 +1,6 @@
 begin;
 
-select plan(26);
+select plan(27);
 
 select has_function(
 	'public',
@@ -399,6 +399,12 @@ select is(
 	(select count(*) from public.catalog_actionable_product_conflicts where id::text like '99960000-0000-4000-8000-00000000002%'),
 	1::bigint,
 	'only the conflict nobody owns and nothing closed is still review work'
+);
+
+select is(
+	(select provolatile::text from pg_proc where oid = 'private.jsonb_with_double_numbers(jsonb)'::regprocedure),
+	's',
+	'the evidence number helper is labeled stable, like the to_jsonb call it makes'
 );
 
 select finish();

@@ -30,6 +30,8 @@ export type CatalogConflictEvidence = {
 	index: number | null;
 	source: string;
 	sourceKey: string;
+	/** The source's display name, without a record reference. */
+	sourceName: string;
 	sourceReference: string | null;
 	value: string;
 	amountPer100g: number | null;
@@ -416,6 +418,8 @@ export const readCatalogCorrectionHandoff = async (
 							sourceNames,
 						),
 						sourceKey: currentNutrient.source,
+						sourceName:
+							sourceNames.get(currentNutrient.source) ?? currentNutrient.source,
 						sourceReference: currentNutrient.source_reference,
 						value: formatValueWithContext(
 							currentNutrient.amount_per_100g,
@@ -445,6 +449,9 @@ export const readCatalogCorrectionHandoff = async (
 										...value,
 										index: null,
 										sourceKey: productResult.data.source,
+										sourceName:
+											sourceNames.get(productResult.data.source) ??
+											productResult.data.source,
 										sourceReference: productResult.data.source_reference,
 										amountPer100g: null,
 										unit: null,
@@ -506,6 +513,7 @@ export const readCatalogCorrectionHandoff = async (
 								index,
 								source: sourceLabel,
 								sourceKey,
+								sourceName: sourceNames.get(sourceKey) ?? sourceKey,
 								sourceReference:
 									typeof record.sourceReference === "string"
 										? record.sourceReference

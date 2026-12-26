@@ -721,6 +721,9 @@ record; USDA checks only a known FDC id. Recently used products move forward in 
 queue, while inactive products pause.
 
 Every changed response becomes an immutable source observation and normalized snapshot.
+An Open Food Facts serving keeps the unit its label prints for the serving quantity,
+such as grams in `1.5 cups (85 g)`, even when the provider stores another unit; older
+snapshots compare the same way, so that correction is never reported as a change.
 Identity, serving, nutrient, ingredient, allergen, image, and ABV differences are
 compared field by field. Material differences create a review record while the last
 approved canonical revision remains active. A moderator may dismiss a provider change,
@@ -949,7 +952,9 @@ outcomes:
 
 Provider records are observations, not whole-product winners. A field that violates a
 DB-backed nutrient relationship is excluded without discarding unrelated valid fields
-from that source. Material USDA/Open Food Facts disagreements require current package
+from that source, and so is a value the food cannot hold: more of one nutrient than the
+food weighs, or more energy than pure fat holds. An excluded value opens no conflict.
+Material USDA/Open Food Facts disagreements require current package
 evidence; low differences remain measurable without manufacturing moderator work.
 Source publication and modification dates stay attached to the values under review.
 The existing canonical revision remains available while a correction waits.

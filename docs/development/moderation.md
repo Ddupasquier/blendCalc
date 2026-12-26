@@ -493,6 +493,18 @@ displaying both. Every automatic resolution or routing appends an immutable
 category, package, policy, and other differences remain visible unless exact stored
 evidence proves the outcome.
 
+For Catalog review, the pass also rechecks open nutrient and serving conflicts against
+each provider's latest stored record, read through the same provider mappers as a live
+lookup. A conflict closes when every provider that disagreed has a record observed
+after the conflict opened that now agrees with the stored value within the
+product-resolution policy, or when the provider's value cannot be true for the food
+(more of one nutrient than the food weighs, or more energy than pure fat holds). A
+person's label value, a provider the server cannot re-read, or any remaining
+disagreement keeps the conflict for a reviewer. One pass reads at most 10 products,
+newest provider evidence first, and
+`resolve_catalog_conflict_queue_admission` checks the evidence, product and provider
+records again before it closes anything and dismisses waiting correction origins.
+
 Profile layout owns the review-summary snapshot for its request. The tools landing
 still independently requires the current role, permission and MFA, then reuses that
 snapshot only for the same verified user and matching role/permission set. Missing,

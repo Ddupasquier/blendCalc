@@ -18,8 +18,10 @@ const root = "/profile/privileged-tools/catalog-review-work";
 // Keep each audited retirement transaction below the existing 40-second SQL limit.
 // Sixteen targets exceeded that limit on the preserved TEST corpus.
 const retirementBatchSize = 4;
+// One namespace for each scenario below that seeds the catalog fixture.
+const fixtureCapacity = 5;
 const pendingFixtureHealthRetirements: string[] = [];
-for (let fixtureIndex = 0; fixtureIndex < 4; fixtureIndex += 1) {
+for (let fixtureIndex = 0; fixtureIndex < fixtureCapacity; fixtureIndex += 1) {
 	for (let first = 1; first <= 61; first += retirementBatchSize) {
 		test.afterAll(() => {
 			const scope = pendingFixtureHealthRetirements[fixtureIndex];
@@ -169,7 +171,7 @@ const withCatalogReviewFixture = async (
 	try {
 		localSql(scopedSql);
 		seeded = true;
-		if (pendingFixtureHealthRetirements.length >= 4) {
+		if (pendingFixtureHealthRetirements.length >= fixtureCapacity) {
 			throw new Error("Catalog fixture retirement capacity exceeded.");
 		}
 		pendingFixtureHealthRetirements.push(scope);
@@ -514,6 +516,106 @@ test("loaded catalog queues retain readable responsive controls and enlarged tex
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = "";
 		});
+	});
+});
+
+test("nutrients one provider reports at one multiple form one basis decision @compatibility @mobile", async ({
+	page,
+}, testInfo) => {
+	await withCatalogReviewFixture(page, testInfo, async ({ scope }) => {
+		// Product 2 holds only an ingredients conflict. Give it stored values and
+		// Open Food Facts evidence at 0.28 of each; the fixture cleanup resolves
+		// these conflicts with the rest of its namespace.
+		const productId = `${scope}000-0000-4000-8000-000000000002`;
+		const basisValues =
+			"values (1,1008,536::numeric,'KCAL'),(2,1004,35.63,'G'),(3,1003,3.56,'G'),(4,1005,46.6,'G'),(5,1093,798,'MG')";
+		localSql(`begin;
+insert into public.food_nutrients(shared_product_id,source_observation_id,nutrient_id,amount_per_100g,unit_name,value_origin,source,confidence,mapping_status)
+select '${productId}','${scope}300-0000-4000-8000-000000000002',stored.nutrient_id,stored.amount,stored.unit,'reported','usda','imported','canonical'
+from (${basisValues}) as stored(position,nutrient_id,amount,unit);
+insert into public.shared_product_conflicts(id,shared_product_id,barcode,field_path,observed_values,severity)
+select ('${scope}200-0000-4000-8000-'||lpad((100+stored.position)::text,12,'0'))::uuid,product.id,product.barcode,'nutrient:'||stored.nutrient_id,
+  jsonb_build_array(jsonb_build_object('source','open-food-facts','sourceReference',product.barcode,'value',round(stored.amount*0.28,2),'unitName',stored.unit,'basis','per 100 g')),'high'
+from public.shared_products product cross join (${basisValues}) as stored(position,nutrient_id,amount,unit)
+where product.id='${productId}';
+commit;`);
+		try {
+			await openCatalogReviewProduct(page, productId);
+			await waitForAppReady(page);
+			const product = page.getByRole("dialog", { name: "Product readiness" });
+			const workbench = product.locator(".catalog-conflict-workbench");
+			const basis = workbench
+				.locator(".catalog-conflict-workbench__finding")
+				.filter({
+					has: page.getByRole("heading", {
+						name: "Nutrition basis",
+						exact: true,
+					}),
+				});
+			await expect(product).toContainText("Finish 2 conflict decisions");
+			await expect(workbench).toContainText("0 of 2 decided");
+			await expect(basis).toContainText("Decision 2 of 2");
+			await expect(basis).toContainText(
+				"Open Food Facts reports all 5 of these nutrients at 0.28× the stored value",
+			);
+			await expect(
+				basis.getByText("223.44 mg (0.28×)", { exact: true }),
+			).toBeVisible();
+			for (const width of [1024, 390]) {
+				await page.setViewportSize({ width, height: 844 });
+				await expect
+					.poll(() =>
+						page.evaluate(
+							() =>
+								document.documentElement.scrollWidth >
+								document.documentElement.clientWidth + 1,
+						),
+					)
+					.toBe(false);
+				for (const colorScheme of ["light", "dark"] as const) {
+					await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+					await basis.screenshot({
+						path: testInfo.outputPath(
+							`basis-decision-${width}-${colorScheme}.png`,
+						),
+					});
+				}
+			}
+			await basis.getByRole("combobox").click();
+			await page
+				.getByRole("option", { name: "Keep the stored values", exact: true })
+				.click();
+			const note =
+				"QA control: the stored values match the package label per 100 g.";
+			await basis.getByRole("textbox").fill(note);
+			await expect(workbench).toContainText("1 of 2 decided");
+			const decisions = JSON.parse(
+				await workbench.locator('input[name="decisions"]').inputValue(),
+			) as { outcome: string; note: string }[];
+			expect(
+				decisions.filter(
+					(decision) =>
+						decision.outcome === "keep_current" && decision.note === note,
+				),
+			).toHaveLength(5);
+			await basis
+				.getByRole("button", {
+					name: "Decide each nutrient separately",
+					exact: true,
+				})
+				.click();
+			await expect(basis).toHaveCount(0);
+			await expect(workbench).toContainText("5 of 6 decided");
+			await expect(product).toContainText("Finish 6 conflict decisions");
+			await expect(
+				workbench.getByRole("heading", { name: "Sodium", exact: true }),
+			).toBeVisible();
+		} finally {
+			// Product 2 had no stored nutrients; leave it as the fixture made it.
+			localSql(
+				`delete from public.food_nutrients where shared_product_id='${productId}';`,
+			);
+		}
 	});
 });
 

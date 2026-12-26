@@ -391,6 +391,16 @@ enter another value with an exact evidence reference, or state that current evid
 insufficient. Every outcome requires a field-specific private note and explains its
 effect before submission.
 
+When one provider reports every one of a product's conflicting nutrients (at least
+three) at the same multiple of the stored values, those nutrients are one Nutrition
+basis decision instead of one decision per nutrient. It lists the stored and provider
+value of each nutrient with its multiple, names the serving when the multiple matches
+the stored serving weight, and offers keep the stored values, use that provider's
+values, or insufficient evidence; the outcome and note apply to every nutrient in it.
+`Decide each nutrient separately` splits it back into one decision per nutrient and
+keeps the choice made so far. Groups form only once every conflict of the product is
+loaded, and the page title counts decisions the same way.
+
 One **Finish product review** action records the complete decision set atomically.
 Keep-current closes only that conflict without changing the product. Replacement
 decisions create one pending `catalog_correction` containing all selected changes; the

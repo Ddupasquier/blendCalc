@@ -21,6 +21,7 @@
 		correctionAvailable = false,
 		onOpenCorrection,
 		onCountsChange = () => {},
+		onConflictDecisionCountChange = () => {},
 	}: CatalogReviewProductQueuesProps = $props();
 	const safety = createProgressiveListController<
 		CatalogReviewPageRows["safetyMatches"],
@@ -141,6 +142,7 @@
 	totalCount={conflicts.state.total}
 	evidenceRevision={conflicts.state.page.revision}
 	refreshing={conflicts.state.refreshing || conflicts.needsRefresh}
+	onDecisionCountChange={onConflictDecisionCountChange}
 >
 	{#snippet paginationControls()}
 		<ProgressiveListFooter
