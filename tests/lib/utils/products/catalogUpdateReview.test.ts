@@ -92,4 +92,17 @@ describe("catalog update review", () => {
 			formatCatalogChangeValue(summary.changes[0]?.submittedValue ?? null),
 		).toBe("50 KCAL");
 	});
+
+	it("shows compared values at label precision", () => {
+		expect(
+			formatCatalogChangeValue({
+				value: 76.1904761904762,
+				unit: "G",
+				basis: "mass",
+			}),
+		).toBe("76.19 G");
+		expect(formatCatalogChangeValue(21.333333)).toBe("21.33");
+		expect(formatCatalogChangeValue(1786)).toBe("1786");
+		expect(formatCatalogChangeValue("")).toBe("Not reported");
+	});
 });

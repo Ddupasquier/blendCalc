@@ -98,12 +98,24 @@ export const readCatalogUpdateSummary = (
 	};
 };
 
+// Moderators compare values at label precision, not stored float precision.
+const CHANGE_VALUE_NUMBER_FORMAT = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 2,
+	useGrouping: false,
+});
+
 export const formatCatalogChangeValue = (
 	value: CatalogSubmissionFieldChange["previousValue"],
 ) => {
 	if (value === null || value === "") return "Not reported";
+	if (typeof value === "number")
+		return CHANGE_VALUE_NUMBER_FORMAT.format(value);
 	if (typeof value === "object") {
-		return `${value.value} ${value.unit}`.trim();
+		const amount =
+			typeof value.value === "number"
+				? CHANGE_VALUE_NUMBER_FORMAT.format(value.value)
+				: value.value;
+		return `${amount} ${value.unit}`.trim();
 	}
 	return String(value);
 };

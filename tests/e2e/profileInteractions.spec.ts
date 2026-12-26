@@ -23,6 +23,7 @@ import {
 	resetLocalQaDatasetImportEvidence,
 	seedLocalQaCatalogValueConflict,
 	seedLocalQaFoodWarningQueues,
+	seedLocalQaMatchedRecordSubmission,
 } from "./support/localQaDatabase";
 import { finishLocalQaAuthenticatorEnrollment } from "./support/localQaAuthenticator";
 import {
@@ -2420,6 +2421,93 @@ test.describe("administrator data operations", () => {
 				{ barcode: productBarcode, confirmationBarcode: "0 72360 00203 1" },
 			]);
 		} finally {
+			await deleteLocalQaAuthenticatorFactorsForEmail(adminEmail);
+		}
+	});
+
+	test("approves a no-photo Open Food Facts match only after it is compared with the record", async ({
+		page,
+	}, testInfo) => {
+		test.skip(
+			testInfo.project.name !== "desktop-chromium",
+			"One isolated Chromium project owns the shared administrator MFA persona.",
+		);
+		const fixture = await seedLocalQaMatchedRecordSubmission(
+			getLocalQaAccountForWorker(testInfo.parallelIndex).email,
+		);
+		try {
+			await signInLocalQaAdministratorWithAal2(
+				page,
+				"/profile/privileged-tools/product-submissions",
+			);
+			await waitForAppReady(page);
+			const submissionSheet = page.getByRole("dialog", {
+				name: "Product submissions",
+			});
+			const card = submissionSheet
+				.locator("article.moderator-review-card")
+				.filter({ hasText: fixture.productName });
+			await expect(card).toBeVisible();
+			const fact = (term: string) =>
+				card
+					.locator(".product-submission-review__facts > div")
+					.filter({
+						has: page.locator("dt", { hasText: new RegExp(`^${term}$`) }),
+					})
+					.locator("dd");
+			await expect(fact("Matched food")).toHaveText("Open Food Facts");
+			await expect(fact("Package photos")).toHaveText("Not needed");
+			// The record comes from the seeded provider cache; live lookups stay off.
+			await expect(fact("Name")).toHaveText(fixture.productName);
+			await expect(fact("Brand")).toHaveText("Better Body Foods");
+			const differences = card
+				.locator("details")
+				.filter({ hasText: "Matched Open Food Facts record" })
+				.locator(".product-submission-review__changes li");
+			// The shared category is the one the record maps to, so only protein differs.
+			await expect(differences).toHaveCount(1);
+			await expect(differences.filter({ hasText: "Protein" })).toContainText(
+				"76.19 G → 57.14 G",
+			);
+			await expect(fact("Differences")).toHaveText("1");
+			await expect(
+				card.getByRole("link", { name: "Open the record on Open Food Facts" }),
+			).toHaveAttribute(
+				"href",
+				"https://world.openfoodfacts.org/product/0897922002775",
+			);
+
+			await card
+				.getByRole("combobox", {
+					name: "1. What does the matched record support?",
+				})
+				.click();
+			await card
+				.getByRole("option", {
+					name: "Approve — every submitted value is supported",
+				})
+				.click();
+			const approve = card.getByRole("button", {
+				name: "Approve and publish submission",
+			});
+			await expect(approve).toBeDisabled();
+			await card
+				.getByRole("checkbox", {
+					name: "2. I compared the shared values with the Open Food Facts record.",
+				})
+				.check();
+			await expect(approve).toBeEnabled();
+			await approve.click();
+			await expect(
+				submissionSheet.getByText("Product approved for shared search."),
+			).toBeVisible();
+			await expect(card).toHaveCount(0);
+			await expect.poll(fixture.readPublishedProvenance).toEqual({
+				verificationMethods: ["exact-barcode"],
+				confidences: ["moderator-reviewed"],
+			});
+		} finally {
+			await fixture.cleanup();
 			await deleteLocalQaAuthenticatorFactorsForEmail(adminEmail);
 		}
 	});

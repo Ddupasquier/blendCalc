@@ -237,6 +237,188 @@ export const seedLocalQaCatalogReviewPresentation = async (
 	}
 };
 
+const matchedRecordBarcode = "00897922002775";
+
+/**
+ * A pending exact Open Food Facts match shared without photos, only in the disposable
+ * database. Its record comes from the seeded provider cache, and like a real submission
+ * it carries the BlendCalc category that record maps to. The shared protein value
+ * deliberately differs from the record. Cleanup purges anything an approval published
+ * and restores the cached record, which the purge also removes.
+ */
+export const seedLocalQaMatchedRecordSubmission = async (
+	submitterEmail: string,
+) => {
+	const { admin, user } = await findLocalQaUserByEmail(submitterEmail);
+	const { data: cachedRecords, error: cacheError } = await admin
+		.from("product_api_cache")
+		.select("*")
+		.eq("provider", "open-food-facts")
+		.eq("response->>code", matchedRecordBarcode.slice(1));
+	if (cacheError) throw cacheError;
+	if (!cachedRecords?.length)
+		throw new Error(
+			"The seeded Open Food Facts record is missing. Reset the test database.",
+		);
+	const { data: category, error: categoryError } = await admin
+		.from("custom_food_category_options")
+		.select("id, label")
+		.eq("normalized_value", "beverages")
+		.eq("enabled", true)
+		.single();
+	if (categoryError) throw categoryError;
+	const { data: disabledCategories, error: disabledCategoriesError } =
+		await admin
+			.from("custom_food_category_options")
+			.select("id")
+			.eq("enabled", false);
+	if (disabledCategoriesError) throw disabledCategoriesError;
+	const submissionId = randomUUID();
+	const productName = "Organic Plant Protein Pea & Quinoa Protein Powder";
+	// Values are per 100 g from a 21 g serving, as the label states them.
+	const perHundredGrams = (perServing: number) => (perServing / 21) * 100;
+	const nutrient = (
+		nutrientId: number,
+		nutrientName: string,
+		nutrientNumber: string,
+		unitName: string,
+		perServing: number,
+	) => ({
+		nutrientId,
+		nutrientName,
+		nutrientNumber,
+		unitName,
+		value: perHundredGrams(perServing),
+	});
+	const foodNutrients = [
+		nutrient(1008, "Energy", "208", "KCAL", 80),
+		nutrient(1004, "Total lipid (fat)", "204", "G", 1),
+		nutrient(1005, "Carbohydrate, by difference", "205", "G", 2),
+		nutrient(1079, "Fiber, total dietary", "291", "G", 1),
+		// The record lists 16 g of protein per serving.
+		nutrient(1003, "Protein", "203", "G", 12),
+		nutrient(1093, "Sodium, Na", "307", "MG", 115),
+		nutrient(1087, "Calcium, Ca", "301", "MG", 56),
+		nutrient(1089, "Iron, Fe", "303", "MG", 5),
+	];
+	const food = {
+		fdcId: -9390101,
+		description: productName,
+		brandOwner: "Better Body Foods",
+		dataType: "Custom Food",
+		barcode: matchedRecordBarcode,
+		gtinUpc: matchedRecordBarcode,
+		barcodeSource: "scan",
+		customFood: true,
+		customServingLabel: "3 tbsp",
+		customServingWeightGrams: 21,
+		foodCategory: category.label,
+		categories: [category.label],
+		ingredients:
+			"Organic pea protein, organic quinoa protein and organic agave inulin.",
+		reportedNutrientIds: foodNutrients.map((item) => item.nutrientId),
+		foodNutrients,
+	};
+	const readPublishedProvenance = async () => {
+		const { data: product, error: productError } = await admin
+			.from("shared_products")
+			.select("id")
+			.eq("barcode", matchedRecordBarcode)
+			.maybeSingle();
+		if (productError) throw productError;
+		if (!product) return null;
+		const { data: provenance, error: provenanceError } = await admin
+			.from("shared_product_field_provenance")
+			.select("verification_method, confidence")
+			.eq("shared_product_id", product.id);
+		if (provenanceError) throw provenanceError;
+		return {
+			verificationMethods: [
+				...new Set(provenance.map((row) => row.verification_method)),
+			],
+			confidences: [...new Set(provenance.map((row) => row.confidence))],
+		};
+	};
+	const cleanup = async () => {
+		if (await readPublishedProvenance()) {
+			const { error: purgeError } = await admin.rpc(
+				"service_purge_catalog_product_by_barcode",
+				{
+					p_barcode: matchedRecordBarcode,
+					p_confirmation_barcode: matchedRecordBarcode,
+					p_reason: "Disposable browser fixture cleanup",
+				},
+			);
+			if (purgeError) throw purgeError;
+			// The purge deletes this barcode's category observations, and the option
+			// rebuild that follows disables every option without observations, which
+			// includes every seeded one. Put every option back as it was.
+			const { error: enableError } = await admin
+				.from("custom_food_category_options")
+				.update({ enabled: true })
+				.eq("enabled", false);
+			if (enableError) throw enableError;
+			if (disabledCategories.length > 0) {
+				const { error: disableError } = await admin
+					.from("custom_food_category_options")
+					.update({ enabled: false })
+					.in(
+						"id",
+						disabledCategories.map((option) => option.id),
+					);
+				if (disableError) throw disableError;
+			}
+		}
+		const { error: deleteError } = await admin
+			.from("shared_product_submissions")
+			.delete()
+			.eq("id", submissionId);
+		if (deleteError) throw deleteError;
+		const { error: restoreError } = await admin
+			.from("product_api_cache")
+			.upsert(cachedRecords, { onConflict: "provider,cache_key" });
+		if (restoreError) throw restoreError;
+	};
+	try {
+		const { error: submissionError } = await admin
+			.from("shared_product_submissions")
+			.insert({
+				id: submissionId,
+				submitted_by: user.id,
+				barcode: matchedRecordBarcode,
+				product_name: productName,
+				brand_owner: food.brandOwner,
+				category_option_id: category.id,
+				food,
+				consent_to_share: true,
+				status: "pending",
+				submission_kind: "new_product",
+				change_summary: {},
+				evidence_paths: {},
+				evidence_complete: true,
+				verification_status: "exact_identity",
+				matched_source: "open-food-facts",
+				matched_reference: matchedRecordBarcode,
+				validation_report: {
+					valid: true,
+					issues: [],
+					trustDisposition: "source-aligned",
+					usdaMatch: false,
+					openFoodFactsMatch: true,
+					externalLookupFailed: false,
+					evidenceComplete: true,
+					conflictCount: 0,
+					sourceAutoPublishEligible: false,
+				},
+			});
+		if (submissionError) throw submissionError;
+		return { productName, readPublishedProvenance, cleanup };
+	} catch (error) {
+		await cleanup();
+		throw error;
+	}
+};
+
 export const createLocalQaPendingNutrientMapping = async () => {
 	const admin = await createLocalQaServiceRoleDatabaseClient();
 	const sourceNutrientKey = `qa-browser-omega-6-${randomUUID()}`;

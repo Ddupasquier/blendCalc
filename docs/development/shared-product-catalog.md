@@ -36,7 +36,10 @@ The shared catalog lets one verified packaged product become searchable in the c
    unchanged exact-source match does not ask the user to re-photograph facts the source
    already supplied; source licensing and canonical publication eligibility are handled
    independently by the server.
-7. Unknown labels stay pending until a moderator approves or rejects them.
+7. Unknown labels stay pending until a moderator approves or rejects them. So does an
+   exact Open Food Facts match shared without photos: a moderator approves it after
+   comparing the shared values with that record, and its provenance records an
+   `exact-barcode` moderator review (owner decision, December 25, 2026).
 8. Approved products appear in ingredient text search and are checked before outside
    barcode services.
 9. Repeated rejected submissions can pause community sharing. You can still
