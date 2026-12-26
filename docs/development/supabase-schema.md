@@ -517,9 +517,9 @@ Notes:
 
 Canonical nutrient lookup table.
 
-| Table                  | Documented columns                                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `nutrient_definitions` | `nutrient_id`, `nutrient_name`, `nutrient_number`, `default_unit_name`, `created_at`, `updated_at` |
+| Table                  | Documented columns                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `nutrient_definitions` | `nutrient_id`, `nutrient_name`, `nutrient_number`, `default_unit_name`, `label_reviewed`, `created_at`, `updated_at` |
 
 Notes:
 
@@ -538,9 +538,13 @@ Notes:
   `open-food-facts`. The stored row decides, not an argument or a field inside the
   food JSON. The new definition takes the record's name, the catalog code for its unit
   (`private.normalize_nutrient_unit_name`, so `µg` and `mcg` become `UG`), and its
-  nutrient code only when no other definition holds that code. It has no
+  nutrient code only when no other definition holds that code. Its name is still the
+  provider's wording, so it is stored with `label_reviewed` false; a forward migration
+  that gives it a label name sets `label_reviewed` true. It has no
   `nutrient_manual_entry_fields` row, so the entry form does not offer it until a
   reviewed classification is added.
+- `label_reviewed` defaults to true: every definition that existed when the column was
+  added (December 25, 2026) counts as reviewed.
 - Every other food parent (a list item, personal food, submission, shared product,
   revision or `user-label` observation) adds nothing. A nutrient the list does not
   know stays in that food's own JSON and gets no normalized row.
@@ -2799,7 +2803,7 @@ category, or serving fields.
 | `save_current_user_profile_image_description`          | Updates accessible text for the authenticated account's exact current avatar without replacing it                                                                                                                                                                                                              |
 | `clear_current_user_profile_image`                     | Clears the authenticated account's avatar only while its exact expected Storage path remains current                                                                                                                                                                                                           |
 | `delete_current_user_account_data`                     | Deletes the authenticated account's private data in one transaction, clears its actor and owner references on shared data, logs role removals and consent withdrawals, ends every session, and returns a count summary; the Auth user stays (see [`user-profiles.md`](user-profiles.md#account-data-deletion)) |
-| `replace_food_nutrients`                               | Replaces normalized nutrient rows for exactly one food parent; never edits a known nutrient definition, and adds one only for a stored USDA or Open Food Facts observation                                                                                                                                     |
+| `replace_food_nutrients`                               | Replaces normalized nutrient rows for exactly one food parent; never edits a known nutrient definition, and adds one, unreviewed (`label_reviewed` false), only for a stored USDA or Open Food Facts observation                                                                                               |
 | `apply_food_nutrient_uncertainty`                      | Trigger helper that retains exact source status, standard error, mapping, and derivation metadata without changing the accepted amount                                                                                                                                                                         |
 | `replace_food_servings`                                | Replaces normalized serving rows for exactly one food parent; parent triggers call it after relevant writes                                                                                                                                                                                                    |
 | `normalize_food_nutrient_lineage`                      | Links normalized nutrients to exact selected observations; a list value takes its linked active product's lineage only when its amount and unit equal that product's row, a personal food never takes catalog lineage, and unsupported lineage stays unknown                                                   |

@@ -1,6 +1,6 @@
 begin;
 
-select plan(25);
+select plan(30);
 
 select results_eq(
 	$$
@@ -267,6 +267,32 @@ select results_eq(
 	'a placement claiming a USDA source cannot change a known nutrient either'
 );
 
+select col_not_null(
+	'public',
+	'nutrient_definitions',
+	'label_reviewed',
+	'every nutrient definition records whether its label name was reviewed'
+);
+
+select col_default_is(
+	'public',
+	'nutrient_definitions',
+	'label_reviewed',
+	'true',
+	'a nutrient a reviewed seed or migration adds counts as reviewed'
+);
+
+select results_eq(
+	$$
+		select nutrient_id, label_reviewed
+		from public.nutrient_definitions
+		where nutrient_id in (1003, 1008, 1096)
+		order by nutrient_id
+	$$,
+	$$ values (1003::bigint, true), (1008, true), (1096, true) $$,
+	'nutrients listed before provider records were held back count as reviewed'
+);
+
 -- Provider records are written by the server. One fetched from USDA or Open Food
 -- Facts may add a nutrient the list does not know; a label a person entered may not.
 insert into public.shared_product_observations (
@@ -384,6 +410,71 @@ select results_eq(
 			(987650021, 'QA second provider nutrient', null, 'MG')
 	$$,
 	'a USDA or Open Food Facts record adds its new nutrients with catalog unit codes and unclaimed codes only'
+);
+
+select results_eq(
+	$$
+		select nutrient_id, label_reviewed
+		from public.nutrient_definitions
+		where nutrient_id in (1008, 987650011, 987650012, 987650013, 987650021)
+		order by nutrient_id
+	$$,
+	$$
+		values
+			(1008::bigint, true),
+			(987650011, false),
+			(987650012, false),
+			(987650013, false),
+			(987650021, false)
+	$$,
+	'a nutrient a provider record adds waits for a reviewed label name; a known one stays reviewed'
+);
+
+-- Review is a forward migration that names the nutrient and marks it reviewed. A
+-- later provider record carrying the same nutrient changes neither.
+update public.nutrient_definitions
+set nutrient_name = 'QA reviewed nutrient', label_reviewed = true
+where nutrient_id = 987650021;
+
+insert into public.shared_product_observations (
+	id,
+	barcode,
+	source,
+	source_reference,
+	source_license,
+	raw_payload,
+	normalized_food,
+	content_hash
+)
+values (
+	'74100000-0000-4000-8000-000000000014',
+	'00741000000014',
+	'usda',
+	'7410014',
+	'CC0-1.0',
+	'{}'::jsonb,
+	jsonb_build_object(
+		'description', 'QA later provider record',
+		'foodNutrients', jsonb_build_array(
+			jsonb_build_object(
+				'nutrientId', 987650021,
+				'nutrientName', 'QA provider wording again',
+				'unitName', 'mg',
+				'value', 4
+			)
+		)
+	),
+	repeat('d', 64)
+);
+
+select results_eq(
+	$$
+		select nutrient_name, label_reviewed
+		from public.nutrient_definitions
+		where nutrient_id = 987650021
+	$$,
+	$$ values ('QA reviewed nutrient'::text, true) $$,
+	'a reviewed label name stays reviewed when a later provider record repeats the nutrient'
 );
 
 select is(
