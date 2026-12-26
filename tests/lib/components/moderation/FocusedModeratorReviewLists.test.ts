@@ -12,10 +12,16 @@ const productSubmission = {
 	barcode: "00850000487260",
 	productName: "Reviewed Peanut Butter",
 	brandOwner: "QA Foods",
-	matchedSource: "USDA FoodData Central",
+	matchedSourceName: "USDA FoodData Central",
 	matchedReference: "fdc-123",
 	createdAt: "2026-08-20T10:00:00.000Z",
-	evidenceComplete: true,
+	photoStatus: "provided",
+	differenceCount: 1,
+	uncheckedSourceName: null,
+	approvalPath: "standard",
+	canApprove: true,
+	approvalBlockedReason: null,
+	matchedRecordReview: null,
 	evidence: [
 		{
 			key: "nutrition",
@@ -33,7 +39,6 @@ const productSubmission = {
 		placementVersion: 1,
 		placementMethod: "default",
 	},
-	conflictCount: 1,
 	externalLookupFailed: false,
 	validationIssues: ["Serving size differs from the current catalog record."],
 	trustDisposition: "conflicts-with-trusted-evidence",
@@ -45,6 +50,45 @@ const productSubmission = {
 	updateReview: null,
 	nutrients: [{ name: "Protein", value: 8, unit: "g" }],
 } satisfies ProductSubmissionReviewListProps["submissions"][number];
+
+const matchedRecordSubmission = {
+	...productSubmission,
+	id: "submission-2",
+	barcode: "04012345678901",
+	productName: "Yuzu Extract",
+	matchedSourceName: "Open Food Facts",
+	matchedReference: "04012345678901",
+	photoStatus: "not-needed",
+	uncheckedSourceName: "USDA FoodData Central",
+	externalLookupFailed: true,
+	approvalPath: "matched-record",
+	matchedRecordReview: {
+		status: "compared",
+		recordUrl: "https://world.openfoodfacts.org/product/04012345678901",
+		recordName: "Yuzu Extract",
+		recordBrand: "QA Foods",
+		differences: [
+			{
+				field: "nutrient:1008",
+				label: "Energy",
+				recordValue: "40 KCAL",
+				sharedValue: "10 KCAL",
+			},
+		],
+	},
+	evidence: [],
+	validationIssues: [],
+	trustDisposition: "source-aligned",
+} satisfies ProductSubmissionReviewListProps["submissions"][number];
+
+const chooseApproval = async () => {
+	await fireEvent.click(screen.getByRole("combobox"));
+	await fireEvent.click(
+		screen.getByRole("option", {
+			name: "Approve — every submitted value is supported",
+		}),
+	);
+};
 
 const foodWarningReport = {
 	id: "warning-report-1",
@@ -151,6 +195,90 @@ describe("focused moderator review lists", () => {
 				name: "Approve and publish submission",
 			}),
 		).toBeEnabled();
+	});
+
+	it("reviews a no-photo exact match against its Open Food Facts record before approving", async () => {
+		const { container } = render(ProductSubmissionReviewList, {
+			props: { submissions: [matchedRecordSubmission] },
+		});
+
+		expect(screen.getByText("Open Food Facts")).toBeVisible();
+		expect(screen.getByText("Not needed")).toBeVisible();
+		expect(
+			screen.getByText(
+				"The USDA FoodData Central check failed when this was shared, so it wasn't compared.",
+			),
+		).toBeVisible();
+		expect(
+			screen.getByText("Name", { selector: "dt" }).nextElementSibling,
+		).toHaveTextContent("Yuzu Extract");
+		expect(screen.getByText("40 KCAL → 10 KCAL")).toBeVisible();
+		expect(
+			screen.getByRole("link", { name: "Open the record on Open Food Facts" }),
+		).toHaveAttribute(
+			"href",
+			"https://world.openfoodfacts.org/product/04012345678901",
+		);
+		expect(
+			screen.getByRole("combobox", {
+				name: "1. What does the matched record support?",
+			}),
+		).toBeVisible();
+
+		await chooseApproval();
+		const approve = screen.getByRole("button", {
+			name: "Approve and publish submission",
+		});
+		expect(approve).toBeDisabled();
+		const confirmation = screen.getByRole("checkbox", {
+			name: "2. I compared the shared values with the Open Food Facts record.",
+		});
+		expect(confirmation).toHaveAttribute("name", "matchedRecordCompared");
+		expect(confirmation).toHaveAttribute("value", "yes");
+		await fireEvent.click(confirmation);
+		expect(approve).toBeEnabled();
+		expect(
+			container.querySelector("form.product-submission-review__approve"),
+		).not.toBeNull();
+	});
+
+	it("keeps approval closed until the matched record can be compared", async () => {
+		render(ProductSubmissionReviewList, {
+			props: {
+				submissions: [
+					{
+						...matchedRecordSubmission,
+						differenceCount: null,
+						canApprove: false,
+						approvalBlockedReason:
+							"Approval waits until the Open Food Facts record is loaded and compared. Reload the page to try again.",
+						matchedRecordReview: {
+							status: "unavailable",
+							recordUrl:
+								"https://world.openfoodfacts.org/product/04012345678901",
+						},
+					},
+				],
+			},
+		});
+
+		expect(screen.getByText("Not checked")).toBeVisible();
+		expect(
+			screen.getByText(
+				"The Open Food Facts record couldn't be loaded, so approval waits. Reload the page to try again.",
+			),
+		).toBeVisible();
+		expect(
+			screen.getByText(
+				"Approval waits until the Open Food Facts record is loaded and compared. Reload the page to try again.",
+			),
+		).toBeVisible();
+		await fireEvent.click(screen.getByRole("combobox"));
+		expect(
+			screen.getByRole("option", {
+				name: "Approve — every submitted value is supported",
+			}),
+		).toBeDisabled();
 	});
 
 	it("serializes untouched and first-edited moderator drafts without display-only fields", async () => {

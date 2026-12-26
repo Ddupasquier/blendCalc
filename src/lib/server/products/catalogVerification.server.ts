@@ -472,9 +472,18 @@ export const buildCombinedSourceCatalogBundle = (
 	};
 };
 
+/**
+ * A moderator checked the shared values against package photos ("label-review"), or,
+ * with no photos, against the outside record matched by exact barcode
+ * ("exact-barcode").
+ */
 export const buildModeratorReviewedCatalogBundle = (
 	userFood: FoodItem,
 	sourceReference: string,
+	verificationMethod: Extract<
+		CatalogFieldProvenance["verificationMethod"],
+		"label-review" | "exact-barcode"
+	> = "label-review",
 ): CatalogVerificationBundle => {
 	const canonicalFood = preserveFoodMetadata(userFood);
 	const observation = createObservation({
@@ -491,7 +500,7 @@ export const buildModeratorReviewedCatalogBundle = (
 			canonicalFood,
 			"user-label",
 			"moderator-reviewed",
-			"label-review",
+			verificationMethod,
 		),
 		conflicts: [],
 	};

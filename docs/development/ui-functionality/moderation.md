@@ -181,14 +181,22 @@ placement or grant a moderation role. See [the owning workflow](../moderation.md
 
 ## Catalog Submission Review
 
-- Show product name, brand, barcode, source match, evidence completeness, conflict
-  count, lookup failures, review flags, private evidence images, and nutrition details.
+- Show product name, brand, barcode, the matched source by name, package-photo status
+  (Complete, Required ones provided, Not needed or Missing), the difference count, or
+  Not checked when no comparison ran, lookup failures naming the source that failed,
+  review flags, private evidence images, and nutrition details.
 - Keep package photos, proposed changes, card-image placement, and full nutrition values
   in separate closed disclosures. Missing evidence and validation flags remain visible
   before the decision area.
-- Require one unselected evidence decision before showing its matching action. Approval
-  states that it publishes the reviewed values; rejection requires a useful correction
-  note before its action is available.
+- A no-photo exact Open Food Facts match is reviewed against that record
+  ([user flow](../shared-product-catalog.md#user-flow)). An open disclosure
+  shows the record's name and brand, each difference as record value → shared value
+  (a category only as the BlendCalc category the record's categories map to), and a
+  link to the record; approval also needs the moderator to confirm the comparison.
+- Require one unselected evidence decision before showing its matching action. Approve
+  is offered only when it can succeed, and otherwise the helper names the reason.
+  Approval states that it publishes the reviewed values; rejection requires a useful
+  correction note before its action is available.
 - Preserve deterministic QA-fixture behavior in the disposable local environment.
 - The 51st moderator rejection pauses public catalog sharing for six calendar months.
   Automated declines do not count, and private food tracking remains available.

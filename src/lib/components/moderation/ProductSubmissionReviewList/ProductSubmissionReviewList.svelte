@@ -5,6 +5,7 @@
 	import TextBadge from "$lib/components/common/badges/TextBadge/TextBadge.svelte";
 	import CollapsibleSection from "$lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
+	import CheckboxField from "$lib/components/common/forms/CheckboxField/CheckboxField.svelte";
 	import SelectField from "$lib/components/common/forms/SelectField/SelectField.svelte";
 	import TextField from "$lib/components/common/forms/TextField/TextField.svelte";
 	import ImagePlacementEditor from "$lib/components/common/images/ImagePlacementEditor/ImagePlacementEditor.svelte";
@@ -36,6 +37,14 @@
 		Record<string, "" | "approve" | "reject">
 	>({});
 	let rejectionNoteBySubmissionId = $state<Record<string, string>>({});
+	let matchedRecordComparedBySubmissionId = $state<Record<string, boolean>>({});
+
+	const PHOTO_STATUS_LABELS = {
+		complete: "Complete",
+		provided: "Required ones provided",
+		"not-needed": "Not needed",
+		missing: "Missing",
+	} as const;
 
 	const getImagePlacement = (
 		submission: ProductSubmissionReviewListProps["submissions"][number],
@@ -65,6 +74,15 @@
 		decisionBySubmissionId = {
 			...decisionBySubmissionId,
 			[submissionId]: decision,
+		};
+	};
+	const setMatchedRecordCompared = (
+		submissionId: string,
+		compared: boolean,
+	) => {
+		matchedRecordComparedBySubmissionId = {
+			...matchedRecordComparedBySubmissionId,
+			[submissionId]: compared,
 		};
 	};
 	const setRejectionNote = (submissionId: string, reviewNote: string) => {
@@ -159,19 +177,24 @@
 					</div>
 					<div>
 						<dt>Matched food</dt>
-						<dd>{submission.matchedSource ?? "No exact match"}</dd>
+						<dd>{submission.matchedSourceName ?? "No exact match"}</dd>
 					</div>
 					<div>
 						<dt>Package photos</dt>
-						<dd>{submission.evidenceComplete ? "Complete" : "Incomplete"}</dd>
+						<dd>{PHOTO_STATUS_LABELS[submission.photoStatus]}</dd>
 					</div>
 					<div>
 						<dt>Differences</dt>
-						<dd>{submission.conflictCount}</dd>
+						<dd>{submission.differenceCount ?? "Not checked"}</dd>
 					</div>
 				</dl>
 
-				{#if submission.externalLookupFailed}
+				{#if submission.uncheckedSourceName}
+					<StatusMessage
+						tone="warning"
+						message={`The ${submission.uncheckedSourceName} check failed when this was shared, so it wasn't compared.`}
+					/>
+				{:else if submission.externalLookupFailed}
 					<StatusMessage
 						tone="warning"
 						message="An outside comparison was unavailable. Check the package label carefully before deciding."
@@ -234,7 +257,10 @@
 					title="Package evidence"
 					badge={`${submission.evidence.length}`}
 					surface="panel"
-					tone={submission.evidence.length > 0 ? "neutral" : "danger"}
+					tone={submission.evidence.length === 0 &&
+					submission.photoStatus === "missing"
+						? "danger"
+						: "neutral"}
 				>
 					{#if submission.evidence.length > 0}
 						<div
@@ -248,6 +274,16 @@
 								</a>
 							{/each}
 						</div>
+					{:else if submission.approvalPath === "matched-record"}
+						<StatusMessage
+							tone="info"
+							message="No package photos were shared. This exact barcode match is reviewed against its Open Food Facts record instead."
+						/>
+					{:else if submission.photoStatus === "not-needed"}
+						<StatusMessage
+							tone="info"
+							message="No package photos were needed for this submission."
+						/>
 					{:else}
 						<StatusMessage
 							tone="danger"
@@ -255,6 +291,62 @@
 						/>
 					{/if}
 				</CollapsibleSection>
+
+				{#if submission.matchedRecordReview}
+					{@const review = submission.matchedRecordReview}
+					<CollapsibleSection
+						title="Matched Open Food Facts record"
+						badge={review.status === "compared"
+							? `${review.differences.length}`
+							: undefined}
+						surface="panel"
+						tone={review.status === "compared" ? "neutral" : "warning"}
+						open
+					>
+						<div class="product-submission-review__stack">
+							{#if review.status === "compared"}
+								<dl class="product-submission-review__facts">
+									<div>
+										<dt>Name</dt>
+										<dd>{review.recordName}</dd>
+									</div>
+									<div>
+										<dt>Brand</dt>
+										<dd>{review.recordBrand ?? "Not reported"}</dd>
+									</div>
+								</dl>
+								{#if review.differences.length === 0}
+									<StatusMessage
+										tone="success"
+										message="Every compared value matches this record."
+									/>
+								{:else}
+									<p>
+										Each line shows the record's value, then the shared value.
+									</p>
+									<ul class="product-submission-review__changes">
+										{#each review.differences as difference (difference.field)}
+											<li>
+												<strong>{difference.label}</strong>
+												<span
+													>{difference.recordValue} → {difference.sharedValue}</span
+												>
+											</li>
+										{/each}
+									</ul>
+								{/if}
+							{:else}
+								<StatusMessage
+									tone="warning"
+									message="The Open Food Facts record couldn't be loaded, so approval waits. Reload the page to try again."
+								/>
+							{/if}
+							<a href={review.recordUrl} target="_blank" rel="noreferrer"
+								>Open the record on Open Food Facts</a
+							>
+						</div>
+					</CollapsibleSection>
+				{/if}
 
 				{#if submission.frontEvidenceUrl}
 					<CollapsibleSection title="Card image placement" surface="panel">
@@ -306,7 +398,9 @@
 					</header>
 					<SelectField
 						id={`product-decision-${submission.id}`}
-						label="1. What does the package evidence support?"
+						label={submission.approvalPath === "matched-record"
+							? "1. What does the matched record support?"
+							: "1. What does the package evidence support?"}
 						value={decision}
 						onValueChange={(value) => setDecision(submission.id, value)}
 						options={[
@@ -320,19 +414,17 @@
 							{
 								value: "approve",
 								label: "Approve — every submitted value is supported",
-								disabled:
-									!submission.evidenceComplete || submission.isQaFixture,
+								disabled: !submission.canApprove,
 							},
 							{
 								value: "reject",
 								label: "Reject — the submission needs a correction",
 							},
 						]}
-						helper={!submission.evidenceComplete
-							? "Approval is unavailable because required package evidence is missing."
-							: submission.isQaFixture
-								? "This QA fixture can be rejected for testing, but it cannot be published."
-								: "Compare the identity, photos, differences, and nutrition before choosing."}
+						helper={submission.approvalBlockedReason ??
+							(submission.approvalPath === "matched-record"
+								? "Compare the shared values with the Open Food Facts record before choosing."
+								: "Compare the identity, photos, differences, and nutrition before choosing.")}
 						disabled={pendingSubmissionId !== null}
 					/>
 
@@ -342,6 +434,7 @@
 							message="Approve publishes the reviewed values as a shared catalog revision, removes this submission from the queue, and makes the product available to shared search."
 						/>
 						<form
+							class="product-submission-review__approve"
 							method="POST"
 							action="?/approveProduct"
 							use:enhance={enhanceProductDecision}
@@ -392,14 +485,32 @@
 								name="imageSuggestionConfidence"
 								value={savedPlacement.suggestionConfidence ?? ""}
 							/>
+							{#if submission.approvalPath === "matched-record"}
+								<CheckboxField
+									id={`product-matched-record-compared-${submission.id}`}
+									name="matchedRecordCompared"
+									value="yes"
+									checked={matchedRecordComparedBySubmissionId[submission.id] ??
+										false}
+									disabled={pendingSubmissionId !== null}
+									onchange={(event) =>
+										setMatchedRecordCompared(
+											submission.id,
+											event.currentTarget.checked,
+										)}
+									>2. I compared the shared values with the Open Food Facts
+									record.</CheckboxField
+								>
+							{/if}
 							<ActionButton
 								type="submit"
 								variant="success"
 								fullWidth
 								busy={pendingSubmissionId === submission.id}
 								disabled={pendingSubmissionId !== null ||
-									!submission.evidenceComplete ||
-									submission.isQaFixture}
+									!submission.canApprove ||
+									(submission.approvalPath === "matched-record" &&
+										!matchedRecordComparedBySubmissionId[submission.id])}
 								>Approve and publish submission</ActionButton
 							>
 						</form>

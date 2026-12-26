@@ -5,6 +5,7 @@
 .product-submission-review__heading,
 .product-submission-review__stack,
 .product-submission-review__decision,
+.product-submission-review__approve,
 .product-submission-review__reject {
 	display: grid;
 	gap: $app-gap-sm;
@@ -145,6 +146,7 @@
 	.product-submission-review__heading,
 	.product-submission-review__stack,
 	.product-submission-review__decision,
+	.product-submission-review__approve,
 	.product-submission-review__reject {
 		gap: $app-gap-xs;
 	}
