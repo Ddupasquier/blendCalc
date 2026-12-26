@@ -103,7 +103,8 @@ export type SafetyAlertErrorCode =
 	| "provider_unavailable"
 	| "access_denied"
 	| "request_timed_out"
-	| "invalid_response";
+	| "invalid_response"
+	| "relay_error";
 
 /**
  * What a failed recall source request got back. `status` answers the monitor's own

@@ -598,7 +598,7 @@ const fetchSafetyAlertJson = async (url: URL, allowEmpty404 = false) => {
 		const details = await readSafetyAlertRequestDetails(response, false);
 		throw new SafetyAlertRequestError(
 			`Safety alert provider returned ${response.status}`,
-			classifySafetyAlertFailure(details),
+			classifySafetyAlertFailure(details, false),
 			details,
 		);
 	}
@@ -704,13 +704,11 @@ const fetchFdaAnnouncementDataset = async (
 		return { records: [], etag, lastModified, notModified: true };
 	}
 	if (!response.ok) {
-		const details = await readSafetyAlertRequestDetails(
-			response,
-			Boolean(proxy.url && proxy.secret),
-		);
+		const viaRelay = Boolean(proxy.url && proxy.secret);
+		const details = await readSafetyAlertRequestDetails(response, viaRelay);
 		throw new SafetyAlertRequestError(
 			`FDA recall announcements returned ${response.status}`,
-			classifySafetyAlertFailure(details),
+			classifySafetyAlertFailure(details, viaRelay),
 			details,
 		);
 	}
@@ -773,11 +771,22 @@ const readSafetyAlertRequestDetails = async (
 	return details;
 };
 
+// Only the official source's own answer can mean the source refused. A relay answer
+// that names neither the source's status nor a failure came from the relay address
+// itself, such as a missing deployment or a rejected relay secret.
 const classifySafetyAlertFailure = (
 	details: SafetyAlertRequestDetails,
+	viaRelay: boolean,
 ): SafetyAlertErrorCode => {
 	if (details.failure === "timeout") return "request_timed_out";
 	if (details.failure === "invalid_data") return "invalid_response";
+	if (
+		viaRelay &&
+		details.upstreamStatus === undefined &&
+		details.failure === undefined
+	) {
+		return "relay_error";
+	}
 	const status = details.upstreamStatus ?? details.status;
 	if (status === 401 || status === 403) return "access_denied";
 	if (status === 429) return "rate_limited";
@@ -1127,13 +1136,11 @@ export const fetchFsisAlertPage = async (
 		};
 	}
 	if (!response.ok) {
-		const details = await readSafetyAlertRequestDetails(
-			response,
-			Boolean(proxy.url && proxy.secret),
-		);
+		const viaRelay = Boolean(proxy.url && proxy.secret);
+		const details = await readSafetyAlertRequestDetails(response, viaRelay);
 		throw new SafetyAlertRequestError(
 			`FSIS recall source returned ${response.status}`,
-			classifySafetyAlertFailure(details),
+			classifySafetyAlertFailure(details, viaRelay),
 			details,
 		);
 	}
