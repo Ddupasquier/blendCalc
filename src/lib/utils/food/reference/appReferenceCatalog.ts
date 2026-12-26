@@ -5,6 +5,12 @@ type NutrientCatalogItem = {
 	label: string;
 	unit: string;
 	nutrientNumber: string;
+	/**
+	 * False while a nutrient that a provider record added still carries the
+	 * provider's wording. A reviewed migration gives it a label name; until then it
+	 * is not offered for tracking, search or goals.
+	 */
+	labelReviewed?: boolean;
 };
 
 export type NutrientDisplayField = NutrientCatalogItem & {
@@ -168,7 +174,8 @@ export const getMixGoalTemplates = (
 /**
  * The nutrients a person can track, search and set goals for. A nutrient that is
  * only another basis of one already listed, such as carbohydrate without fibre, is
- * left out: its values already count toward the canonical nutrient.
+ * left out: its values already count toward the canonical nutrient. So is a
+ * nutrient that a provider record added while it waits for a reviewed label name.
  */
 export const getNutrientCatalog = (
 	catalog: AppReferenceCatalog = configuredCatalog,
@@ -181,11 +188,11 @@ export const getNutrientCatalog = (
 				: [],
 		),
 	);
-	return alternateBasisIds.size === 0
-		? catalog.nutrients
-		: catalog.nutrients.filter(
-				(nutrient) => !alternateBasisIds.has(Number(nutrient.id)),
-			);
+	return catalog.nutrients.filter(
+		(nutrient) =>
+			nutrient.labelReviewed !== false &&
+			!alternateBasisIds.has(Number(nutrient.id)),
+	);
 };
 
 /**

@@ -9,7 +9,7 @@ export const getNutrientDefinitionCatalog = createServerCachedLoader({
 		const { data, error } = await getSupabaseAdminClient()
 			.from("nutrient_definitions")
 			.select(
-				"nutrient_id, nutrient_name, nutrient_number, default_unit_name",
+				"nutrient_id, nutrient_name, nutrient_number, default_unit_name, label_reviewed",
 			);
 		if (error) throw error;
 		return data ?? [];

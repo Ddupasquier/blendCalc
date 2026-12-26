@@ -45,6 +45,7 @@
 		"cleanup:check": "node scripts/operations/environment/clean_local_state.mjs --check",
 		"import:nutrition:cnf": "node scripts/imports/nutrition/import_cnf_2026.mjs",
 		"import:nutrition:cofid": "node scripts/imports/nutrition/import_cofid_2021.mjs",
+		"nutrients:label-review": "node scripts/audits/food-sources/report_nutrients_awaiting_label_review.mjs",
 		"pretest": "npm run version:check",
 		"test": "node scripts/operations/environment/run_test_command.mjs -- node scripts/operations/quality/run_with_resource_limits.mjs vitest run --reporter=dot",
 		"test:node": "node scripts/operations/environment/run_test_command.mjs -- node scripts/operations/quality/run_with_resource_limits.mjs vitest run --project=node --project=config --reporter=dot",

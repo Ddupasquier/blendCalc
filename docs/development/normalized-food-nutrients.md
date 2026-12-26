@@ -25,10 +25,12 @@ it from legacy embedded JSON or invent a mass conversion.
   of a nutrient that already exists. Only a USDA or Open Food Facts record the server
   fetched and stored can add a nutrient that is new to blendCalc. Its name is still the
   provider's wording, so it is stored with `label_reviewed` false until a forward
-  migration gives it a label name and sets the flag. It stays out of the entry form
-  until a reviewed classification adds it. A fridge or shopping-list placement, a personal
-  food and an entered label add nothing: a value for a nutrient blendCalc does not
-  know stays in that food's saved JSON and has no normalized row.
+  migration gives it a label name and sets the flag. Until then the list of nutrients a
+  person can track, search and set goals for (`getNutrientCatalog`) leaves it out, and
+  `npm run nutrients:label-review` lists it for catalog upkeep. It stays out of the
+  entry form until a reviewed classification adds it. A fridge or shopping-list
+  placement, a personal food and an entered label add nothing: a value for a nutrient
+  blendCalc does not know stays in that food's saved JSON and has no normalized row.
 - A definition's name reads the way a nutrition label names the nutrient (Calories,
   Total Fat, Dietary Fiber, Zinc), because it is what people read wherever no display
   profile supplies a label. A nutrient that never appears on a label, such as a single
