@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import CatalogDataOperationsDashboard from "$lib/components/moderation/CatalogDataOperationsDashboard/CatalogDataOperationsDashboard.svelte";
 import { catalogDataOperationsHealthFixture } from "../../../fixtures/catalogDataOperationsHealth";
@@ -49,6 +49,13 @@ describe("CatalogDataOperationsDashboard", () => {
 		expect(screen.getAllByText("1 match").length).toBeGreaterThanOrEqual(3);
 		expect(screen.getByText("1 source")).toBeVisible();
 		expect(screen.getByText("1 dataset")).toBeVisible();
+		const monitoringSection = screen
+			.getByText("Automated catalog monitoring")
+			.closest("details");
+		expect(monitoringSection).toHaveAttribute("data-tone", "neutral");
+		expect(
+			within(monitoringSection as HTMLElement).getByText("Running"),
+		).toBeInTheDocument();
 		expect(
 			screen.queryByText("Official recall matches"),
 		).not.toBeInTheDocument();
@@ -79,5 +86,111 @@ describe("CatalogDataOperationsDashboard", () => {
 		expect(
 			screen.queryByText("sourceEvaluation.details"),
 		).not.toBeInTheDocument();
+	});
+
+	it("names failing recall feeds and what a failed run missed", async () => {
+		const recallFeeds = catalogMonitorModerationFixture.recallFeeds;
+		if (!recallFeeds) throw new Error("The fixture needs recall feeds.");
+		render(CatalogDataOperationsDashboard, {
+			props: {
+				dashboard: catalogDataOperationsHealthFixture,
+				catalogMonitor: {
+					...catalogMonitorModerationFixture,
+					recentRuns: [
+						{
+							id: "run-id",
+							status: "partial",
+							invocationSource: "cron",
+							startedAt: "2026-08-14T11:00:00.000Z",
+							finishedAt: "2026-08-14T11:01:00.000Z",
+							productJobsClaimed: 4,
+							productJobsChanged: 0,
+							productJobsFailed: 1,
+							safetyAlertsObserved: 2,
+							safetyAlertsChanged: 0,
+							safetyMatchesActivated: 0,
+							errors: [
+								{
+									scope:
+										"safety:open-fda-food-enforcement:fda-recall-announcements",
+									code: "provider_unavailable",
+								},
+								{ scope: "product:open-food-facts", code: "unexpected_error" },
+							],
+						},
+					],
+					recallFeeds: {
+						...recallFeeds,
+						feeds: [
+							{
+								key: "fda-recall-announcements",
+								providerKey: "open-fda-food-enforcement",
+								lastSuccessfulAt: null,
+								lastFailedAt: "2026-08-14T11:00:00.000Z",
+								lastErrorCode: "provider_unavailable",
+								failedChecks: 61,
+							},
+							recallFeeds.feeds[1],
+							{
+								key: "usda-fsis-recalls",
+								providerKey: "usda-fsis-recalls",
+								lastSuccessfulAt: null,
+								lastFailedAt: "2026-08-14T09:00:00.000Z",
+								lastErrorCode: "access_denied",
+								failedChecks: 12,
+							},
+						],
+					},
+				},
+			},
+		});
+
+		const monitoringSection = screen
+			.getByText("Automated catalog monitoring")
+			.closest("details") as HTMLElement;
+		expect(monitoringSection).toHaveAttribute("data-tone", "danger");
+		expect(
+			within(monitoringSection).getByText("2 failing"),
+		).toBeInTheDocument();
+		expect(within(monitoringSection).queryByText("Running")).toBeNull();
+		await fireEvent.click(
+			monitoringSection.querySelector("summary") as HTMLElement,
+		);
+
+		const announcements = within(
+			screen.getByText("FDA recall announcements").closest("article")!,
+		);
+		expect(announcements.getByText("Failing")).toBeInTheDocument();
+		expect(announcements.getByText("Not recorded")).toBeInTheDocument();
+		expect(announcements.getByText("61")).toBeInTheDocument();
+		expect(
+			announcements.getByText(/^Last failure .+: The source did not answer\.$/),
+		).toBeInTheDocument();
+
+		const enforcement = within(
+			screen.getByText("openFDA enforcement reports").closest("article")!,
+		);
+		expect(enforcement.getByText("Working")).toBeInTheDocument();
+		expect(enforcement.queryByText(/Last failure/)).toBeNull();
+
+		const usda = within(
+			screen.getByText("USDA FSIS recalls").closest("article")!,
+		);
+		expect(usda.getByText("Blocked")).toBeInTheDocument();
+		expect(usda.getByText("Last refused")).toBeInTheDocument();
+		expect(usda.queryByText(/Failed checks/)).toBeNull();
+		expect(usda.queryByText("12")).toBeNull();
+		expect(
+			usda.getByText(
+				"The source refuses the monitor's requests. Checking again won't help until the source allows access.",
+			),
+		).toBeInTheDocument();
+
+		expect(screen.getByText("Partly failed")).toBeInTheDocument();
+		expect(
+			screen.getByText("Failed: FDA recall announcements, 1 product check"),
+		).toBeInTheDocument();
+		expect(screen.getByText("Last run request")).toBeInTheDocument();
+		expect(screen.getByText("Run request error")).toBeInTheDocument();
 	});
 });

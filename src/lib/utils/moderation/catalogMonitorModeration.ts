@@ -1,5 +1,20 @@
 type JsonRecord = Record<string, unknown>;
 
+export type CatalogMonitorRecallFeed = {
+	key: string;
+	providerKey: string;
+	lastSuccessfulAt: string | null;
+	lastFailedAt: string | null;
+	lastErrorCode: string | null;
+	failedChecks: number;
+};
+
+export type CatalogMonitorRecallFeeds = {
+	observedAt: string;
+	failureWindowDays: number;
+	feeds: CatalogMonitorRecallFeed[];
+};
+
 export type CatalogMonitorModerationSummary = {
 	settings: {
 		enabled: boolean;
@@ -30,6 +45,7 @@ export type CatalogMonitorModerationSummary = {
 		safetyMatchesActivated: number;
 		errors: unknown[];
 	}>;
+	recallFeeds: CatalogMonitorRecallFeeds | null;
 	providerChanges: Array<{
 		id: string;
 		sharedProductId: string;
@@ -86,6 +102,7 @@ export const createUnavailableCatalogMonitorModerationSummary =
 			activeSafetyMatches: 0,
 		},
 		recentRuns: [],
+		recallFeeds: null,
 		providerChanges: [],
 		safetyMatches: [],
 	});
@@ -120,6 +137,35 @@ const boolean = (value: unknown, field: string) => {
 	if (typeof value !== "boolean")
 		throw new TypeError(`Invalid catalog monitor field: ${field}`);
 	return value;
+};
+
+const parseRecallFeeds = (value: unknown): CatalogMonitorRecallFeeds => {
+	const recallFeeds = record(value, "recallFeeds");
+	return {
+		observedAt: string(recallFeeds.observedAt, "recallFeeds.observedAt"),
+		failureWindowDays: number(
+			recallFeeds.failureWindowDays,
+			"recallFeeds.failureWindowDays",
+		),
+		feeds: array(recallFeeds.feeds, "recallFeeds.feeds").map((entry, index) => {
+			const path = `recallFeeds.feeds[${index}]`;
+			const feed = record(entry, path);
+			return {
+				key: string(feed.key, `${path}.key`),
+				providerKey: string(feed.providerKey, `${path}.providerKey`),
+				lastSuccessfulAt: nullableString(
+					feed.lastSuccessfulAt,
+					`${path}.lastSuccessfulAt`,
+				),
+				lastFailedAt: nullableString(feed.lastFailedAt, `${path}.lastFailedAt`),
+				lastErrorCode: nullableString(
+					feed.lastErrorCode,
+					`${path}.lastErrorCode`,
+				),
+				failedChecks: number(feed.failedChecks, `${path}.failedChecks`),
+			};
+		}),
+	};
 };
 
 export const parseCatalogMonitorModerationSummary = (
@@ -210,6 +256,7 @@ export const parseCatalogMonitorModerationSummary = (
 				errors: array(run.errors, `${path}.errors`),
 			};
 		}),
+		recallFeeds: parseRecallFeeds(root.recallFeeds),
 		providerChanges: array(root.providerChanges, "providerChanges").map(
 			(value, index) => {
 				const path = `providerChanges[${index}]`;
