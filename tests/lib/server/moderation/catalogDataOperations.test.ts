@@ -76,4 +76,26 @@ describe("catalog data-operations repository", () => {
 			} as never),
 		).rejects.toMatchObject({ status: 502 });
 	});
+
+	it("rejects a monitor summary without valid recall feed health", async () => {
+		const { recallFeeds, ...withoutRecallFeeds } =
+			catalogMonitorModerationFixture;
+		const readSummary = (data: unknown) =>
+			readCatalogMonitorModerationSummary({
+				rpc: vi.fn().mockResolvedValue({ data, error: null }),
+			} as never);
+
+		await expect(readSummary(withoutRecallFeeds)).rejects.toMatchObject({
+			status: 502,
+		});
+		await expect(
+			readSummary({
+				...catalogMonitorModerationFixture,
+				recallFeeds: {
+					...recallFeeds,
+					feeds: [{ ...recallFeeds?.feeds[0], failedChecks: "3" }],
+				},
+			}),
+		).rejects.toMatchObject({ status: 502 });
+	});
 });

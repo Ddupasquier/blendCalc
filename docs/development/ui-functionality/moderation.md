@@ -39,6 +39,15 @@ API publication coverage, monitoring status, source activity, dataset/licence st
 policy coverage, and broad diagnostic matches there. These signals never inflate action
 badges and are not repeated inside focused workspaces.
 
+Automated catalog monitoring lists each official recall feed with its last success and
+its failed checks over the summary's seven-day window. A feed without a successful check
+for 24 hours, measured against the summary's database time, shows as **Failing** with
+its newest failure's time and plain-language reason; the closed section then counts the
+failing feeds with the urgent tone instead of saying **Running**. A feed whose newest
+failure is the official source's refusal shows as **Blocked** with its last refusal and
+no failure count, because checking again cannot help until the source allows access.
+Each recent run names the feeds and checks that failed.
+
 Every focused right sheet follows the same reading order: the plain-language view
 heading, current action feedback, one shared start card with the first step and
 **Done when** condition, one bounded result summary, review records, supporting

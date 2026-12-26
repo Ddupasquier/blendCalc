@@ -5,6 +5,15 @@
 		getCatalogHealthStatusLabel,
 		getCatalogIssueReasonLabel,
 	} from "$lib/utils/moderation/catalogHealthMessages";
+	import {
+		getRecallFailureReason,
+		getRecallFeedDescription,
+		getRecallFeedName,
+		getRecallFeedState,
+		getRecallFeedStateLabel,
+		getRunFailureNames,
+		RECALL_FEED_SUCCESS_WINDOW_HOURS,
+	} from "$lib/utils/moderation/recallFeedHealth";
 	import type { CatalogDataOperationsDashboardProps } from "./types";
 
 	let { dashboard, catalogMonitor }: CatalogDataOperationsDashboardProps =
@@ -93,6 +102,29 @@
 			? "Not recorded"
 			: dateFormatter.format(date);
 	};
+	const recallFeeds = $derived.by(() => {
+		const summary = catalogMonitor.recallFeeds;
+		if (!summary) return [];
+		return summary.feeds.map((feed) => ({
+			...feed,
+			name: getRecallFeedName(feed.key),
+			description: getRecallFeedDescription(feed.key),
+			state: getRecallFeedState(feed, summary.observedAt),
+		}));
+	});
+	const recallFailureWindowDays = $derived(
+		catalogMonitor.recallFeeds?.failureWindowDays ?? 0,
+	);
+	const failingRecallFeedCount = $derived(
+		recallFeeds.filter((feed) => feed.state !== "working").length,
+	);
+	const monitoringBadge = $derived(
+		failingRecallFeedCount > 0
+			? `${formatNumber(failingRecallFeedCount)} failing`
+			: catalogMonitor.settings.enabled
+				? "Running"
+				: "Paused",
+	);
 </script>
 
 <section class="catalog-data-operations" aria-label="Catalog data operations">
@@ -178,10 +210,66 @@
 	<div class="catalog-data-operations__sections">
 		<CollapsibleSection
 			title="Automated catalog monitoring"
-			badge={catalogMonitor.settings.enabled ? "Running" : "Paused"}
+			badge={monitoringBadge}
+			tone={failingRecallFeedCount > 0 ? "danger" : "neutral"}
 			surface="panel"
 		>
 			<div class="catalog-data-operations__stack">
+				<p class="catalog-data-operations__muted">
+					Recall feeds show as failing after {RECALL_FEED_SUCCESS_WINDOW_HOURS}
+					hours without a successful check.
+				</p>
+				{#each recallFeeds as feed (feed.key)}
+					<article class="catalog-data-operations__record">
+						<header>
+							<div>
+								<strong>{feed.name}</strong>
+								{#if feed.description}<span>{feed.description}</span>{/if}
+							</div>
+							<TextBadge
+								label={getRecallFeedStateLabel(feed.state)}
+								tone={feed.state === "working" ? "success" : "warning"}
+							/>
+						</header>
+						<dl class="catalog-data-operations__metrics">
+							<div>
+								<dt>Last success</dt>
+								<dd>{formatDate(feed.lastSuccessfulAt)}</dd>
+							</div>
+							{#if feed.state === "blocked"}
+								<div>
+									<dt>Last refused</dt>
+									<dd>{formatDate(feed.lastFailedAt)}</dd>
+								</div>
+							{:else}
+								<div>
+									<dt>Failed checks ({recallFailureWindowDays} days)</dt>
+									<dd>{formatNumber(feed.failedChecks)}</dd>
+								</div>
+							{/if}
+						</dl>
+						{#if feed.state === "blocked"}
+							<ul class="catalog-data-operations__issues">
+								<li>
+									The source refuses the monitor's requests. Checking again
+									won't help until the source allows access.
+								</li>
+							</ul>
+						{:else if feed.state === "failing"}
+							<ul class="catalog-data-operations__issues">
+								<li>
+									{feed.lastFailedAt
+										? `Last failure ${formatDate(feed.lastFailedAt)}: ${getRecallFailureReason(feed.lastErrorCode)}.`
+										: `No check has succeeded in the last ${RECALL_FEED_SUCCESS_WINDOW_HOURS} hours.`}
+								</li>
+							</ul>
+						{/if}
+					</article>
+				{:else}
+					<p class="catalog-data-operations__empty">
+						Recall feed health is not available.
+					</p>
+				{/each}
 				<article class="catalog-data-operations__record">
 					<header>
 						<div>
@@ -216,24 +304,32 @@
 							<dd>{formatNumber(catalogMonitor.queue.retryingProducts)}</dd>
 						</div>
 						<div>
-							<dt>Last request</dt>
+							<dt>Last run request</dt>
 							<dd>
 								{formatDate(catalogMonitor.settings.lastInvocationRequestedAt)}
 							</dd>
 						</div>
 						<div>
-							<dt>Last request error</dt>
+							<dt>Run request error</dt>
 							<dd>{catalogMonitor.settings.lastInvocationError ?? "None"}</dd>
 						</div>
 					</dl>
 				</article>
 				{#each catalogMonitor.recentRuns as run (run.id)}
+					{@const failures = getRunFailureNames(
+						run.errors,
+						catalogMonitor.recallFeeds?.feeds ?? [],
+					)}
 					<article class="catalog-data-operations__issue-record">
 						<div>
 							<strong>{formatDate(run.startedAt)}</strong>
 							<TextBadge
 								label={getCatalogHealthStatusLabel(run.status)}
-								tone={run.status === "completed" ? "success" : "neutral"}
+								tone={run.status === "completed"
+									? "success"
+									: run.status === "running"
+										? "neutral"
+										: "warning"}
 							/>
 						</div>
 						<p>
@@ -243,6 +339,9 @@
 								run.safetyMatchesActivated,
 							)} matches
 						</p>
+						{#if failures.length > 0}
+							<p>Failed: {failures.join(", ")}</p>
+						{/if}
 					</article>
 				{:else}
 					<p class="catalog-data-operations__empty">
