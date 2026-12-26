@@ -317,8 +317,14 @@ The scheduled monitoring layer has a separate pgTAP and TypeScript corpus:
   and superseding behavior.
 - `tests/supabase/catalogMonitorNormalization.test.ts` proves stable normalization and
   hashing, reported-zero versus missing values, exact official identifiers, strong
-  probable identity, package mismatch rejection, title-only rejection, and both FDA
-  and FSIS payload adapters.
+  probable identity, package mismatch rejection, title-only rejection, both FDA
+  and FSIS payload adapters, what a failed recall request records, and each FDA feed's
+  own success time.
+- `supabase/tests/database/catalog_monitor_recall_feed_health.test.sql` proves the
+  administrator summary's recall feeds: their fixed order, failed checks counted per
+  feed and for a whole-source failure within seven days, the newest failure's code and
+  time, each FDA feed's own success time, USDA's cursor success time, and that a
+  malformed stored time reads as no recorded success.
 - `supabase/tests/database/source_policy_document_checks.test.sql` proves the
   service-role-only watch list, due-only bounded claims, baseline, unchanged and
   changed results, failure backoff, claim expiry, immutable observations, and the

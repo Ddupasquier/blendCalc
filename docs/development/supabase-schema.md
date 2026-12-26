@@ -2455,6 +2455,11 @@ Important behavior:
   without an exact identifier remains `needs_review`; title-only similarity never
   creates a match. Package, lot, and use-by evidence can require the user to check the
   current package rather than implying every package is affected.
+- The FDA source reads two feeds, openFDA enforcement reports and FDA recall
+  announcements. A failed feed is named in the run's `error_summary`; a feed that
+  answers records the check time in `cursor_value.feedLastSuccessfulAt`, and a failed
+  feed keeps its earlier time. The source cursor itself counts as successful when
+  either feed answers.
 - Closing an official alert supersedes active and pending matches. Exact or confirmed
   active matches enqueue one notification per affected user and remain visible on the
   user's current catalog-backed food.
@@ -2589,6 +2594,15 @@ Notes:
 - `get_catalog_data_operations_monitor_summary(p_limit)` returns bounded monitor
   configuration, queue counts, and recent runs only to an AAL2 admin/developer with
   explicit data-operations permission.
+- Its `recallFeeds` part lists FDA recall announcements, openFDA enforcement reports,
+  and USDA FSIS recalls, in that order, with `observedAt` (the database time of the
+  read) and `failureWindowDays` (seven). Each feed gives its `key`, `providerKey`,
+  `lastSuccessfulAt`, and, from the runs in that window whose `error_summary` names the
+  feed or its whole source, `failedChecks`, `lastFailedAt`, and `lastErrorCode`. An FDA
+  feed's success time is its own entry in the source cursor's
+  `cursor_value.feedLastSuccessfulAt`; USDA FSIS is one feed, so it uses the cursor's
+  `last_successful_at`. `private.timestamptz_or_null` reads stored times and returns
+  null for malformed text, so a bad value cannot break the summary.
 - `get_catalog_review_work_summary(p_limit)` returns only material conflicts, provider
   changes, and possible recall matches to an AAL2 catalog reviewer.
 - `get_catalog_review_page(p_queue, p_product_id, p_cursor, p_limit)` is the additive
@@ -2861,7 +2875,7 @@ category, or serving fields.
 | `get_dataset_import_evidence_workspace`                | Returns one bounded dataset release, current import/checksum evidence, missing artifacts, and latest apply receipt after exact AAL2 data-repair authorization                                                                                                                                                  |
 | `preview_dataset_import_evidence`                      | Validates one release-bound UTC import time, SHA-256, and HTTPS evidence reference and records an append-only preview without changing canonical dataset state                                                                                                                                                 |
 | `apply_dataset_import_evidence`                        | Applies one current same-operator preview, fills only missing canonical dataset evidence, records the private audit decision, and rolls back unless the owning health finding clears                                                                                                                           |
-| `get_catalog_data_operations_monitor_summary`          | Returns bounded admin/developer monitor configuration, queue counts, and recent run state after exact AAL2 data-operations authorization                                                                                                                                                                       |
+| `get_catalog_data_operations_monitor_summary`          | Returns bounded admin/developer monitor configuration, queue counts, recent run state, and each recall feed's health after exact AAL2 data-operations authorization                                                                                                                                            |
 | `get_catalog_review_work_summary`                      | Returns bounded conflicts with competing values, provider changes with old/new values and correction state, possible recall matches, and exact queue totals after AAL2 catalog-review authorization                                                                                                            |
 | `get_catalog_product_api_withholding_reasons`          | Returns the exact current public-API withholding reasons for one product after AAL2 catalog-review or Data Operations authorization                                                                                                                                                                            |
 | `finish_catalog_conflict_review`                       | Atomically records one evidence-backed outcome for every actionable conflict and creates at most one pending correction submission containing all selected replacements                                                                                                                                        |
