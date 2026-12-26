@@ -19,6 +19,7 @@
 		maxlength,
 		showCharacterCount = false,
 		autocomplete,
+		inputmode,
 		multiline = false,
 		rows = 4,
 		labelVisibility = "visible",
@@ -94,6 +95,7 @@
 				{minlength}
 				{maxlength}
 				{autocomplete}
+				{inputmode}
 				aria-describedby={describedBy}
 				aria-invalid={ariaInvalid}
 				data-dialog-initial-focus={dialogInitialFocus || undefined}

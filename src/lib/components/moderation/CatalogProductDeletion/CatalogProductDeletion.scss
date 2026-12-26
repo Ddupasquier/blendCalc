@@ -1,0 +1,86 @@
+@use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
+
+.catalog-product-deletion {
+	display: grid;
+	gap: $app-gap-sm;
+	width: min(100%, $app-privileged-card-grid-max-width);
+	padding: $app-shell-card-padding;
+	background: $app-shell-surface-soft;
+	border: $app-border;
+	border-color: $app-shell-accent-danger;
+	border-radius: $app-shell-radius-card;
+
+	h2 {
+		@include patterns.eyebrow;
+		margin: 0;
+	}
+
+	p {
+		@include patterns.help-text;
+	}
+}
+
+.catalog-product-deletion__dialog {
+	display: grid;
+	gap: $app-gap-md;
+
+	> p,
+	> ul {
+		@include patterns.help-text;
+	}
+
+	> ul {
+		display: grid;
+		gap: $app-gap-xs;
+		padding-inline-start: $app-gap-lg;
+	}
+}
+
+.catalog-product-deletion__barcode {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: $app-gap-sm;
+	padding: $app-gap-sm $app-gap-md;
+	background: $app-shell-surface-control;
+	border-radius: $app-shell-radius-control;
+
+	p {
+		display: grid;
+		gap: $app-gap-2xs;
+		min-width: 0;
+		margin: 0;
+	}
+
+	p > span {
+		@include patterns.eyebrow;
+	}
+
+	strong {
+		overflow-wrap: anywhere;
+		color: $app-shell-text-primary;
+		font-family: $app-font-family-data;
+		font-size: $app-font-size-lg;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: $app-letter-spacing-data;
+		user-select: all;
+	}
+}
+
+.catalog-product-deletion__announcement {
+	@include patterns.visually-hidden;
+}
+
+.catalog-product-deletion__actions {
+	display: grid;
+	gap: $app-gap-xs;
+}
+
+@media (min-width: $app-breakpoint-desktop) {
+	.catalog-product-deletion__actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: $app-gap-sm;
+	}
+}

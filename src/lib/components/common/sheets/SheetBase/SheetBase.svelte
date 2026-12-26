@@ -26,6 +26,7 @@
 		fill = false,
 		comfortable = false,
 		desktopDialog = false,
+		compactDesktopDialog = false,
 		className = "",
 		panelClass = "",
 		returnFocusTarget: explicitReturnFocusTarget,
@@ -170,6 +171,9 @@
 			fill ? "sheet-base--fill" : "",
 			comfortable ? "sheet-base--comfortable" : "",
 			desktopDialog ? "sheet-base--desktop-dialog" : "",
+			desktopDialog && compactDesktopDialog
+				? "sheet-base--compact-desktop-dialog"
+				: "",
 			className,
 		]
 			.filter(Boolean)

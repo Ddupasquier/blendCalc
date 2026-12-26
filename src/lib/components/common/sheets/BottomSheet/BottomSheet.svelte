@@ -14,6 +14,7 @@
 		fill = false,
 		comfortable = false,
 		desktopDialog = false,
+		compactDesktopDialog = false,
 		returnFocusTarget,
 		titleAccessory,
 		children,
@@ -31,6 +32,7 @@
 	{fill}
 	{comfortable}
 	{desktopDialog}
+	{compactDesktopDialog}
 	{returnFocusTarget}
 	{onClose}
 >

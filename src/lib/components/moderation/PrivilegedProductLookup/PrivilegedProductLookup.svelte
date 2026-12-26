@@ -8,7 +8,6 @@
 	import SegmentedControl from "$lib/components/common/buttons/SegmentedControl/SegmentedControl.svelte";
 	import type { SegmentedControlButtonOption } from "$lib/components/common/buttons/SegmentedControl/types";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
-	import PrivilegedProductPurge from "$lib/components/moderation/PrivilegedProductPurge/PrivilegedProductPurge.svelte";
 	import CheckboxField from "$lib/components/common/forms/CheckboxField/CheckboxField.svelte";
 	import TextField from "$lib/components/common/forms/TextField/TextField.svelte";
 	import { getUserFacingErrorMessage } from "$lib/utils/errors/userFacingErrors";
@@ -316,7 +315,6 @@
 		<Barcode width={18} height={14} />
 		<span>Product lookup</span>
 	</RoundedActionButton>
-	<PrivilegedProductPurge />
 </div>
 
 {#if open}
