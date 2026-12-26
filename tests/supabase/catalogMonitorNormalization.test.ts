@@ -12,6 +12,7 @@ import {
 	normalizeFdaRecallAnnouncement,
 	normalizeFsisAlert,
 	normalizeOpenFdaAlert,
+	SafetyAlertRequestError,
 } from "../../supabase/functions/catalog-monitor/officialSafetyAlerts.ts";
 
 describe("catalog provider change monitoring", () => {
@@ -703,6 +704,7 @@ describe("official food safety alert normalization and matching", () => {
 				{
 					source: "fda-recall-announcements",
 					code: "provider_unavailable",
+					status: 503,
 				},
 			]);
 		} finally {
@@ -772,5 +774,82 @@ describe("official food safety alert normalization and matching", () => {
 			vi.unstubAllGlobals();
 			vi.useRealTimers();
 		}
+	});
+
+	describe("what a failed recall request records", () => {
+		const relay = {
+			url: "https://blendcalc.example/api/internal/food-safety/fda-recall-source",
+			secret: "proxy-secret",
+		};
+		const relayAnswer = (body: unknown, status: number) =>
+			new Response(JSON.stringify(body), {
+				status,
+				headers: { "content-type": "application/json" },
+			});
+
+		it("records the official source's refusal that the relay passed on", async () => {
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async () => relayAnswer({ upstreamStatus: 403 }, 502)),
+			);
+
+			try {
+				const failure = await fetchFsisAlertPage(null, {}, 100, relay).catch(
+					(error: unknown) => error,
+				);
+
+				expect(failure).toBeInstanceOf(SafetyAlertRequestError);
+				expect(failure).toMatchObject({
+					code: "access_denied",
+					details: { status: 502, upstreamStatus: 403 },
+				});
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+		it("names the FDA announcement feed and why its relay request failed", async () => {
+			for (const [answer, expected] of [
+				[
+					relayAnswer({ failure: "timeout" }, 503),
+					{ code: "request_timed_out", status: 503, failure: "timeout" },
+				],
+				[
+					relayAnswer({ upstreamStatus: 403 }, 502),
+					{ code: "access_denied", status: 502, upstreamStatus: 403 },
+				],
+				[
+					new Response("<html>Gateway Timeout</html>", { status: 504 }),
+					{ code: "provider_unavailable", status: 504 },
+				],
+			] as const) {
+				vi.stubGlobal(
+					"fetch",
+					vi.fn(async (input: string | URL | Request) =>
+						new URL(String(input)).hostname === "api.fda.gov"
+							? new Response(JSON.stringify({ results: [] }), {
+									status: 200,
+								})
+							: answer.clone(),
+					),
+				);
+
+				try {
+					const page = await fetchOpenFdaAlertPage(
+						null,
+						{},
+						100,
+						undefined,
+						relay,
+					);
+
+					expect(page.sourceErrors).toEqual([
+						{ source: "fda-recall-announcements", ...expected },
+					]);
+				} finally {
+					vi.unstubAllGlobals();
+				}
+			}
+		});
 	});
 });

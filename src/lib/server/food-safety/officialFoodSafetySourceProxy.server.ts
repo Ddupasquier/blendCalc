@@ -15,6 +15,35 @@ export const OFFICIAL_FOOD_SAFETY_RELAY_SECRET_HEADER =
 
 export type OfficialFoodSafetySource = "fda" | "fsis";
 
+/** Why a relay request failed before the official source gave an answer to pass on. */
+export type OfficialFoodSafetySourceFailure =
+	"timeout" | "too_large" | "invalid_data" | "request_failed";
+
+class OfficialFoodSafetySourceError extends Error {
+	constructor(
+		readonly failure: OfficialFoodSafetySourceFailure,
+		message: string,
+	) {
+		super(message);
+		this.name = "OfficialFoodSafetySourceError";
+	}
+}
+
+export const classifyOfficialFoodSafetySourceFailure = (
+	error: unknown,
+): OfficialFoodSafetySourceFailure => {
+	if (error instanceof OfficialFoodSafetySourceError) return error.failure;
+	if (
+		error instanceof Error &&
+		(error.name === "TimeoutError" ||
+			error.name === "AbortError" ||
+			/timed out/i.test(error.message))
+	) {
+		return "timeout";
+	}
+	return "request_failed";
+};
+
 const secretsMatch = (provided: string, expected: string) => {
 	const providedHash = createHash("sha256").update(provided).digest();
 	const expectedHash = createHash("sha256").update(expected).digest();
@@ -55,11 +84,17 @@ const readBoundedResponse = async (
 		Number.isFinite(declaredLength) &&
 		declaredLength > maximumResponseBytes
 	) {
-		throw new Error("Official food safety response exceeded the size limit");
+		throw new OfficialFoodSafetySourceError(
+			"too_large",
+			"Official food safety response exceeded the size limit",
+		);
 	}
 	const body = new Uint8Array(await response.arrayBuffer());
 	if (body.byteLength > maximumResponseBytes) {
-		throw new Error("Official food safety response exceeded the size limit");
+		throw new OfficialFoodSafetySourceError(
+			"too_large",
+			"Official food safety response exceeded the size limit",
+		);
 	}
 	return body;
 };
@@ -103,9 +138,12 @@ export const fetchOfficialFoodSafetySource = async ({
 		};
 	}
 	if (!upstreamResponse.ok) {
-		throw new Error(
-			`Official food safety source returned ${upstreamResponse.status}`,
-		);
+		// The official source's own answer, such as 403 from its bot protection, is
+		// what the monitor needs to record.
+		return {
+			status: "upstream_error" as const,
+			upstreamStatus: upstreamResponse.status,
+		};
 	}
 
 	const body = await readBoundedResponse(
@@ -115,9 +153,17 @@ export const fetchOfficialFoodSafetySource = async ({
 			: MAXIMUM_FDA_RESPONSE_BYTES,
 	);
 	if (source === "fsis" || !sourcePath) {
-		const parsedBody = JSON.parse(new TextDecoder().decode(body));
+		let parsedBody: unknown;
+		try {
+			parsedBody = JSON.parse(new TextDecoder().decode(body));
+		} catch {
+			parsedBody = null;
+		}
 		if (!Array.isArray(parsedBody)) {
-			throw new Error("Official food safety source returned invalid data");
+			throw new OfficialFoodSafetySourceError(
+				"invalid_data",
+				"Official food safety source returned invalid data",
+			);
 		}
 	}
 

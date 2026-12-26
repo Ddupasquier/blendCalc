@@ -7,6 +7,7 @@ import type {
 	ProbableSafetyAlertMatch,
 	SafetyAlertErrorCode,
 	SafetyAlertPage,
+	SafetyAlertRequestDetails,
 } from "./types.ts";
 
 const OPEN_FDA_ENFORCEMENT_URL = "https://api.fda.gov/food/enforcement.json";
@@ -588,18 +589,12 @@ const fetchSafetyAlertJson = async (url: URL, allowEmpty404 = false) => {
 		);
 	}
 	if (allowEmpty404 && response.status === 404) return {};
-	if (response.status === 429) {
-		throw new SafetyAlertRequestError(
-			"Safety alert provider rate limited the request",
-			"rate_limited",
-		);
-	}
 	if (!response.ok) {
+		const details = await readSafetyAlertRequestDetails(response, false);
 		throw new SafetyAlertRequestError(
 			`Safety alert provider returned ${response.status}`,
-			response.status === 401 || response.status === 403
-				? "access_denied"
-				: "provider_unavailable",
+			classifySafetyAlertFailure(details),
+			details,
 		);
 	}
 	const value = await response.json();
@@ -703,18 +698,15 @@ const fetchFdaAnnouncementDataset = async (
 	if (response.status === 304) {
 		return { records: [], etag, lastModified, notModified: true };
 	}
-	if (response.status === 429) {
-		throw new SafetyAlertRequestError(
-			"FDA recall announcements rate limited the request",
-			"rate_limited",
-		);
-	}
 	if (!response.ok) {
+		const details = await readSafetyAlertRequestDetails(
+			response,
+			Boolean(proxy.url && proxy.secret),
+		);
 		throw new SafetyAlertRequestError(
 			`FDA recall announcements returned ${response.status}`,
-			response.status === 401 || response.status === 403
-				? "access_denied"
-				: "provider_unavailable",
+			classifySafetyAlertFailure(details),
+			details,
 		);
 	}
 	const value = await response.json();
@@ -736,10 +728,61 @@ export class SafetyAlertRequestError extends Error {
 	constructor(
 		message: string,
 		public readonly code: SafetyAlertErrorCode,
+		public readonly details: SafetyAlertRequestDetails = {},
 	) {
 		super(message);
 	}
 }
+
+const RELAY_FAILURES = new Set([
+	"timeout",
+	"too_large",
+	"invalid_data",
+	"request_failed",
+]);
+
+// Reads what a failed recall request got back. The relay answers with a small JSON
+// body naming the official source's own status, or why no answer came.
+const readSafetyAlertRequestDetails = async (
+	response: Response,
+	viaRelay: boolean,
+): Promise<SafetyAlertRequestDetails> => {
+	const details: SafetyAlertRequestDetails = { status: response.status };
+	if (!viaRelay) return details;
+	try {
+		const body = asObject(await response.json());
+		const upstreamStatus = Number(body.upstreamStatus);
+		if (
+			Number.isInteger(upstreamStatus) &&
+			upstreamStatus >= 100 &&
+			upstreamStatus <= 599
+		) {
+			details.upstreamStatus = upstreamStatus;
+		}
+		if (typeof body.failure === "string" && RELAY_FAILURES.has(body.failure)) {
+			details.failure = body.failure;
+		}
+	} catch {
+		// A platform error page instead of the relay's JSON leaves only the status.
+	}
+	return details;
+};
+
+const classifySafetyAlertFailure = (
+	details: SafetyAlertRequestDetails,
+): SafetyAlertErrorCode => {
+	if (details.failure === "timeout") return "request_timed_out";
+	if (details.failure === "invalid_data") return "invalid_response";
+	const status = details.upstreamStatus ?? details.status;
+	if (status === 401 || status === 403) return "access_denied";
+	if (status === 429) return "rate_limited";
+	return "provider_unavailable";
+};
+
+const describeSourceError = (source: string, reason: unknown) =>
+	reason instanceof SafetyAlertRequestError
+		? { source, code: reason.code, ...reason.details }
+		: { source, code: "provider_unavailable" as const };
 
 const fetchOpenFdaEnforcementAlertPage = async (
 	lastSuccessfulAt: string | null,
@@ -957,22 +1000,13 @@ export const fetchOpenFdaAlertPage = async (
 	}
 	const sourceErrors = [
 		enforcementResult.status === "rejected"
-			? {
-					source: "open-fda-enforcement",
-					code:
-						enforcementResult.reason instanceof SafetyAlertRequestError
-							? enforcementResult.reason.code
-							: ("provider_unavailable" as const),
-				}
+			? describeSourceError("open-fda-enforcement", enforcementResult.reason)
 			: null,
 		announcementResult.status === "rejected"
-			? {
-					source: "fda-recall-announcements",
-					code:
-						announcementResult.reason instanceof SafetyAlertRequestError
-							? announcementResult.reason.code
-							: ("provider_unavailable" as const),
-				}
+			? describeSourceError(
+					"fda-recall-announcements",
+					announcementResult.reason,
+				)
 			: null,
 	].filter((error): error is NonNullable<typeof error> => error !== null);
 	const enforcementPage =
@@ -1073,18 +1107,15 @@ export const fetchFsisAlertPage = async (
 			sourceUpdatedAt: null,
 		};
 	}
-	if (response.status === 429) {
-		throw new SafetyAlertRequestError(
-			"FSIS recall source rate limited the request",
-			"rate_limited",
-		);
-	}
 	if (!response.ok) {
+		const details = await readSafetyAlertRequestDetails(
+			response,
+			Boolean(proxy.url && proxy.secret),
+		);
 		throw new SafetyAlertRequestError(
 			`FSIS recall source returned ${response.status}`,
-			response.status === 401 || response.status === 403
-				? "access_denied"
-				: "provider_unavailable",
+			classifySafetyAlertFailure(details),
+			details,
 		);
 	}
 	const value = await response.json();

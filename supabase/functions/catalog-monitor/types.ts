@@ -105,6 +105,18 @@ export type SafetyAlertErrorCode =
 	| "request_timed_out"
 	| "invalid_response";
 
+/**
+ * What a failed recall source request got back. `status` answers the monitor's own
+ * request (the relay's answer when the relay is used); `upstreamStatus` is the official
+ * source's answer that the relay passed on; `failure` says why the relay got no answer.
+ * A request that never got an answer has none of them.
+ */
+export type SafetyAlertRequestDetails = {
+	status?: number;
+	upstreamStatus?: number;
+	failure?: string;
+};
+
 export type SafetyAlertPage = {
 	providerKey: SafetyAlertIngestionClaim["provider_key"];
 	alerts: Array<{
@@ -114,10 +126,12 @@ export type SafetyAlertPage = {
 	}>;
 	nextCursor: JsonObject;
 	sourceUpdatedAt: string | null;
-	sourceErrors?: Array<{
-		source: string;
-		code: SafetyAlertErrorCode;
-	}>;
+	sourceErrors?: Array<
+		{
+			source: string;
+			code: SafetyAlertErrorCode;
+		} & SafetyAlertRequestDetails
+	>;
 };
 
 export type SourcePolicyDocumentClaim = {
@@ -149,5 +163,5 @@ export type CatalogMonitorRunSummary = {
 	sourceDocumentsChecked: number;
 	sourceDocumentsChanged: number;
 	sourceDocumentsFailed: number;
-	errors: Array<{ scope: string; code: string }>;
+	errors: Array<{ scope: string; code: string } & SafetyAlertRequestDetails>;
 };
