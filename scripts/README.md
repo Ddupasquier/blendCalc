@@ -436,6 +436,8 @@ authorization.
 | `node scripts/audits/food-sources/audit_barcode_provider_experience.mjs --sample-size=50`              | Read-only USDA, Open Food Facts, and COLA Cloud exact-barcode coverage, latency, source math, and manual-entry experience audit                  |
 | `node scripts/audits/food-sources/audit_open_food_facts_nutrient_mappings.mjs`                         | Read-only Open Food Facts taxonomy plus anonymous observed key/unit reconciliation against approved, queued, candidate, and unsupported outcomes |
 | `node scripts/audits/food-sources/audit_generic_dataset_contribution.mjs --queries=100`                | Read-only imported-dataset record, nutrient, measure, identity, and bounded search contribution                                                  |
+| `npm run nutrients:label-review`                                                                       | Read-only list of nutrients a provider record added that still wait for a reviewed label name, with stored-value and shared-product counts       |
+| `npm run nutrients:label-review -- --json`                                                             | The same report as structured JSON                                                                                                               |
 
 These reports measure coverage and efficiency. They do not establish provider-wide
 trust, merge similar food names, or change field-selection policy. Reviewed UCUM codes

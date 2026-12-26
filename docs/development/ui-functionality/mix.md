@@ -281,8 +281,9 @@ Every Mix section uses one unit-aware formatter:
 - Account goals are optional. Nutrition totals work without a goal; adding a goal
   requires a reviewed default or explicit user target. The guest calculator presents
   nutrition totals without private goal tools.
-- Let users search the complete DB-backed nutrient catalog without rendering one giant
-  raw list.
+- Let users search the DB-backed nutrient catalog without rendering one giant raw list.
+  A nutrient that a provider record added is offered once a migration reviews its label
+  name ([Data Ownership](../normalized-food-nutrients.md#data-ownership)).
 - A nutrient joins the active goal set only when a reviewed default supplies its target
   or the user enters an explicit target. A unit-wide or invented generic target is not
   valid.
