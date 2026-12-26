@@ -2500,6 +2500,9 @@ with a `failure` of `timeout`, `too_large`, `invalid_data`, or `request_failed`.
 failed feed's entry in `catalog_monitor_runs.error_summary` keeps `scope` and `code`
 and adds the `status` the worker received, the relayed `upstreamStatus`, and the
 `failure` when known. A 401 or 403 from the official source records `access_denied`.
+A relay answer with neither `upstreamStatus` nor `failure`, such as a missing relay
+deployment or a rejected relay secret, records `relay_error` because the official source
+was not the one that answered.
 `FDA_RECALL_PROXY_PROTECTION_BYPASS_SECRET` is optional and is sent only to that fixed
 relay when its Vercel preview uses Deployment Protection. Production does not require
 it when the canonical domain is public. Enable
