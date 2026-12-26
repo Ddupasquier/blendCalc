@@ -136,10 +136,11 @@ const processSafetyAlertSource = async (
 							protectionBypassSecret: fdaRecallProxyProtectionBypassSecret,
 						},
 					);
-		for (const sourceError of page.sourceErrors ?? []) {
+		for (const { source, code, ...details } of page.sourceErrors ?? []) {
 			summary.errors.push({
-				scope: `safety:${claim.provider_key}:${sourceError.source}`,
-				code: sourceError.code,
+				scope: `safety:${claim.provider_key}:${source}`,
+				code,
+				...details,
 			});
 		}
 		const candidates = await repository.readSafetyMatchCandidates();
@@ -179,7 +180,11 @@ const processSafetyAlertSource = async (
 		} catch {
 			// The provider/repository error remains the actionable failure.
 		}
-		summary.errors.push({ scope: `safety:${claim.provider_key}`, code });
+		summary.errors.push({
+			scope: `safety:${claim.provider_key}`,
+			code,
+			...(error instanceof SafetyAlertRequestError ? error.details : {}),
+		});
 	}
 };
 

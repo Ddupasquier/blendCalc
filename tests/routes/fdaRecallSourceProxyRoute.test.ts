@@ -179,6 +179,76 @@ describe("FDA recall source proxy route", () => {
 		);
 	});
 
+	it("passes on the official source's refusal with its status", async () => {
+		const consoleError = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => undefined);
+		vi.stubGlobal(
+			"fetch",
+			vi
+				.fn()
+				.mockResolvedValue(
+					new Response("<html>Access Denied</html>", { status: 403 }),
+				),
+		);
+
+		const response = await GET(
+			createEvent(
+				"http://localhost/api/internal/food-safety/fda-recall-source?source=fsis",
+			) as never,
+		);
+
+		expect(response.status).toBe(502);
+		expect(response.headers.get("cache-control")).toBe("private, no-store");
+		expect(await response.json()).toMatchObject({ upstreamStatus: 403 });
+		expect(consoleError).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.objectContaining({ source: "fsis", upstreamStatus: 403 }),
+		);
+		consoleError.mockRestore();
+	});
+
+	it("says why a relay request failed before the source answered", async () => {
+		const consoleError = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => undefined);
+		const cases: Array<[Response | Error, string]> = [
+			[new Error("External request timed out."), "timeout"],
+			[
+				new Response("not json", {
+					status: 200,
+					headers: { "content-type": "application/json" },
+				}),
+				"invalid_data",
+			],
+			[
+				new Response("[]", {
+					status: 200,
+					headers: { "content-length": String(4 * 1024 * 1024) },
+				}),
+				"too_large",
+			],
+		];
+		for (const [answer, failure] of cases) {
+			vi.stubGlobal(
+				"fetch",
+				answer instanceof Error
+					? vi.fn().mockRejectedValue(answer)
+					: vi.fn().mockResolvedValue(answer),
+			);
+
+			const response = await GET(createEvent() as never);
+
+			expect(response.status).toBe(503);
+			expect(await response.json()).toMatchObject({ failure });
+			expect(consoleError).toHaveBeenLastCalledWith(
+				expect.any(String),
+				expect.objectContaining({ source: "fda", failure }),
+			);
+		}
+		consoleError.mockRestore();
+	});
+
 	it("does not allow arbitrary paths through the FSIS source", async () => {
 		await expect(
 			GET(

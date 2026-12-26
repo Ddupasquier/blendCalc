@@ -1,6 +1,7 @@
 import * as env from "$app/env/private";
-import { error, isHttpError } from "@sveltejs/kit";
+import { error, isHttpError, json } from "@sveltejs/kit";
 import {
+	classifyOfficialFoodSafetySourceFailure,
 	fetchOfficialFoodSafetySource,
 	isAuthorizedOfficialFoodSafetySourceRequest,
 	OFFICIAL_FOOD_SAFETY_RELAY_SECRET_HEADER,
@@ -21,19 +22,36 @@ export const GET: RequestHandler = async ({ request, url }) => {
 		throw error(401, "Unauthorized");
 	}
 
+	const requestedSource = url.searchParams.get("source") ?? "fda";
+	if (requestedSource !== "fda" && requestedSource !== "fsis") {
+		throw error(400, "Invalid official food safety source");
+	}
+	const source: OfficialFoodSafetySource = requestedSource;
+	const unavailableHeaders = { "cache-control": "private, no-store" };
+
 	try {
-		const requestedSource = url.searchParams.get("source") ?? "fda";
-		if (requestedSource !== "fda" && requestedSource !== "fsis") {
-			throw error(400, "Invalid official food safety source");
-		}
 		const result = await fetchOfficialFoodSafetySource({
-			source: requestedSource as OfficialFoodSafetySource,
+			source,
 			sourcePath: url.searchParams.get("sourcePath"),
 			ifNoneMatch: request.headers.get("if-none-match"),
 			ifModifiedSince: request.headers.get("if-modified-since"),
 		});
 		if (result.status === "invalid_path") {
 			throw error(400, "Invalid official food safety source path");
+		}
+		if (result.status === "upstream_error") {
+			console.error("[food-safety] Official recall source refused the relay", {
+				source,
+				upstreamStatus: result.upstreamStatus,
+			});
+			// 502 tells the monitor the official source answered, with its status.
+			return json(
+				{
+					message: "The official recall source refused the request.",
+					upstreamStatus: result.upstreamStatus,
+				},
+				{ status: 502, headers: unavailableHeaders },
+			);
 		}
 
 		const headers = new Headers({
@@ -50,10 +68,19 @@ export const GET: RequestHandler = async ({ request, url }) => {
 		return new Response(result.body, { status: 200, headers });
 	} catch (sourceError) {
 		if (isHttpError(sourceError)) throw sourceError;
+		const failure = classifyOfficialFoodSafetySourceFailure(sourceError);
 		console.error("[food-safety] Official recall source relay failed", {
+			source,
+			failure,
 			errorType:
 				sourceError instanceof Error ? sourceError.name : typeof sourceError,
 		});
-		throw error(503, "Official recall information is temporarily unavailable.");
+		return json(
+			{
+				message: "Official recall information is temporarily unavailable.",
+				failure,
+			},
+			{ status: 503, headers: unavailableHeaders },
+		);
 	}
 };
