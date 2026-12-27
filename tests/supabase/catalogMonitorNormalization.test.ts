@@ -1612,6 +1612,306 @@ describe("official food safety alert normalization and matching", () => {
 		}
 	});
 
+	describe("stored announcements read again after the announcement parser changes", () => {
+		const storedAnnouncement = (slug: string) => ({
+			external_alert_id: `announcement:${slug}`,
+			source_url: `https://www.fda.gov${recallPagePath(slug)}`,
+			report_date: "2026-09-01",
+			source_updated_at: "2026-09-01T16:00:00+00:00",
+		});
+		// The stored announcements in id order, as the repository reads them.
+		const storedAnnouncementReader = (slugs: string[]) => {
+			const rows = slugs
+				.map(storedAnnouncement)
+				.sort((left, right) =>
+					left.external_alert_id.localeCompare(right.external_alert_id),
+				);
+			return vi.fn(async (after: string | null, limit: number) =>
+				rows
+					.filter((row) => after === null || row.external_alert_id > after)
+					.slice(0, limit),
+			);
+		};
+		const stubFda = (
+			pageResponse: (url: string) => Response,
+			feed: () => Response = () =>
+				new Response(recallFeed([]), { status: 200 }),
+		) => {
+			const pageRequests: string[] = [];
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async (input: string | URL | Request) => {
+					const url = String(input);
+					if (url.startsWith("https://api.fda.gov/")) {
+						return new Response(JSON.stringify({ results: [] }), {
+							status: 200,
+						});
+					}
+					if (url === FDA_RECALL_FEED_URL) return feed();
+					pageRequests.push(url);
+					return pageResponse(url);
+				}),
+			);
+			return pageRequests;
+		};
+		const readIds = (page: Awaited<ReturnType<typeof fetchOpenFdaAlertPage>>) =>
+			page.alerts.map(({ normalizedAlert }) => normalizedAlert.externalAlertId);
+		const currentCursor = {
+			fdaAnnouncementParserVersion: 5,
+			fdaAnnouncementCutoffDate: "2026-12-01",
+		};
+
+		it("reads every stored announcement again once from its own page", async () => {
+			const pageRequests = stubFda(
+				() =>
+					new Response(
+						recallPage(
+							{ publishDate: null },
+							"<p>Lot code: 30I1626J. Best By: 09/2028. The lot was sold in stores.</p>",
+						),
+						{ status: 200 },
+					),
+			);
+			const readStoredAnnouncements = storedAnnouncementReader([
+				"c-old-food-recall",
+				"a-old-food-recall",
+				"b-old-food-recall",
+			]);
+
+			try {
+				// Two pages a run.
+				const first = await fetchOpenFdaAlertPage(
+					null,
+					currentCursor,
+					2,
+					undefined,
+					{},
+					readStoredAnnouncements,
+				);
+				expect(readIds(first)).toEqual([
+					"announcement:a-old-food-recall",
+					"announcement:b-old-food-recall",
+				]);
+				expect(first.alerts[0].normalizedAlert).toMatchObject({
+					codeInformation: "Lot 30I1626J. Date code 09/2028",
+					// The stored dates stand when the page prints no FDA publish date.
+					reportDate: "2026-09-01",
+					sourceUpdatedAt: "2026-09-01T16:00:00.000Z",
+				});
+				expect(first.sourceErrors).toEqual([]);
+				expect(first.nextCursor).toMatchObject({
+					fdaStoredAnnouncementParserVersion: 5,
+					fdaStoredAnnouncementAfter: "announcement:b-old-food-recall",
+					fdaStoredAnnouncementsReread: false,
+					hasMore: true,
+				});
+
+				const second = await fetchOpenFdaAlertPage(
+					null,
+					first.nextCursor,
+					2,
+					undefined,
+					{},
+					readStoredAnnouncements,
+				);
+				expect(readIds(second)).toEqual(["announcement:c-old-food-recall"]);
+				expect(second.nextCursor).toMatchObject({
+					fdaStoredAnnouncementAfter: null,
+					fdaStoredAnnouncementsReread: true,
+					hasMore: false,
+				});
+
+				// Once finished, the store is not read and FDA is not asked again.
+				readStoredAnnouncements.mockClear();
+				const finished = await fetchOpenFdaAlertPage(
+					null,
+					second.nextCursor,
+					2,
+					undefined,
+					{},
+					readStoredAnnouncements,
+				);
+				expect(readStoredAnnouncements).not.toHaveBeenCalled();
+				expect(finished.alerts).toEqual([]);
+				expect(pageRequests).toHaveLength(3);
+
+				// The next parser version reads them all again.
+				const replay = await fetchOpenFdaAlertPage(
+					null,
+					{ ...finished.nextCursor, fdaStoredAnnouncementParserVersion: 4 },
+					2,
+					undefined,
+					{},
+					readStoredAnnouncements,
+				);
+				expect(readStoredAnnouncements).toHaveBeenCalledWith(null, 2);
+				expect(readIds(replay)).toEqual([
+					"announcement:a-old-food-recall",
+					"announcement:b-old-food-recall",
+				]);
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+		it("keeps a stored announcement whose page can't be read", async () => {
+			stubFda((url) =>
+				url.endsWith("/a-old-food-recall")
+					? new Response("Not Found", { status: 404 })
+					: new Response(recallPage(), { status: 200 }),
+			);
+
+			try {
+				const page = await fetchOpenFdaAlertPage(
+					null,
+					currentCursor,
+					10,
+					undefined,
+					{},
+					storedAnnouncementReader(["a-old-food-recall", "b-old-food-recall"]),
+				);
+
+				// Nothing is recorded for the unread page, so its announcement stays as stored.
+				expect(readIds(page)).toEqual(["announcement:b-old-food-recall"]);
+				expect(page.sourceErrors).toEqual([
+					{
+						source: "fda-stored-announcements",
+						code: "provider_unavailable",
+						status: 404,
+					},
+				]);
+				expect(page.nextCursor).toMatchObject({
+					fdaStoredAnnouncementsReread: true,
+				});
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+		it("starts from the same stored announcement when FDA refuses every page", async () => {
+			stubFda(() => new Response("Forbidden", { status: 403 }));
+			const cursor = {
+				...currentCursor,
+				fdaStoredAnnouncementParserVersion: 5,
+				fdaStoredAnnouncementAfter: "announcement:a-old-food-recall",
+				fdaStoredAnnouncementsReread: false,
+			};
+
+			try {
+				const page = await fetchOpenFdaAlertPage(
+					null,
+					cursor,
+					10,
+					undefined,
+					{},
+					storedAnnouncementReader([
+						"a-old-food-recall",
+						"b-old-food-recall",
+						"c-old-food-recall",
+					]),
+				);
+
+				expect(page.alerts).toEqual([]);
+				expect(page.sourceErrors).toEqual([
+					{
+						source: "fda-stored-announcements",
+						code: "access_denied",
+						status: 403,
+					},
+				]);
+				expect(page.nextCursor).toMatchObject({
+					fdaStoredAnnouncementAfter: "announcement:a-old-food-recall",
+					fdaStoredAnnouncementsReread: false,
+					hasMore: false,
+				});
+				// The feed answered, so the refused pages never count against it.
+				expect(page.nextCursor.feedLastSuccessfulAt).toHaveProperty(
+					"fda-recall-announcements",
+				);
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+		it("asks FDA for no stored announcement while FDA refuses the feed", async () => {
+			const pageRequests = stubFda(
+				() => new Response(recallPage(), { status: 200 }),
+				() => new Response("Forbidden", { status: 403 }),
+			);
+			const cursor = {
+				...currentCursor,
+				fdaStoredAnnouncementParserVersion: 5,
+				fdaStoredAnnouncementAfter: "announcement:a-old-food-recall",
+				fdaStoredAnnouncementsReread: false,
+			};
+
+			try {
+				const page = await fetchOpenFdaAlertPage(
+					null,
+					cursor,
+					10,
+					undefined,
+					{},
+					storedAnnouncementReader(["a-old-food-recall", "b-old-food-recall"]),
+				);
+
+				expect(pageRequests).toEqual([]);
+				expect(page.nextCursor).toMatchObject(cursor);
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+		it("reads stored announcements only with the pages the feed left and never twice in a run", async () => {
+			const pageRequests = stubFda(
+				() => new Response(recallPage(), { status: 200 }),
+				() =>
+					new Response(
+						recallFeed([
+							{
+								slug: "b-old-food-recall",
+								pubDate: "Mon, 21 Dec 2026 10:00:00 EST",
+							},
+						]),
+						{ status: 200 },
+					),
+			);
+
+			try {
+				// Three pages a run: the feed reads one, and the stored announcement it
+				// already read is skipped.
+				const page = await fetchOpenFdaAlertPage(
+					null,
+					currentCursor,
+					3,
+					undefined,
+					{},
+					storedAnnouncementReader([
+						"a-old-food-recall",
+						"b-old-food-recall",
+						"c-old-food-recall",
+					]),
+				);
+
+				expect(pageRequests).toEqual([
+					"https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/b-old-food-recall",
+					"https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/a-old-food-recall",
+				]);
+				expect(readIds(page)).toEqual([
+					"announcement:b-old-food-recall",
+					"announcement:a-old-food-recall",
+				]);
+				expect(page.nextCursor).toMatchObject({
+					fdaStoredAnnouncementAfter: "announcement:b-old-food-recall",
+					fdaStoredAnnouncementsReread: false,
+					hasMore: true,
+				});
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+	});
+
 	it("records each FDA feed's own last success", async () => {
 		let announcementsAvailable = false;
 		const fetchMock = vi.fn(async (input: string | URL | Request) => {
