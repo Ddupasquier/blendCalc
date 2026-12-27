@@ -13,6 +13,7 @@ import type {
 	SafetyAlertIngestionClaim,
 	SourcePolicyDocumentClaim,
 	SourcePolicyDocumentObservation,
+	StoredFdaRecallAnnouncement,
 } from "./types.ts";
 
 const requireData = <Value>(
@@ -259,6 +260,20 @@ export class CatalogMonitorRepository {
 		);
 		return requireData(response, "Complete source policy document check") as
 			"baseline" | "unchanged" | "changed" | "unavailable";
+	}
+
+	async readStoredFdaRecallAnnouncements(after: string | null, limit: number) {
+		let query = this.supabase
+			.from("official_food_safety_alerts")
+			.select("external_alert_id, source_url, report_date, source_updated_at")
+			.eq("provider_key", "open-fda-food-enforcement")
+			.like("external_alert_id", "announcement:%");
+		if (after) query = query.gt("external_alert_id", after);
+		const response = await query.order("external_alert_id").limit(limit);
+		return requireData(
+			response,
+			"Read stored FDA recall announcements",
+		) as StoredFdaRecallAnnouncement[];
 	}
 
 	async readSafetyMatchCandidates() {
