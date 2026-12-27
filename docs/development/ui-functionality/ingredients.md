@@ -376,7 +376,9 @@ package`, each with its reason, unticked; only `Use checked values` applies the 
   grayscale/contrast nutrition crop. Before recognition the server levels a crop whose print is tilted by
   up to 15 degrees and leaves a level crop unchanged. When a label prints a serving
   column beside a whole-package column and the two amounts arrive package first, the
-  stated servings per container decide which amount is the serving's. Recognition is
+  stated servings per container decide which amount is the serving's. On such a label,
+  a name with one amount between rows that show both columns is not suggested, because
+  the column it came from is unknown. Recognition is
   not guaranteed for every physical package; direct mobile review must still include
   clear, sideways, skewed, faint, low-contrast, dense, and partial labels;
 - after a successful add, the food-added line follows the Food Search rule; unknown

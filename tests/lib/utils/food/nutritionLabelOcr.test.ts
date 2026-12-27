@@ -306,6 +306,45 @@ day is used for general nutrition advice.`,
 		).toEqual({ 1008: 120, 1093: 105 });
 	});
 
+	it("skips a lone amount between rows that print both columns", () => {
+		// Recognition lost Protein's serving amount; 16g is the whole package's.
+		expect(
+			readValues(
+				"2 servings per container\nPer serving\nPer container\nCalories\n120\n240\nTotal Fat\n5g\n10g\nTotal Sugars\n6g\n12g\nProtein\n16g\nVitamin D\n2mcg\n4mcg",
+			),
+		).toEqual({ 1008: 120, 1004: 5, 2000: 6, 1114: 2 });
+		expect(
+			readValues(
+				"Per serving Per container\nCalories 120 240\nTotal Fat 5g 6% 10g 13%\nProtein 16g\nSodium 105mg 5% 210mg 9%",
+			),
+		).toEqual({ 1008: 120, 1004: 5, 1093: 105 });
+	});
+
+	it("keeps a single amount the columns cannot explain", () => {
+		// A one-column label.
+		expect(
+			readValues("Calories 120\nTotal Fat 5g 6%\nProtein 16g\nSodium 105mg 5%"),
+		).toEqual({ 1008: 120, 1004: 5, 1003: 16, 1093: 105 });
+		// The first and last rows have a neighbour on one side only.
+		expect(
+			readValues(
+				"Per serving Per container\nCalories 120\nTotal Fat 5g 10g\nSodium 105mg 210mg\nProtein 8g",
+			),
+		).toEqual({ 1008: 120, 1004: 5, 1093: 105, 1003: 8 });
+		// A neighbour that also shows one amount does not prove the columns.
+		expect(
+			readValues(
+				"Per serving Per container\nTotal Fat 5g 10g\nProtein 8g\nSodium 105mg\nCalcium 20mg 40mg",
+			),
+		).toEqual({ 1004: 5, 1003: 8, 1093: 105, 1087: 20 });
+		// "Includes 10g Added Sugars" prints its amount before the name.
+		expect(
+			readValues(
+				"Per serving Per container\nTotal Sugars 12g 24g\nIncludes 10g Added Sugars 20%\nProtein 3g 6g",
+			),
+		).toEqual({ 2000: 12, 1235: 10, 1003: 3 });
+	});
+
 	it("reads one alias in either of its mapped units", () => {
 		expect(readValues("Vitamin D 2.5mcg")).toEqual({ 1114: 2.5 });
 		expect(readValues("Vitamin D 400 IU")).toEqual({ 1114: 10 });
