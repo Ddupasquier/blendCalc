@@ -308,6 +308,20 @@ export function renderSite({
 					type="image/svg+xml"
 					href="${base}assets/favicon.svg"
 				/>
+				<link
+					rel="preload"
+					href="${base}assets/dm-sans.woff2"
+					as="font"
+					type="font/woff2"
+					crossorigin
+				/>
+				<link
+					rel="preload"
+					href="${base}assets/plus-jakarta-sans.woff2"
+					as="font"
+					type="font/woff2"
+					crossorigin
+				/>
 				<link rel="stylesheet" href="${base}assets/site.css" />
 				<script src="${base}assets/theme.js"></script>
 				<script defer src="${base}assets/site.js"></script>

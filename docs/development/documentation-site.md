@@ -92,7 +92,11 @@ branch does not send readers to a different version of a guide on `main`.
   `scripts/operations/documentation/`.
 
 The smoothie-cup favicon is reused directly. DM Sans and Plus Jakarta Sans are
-self-hosted from pinned font packages, including their license files. Small
+self-hosted from pinned font packages, including their license files. Every page
+preloads both fonts, and they use `font-display: optional`: a font that arrives after
+the page has opened is not swapped in, because the reflowed text would move a linked
+section's heading out of view. On a slow first visit that page keeps the device's
+font; the next page uses the cached fonts. Small
 documentation-only shadows are permitted; the application remains shadow-free. Green
 text uses a stronger contrast-safe shade instead of the button fill color.
 
