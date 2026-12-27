@@ -19,6 +19,7 @@ const CATALOG_HEALTH_LABELS: Record<string, string> = {
 	partial: "Partly failed",
 	policy_review_missing: "Policy review is missing",
 	rejected: "Rejected",
+	requires_acceptance: "Not accepted",
 	ready: "Ready",
 	retrying: "Retrying",
 	running: "Running",
@@ -37,10 +38,12 @@ const CATALOG_ISSUE_REASON_LABELS: Record<string, string> = {
 	field_source_not_redistributable:
 		"A selected field source cannot be redistributed through blendCalcAPI v1",
 	import_evidence_missing: "Import evidence is missing",
+	import_not_recorded: "Import completion time is missing",
 	insufficient_allergen_evidence: "Allergen evidence is incomplete",
 	invalid_gtin: "The GTIN is invalid",
 	license_metadata_missing: "License or attribution details are missing",
 	license_review_missing: "License review is missing",
+	license_review_required: "The license has not been accepted",
 	missing_current_revision: "The current catalog revision is missing",
 	missing_evidence_backed_primary_serving:
 		"An evidence-backed primary serving is missing",

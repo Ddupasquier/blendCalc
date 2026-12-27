@@ -7,6 +7,7 @@
 	import CollapsibleSection from "$lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import TextField from "$lib/components/common/forms/TextField/TextField.svelte";
+	import { describeDatasetImportOff } from "$lib/utils/moderation/datasetImportEvidence";
 	import type { DatasetImportEvidenceReviewProps } from "./types";
 
 	let { workspace, form = null }: DatasetImportEvidenceReviewProps = $props();
@@ -39,6 +40,11 @@
 			workspace.dataset.sourceUrl;
 	});
 
+	const importOff = $derived(
+		workspace.dataset.importEnabled
+			? null
+			: describeDatasetImportOff(workspace.dataset),
+	);
 	const preview = $derived(form?.datasetImportEvidencePreview ?? null);
 	const canApply = $derived(
 		preview?.outcome === "candidate" &&
@@ -90,8 +96,14 @@
 				<span>{workspace.dataset.sourceDisplayName}</span>
 			</div>
 			<TextBadge
-				label={workspace.actionRequired ? "Evidence missing" : "Complete"}
-				tone={workspace.actionRequired ? "warning" : "success"}
+				label={workspace.actionRequired
+					? "Evidence missing"
+					: (importOff?.label ?? "Complete")}
+				tone={workspace.actionRequired
+					? "warning"
+					: importOff
+						? "neutral"
+						: "success"}
 			/>
 		</header>
 		<dl class="dataset-evidence__facts">
@@ -113,15 +125,23 @@
 			</div>
 			<div>
 				<dt>Import completed</dt>
-				<dd data-missing={workspace.dataset.importedAt === null}>
-					{formatDate(workspace.dataset.importedAt)}
-				</dd>
+				{#if importOff && workspace.dataset.importedAt === null}
+					<dd>Not imported</dd>
+				{:else}
+					<dd data-missing={workspace.dataset.importedAt === null}>
+						{formatDate(workspace.dataset.importedAt)}
+					</dd>
+				{/if}
 			</div>
 			<div>
 				<dt>SHA-256</dt>
-				<dd data-missing={workspace.dataset.sourceFileSha256 === null}>
-					{formatChecksum(workspace.dataset.sourceFileSha256)}
-				</dd>
+				{#if importOff && workspace.dataset.sourceFileSha256 === null}
+					<dd>Not needed</dd>
+				{:else}
+					<dd data-missing={workspace.dataset.sourceFileSha256 === null}>
+						{formatChecksum(workspace.dataset.sourceFileSha256)}
+					</dd>
+				{/if}
 			</div>
 		</dl>
 	</article>
@@ -166,11 +186,19 @@
 	</CollapsibleSection>
 
 	{#if !workspace.actionRequired}
-		<StatusMessage
-			tone="success"
-			title="No action needed"
-			message="The import completion time and exact source-file checksum are already recorded. Return to Data operations; this finding should no longer be listed."
-		/>
+		{#if importOff}
+			<StatusMessage
+				tone="info"
+				title="No evidence needed"
+				message={importOff.message}
+			/>
+		{:else}
+			<StatusMessage
+				tone="success"
+				title="No action needed"
+				message="The import completion time and exact source-file checksum are already recorded. Return to Data operations; this finding should no longer be listed."
+			/>
+		{/if}
 		{#if workspace.latestDecision}
 			<CollapsibleSection title="Recorded decision" surface="panel">
 				<dl class="dataset-evidence__facts">

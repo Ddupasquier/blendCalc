@@ -490,11 +490,21 @@
 							</div>
 							<div>
 								<dt>Imported</dt>
-								<dd>{formatDate(dataset.importedAt)}</dd>
+								<dd>
+									{dataset.importedAt || dataset.importEnabled
+										? formatDate(dataset.importedAt)
+										: "Not imported"}
+								</dd>
 							</div>
 							<div>
 								<dt>Checksum</dt>
-								<dd>{dataset.checksumRecorded ? "Recorded" : "Missing"}</dd>
+								<dd>
+									{dataset.checksumRecorded
+										? "Recorded"
+										: dataset.importEnabled
+											? "Missing"
+											: "Not needed"}
+								</dd>
 							</div>
 							<div>
 								<dt>License</dt>

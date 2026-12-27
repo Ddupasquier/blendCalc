@@ -346,6 +346,14 @@ owning health check and returns to the refreshed queue. Cancel leaves canonical 
 and queue state unchanged. Already-complete, incomplete/no-change, invalid, stale,
 unauthorized, and failed-recheck states remain explicit.
 
+A dataset whose import is turned off needs no import evidence. Its landing dashboard
+card reads Imported "Not imported" (or its earlier import time) and Checksum "Not
+needed", names its licence state ("Not accepted" with "The license has not been
+accepted") instead of a generic label, and offers no evidence link. Its focused page
+reads "Not imported", or "Import off" after an earlier import, says that it needs no
+import evidence, and offers no evidence form. An import-enabled dataset that is missing
+evidence still asks for it.
+
 Watched source-document findings appear as Product source cards that name the
 document kind, such as terms of use or a data format. They have no in-app workflow:
 the card states that a reviewed source-policy migration must record the reviewed

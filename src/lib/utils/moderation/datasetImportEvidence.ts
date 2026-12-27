@@ -72,6 +72,26 @@ export type DatasetImportEvidenceActionData = {
 	};
 };
 
+/**
+ * A dataset whose import is turned off needs no import evidence. It reads as not
+ * imported, or as turned off when an earlier import is on record.
+ */
+export const describeDatasetImportOff = (
+	dataset: Pick<
+		DatasetImportEvidenceWorkspace["dataset"],
+		"importedAt" | "licenseReviewStatus"
+	>,
+) => ({
+	label: dataset.importedAt ? "Import off" : "Not imported",
+	title: dataset.importedAt
+		? "This dataset's import is turned off"
+		: "This dataset is not imported",
+	message:
+		dataset.licenseReviewStatus === "approved"
+			? "Its import is turned off, so it needs no import evidence."
+			: "Its license has not been accepted, so its import is turned off and it needs no import evidence.",
+});
+
 const readRecord = (value: unknown, field: string): JsonRecord => {
 	if (!value || typeof value !== "object" || Array.isArray(value)) {
 		throw new TypeError(`Invalid dataset evidence field: ${field}`);
