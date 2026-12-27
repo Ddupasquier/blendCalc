@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { normalizeFdcFood, searchFoodPage } from "$lib/utils/food/sources/fdc";
+import { getDefaultServingAmount } from "$lib/utils/mix/ui/mixUi";
+import {
+	convertServingAmount,
+	getSourceServingMeasureOptions,
+} from "$lib/utils/serving/servingAmount";
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -269,25 +274,245 @@ describe("FoodData Central normalization", () => {
 			})),
 		).toEqual([
 			{
-				label: "cup, mashed",
+				label: "1 cup, mashed",
 				gramWeight: 225,
 				unitKey: undefined,
 				isPrimary: true,
 			},
 			{
-				label: 'medium (7" to 7-7/8" long)',
+				label: '1 medium (7" to 7-7/8" long)',
 				gramWeight: 118,
 				unitKey: undefined,
 				isPrimary: false,
 			},
 			{
-				label: "Peeled",
+				label: "1 banana, peeled",
 				gramWeight: 115,
 				unitKey: undefined,
 				isPrimary: false,
 			},
-			{ label: "chopped", gramWeight: 76, unitKey: "cup", isPrimary: false },
+			{
+				label: "1 cup, chopped",
+				gramWeight: 76,
+				unitKey: "cup",
+				isPrimary: false,
+			},
 		]);
+	});
+
+	it("keeps the amount a USDA portion's gram weight is for", () => {
+		const undetermined = { name: "undetermined", abbreviation: "undetermined" };
+		const portion = (
+			sequenceNumber: number,
+			amount: number,
+			modifier: string,
+			gramWeight: number,
+		) => ({
+			sequenceNumber,
+			amount,
+			modifier,
+			gramWeight,
+			measureUnit: undetermined,
+		});
+		const labels = (
+			fdcId: number,
+			foodPortions: ReturnType<typeof portion>[],
+		) =>
+			normalizeFdcFood({
+				fdcId,
+				description: "SR Legacy food",
+				dataType: "SR Legacy",
+				foodNutrients: [],
+				foodPortions,
+			}).foodServings?.map(({ label, gramWeight }) => [label, gramWeight]);
+
+		// Live SR Legacy records: blueberries, peanut butter, tomato juice and ginger.
+		expect(
+			labels(171711, [
+				portion(1, 1, "cup", 148),
+				portion(2, 50, "berries", 68),
+			]),
+		).toEqual([
+			["1 cup", 148],
+			["50 berries", 68],
+		]);
+		expect(
+			labels(174266, [portion(1, 2, "tbsp", 32), portion(2, 1, "cup", 258)]),
+		).toEqual([
+			["2 tbsp", 32],
+			["1 cup", 258],
+		]);
+		expect(
+			labels(170545, [
+				portion(1, 1, "cup", 243),
+				portion(2, 1, "fl oz", 30.4),
+				portion(3, 6, "fl oz", 182),
+			]),
+		).toEqual([
+			["1 cup", 243],
+			["1 fl oz", 30.4],
+			["6 fl oz", 182],
+		]);
+		expect(
+			labels(169231, [
+				portion(1, 1, "tsp", 2),
+				portion(2, 0.25, 'cup slices (1" dia)', 24),
+				portion(3, 5, 'slices (1" dia)', 11),
+			]),
+		).toEqual([
+			["1 tsp", 2],
+			['0.25 cup slices (1" dia)', 24],
+			['5 slices (1" dia)', 11],
+		]);
+	});
+
+	it("weighs a USDA portion of several units as that many in the measure list", () => {
+		const food = normalizeFdcFood({
+			fdcId: 174266,
+			description: "Peanut butter, smooth style, with salt",
+			dataType: "SR Legacy",
+			foodNutrients: [],
+			foodPortions: [
+				{
+					sequenceNumber: 1,
+					amount: 2,
+					modifier: "tbsp",
+					gramWeight: 32,
+					measureUnit: { name: "undetermined", abbreviation: "undetermined" },
+				},
+			],
+		});
+		const [option] = getSourceServingMeasureOptions(food);
+
+		expect(option.label).toBe("2 tbsp serving");
+		expect(convertServingAmount(1, option.value, food).grams).toBe(32);
+		expect(getDefaultServingAmount(food)).toEqual({
+			quantity: 1,
+			unit: option.value,
+		});
+	});
+
+	it("names Foundation portions with their amount, unit and modifier", () => {
+		const racc = { name: "RACC", abbreviation: "RACC" };
+		const labels = (
+			fdcId: number,
+			foodPortions: Parameters<typeof normalizeFdcFood>[0]["foodPortions"],
+		) =>
+			normalizeFdcFood({
+				fdcId,
+				description: "Foundation food",
+				dataType: "Foundation",
+				foodNutrients: [],
+				foodPortions,
+			}).foodServings?.map(({ label, gramWeight }) => [label, gramWeight]);
+
+		// Live Foundation records: banana, egg and roma tomato.
+		expect(
+			labels(1105314, [
+				{
+					sequenceNumber: 1,
+					amount: 1,
+					modifier: "Peeled",
+					gramWeight: 115,
+					measureUnit: { name: "Banana", abbreviation: "Banana" },
+				},
+				{ sequenceNumber: 2, amount: 1, gramWeight: 140, measureUnit: racc },
+			]),
+		).toEqual([
+			["1 banana, peeled", 115],
+			["1 RACC", 140],
+		]);
+		expect(
+			labels(748967, [
+				{
+					sequenceNumber: 1,
+					amount: 1,
+					modifier: "whole without shell",
+					gramWeight: 50.3,
+					measureUnit: { name: "egg", abbreviation: "egg" },
+				},
+				{ sequenceNumber: 2, amount: 1, gramWeight: 50, measureUnit: racc },
+			]),
+		).toEqual([
+			["1 egg, whole without shell", 50.3],
+			["1 RACC", 50],
+		]);
+		expect(
+			labels(1999634, [
+				{ sequenceNumber: 1, amount: 1, gramWeight: 85, measureUnit: racc },
+			]),
+		).toEqual([["1 RACC", 85]]);
+	});
+
+	it("words USDA portions without repeats and leaves out a bare amount", () => {
+		const food = normalizeFdcFood({
+			fdcId: 1,
+			description: "Portion wording",
+			dataType: "Foundation",
+			foodNutrients: [],
+			foodPortions: [
+				{
+					sequenceNumber: 1,
+					amount: 1,
+					modifier: "cup, chopped",
+					gramWeight: 76,
+					measureUnit: { name: "cup", abbreviation: "cup" },
+				},
+				{
+					sequenceNumber: 2,
+					amount: 1,
+					modifier: "2 large",
+					gramWeight: 100,
+					measureUnit: { name: "undetermined", abbreviation: "undetermined" },
+				},
+				{
+					sequenceNumber: 3,
+					modifier: "chopped",
+					gramWeight: 60,
+					measureUnit: { name: "undetermined", abbreviation: "undetermined" },
+				},
+				{
+					sequenceNumber: 4,
+					amount: 1,
+					modifier: "thin",
+					gramWeight: 8,
+					measureUnit: { name: "slice", abbreviation: "undetermined" },
+				},
+				{
+					sequenceNumber: 5,
+					amount: 1,
+					gramWeight: 40,
+					measureUnit: { name: "undetermined", abbreviation: "undetermined" },
+				},
+			],
+		});
+
+		expect(food.foodServings?.map(({ label }) => label)).toEqual([
+			"1 cup, chopped",
+			"2 large",
+			"chopped",
+			"1 slice, thin",
+		]);
+	});
+
+	it("leaves Branded package servings as the label states them", () => {
+		// Live Branded record: Branded details carry no portions.
+		const food = normalizeFdcFood({
+			fdcId: 2029618,
+			description: "UNREFINED COLD PRESSED VIRGIN COCONUT OIL",
+			dataType: "Branded",
+			servingSize: 14,
+			servingSizeUnit: "g",
+			householdServingFullText: "1 Tbsp",
+			foodNutrients: [],
+			foodPortions: [],
+		});
+
+		expect(food.foodServings).toEqual([]);
+		expect(food.hasSourceServing).toBe(false);
+		expect(food.servingSize).toBe(14);
+		expect(food.servingSizeUnit).toBe("g");
+		expect(food.householdServingFullText).toBe("1 Tbsp");
 	});
 
 	it("maps USDA source-owned identity types without a shared allowlist", () => {

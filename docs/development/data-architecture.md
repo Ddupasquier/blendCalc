@@ -784,8 +784,11 @@ catalog unit only when its label is nothing but an amount and a weight or volume
 such as `140 g`, `100 ml` or `1 cup`. Any other portion the source names, such as
 `1 medium`, `100 ml slices` or `50 berries`, is one complete reported serving: it keeps
 its label and gram weight and carries no amount or unit, so it never becomes a number of
-generic `item` units. A count unit comes only from a package label that states a count,
-and a count is converted to grams only through the weight that same serving reports.
+generic `item` units. A USDA portion's name keeps every part the record reports, because
+its gram weight is for that many: an SR Legacy amount and modifier read `50 berries` or
+`2 tbsp`, and a Foundation unit joins them as `1 banana, peeled`. A count unit comes
+only from a package label that states a count, and a count is converted to grams only
+through the weight that same serving reports.
 National datasets do not mark a usual portion, so the dataset adapter marks one primary
 portion per food: one medium item, then the first single named item, then the first
 plain volume measure, then the first reported portion.
