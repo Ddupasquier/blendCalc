@@ -143,6 +143,16 @@ stereochemical aliases without provider documentation, and apparent parent/compo
 matches remain human review. The source unit is normalized through the same canonical
 aliases used by ingestion before a rule or reviewed conversion may match.
 
+Open Food Facts `vitamin-k` is the Vitamin K a label declares. Since December 27, 2026
+a deterministic rule maps it, in grams or micrograms, to BlendCalc's Vitamin K
+(nutrient 1185, USDA 430, phylloquinone); grams convert through a reviewed UCUM path.
+Menaquinone-4 (1183) and dihydrophylloquinone (1184) stay separate nutrients that no
+label key maps to automatically.
+
+A semantic candidate enters human review only after a trusted product lookup has
+reported its exact provider key and unit. Candidates a provider taxonomy suggests stay
+pending, outside the queue, until a product uses them.
+
 Exact provider identifiers, source-controlled deterministic keys, and dataset mappings
 continue through the automated path and never become routine human work. A semantic
 candidate receives a stable mapping UUID and remains disabled with `pending_review`

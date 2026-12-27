@@ -105,6 +105,17 @@ values
 		null
 	);
 
+insert into public.nutrient_source_mapping_observations (
+	source_key,
+	source_nutrient_key,
+	source_unit_name,
+	source_nutrient_name,
+	observation_count
+)
+values
+	('open-food-facts', 'qa-ambiguous-protein', 'G', 'Qa Ambiguous Protein', 3),
+	('open-food-facts', 'qa-ambiguous-fiber', 'G', 'Qa Ambiguous Fiber', 2);
+
 create temporary table nutrient_mapping_review_test_state (
 	key text primary key,
 	value uuid not null

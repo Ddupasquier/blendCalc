@@ -651,7 +651,6 @@ select ok(
 			'protein-value',
 			'serum-proteins',
 			'unsaturated-fat',
-			'vitamin-k',
 			'water-hardness'
 		)
 	),

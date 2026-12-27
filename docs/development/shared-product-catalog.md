@@ -332,7 +332,9 @@ unchanged.
   `nutrient_source_mapping_observations`; they add no provider request and retain no
   user, barcode, product, amount, or raw payload. The complete provider taxonomy is
   reconciled with `node scripts/audits/food-sources/audit_open_food_facts_nutrient_mappings.mjs`; missing and pending identities
-  stay review work rather than becoming guessed mappings. The preview-first
+  stay unmapped rather than becoming guessed mappings, and a pending identity becomes
+  review work only once a trusted lookup has reported its exact key and unit. The
+  preview-first
   `node scripts/seeds/nutrition/seed_open_food_facts_nutrient_mapping_candidates.mjs`
   can place exact key/unit
   identities with both a trusted runtime observation and one cautious canonical

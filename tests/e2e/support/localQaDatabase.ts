@@ -444,6 +444,21 @@ export const createLocalQaPendingNutrientMapping = async () => {
 		.select("id")
 		.single();
 	if (error) throw error;
+	// The review queue lists a candidate only after a product lookup reported its
+	// exact key and unit.
+	const { error: observationError } = await admin
+		.from("nutrient_source_mapping_observations")
+		.insert({
+			observation_count: 1,
+			source_key: "open-food-facts",
+			source_nutrient_key: sourceNutrientKey,
+			source_nutrient_name: "Omega-6 fatty acids",
+			source_unit_name: "G",
+		});
+	if (observationError) {
+		await deleteLocalQaPendingNutrientMapping(data.id);
+		throw observationError;
+	}
 	return data.id;
 };
 
@@ -451,6 +466,21 @@ export const deleteLocalQaPendingNutrientMapping = async (
 	mappingId: string,
 ) => {
 	const admin = await createLocalQaServiceRoleDatabaseClient();
+	const { data: mapping, error: readError } = await admin
+		.from("nutrient_source_mappings")
+		.select("source_key, source_nutrient_key, source_unit_name")
+		.eq("id", mappingId)
+		.maybeSingle();
+	if (readError) throw readError;
+	if (mapping) {
+		const { error: observationError } = await admin
+			.from("nutrient_source_mapping_observations")
+			.delete()
+			.eq("source_key", mapping.source_key)
+			.eq("source_nutrient_key", mapping.source_nutrient_key)
+			.eq("source_unit_name", mapping.source_unit_name);
+		if (observationError) throw observationError;
+	}
 	const { error } = await admin
 		.from("nutrient_source_mappings")
 		.delete()
