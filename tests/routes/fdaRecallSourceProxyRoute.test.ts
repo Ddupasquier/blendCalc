@@ -89,13 +89,15 @@ describe("FDA recall source proxy route", () => {
 		).rejects.toMatchObject({ status: 400 });
 	});
 
-	it("relays only the bounded official FDA recall index", async () => {
+	it("relays only FDA's food safety recall RSS feed", async () => {
+		const feed =
+			'<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>FDA Food Safety Recalls RSS Feed</title></channel></rss>';
 		const fetchMock = vi.fn().mockResolvedValue(
-			new Response(JSON.stringify([{ path: "/safety/example" }]), {
+			new Response(feed, {
 				status: 200,
 				headers: {
-					"content-type": "application/json",
-					etag: '"recall-index"',
+					"content-type": "application/rss+xml; charset=utf-8",
+					etag: '"recall-feed"',
 				},
 			}),
 		);
@@ -104,15 +106,24 @@ describe("FDA recall source proxy route", () => {
 		const response = await GET(createEvent() as never);
 
 		expect(response.status).toBe(200);
-		expect(response.headers.get("etag")).toBe('"recall-index"');
+		expect(response.headers.get("etag")).toBe('"recall-feed"');
 		expect(response.headers.get("cache-control")).toBe("private, no-store");
-		expect(await response.json()).toEqual([{ path: "/safety/example" }]);
+		expect(response.headers.get("content-type")).toBe(
+			"application/rss+xml; charset=utf-8",
+		);
+		expect(await response.text()).toBe(feed);
 		expect(fetchMock).toHaveBeenCalledWith(
 			expect.objectContaining({
 				hostname: "www.fda.gov",
-				pathname: "/datatables-json/recalls-market-withdrawals.json",
+				pathname:
+					"/about-fda/contact-fda/stay-informed/rss-feeds/food-safety-recalls/rss.xml",
+				search: "",
 			}),
 			expect.objectContaining({ signal: expect.any(AbortSignal) }),
+		);
+		const [, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+		expect(new Headers(init.headers).get("accept")).toContain(
+			"application/rss+xml",
 		);
 	});
 
@@ -215,9 +226,9 @@ describe("FDA recall source proxy route", () => {
 		const cases: Array<[Response | Error, string]> = [
 			[new Error("External request timed out."), "timeout"],
 			[
-				new Response("not json", {
+				new Response("<html><body>This page has moved.</body></html>", {
 					status: 200,
-					headers: { "content-type": "application/json" },
+					headers: { "content-type": "text/html" },
 				}),
 				"invalid_data",
 			],
@@ -246,6 +257,35 @@ describe("FDA recall source proxy route", () => {
 				expect.objectContaining({ source: "fda", failure }),
 			);
 		}
+		consoleError.mockRestore();
+	});
+
+	it("refuses an FSIS answer that isn't its recall list", async () => {
+		const consoleError = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => undefined);
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response("not json", {
+					status: 200,
+					headers: { "content-type": "application/json" },
+				}),
+			),
+		);
+
+		const response = await GET(
+			createEvent(
+				"http://localhost/api/internal/food-safety/fda-recall-source?source=fsis",
+			) as never,
+		);
+
+		expect(response.status).toBe(503);
+		expect(await response.json()).toMatchObject({ failure: "invalid_data" });
+		expect(consoleError).toHaveBeenLastCalledWith(
+			expect.any(String),
+			expect.objectContaining({ source: "fsis", failure: "invalid_data" }),
+		);
 		consoleError.mockRestore();
 	});
 

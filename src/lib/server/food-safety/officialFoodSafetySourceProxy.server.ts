@@ -2,8 +2,9 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { fetchWithExternalRequestPolicy } from "$lib/server/http/externalRequest.server";
 
 const FDA_ORIGIN = "https://www.fda.gov";
-const FDA_RECALL_INDEX_PATH =
-	"/datatables-json/recalls-market-withdrawals.json?_format=json";
+// FDA's official food safety recall RSS feed; FDA's recall table refuses hosted servers.
+const FDA_RECALL_FEED_PATH =
+	"/about-fda/contact-fda/stay-informed/rss-feeds/food-safety-recalls/rss.xml";
 const FDA_RECALL_DETAIL_PATH_PREFIX =
 	"/safety/recalls-market-withdrawals-safety-alerts/";
 const FSIS_RECALL_URL = "https://www.fsis.usda.gov/fsis/api/recall/v/1";
@@ -61,7 +62,7 @@ export const isAuthorizedOfficialFoodSafetySourceRequest = (
 	);
 
 const resolveFdaSourceUrl = (sourcePath: string | null) => {
-	if (!sourcePath) return new URL(FDA_RECALL_INDEX_PATH, FDA_ORIGIN);
+	if (!sourcePath) return new URL(FDA_RECALL_FEED_PATH, FDA_ORIGIN);
 	if (
 		!sourcePath.startsWith(FDA_RECALL_DETAIL_PATH_PREFIX) ||
 		sourcePath.includes("?") ||
@@ -119,7 +120,12 @@ export const fetchOfficialFoodSafetySource = async ({
 	if (!sourceUrl) return { status: "invalid_path" as const };
 
 	const headers = new Headers({
-		accept: source === "fda" && sourcePath ? "text/html" : "application/json",
+		accept:
+			source === "fsis"
+				? "application/json"
+				: sourcePath
+					? "text/html"
+					: "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8",
 		"user-agent": "blendCalc official food safety monitor relay",
 	});
 	if (ifNoneMatch) headers.set("if-none-match", ifNoneMatch);
@@ -152,7 +158,7 @@ export const fetchOfficialFoodSafetySource = async ({
 			? MAXIMUM_FSIS_RESPONSE_BYTES
 			: MAXIMUM_FDA_RESPONSE_BYTES,
 	);
-	if (source === "fsis" || !sourcePath) {
+	if (source === "fsis") {
 		let parsedBody: unknown;
 		try {
 			parsedBody = JSON.parse(new TextDecoder().decode(body));
@@ -165,6 +171,11 @@ export const fetchOfficialFoodSafetySource = async ({
 				"Official food safety source returned invalid data",
 			);
 		}
+	} else if (!sourcePath && !/<rss\b/i.test(new TextDecoder().decode(body))) {
+		throw new OfficialFoodSafetySourceError(
+			"invalid_data",
+			"Official food safety source returned invalid data",
+		);
 	}
 
 	return {
@@ -172,9 +183,11 @@ export const fetchOfficialFoodSafetySource = async ({
 		body,
 		contentType:
 			upstreamResponse.headers.get("content-type") ??
-			(source === "fda" && sourcePath
-				? "text/html; charset=utf-8"
-				: "application/json; charset=utf-8"),
+			(source === "fsis"
+				? "application/json; charset=utf-8"
+				: sourcePath
+					? "text/html; charset=utf-8"
+					: "application/rss+xml; charset=utf-8"),
 		etag: upstreamResponse.headers.get("etag"),
 		lastModified: upstreamResponse.headers.get("last-modified"),
 	};

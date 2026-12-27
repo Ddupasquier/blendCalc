@@ -2511,8 +2511,8 @@ service key; `OPENFDA_API_KEY` is optional but recommended for regular use.
 `FDA_RECALL_PROXY_URL` and `FDA_RECALL_PROXY_SECRET` retain their original compatibility
 names and connect the worker to the protected fixed-origin app-server relay when
 FDA.gov or FSIS denies Edge traffic; the same proxy secret must be configured
-server-side in the deployed app. The relay accepts only the FDA recall index, allowed
-FDA notice paths, and the fixed FSIS recall endpoint. Worker requests authenticate with
+server-side in the deployed app. The relay accepts only FDA's food safety recall feed,
+FDA recall pages, and the fixed FSIS recall endpoint. Worker requests authenticate with
 the dedicated `x-blendcalc-food-safety-relay-secret` header so deployment-protection
 authentication cannot consume the relay credential. When the official source refuses,
 the relay answers 502 with its `upstreamStatus`; when no answer comes, it answers 503

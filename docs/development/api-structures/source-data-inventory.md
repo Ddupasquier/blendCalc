@@ -86,8 +86,8 @@ stable normalized hashes, and records changed provider observations without chan
 the canonical product. Open Food Facts revision/update metadata can skip an unchanged
 full read; USDA revalidates only a known FDC id. FDA and FSIS use separate cursors so a
 source outage does not block the other queues. A fixed-origin, secret-authenticated app
-route relays only the current FDA announcement index, allowed FDA recall details, or
-the fixed FSIS recall endpoint when the Edge runtime cannot reach an official source
+route relays only FDA's food safety recall RSS feed, allowed FDA recall pages, or the
+fixed FSIS recall endpoint when the Edge runtime cannot reach an official source
 directly; it is not a general web proxy.
 
 The same worker checks each in-use source's terms, license, standard, and

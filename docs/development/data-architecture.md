@@ -600,11 +600,15 @@ moderation decision from fabricating canonical product changes.
 
 Official FDA recall announcements and enforcement records share one FDA-owned cursor
 with independent bounded offsets; USDA FSIS uses its own cursor, retry, and history.
-An unchanged FDA announcement index is skipped with conditional requests, and an
-unavailable safety source does not stop the other source or product revalidation.
+Announcements come from FDA's food safety recall RSS feed and the summary on each
+recall page it links, because FDA's recall table refuses hosted servers. An unchanged
+feed is skipped with conditional requests. A recall page that cannot be read is
+retried in the next full sweep, and a batch in which no page can be read records the
+announcement source as failed. An unavailable safety source does not stop the other
+source or product revalidation.
 Because FDA.gov and FSIS can deny Supabase Edge network traffic while remaining
-available to the deployed app server, current FDA announcement index/detail reads and
-the fixed FSIS recall dataset may use the
+available to the deployed app server, the FDA recall feed, FDA recall pages, and the
+fixed FSIS recall dataset may use the
 fixed-origin, secret-authenticated `/api/internal/food-safety/fda-recall-source` relay.
 The relay accepts no arbitrary upstream host, caps response size, preserves conditional
 request metadata, passes on the official source's status when it refuses, and remains
