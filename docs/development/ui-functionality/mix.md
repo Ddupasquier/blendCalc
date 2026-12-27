@@ -449,7 +449,9 @@ remain in status summaries and accessible text.
   gram weight. National datasets list portions without marking the usual one, so the
   server marks it: one medium item, then the first single named item, then the first
   plain volume measure, then the first reported portion. Every reported portion stays
-  selectable. A portion the source names, such as `1 medium (18cm to 20cm long)` or
+  selectable, except a USDA survey food's `Quantity not specified`, which is an assumed
+  weight rather than a portion; a survey food with no other portion opens in grams.
+  A portion the source names, such as `1 medium (18cm to 20cm long)` or
   `100 ml slices`, is one complete reported serving; only a label that is nothing but
   an amount and a weight or volume unit, such as `140 g` or `100 ml`, uses that unit.
 - A count a package reports with a weight, such as `2 biscuits (25 g)`, is weighed by
