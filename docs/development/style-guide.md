@@ -1056,8 +1056,9 @@ reporting interface for every warning in the default view.
   Do not add component-specific collapse transitions or opacity delays on top of the
   shared behavior.
 - Disclosure expansion and collapse must not re-anchor the owning scroll surface or
-  move users away from the summary they activated. Shared disclosure and route scroll
-  containers disable browser scroll anchoring where animated height changes occur.
+  move users away from the summary they activated. Shared disclosure, route and admin
+  sheet scroll containers disable browser scroll anchoring where animated height
+  changes occur, so scrolling a control into view never moves the view away from it.
 - Pair functional entrances with coherent exits. Status feedback may use a brief
   opacity/vertical transition, sheets use the shared directional transition, and
   removed list items must be followed by local reflow rather than a flashing reload.
