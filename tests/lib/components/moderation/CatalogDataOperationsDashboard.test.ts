@@ -229,4 +229,75 @@ describe("CatalogDataOperationsDashboard", () => {
 		expect(screen.getByText("Last run request")).toBeInTheDocument();
 		expect(screen.getByText("Run request error")).toBeInTheDocument();
 	});
+
+	it("reads a dataset that is not imported as needing no evidence, and still asks an imported one for it", () => {
+		render(CatalogDataOperationsDashboard, {
+			props: {
+				dashboard: {
+					...catalogDataOperationsHealthFixture,
+					datasets: [
+						{
+							key: "afcd-release-3",
+							sourceKey: "fsanz-afcd",
+							displayName: "Australian Food Composition Database",
+							version: "Release 3",
+							regionCode: "AU",
+							licenseName: "AFCD licence",
+							licenseReviewStatus: "requires_acceptance",
+							importEnabled: false,
+							active: false,
+							importedAt: null,
+							checksumRecorded: false,
+							foodCount: 0,
+							nutrientValueCount: 0,
+							measureCount: 0,
+							issues: ["license_review_required"],
+						},
+						{
+							...catalogDataOperationsHealthFixture.datasets[0],
+							importedAt: null,
+							checksumRecorded: false,
+							issues: ["import_not_recorded", "checksum_missing"],
+						},
+					],
+				},
+				catalogMonitor: catalogMonitorModerationFixture,
+			},
+		});
+
+		const notImported = within(
+			screen
+				.getByText("Australian Food Composition Database")
+				.closest("article")!,
+		);
+		expect(notImported.getByText("Not accepted")).toBeInTheDocument();
+		expect(notImported.getByText("Not imported")).toBeInTheDocument();
+		expect(notImported.getByText("Not needed")).toBeInTheDocument();
+		expect(
+			notImported.getByText("The license has not been accepted"),
+		).toBeInTheDocument();
+		expect(notImported.queryByText("Catalog evidence needs review")).toBeNull();
+		expect(notImported.queryByText("Missing")).toBeNull();
+		expect(
+			notImported.queryByRole("link", { name: "Review import evidence" }),
+		).toBeNull();
+
+		const missingEvidence = within(
+			screen.getByText("Canadian Nutrient File").closest("article")!,
+		);
+		expect(missingEvidence.getByText("Not recorded")).toBeInTheDocument();
+		expect(missingEvidence.getByText("Missing")).toBeInTheDocument();
+		expect(
+			missingEvidence.getByText("Import completion time is missing"),
+		).toBeInTheDocument();
+		expect(
+			missingEvidence.getByText("Import checksum evidence is missing"),
+		).toBeInTheDocument();
+		expect(
+			missingEvidence.getByRole("link", { name: "Review import evidence" }),
+		).toHaveAttribute(
+			"href",
+			"/profile/privileged-tools/data-operations/datasets/cnf-2026",
+		);
+	});
 });
