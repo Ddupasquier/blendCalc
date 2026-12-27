@@ -2222,7 +2222,7 @@ test.describe("administrator data operations", () => {
 				)
 				.first();
 			await expect(conflictProduct).toContainText("1 conflict");
-			await expect(conflictProduct).toContainText("1 item");
+			await expect(conflictProduct).toContainText("1 decision");
 			await conflictProduct.click();
 			const conflictReadinessSheet = page.getByRole("dialog", {
 				name: "Product readiness",

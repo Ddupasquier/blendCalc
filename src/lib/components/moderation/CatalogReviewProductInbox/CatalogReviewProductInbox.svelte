@@ -9,7 +9,10 @@
 		type CatalogReviewPageRows,
 	} from "$lib/utils/moderation/catalogReviewPagination";
 	import ProgressiveListFooter from "$lib/components/common/navigation/ProgressiveListFooter/ProgressiveListFooter.svelte";
-	import type { CatalogReviewProductInboxProps } from "./types";
+	import type {
+		CatalogReviewProductInboxProps,
+		CatalogReviewProductRowCounts,
+	} from "./types";
 
 	let {
 		page,
@@ -44,12 +47,11 @@
 		onPageChange(controller.state.page);
 	});
 	$effect(() => () => controller.destroy());
-	type ProductCounts = (typeof products)[number]["counts"];
 	const plural = (count: number, one: string, many: string) =>
 		`${count} ${count === 1 ? one : many}`;
-	const countDecisions = (counts: ProductCounts) =>
+	const countDecisions = (counts: CatalogReviewProductRowCounts) =>
 		counts.safetyMatches + counts.conflictDecisions + counts.providerChanges;
-	const formatBreakdown = (counts: ProductCounts) =>
+	const formatBreakdown = (counts: CatalogReviewProductRowCounts) =>
 		[
 			counts.safetyMatches > 0
 				? `${counts.safetyMatches} possible ${counts.safetyMatches === 1 ? "recall" : "recalls"}`
