@@ -1,5 +1,5 @@
 import { fail, type RequestEvent } from "@sveltejs/kit";
-import { readCatalogReviewPage } from "$lib/server/moderation/catalogReviewPages.server";
+import { readCatalogReviewInboxPage } from "$lib/server/moderation/catalogReviewPages.server";
 import { runPrivilegedQueueAdmission } from "$lib/server/moderation/privilegedQueueAdmission.server";
 import { requireModeratorPermission } from "$lib/server/moderation/moderationAccess.server";
 import { readLimitedFormData } from "$lib/server/security/requestBody.server";
@@ -26,7 +26,7 @@ export const loadCatalogReviewWorkWorkspace = async (
 	await runPrivilegedQueueAdmission(locals.supabase, ["catalog_review"]);
 	return {
 		viewerRole: role,
-		productsPage: await readCatalogReviewPage(locals.supabase, "products"),
+		productsPage: await readCatalogReviewInboxPage(locals.supabase),
 	};
 };
 

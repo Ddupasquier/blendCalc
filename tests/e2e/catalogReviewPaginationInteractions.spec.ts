@@ -201,7 +201,7 @@ const withCatalogReviewFixture = async (
 	}
 };
 
-const openCatalogReviewProduct = async (page: Page, productId: string) => {
+const findCatalogReviewProductLink = async (page: Page, productId: string) => {
 	// Finishing a product advances to the next one, not directly to the inbox.
 	if (new URL(page.url()).pathname !== root) {
 		await page
@@ -224,9 +224,25 @@ const openCatalogReviewProduct = async (page: Page, productId: string) => {
 			.poll(() => inbox.getByRole("link").count())
 			.toBeGreaterThan(loaded);
 	}
-	await link.click();
-	await expect(page).toHaveURL((url) => url.pathname === path);
+	return link;
 };
+
+const openCatalogReviewProduct = async (page: Page, productId: string) => {
+	await (await findCatalogReviewProductLink(page, productId)).click();
+	await expect(page).toHaveURL(
+		(url) => url.pathname === `${root}/products/${productId}`,
+	);
+};
+
+/** The decision count in the inbox heading. */
+const readInboxDecisionCount = async (page: Page) =>
+	Number(
+		(
+			await page
+				.getByText(/individual decisions? (?:is|are) grouped by product/u)
+				.textContent()
+		)?.match(/(\d+) individual/u)?.[1],
+	);
 
 test("catalog inbox appends, retries and preserves focus during routed navigation @compatibility @mobile", async ({
 	page,
@@ -529,6 +545,8 @@ test("nutrients one provider reports at one multiple form one basis decision @co
 		const productId = `${scope}000-0000-4000-8000-000000000002`;
 		const basisValues =
 			"values (1,1008,536::numeric,'KCAL'),(2,1004,35.63,'G'),(3,1003,3.56,'G'),(4,1005,46.6,'G'),(5,1093,798,'MG')";
+		const decisionsBefore = await readInboxDecisionCount(page);
+		expect(decisionsBefore).toBeGreaterThan(0);
 		localSql(`begin;
 insert into public.food_nutrients(shared_product_id,source_observation_id,nutrient_id,amount_per_100g,unit_name,value_origin,source,confidence,mapping_status)
 select '${productId}','${scope}300-0000-4000-8000-000000000002',stored.nutrient_id,stored.amount,stored.unit,'reported','usda','imported','canonical'
@@ -540,6 +558,22 @@ from public.shared_products product cross join (${basisValues}) as stored(positi
 where product.id='${productId}';
 commit;`);
 		try {
+			// The next page read sees the changed queue and reloads the visible pages.
+			// The five nutrients count as one more decision, as on the product page.
+			await page
+				.getByRole("region", { name: "Products needing review" })
+				.getByRole("button", { name: "Load more products", exact: true })
+				.click();
+			await expect
+				.poll(() => readInboxDecisionCount(page))
+				.toBe(decisionsBefore + 1);
+			const row = await findCatalogReviewProductLink(page, productId);
+			await expect(row).toContainText(
+				"6 conflicts in 2 decisions · 1 provider change",
+			);
+			await expect(row).toContainText("3 decisions");
+			await row.scrollIntoViewIfNeeded();
+			await page.screenshot({ path: testInfo.outputPath("basis-inbox.png") });
 			await openCatalogReviewProduct(page, productId);
 			await waitForAppReady(page);
 			const product = page.getByRole("dialog", { name: "Product readiness" });

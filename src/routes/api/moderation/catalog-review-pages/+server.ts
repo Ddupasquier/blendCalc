@@ -1,6 +1,9 @@
 import { json } from "@sveltejs/kit";
 import { requireModeratorApiPermission } from "$lib/server/moderation/moderationAccess.server";
-import { readCatalogReviewPage } from "$lib/server/moderation/catalogReviewPages.server";
+import {
+	readCatalogReviewInboxPage,
+	readCatalogReviewPage,
+} from "$lib/server/moderation/catalogReviewPages.server";
 import { throwAppError } from "$lib/server/errors/appError.server";
 import {
 	CATALOG_REVIEW_QUEUES,
@@ -32,7 +35,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		throwAppError(400, "INVALID_REQUEST");
 	}
 	return json(
-		await readCatalogReviewPage(locals.supabase, queue, productId, cursor),
+		queue === "products"
+			? await readCatalogReviewInboxPage(locals.supabase, cursor)
+			: await readCatalogReviewPage(locals.supabase, queue, productId, cursor),
 		{
 			headers: { "cache-control": "private, no-store" },
 		},
