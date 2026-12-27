@@ -11,6 +11,10 @@ const collapsibleComponentPath = join(
 	sourceRoot,
 	"lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte",
 );
+const privilegedSheetStylesPath = join(
+	sourceRoot,
+	"lib/components/moderation/PrivilegedToolRightSheet/PrivilegedToolRightSheet.scss",
+);
 const disclosureChevronPath = join(
 	sourceRoot,
 	"lib/components/common/disclosure/DisclosureChevron/DisclosureChevron.svelte",
@@ -49,6 +53,9 @@ describe("collapsible motion architecture", () => {
 
 		expect(source).toMatch(
 			/\.collapsible-section\s*\{[^}]*overflow-anchor:\s*none;/s,
+		);
+		expect(readFileSync(privilegedSheetStylesPath, "utf8")).toMatch(
+			/\.privileged-tool-right-sheet__body\)\s*\{[^}]*overflow-anchor:\s*none;/s,
 		);
 	});
 
