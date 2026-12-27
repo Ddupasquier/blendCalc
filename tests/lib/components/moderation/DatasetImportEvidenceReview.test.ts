@@ -108,4 +108,66 @@ describe("DatasetImportEvidenceReview", () => {
 			screen.getByRole("link", { name: "Return to Data operations" }),
 		).toBeVisible();
 	});
+
+	it("reads a dataset whose license is not accepted as not imported, needing no evidence", () => {
+		render(DatasetImportEvidenceReview, {
+			props: {
+				workspace: {
+					...datasetImportEvidenceWorkspaceFixture,
+					actionRequired: false,
+					dataset: {
+						...datasetImportEvidenceWorkspaceFixture.dataset,
+						licenseReviewStatus: "requires_acceptance",
+						importEnabled: false,
+						foodCount: 0,
+						nutrientValueCount: 0,
+						measureCount: 0,
+					},
+				},
+			},
+		});
+
+		expect(screen.getAllByText("Not imported")).toHaveLength(2);
+		expect(screen.getByText("Not needed")).toBeVisible();
+		expect(screen.getByText("No evidence needed")).toBeVisible();
+		expect(
+			screen.getByText(
+				"Its license has not been accepted, so its import is turned off and it needs no import evidence.",
+			),
+		).toBeVisible();
+		expect(screen.queryByText("Complete")).not.toBeInTheDocument();
+		expect(screen.queryByText("Missing")).not.toBeInTheDocument();
+		expect(screen.queryByText("No action needed")).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Preview evidence" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: "Return to Data operations" }),
+		).toBeVisible();
+	});
+
+	it("reads an earlier import whose import is now turned off as turned off", () => {
+		render(DatasetImportEvidenceReview, {
+			props: {
+				workspace: {
+					...datasetImportEvidenceWorkspaceFixture,
+					actionRequired: false,
+					dataset: {
+						...datasetImportEvidenceWorkspaceFixture.dataset,
+						importEnabled: false,
+						importedAt: "2026-09-10T21:30:00.000Z",
+					},
+				},
+			},
+		});
+
+		expect(screen.getByText("Import off")).toBeVisible();
+		expect(screen.getByText("Not needed")).toBeVisible();
+		expect(
+			screen.getByText(
+				"Its import is turned off, so it needs no import evidence.",
+			),
+		).toBeVisible();
+		expect(screen.queryByText("Not imported")).not.toBeInTheDocument();
+	});
 });
