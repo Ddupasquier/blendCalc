@@ -12,9 +12,10 @@
 	const closeAction = () => {
 		void goto("/profile/privileged-tools", { replace: true });
 	};
+	// A Nutrition basis group is one decision, as on its product page.
 	const actionCount = $derived(
 		currentPage.counts.safetyMatches +
-			currentPage.counts.conflicts +
+			currentPage.counts.conflictDecisions +
 			currentPage.counts.providerChanges,
 	);
 	const productCount = $derived(currentPage.total);

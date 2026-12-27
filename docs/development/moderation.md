@@ -466,7 +466,10 @@ permission and AAL2, and it returns only those bounded review queues.
 
 The application uses `get_catalog_review_page` for progressive review reads. The
 landing inbox has one row per product/UPC, with exact outstanding recall, conflict,
-and provider counts rather than counts inferred from loaded decisions. Product reads
+and provider counts rather than counts inferred from loaded decisions. The server
+then reads the conflicts of products that may hold a Nutrition basis group the way
+their product page does, so the row and the inbox heading count each group as one
+decision. Product reads
 are scoped at the database boundary, so a later product never disappears because it
 was absent from a global first page. Every collection uses at most 20 rows, timestamp
 and UUID cursors, and explicit shared Load more/Return to top controls.

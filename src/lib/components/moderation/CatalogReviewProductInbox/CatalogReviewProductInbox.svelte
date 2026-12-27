@@ -44,13 +44,20 @@
 		onPageChange(controller.state.page);
 	});
 	$effect(() => () => controller.destroy());
-	const formatBreakdown = (counts: (typeof products)[number]["counts"]) =>
+	type ProductCounts = (typeof products)[number]["counts"];
+	const plural = (count: number, one: string, many: string) =>
+		`${count} ${count === 1 ? one : many}`;
+	const countDecisions = (counts: ProductCounts) =>
+		counts.safetyMatches + counts.conflictDecisions + counts.providerChanges;
+	const formatBreakdown = (counts: ProductCounts) =>
 		[
 			counts.safetyMatches > 0
 				? `${counts.safetyMatches} possible ${counts.safetyMatches === 1 ? "recall" : "recalls"}`
 				: null,
 			counts.conflicts > 0
-				? `${counts.conflicts} ${counts.conflicts === 1 ? "conflict" : "conflicts"}`
+				? counts.conflictDecisions < counts.conflicts
+					? `${plural(counts.conflicts, "conflict", "conflicts")} in ${plural(counts.conflictDecisions, "decision", "decisions")}`
+					: plural(counts.conflicts, "conflict", "conflicts")
 				: null,
 			counts.providerChanges > 0
 				? `${counts.providerChanges} provider ${counts.providerChanges === 1 ? "change" : "changes"}`
@@ -87,7 +94,11 @@
 					<span>{formatBreakdown(product.counts)}</span>
 				</span>
 				<TextBadge
-					label={`${product.counts.total} ${product.counts.total === 1 ? "item" : "items"}`}
+					label={plural(
+						countDecisions(product.counts),
+						"decision",
+						"decisions",
+					)}
 					tone="warning"
 				/>
 			</a>

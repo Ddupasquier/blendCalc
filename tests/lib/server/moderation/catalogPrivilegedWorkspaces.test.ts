@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	requireModeratorPermission: vi.fn(),
-	readCatalogReviewPage: vi.fn(),
+	readCatalogReviewInboxPage: vi.fn(),
 	readCatalogProductReadinessPassport: vi.fn(),
 	readPrivilegedToolReviewSummary: vi.fn(),
 	runPrivilegedQueueAdmission: vi.fn(),
@@ -13,7 +13,7 @@ vi.mock("$lib/server/moderation/moderationAccess.server", () => ({
 }));
 
 vi.mock("$lib/server/moderation/catalogReviewPages.server", () => ({
-	readCatalogReviewPage: mocks.readCatalogReviewPage,
+	readCatalogReviewInboxPage: mocks.readCatalogReviewInboxPage,
 }));
 
 vi.mock("$lib/server/moderation/privilegedToolReviewSummary.server", () => ({
@@ -102,7 +102,7 @@ describe("catalog privileged workspaces", () => {
 			role: "moderator",
 			permissions: ["moderation.catalog.review"],
 		});
-		mocks.readCatalogReviewPage.mockResolvedValue(reviewWork);
+		mocks.readCatalogReviewInboxPage.mockResolvedValue(reviewWork);
 		const supabase = {};
 
 		await expect(
@@ -113,10 +113,7 @@ describe("catalog privileged workspaces", () => {
 			"moderation.catalog.review",
 			"/profile/privileged-tools/catalog-review-work",
 		);
-		expect(mocks.readCatalogReviewPage).toHaveBeenCalledWith(
-			supabase,
-			"products",
-		);
+		expect(mocks.readCatalogReviewInboxPage).toHaveBeenCalledWith(supabase);
 	});
 
 	it("does not read either domain when its access guard fails", async () => {
@@ -128,7 +125,7 @@ describe("catalog privileged workspaces", () => {
 		await expect(
 			loadCatalogReviewWorkWorkspace({ locals: { supabase: {} } } as never),
 		).rejects.toMatchObject({ status: 403 });
-		expect(mocks.readCatalogReviewPage).not.toHaveBeenCalled();
+		expect(mocks.readCatalogReviewInboxPage).not.toHaveBeenCalled();
 	});
 
 	it("uses the caller's exact permission and return route for product passports", async () => {

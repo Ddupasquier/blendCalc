@@ -1,7 +1,7 @@
 import type { CatalogCorrectionFinding } from "$lib/server/moderation/catalogCorrectionHandoff.server";
 
 /** Fewer conflicts than this read as separate disagreements, not one basis. */
-const MINIMUM_GROUP_SIZE = 3;
+export const MINIMUM_BASIS_GROUP_SIZE = 3;
 /** How far one nutrient's ratio may stray from the shared factor. */
 const FACTOR_RELATIVE_TOLERANCE = 0.05;
 /** A provider value this close to the factor's prediction fits it after label rounding. */
@@ -102,7 +102,7 @@ export const findCatalogConflictBasisGroups = (
 
 	const candidates = [...bySource]
 		.flatMap(([sourceKey, { sourceName, observations }]) => {
-			if (observations.length < MINIMUM_GROUP_SIZE) return [];
+			if (observations.length < MINIMUM_BASIS_GROUP_SIZE) return [];
 			const ratios: number[] = [];
 			for (const observation of observations) {
 				if (

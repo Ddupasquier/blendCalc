@@ -30,7 +30,8 @@ export type CatalogReviewPage<Key extends CatalogReviewQueue> = {
 	total: number;
 	nextCursor: string | null;
 	revision: string;
-	counts: CatalogReviewWorkSummary["counts"];
+	counts: CatalogReviewWorkSummary["counts"] &
+		(Key extends "products" ? { conflictDecisions: number } : unknown);
 };
 export type CatalogReviewProductPages = {
 	[Key in Exclude<CatalogReviewQueue, "products">]: CatalogReviewPage<Key>;

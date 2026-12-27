@@ -178,7 +178,7 @@
 							label="Catalog review work"
 							description={describeQueue(summary.pendingCatalogReviewItems)}
 							actionRequiredCount={summary.pendingCatalogReviewItems ?? 0}
-							actionRequiredLabel="catalog decisions requiring review"
+							actionRequiredLabel="catalog review items requiring review"
 						>
 							{#snippet icon()}<Sliders />{/snippet}
 						</ProfilePrivilegedToolLink>

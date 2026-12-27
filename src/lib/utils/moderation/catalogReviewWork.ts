@@ -32,6 +32,8 @@ export type CatalogReviewProductSummary = {
 	oldestReviewAt: string;
 	counts: {
 		conflicts: number;
+		/** Decisions the conflicts take once each Nutrition basis group counts as one. */
+		conflictDecisions: number;
 		providerChanges: number;
 		safetyMatches: number;
 		total: number;

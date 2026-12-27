@@ -281,7 +281,11 @@ review decisions, not data health metrics. Its inbox groups the bounded decision
 canonical product so each product and unique catalog UPC appears exactly once. Each
 product row shows the total outstanding decisions and a written breakdown of recall,
 conflict, and provider-change work; the path-backed product view contains every
-individual decision and action for that product.
+individual decision and action for that product. A Nutrition basis group counts as
+one decision in the row, its breakdown (`7 conflicts in 1 decision`) and the inbox
+heading, as it does on the product page. Each read checks at most 20 products with
+three or more nutrient conflicts, found among the 200 oldest nutrient conflicts; any
+other product counts one decision per conflict.
 
 The product inbox progressively appends bounded server pages through Load more. Its
 heading and each product's written breakdown show exact full-queue counts, not just
@@ -399,7 +403,7 @@ the stored serving weight, and offers keep the stored values, use that provider'
 values, or insufficient evidence; the outcome and note apply to every nutrient in it.
 `Decide each nutrient separately` splits it back into one decision per nutrient and
 keeps the choice made so far. Groups form only once every conflict of the product is
-loaded, and the page title counts decisions the same way.
+loaded, and the page title and the inbox count decisions the same way.
 
 One **Finish product review** action records the complete decision set atomically.
 Keep-current closes only that conflict without changing the product. Replacement
