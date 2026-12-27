@@ -455,4 +455,53 @@ describe("fetchCachedProductApiJson", () => {
 		);
 		expect(recordProductSourceApiError).toHaveBeenCalledOnce();
 	});
+
+	it("sends JSON criteria as a POST without If-None-Match and retries it like a GET", async () => {
+		const criteria = {
+			query: "+apple",
+			dataType: ["Foundation", "SR Legacy"],
+			pageSize: 100,
+		};
+		const fetcher = vi
+			.fn()
+			.mockResolvedValueOnce(new Response(null, { status: 503 }))
+			.mockResolvedValueOnce(
+				new Response(JSON.stringify({ totalHits: 1 }), { status: 200 }),
+			);
+		const cacheStore = {
+			read: vi.fn().mockResolvedValue({
+				response: { totalHits: 0 },
+				statusCode: 200,
+				expiresAt: new Date(Date.now() - 1_000).toISOString(),
+				etag: "search-v1",
+			}),
+			write: vi.fn().mockResolvedValue(undefined),
+		};
+
+		await expect(
+			fetchCachedProductApiJson({
+				provider: "usda",
+				requestKind: "search",
+				cacheValue: { query: "+apple" },
+				url: "https://api.example.com/fdc/v1/foods/search",
+				jsonBody: criteria,
+				ttlMilliseconds: 60_000,
+				cacheStore,
+				fetcher,
+				sleep: vi.fn().mockResolvedValue(undefined),
+			}),
+		).resolves.toEqual({ totalHits: 1 });
+
+		expect(fetcher).toHaveBeenCalledTimes(2);
+		for (const [, init] of fetcher.mock.calls as [string, RequestInit][]) {
+			const headers = new Headers(init.headers);
+			expect(init.method).toBe("POST");
+			expect(init.body).toBe(JSON.stringify(criteria));
+			expect(headers.get("content-type")).toBe("application/json");
+			expect(headers.has("if-none-match")).toBe(false);
+		}
+		expect(cacheStore.write).toHaveBeenCalledWith(
+			expect.objectContaining({ response: { totalHits: 1 } }),
+		);
+	});
 });

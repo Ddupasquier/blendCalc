@@ -30,6 +30,11 @@ export type ExternalRequestFailure =
 type ExternalRequestPolicy = RequestInit & {
 	timeoutMilliseconds?: number;
 	maxAttempts?: number;
+	/**
+	 * Marks a request that is safe to repeat, such as a POST that only reads, so it
+	 * is retried like a GET.
+	 */
+	idempotent?: boolean;
 	acceptedStatusCodes?: number[];
 	onAttempt?: () => void;
 	onAttemptFailure?: (failure: ExternalRequestFailure) => void;
@@ -103,6 +108,7 @@ export const fetchWithExternalRequestPolicy = async (
 	const {
 		timeoutMilliseconds = DEFAULT_TIMEOUT_MILLISECONDS,
 		maxAttempts = DEFAULT_MAX_ATTEMPTS,
+		idempotent = false,
 		acceptedStatusCodes = [],
 		onAttempt,
 		onAttemptFailure,
@@ -119,7 +125,7 @@ export const fetchWithExternalRequestPolicy = async (
 	const headers = new Headers(requestInit.headers);
 	const method = (requestInit.method ?? "GET").toUpperCase();
 	const attempts = Math.max(1, Math.min(3, Math.floor(maxAttempts)));
-	const retryAllowed = canRetryRequest(method, headers);
+	const retryAllowed = idempotent || canRetryRequest(method, headers);
 	const acceptedStatuses = new Set(acceptedStatusCodes);
 	const attemptTimeoutMilliseconds = Math.max(1, timeoutMilliseconds);
 
