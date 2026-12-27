@@ -395,11 +395,14 @@ read itself cannot rewrite nutrient math or silently approve a source row.
 The actionable workflow belongs to administrators and developers at
 `/profile/privileged-tools/data-operations/nutrient-mappings/[mappingId]`. It receives
 only disabled `pending_review` candidates discovered through semantic taxonomy or
-observation matching. Exact provider IDs, reviewed source keys, and approved dataset
-identities continue automatically and never enter the queue.
+observation matching, and only once a trusted product lookup has reported the exact
+provider key and unit. A taxonomy candidate no product uses stays pending outside the
+queue. Exact provider IDs, reviewed source keys, and approved dataset identities
+continue automatically and never enter the queue.
 
 The focused right sheet shows the source key, source unit, current suggestion,
-confidence, observation count, and why the candidate is uncertain. Approval requires a
+confidence, the number of product lookups that reported the key, and why the
+candidate is uncertain. Approval requires a
 canonical nutrient selected from the database-filtered compatible-unit set, an evidence
 reference, and an internal note. Exclusion requires a note and keeps the candidate
 disabled. Both outcomes create an immutable private decision and immediately remove the
@@ -560,7 +563,9 @@ history, and rolls back unless the owning health occurrence disappears. It never
 changes the release, licence decision, active/import-enabled flags, imported records,
 or public API eligibility by itself.
 
-Both workspaces are bounded to 20 issue rows in the application and database. They do
+Both workspaces are bounded to 20 issue rows in the application and database. The
+data-operations counts for publication, nutrient-mapping and revision gaps still
+include every matching item beyond those rows. They do
 not expose raw provider payloads, private evidence paths, user identifiers, secrets,
 download URLs, or internal source-evaluation details. Shared private builders assemble
 the bounded data, while each public RPC independently enforces its exact permission;

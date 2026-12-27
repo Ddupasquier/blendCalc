@@ -966,12 +966,16 @@ Notes:
   approved rows, preserve reviewed semantic rejections, and prevent legacy semantic
   metadata from becoming canonical `food_nutrients` lineage.
 - `id` is a stable review identifier; the exact source key/unit tuple remains the table's
-  natural primary key. Only disabled `pending_review` semantic candidates enter the
-  data-operations queue. Exact approved mappings remain automated and never create
-  routine review work.
+  natural primary key. A disabled `pending_review` semantic candidate enters the
+  data-operations queue only after a trusted product lookup reported its exact source
+  key and unit, which `nutrient_source_mapping_observations` records. Candidates seeded
+  from a provider taxonomy stay pending outside the queue until a product uses them.
+  Exact approved mappings remain automated and never create routine review work.
 - `get_nutrient_mapping_review_workspace(p_mapping_id)` returns one bounded candidate,
-  its current suggested nutrient, and only nutrient definitions with the same unit or a
-  reviewed source-specific conversion. `review_nutrient_source_mapping(...)` can approve
+  its current suggested nutrient, the live count of product lookups that reported its
+  exact key and unit, and only nutrient definitions with the same unit or a reviewed
+  source-specific conversion. The stored `observation_count` is the seed's sample and
+  is not shown as lookup evidence. `review_nutrient_source_mapping(...)` can approve
   that evidence-backed identity or exclude the candidate. Both functions require AAL2
   and `data_operations.nutrient_mappings.manage`.
 - Approval changes the mapping method to `moderator_verified`, enables the mapping, and
@@ -1006,6 +1010,13 @@ Notes:
   the complete existing pending-review snapshot and records one approved-or-skipped
   audit result per mapping; near-name, wrong-unit, broad-total, ratio, ambiguous,
   rejected, or conversion-incomplete candidates stay in review with a specific reason.
+- `20261227043000_observed_nutrient_mapping_review_queue.sql` approves Open Food Facts
+  `vitamin-k` in grams and micrograms as label Vitamin K (nutrient 1185, USDA 430,
+  phylloquinone) through two deterministic rules and a reviewed UCUM gram-to-microgram
+  conversion; menaquinone-4 and dihydrophylloquinone stay separate identities. The same
+  migration limits the pending-mapping queue to observed key-and-unit pairs, restores
+  `security_invoker` on `catalog_health_issue_occurrences`, and makes the dashboard and
+  review workspace report live counts.
 
 ### `nutrient_unit_conversions`
 
@@ -1541,9 +1552,10 @@ Notes:
   redistribution are separate decisions.
 - `catalog_health_issue_occurrences` normalizes current API-publication reasons,
   material catalog conflicts, missing catalog revisions, accepted revisions without
-  queryable change rows, nutrient-mapping gaps, enabled source-policy gaps, changed or
-  unreadable watched source documents, active/import-enabled dataset gaps, and
-  warning-policy coverage gaps. Every row uses
+  queryable change rows, observed nutrient-mapping gaps, enabled source-policy gaps,
+  changed or unreadable watched source documents, active/import-enabled dataset gaps,
+  and warning-policy coverage gaps. The view runs with `security_invoker`, so a reader
+  needs its own grants on every base table. Every row uses
   an `app_issue_codes` contract for urgency, work ownership, supported action, and
   reviewed repair capability. Disabled unused datasets do not create failures.
 - `catalog_health_review_dispositions` stores append-only `accepted_withheld`
@@ -2607,13 +2619,16 @@ Notes:
   1–90 days and each issue queue to 1–50 rows. It returns catalog/publication counts,
   source metrics and safe latest-evaluation summaries, dataset import/licence/checksum
   state, active compatibility-policy coverage, and bounded conflict, publication,
-  mapping, and revision gaps. It deliberately excludes raw provider payloads, private
-  evidence, user identities, secrets, source-evaluation `details`, dataset `metadata`,
-  and dataset download URLs.
-- Its nutrient-mapping count and bounded list include only disabled
-  `pending_review` candidates. Approved exact mappings and deliberately rejected
-  candidates are resolved states, not recurring operational gaps. Each pending row
-  includes its stable mapping UUID for the focused review route.
+  mapping, and revision gaps. The overview's `publicationReadinessGaps`,
+  `nutrientMappingReviewGaps`, and `revisionHistoryGaps` count every matching item,
+  while the matching issue lists stop at the bound. It deliberately excludes raw
+  provider payloads, private evidence, user identities, secrets, source-evaluation
+  `details`, dataset `metadata`, and dataset download URLs.
+- Its nutrient-mapping count and bounded list read the same actionable occurrences as
+  the Admin tools summary, so they include only disabled `pending_review` candidates
+  whose exact key and unit a product lookup reported. Approved exact mappings and
+  deliberately rejected candidates are resolved states, not recurring operational
+  gaps. Each pending row includes its stable mapping UUID for the focused review route.
 - `get_catalog_data_operations_monitor_summary(p_limit)` returns bounded monitor
   configuration, queue counts, and recent runs only to an AAL2 admin/developer with
   explicit data-operations permission.
