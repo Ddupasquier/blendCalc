@@ -27,9 +27,15 @@ const MAX_OPEN_FDA_SKIP = 25_000;
 const FDA_ANNOUNCEMENT_INITIAL_LOOKBACK_DAYS = 90;
 const FDA_ANNOUNCEMENT_REFRESH_LOOKBACK_DAYS = 14;
 const FDA_ANNOUNCEMENT_BATCH_SIZE = 10;
-// Version 3 reads the RSS feed and each recall page's summary; a version change
-// replays the recent announcements once.
-const FDA_ANNOUNCEMENT_PARSER_VERSION = 3;
+// Version 3 reads the RSS feed and each recall page's summary, and version 4 reads
+// UPCs printed in spaced or hyphenated groups; a version change replays the recent
+// announcements once.
+const FDA_ANNOUNCEMENT_PARSER_VERSION = 4;
+// Version 1 reads labeled UPCs and GTINs from each openFDA product description as
+// well as its code information. A version change reads every enforcement record
+// since INITIAL_OPEN_FDA_START_DATE again once, so stored recalls gain the barcodes
+// an earlier version missed.
+const OPEN_FDA_ENFORCEMENT_PARSER_VERSION = 1;
 // The FDA source reads two feeds. Each failed feed is named in the run's error
 // summary, and each successful one records its own time in the cursor's
 // feedLastSuccessfulAt, so Admin tools can show one feed failing while the other works.
@@ -140,6 +146,106 @@ const normalizeGtin = (value: string) => {
 	return isValidGtin(digits) ? digits.padStart(14, "0") : null;
 };
 
+type GtinRead = { normalizedValue: string; sourceText: string; end: number };
+
+// Reads one barcode that starts at `start`. FDA prints UPCs unbroken or in groups
+// separated by single spaces or hyphens ("0 28598 10004 9", "6-82082-11215-6"). The
+// shortest leading run of groups that forms a 12-, 13- or 14-digit GTIN with a valid
+// check digit wins, so a number printed after the barcode is not absorbed. An 8-digit
+// GTIN counts only when nothing else is grouped with it.
+const readGroupedGtin = (text: string, start: number): GtinRead | null => {
+	const token = /\d{1,14}(?!\d)(?:[ -]\d{1,14}(?!\d)){0,5}/y;
+	token.lastIndex = start;
+	const match = token.exec(text);
+	if (!match) return null;
+	const groups = [...match[0].matchAll(/\d+/g)];
+	let digits = "";
+	for (const [index, group] of groups.entries()) {
+		digits += group[0];
+		if (digits.length > 14) return null;
+		if (![8, 12, 13, 14].includes(digits.length)) continue;
+		if (digits.length === 8 && index < groups.length - 1) continue;
+		const normalizedValue = normalizeGtin(digits);
+		if (!normalizedValue) continue;
+		const end = start + (group.index ?? 0) + group[0].length;
+		return { normalizedValue, sourceText: text.slice(start, end), end };
+	}
+	return null;
+};
+
+// Where reading resumes after a number that is not a valid barcode: past the whole
+// grouped number, so its middle is never read as a shorter code, unless its first
+// group alone is full length, so codes separated only by a space are each read.
+const skipInvalidNumber = (text: string, start: number) => {
+	const token = /(\d+)(?:[ -]\d+)*/y;
+	token.lastIndex = start;
+	const match = token.exec(text);
+	if (!match) return null;
+	return start + (match[1].length >= 8 ? match[1] : match[0]).length;
+};
+
+// Reads the barcodes printed after a UPC, GTIN, EAN or barcode label: one, or a list
+// separated by commas, semicolons, slashes, ampersands, "and", "or" or spaces. A
+// malformed entry is skipped, so the valid barcodes listed after it still count.
+const readGtinList = (text: string, start: number) => {
+	const barcodes: GtinRead[] = [];
+	let position = start;
+	for (let entry = 0; entry < 20; entry += 1) {
+		const barcode = readGroupedGtin(text, position);
+		const end = barcode ? barcode.end : skipInvalidNumber(text, position);
+		if (end === null) break;
+		if (barcode) barcodes.push(barcode);
+		const separator = /\s*(?:[,;/&]\s*)?(?:(?:and|or)\s+)?/iy;
+		separator.lastIndex = end;
+		const separatorLength = separator.exec(text)?.[0].length ?? 0;
+		if (separatorLength === 0) break;
+		position = end + separatorLength;
+	}
+	return barcodes;
+};
+
+// Reads every barcode in a value that a UPC or GTIN table column already labels.
+const readGtinsInLabeledValue = (text: string) => {
+	const barcodes: GtinRead[] = [];
+	const numberStart = /(?<!\d)\d/g;
+	for (
+		let match = numberStart.exec(text);
+		match;
+		match = numberStart.exec(text)
+	) {
+		const barcode = readGroupedGtin(text, match.index);
+		if (barcode) barcodes.push(barcode);
+		numberStart.lastIndex =
+			barcode?.end ?? skipInvalidNumber(text, match.index) ?? match.index + 1;
+	}
+	return barcodes;
+};
+
+// A label may be followed by a colon, number sign or hyphen, and the barcode may open
+// with a quotation mark (UPC "7 13583 05 102 3").
+const BARCODE_LABEL_PATTERN =
+	/\b(?:(?:upc|gtin|ean)s?|bar\s*codes?)\b(?:\s*(?:codes?|no\.?|numbers?|#))?(?:\s*\([^)]{0,40}\))?\s*(?:[:#-]\s*)?(?:["\u201c\u201d]\s*)?/gi;
+
+// Only a labeled barcode counts: an unlabeled number in a notice could be an item
+// number, a lot or a phone number.
+const collectLabeledBarcodes = (text: string) => {
+	const identifiers: OfficialSafetyAlertIdentifier[] = [];
+	for (const label of text.matchAll(BARCODE_LABEL_PATTERN)) {
+		const type = /^(?:upc|bar)/i.test(label[0]) ? "upc" : "gtin";
+		for (const barcode of readGtinList(
+			text,
+			(label.index ?? 0) + label[0].length,
+		)) {
+			identifiers.push({
+				type,
+				normalizedValue: barcode.normalizedValue,
+				sourceText: barcode.sourceText,
+			});
+		}
+	}
+	return identifiers;
+};
+
 type FdaTableIdentifierColumn = "upc" | "gtin" | "lot_code" | "use_by_date";
 
 const normalizeTableHeader = (value: string) =>
@@ -214,13 +320,11 @@ const collectFdaTableIdentifiers = (detailHtml: string) => {
 				const values = splitStructuredTableCellValues(cells[columnIndex].html);
 				if (identifierType === "upc" || identifierType === "gtin") {
 					for (const value of values) {
-						for (const candidate of value.matchAll(/\d{8,14}/g)) {
-							const normalizedValue = normalizeGtin(candidate[0]);
-							if (!normalizedValue) continue;
+						for (const barcode of readGtinsInLabeledValue(value)) {
 							identifiers.push({
 								type: identifierType,
-								normalizedValue,
-								sourceText: candidate[0],
+								normalizedValue: barcode.normalizedValue,
+								sourceText: barcode.sourceText,
 							});
 						}
 					}
@@ -253,7 +357,8 @@ const collectFdaAnnouncementIdentifiers = (detailHtml: string) =>
 	]);
 
 const collectLabeledIdentifiers = (text: string) => {
-	const identifiers: OfficialSafetyAlertIdentifier[] = [];
+	const identifiers: OfficialSafetyAlertIdentifier[] =
+		collectLabeledBarcodes(text);
 	const genericIdentifierLabels = new Set([
 		"code",
 		"codes",
@@ -261,20 +366,6 @@ const collectLabeledIdentifiers = (text: string) => {
 		"numbers",
 		"information",
 	]);
-	for (const match of text.matchAll(
-		/\b(upc|gtin|ean|bar\s*codes?)(?:\s*(?:code|no\.?|number))?\s*[:#-]?\s*(\d{8,14}(?:(?:\s*[,;]\s*(?:and\s+)?|\s+and\s+)\d{8,14}){0,9})\b/gi,
-	)) {
-		const identifierType = /^(?:upc|bar)/i.test(match[1]) ? "upc" : "gtin";
-		for (const candidate of match[2].matchAll(/\d{8,14}/g)) {
-			const normalizedValue = normalizeGtin(candidate[0]);
-			if (!normalizedValue) continue;
-			identifiers.push({
-				type: identifierType,
-				normalizedValue,
-				sourceText: candidate[0],
-			});
-		}
-	}
 	for (const match of text.matchAll(
 		/\blot(?:\s+(?:code|no\.?|number))?\s*[:#-]?\s*([a-z0-9][a-z0-9-]{2,})\b/gi,
 	)) {
@@ -524,6 +615,9 @@ export const normalizeOpenFdaAlert = (
 				? [{ type: "upc" as const, normalizedValue, sourceText: upc }]
 				: [];
 		}),
+		// FDA usually prints a recall's UPC in the product description; lots and
+		// dates come only from the code information.
+		...collectLabeledBarcodes(productDescription),
 		...collectLabeledIdentifiers(codeInformation ?? ""),
 	]);
 	const terminatedAt = parseCompactDate(record.termination_date);
@@ -941,13 +1035,18 @@ const fetchOpenFdaEnforcementAlertPage = async (
 	pageSize: number,
 	apiKey?: string,
 ): Promise<SafetyAlertPage> => {
-	const cursorStartDate = asString(cursor.startDate);
+	const parserReplayRequired =
+		Number(cursor.openFdaEnforcementParserVersion) !==
+		OPEN_FDA_ENFORCEMENT_PARSER_VERSION;
+	const cursorStartDate = parserReplayRequired
+		? INITIAL_OPEN_FDA_START_DATE
+		: asString(cursor.startDate);
 	const startDate =
 		cursorStartDate ??
 		(lastSuccessfulAt
 			? subtractDays(lastSuccessfulAt, 7)
 			: INITIAL_OPEN_FDA_START_DATE);
-	const skip = Math.max(0, Number(cursor.skip) || 0);
+	const skip = parserReplayRequired ? 0 : Math.max(0, Number(cursor.skip) || 0);
 	const limit = Math.max(1, Math.min(pageSize, 1000));
 	const url = new URL(OPEN_FDA_ENFORCEMENT_URL);
 	url.searchParams.set("search", `report_date:[${startDate} TO 99991231]`);
@@ -975,10 +1074,16 @@ const fetchOpenFdaEnforcementAlertPage = async (
 		providerKey: "open-fda-food-enforcement",
 		alerts,
 		nextCursor: hasMore
-			? { startDate, skip: skip + limit, hasMore: true }
+			? {
+					startDate,
+					skip: skip + limit,
+					openFdaEnforcementParserVersion: OPEN_FDA_ENFORCEMENT_PARSER_VERSION,
+					hasMore: true,
+				}
 			: {
 					startDate: subtractDays(new Date().toISOString(), 7),
 					skip: 0,
+					openFdaEnforcementParserVersion: OPEN_FDA_ENFORCEMENT_PARSER_VERSION,
 					hasMore: false,
 				},
 		sourceUpdatedAt:
@@ -1202,6 +1307,7 @@ export const fetchOpenFdaAlertPage = async (
 			...(enforcementPage?.nextCursor ?? {
 				startDate: cursor.startDate,
 				skip: cursor.skip,
+				openFdaEnforcementParserVersion: cursor.openFdaEnforcementParserVersion,
 			}),
 			...(announcementPage?.nextCursor ?? {
 				fdaAnnouncementOffset: cursor.fdaAnnouncementOffset,

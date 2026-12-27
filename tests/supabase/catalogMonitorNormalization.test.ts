@@ -228,6 +228,124 @@ describe("official food safety alert normalization and matching", () => {
 		).toEqual([]);
 	});
 
+	describe("labeled barcodes in openFDA enforcement records", () => {
+		const barcodesIn = (productDescription: string, codeInformation?: string) =>
+			normalizeOpenFdaAlert({
+				recall_number: "F-0100-2027",
+				status: "Ongoing",
+				product_description: productDescription,
+				...(codeInformation ? { code_info: codeInformation } : {}),
+				report_date: "20261220",
+			})
+				?.identifiers.filter(({ type }) => type === "upc" || type === "gtin")
+				.map(({ normalizedValue }) => normalizedValue);
+
+		// Wording modeled on active openFDA recalls in production on December 27, 2026,
+		// when 715 of 1,358 named a barcode that was never stored.
+		it.each([
+			[
+				"spaced groups",
+				"Homestyle chicken salad, 12 oz. UPC 7 22515 91732 0 Ukrop's Homestyle Foods, LLC Richmond, VA 23230",
+				["00722515917320"],
+			],
+			[
+				"hyphenated groups",
+				"Juice, 64 fl oz. UPC: 6-82082-11215-6",
+				["00682082112156"],
+			],
+			[
+				"spaces and hyphens",
+				"1 gallon jugs, 4 per shipping case. UPC 8 50043-70646 5.",
+				["00850043706465"],
+			],
+			[
+				"a hyphen inside the number",
+				"Rice crackers UPC 80868-1931404, LOT NUMBER I24BI-01A",
+				["00808681931404"],
+			],
+			[
+				"a codes label",
+				"Granola bars, UPC Codes: 015747199269",
+				["00015747199269"],
+			],
+			[
+				"a size in parentheses",
+				"Rice, UPC (50oz): 747599662010",
+				["00747599662010"],
+			],
+			[
+				"a case count after the barcode",
+				"Chips UPC 028989101105 6 bags per case",
+				["00028989101105"],
+			],
+			[
+				"a list",
+				"Variety pack, UPCs 0 12345 67890 5, 012345678912 and 0-12345-67892-9",
+				["00012345678905", "00012345678912", "00012345678929"],
+			],
+			[
+				"a malformed entry earlier in the list",
+				"Chocolate cake, UPC 0001111019708, 0001111019721, 0001111006325 Use By 03/17/22",
+				["00001111006325", "00001111019721"],
+			],
+			[
+				"an item number before the barcode",
+				"Ice cream, Item UPC: 80358162,323900040151 Case UPC: 10323900043074",
+				["00323900040151", "10323900043074"],
+			],
+			[
+				"a quotation mark before the barcode",
+				'Salad kit, UPC"7 13583 05 102 3" Product is labeled with a 17 day shelf life',
+				["00713583051023"],
+			],
+		])(
+			"stores a barcode in the product description with %s",
+			(_, description, expected) => {
+				expect(barcodesIn(description)).toEqual(expected);
+			},
+		);
+
+		it.each([
+			["eleven digits", "Snack mix, UPC 79056992863"],
+			["eleven digits after a codes label", "Granola, UPC Codes:68061710001"],
+			["a code FDA printed with a digit missing", "Bread, UPC 0 72250 0081 0"],
+			["letters", "Popcorn, UPC MGF9810 & MGF23054"],
+			["too few digits", "Cookies, UPC 53126 Contains: Milk"],
+			["an invalid check digit", "Lettuce, UPC: 681131532999"],
+			["no barcode", "Peanuts, 11oz clear plastic container. UPC: None Item 4"],
+			["an unlabeled number", "Bread loaf, item 012345678905"],
+			["a phone number", "Call 1-800-555-1234 with barcode questions"],
+			["sixteen digits", "Gum, UPC 0123456789012345"],
+			// 1012345678905 fails its check digit; the valid 012345678905 inside it is
+			// not a barcode FDA printed.
+			["the middle of a misprinted code", "Bread, UPC 1 012345 678905"],
+		])("stores nothing for %s", (_, description) => {
+			expect(barcodesIn(description)).toEqual([]);
+		});
+
+		it("reads lots and dates only from the code information", () => {
+			const alert = normalizeOpenFdaAlert({
+				recall_number: "F-0101-2027",
+				status: "Ongoing",
+				product_description: "Peanut butter, Lot 4471, UPC 0 11110 12950 5",
+				code_info: "Lot PB-123",
+				report_date: "20261220",
+			});
+
+			expect(alert?.identifiers).toEqual([
+				expect.objectContaining({
+					type: "lot_code",
+					normalizedValue: "PB-123",
+				}),
+				expect.objectContaining({
+					type: "upc",
+					normalizedValue: "00011110129505",
+					sourceText: "0 11110 12950 5",
+				}),
+			]);
+		});
+	});
+
 	it("normalizes the current FSIS dataset fields without inventing identifiers", () => {
 		const alert = normalizeFsisAlert({
 			field_title:
@@ -571,6 +689,41 @@ describe("official food safety alert normalization and matching", () => {
 		expect(values).not.toContain("00681131532999");
 	});
 
+	it("reads UPCs that FDA recall pages print in spaced or hyphenated groups", () => {
+		const alert = normalizeFdaRecallAnnouncement(
+			feedItem("example-food-recall"),
+			recallPage(
+				{ productDescriptions: ["Breakfast wrap", "Baby spring mix"] },
+				// The Amy's Kitchen and organicgirl notices of December 2026. FDA's
+				// organicgirl page printed 0 95203 00124 0, whose check digit is wrong, so
+				// that row stores nothing; the first row carries the valid digit. The last
+				// row's 1 012345 678905 is invalid too, and the valid 012345678905 inside it
+				// is not read.
+				`
+				<p>Consumer Unit UPC : 0-42272-00807-0 Lot Code : 30I1626J</p>
+				<table>
+					<tr><th>Name of Product</th><th>UPC</th><th>Use-By Date</th></tr>
+					<tr><td>Baby Spring Mix</td><td>0 95203 00124 4<br>Located on the reverse side</td><td>Dec 21, 2026</td></tr>
+					<tr><td>Baby Spring Mix, 5 oz</td><td>0 95203 00124 0</td><td>Dec 21, 2026</td></tr>
+					<tr><td>Baby Spring Mix, 1 lb</td><td>1 012345 678905</td><td>Dec 21, 2026</td></tr>
+				</table>
+			`,
+			),
+		);
+
+		expect(
+			alert?.identifiers
+				.filter(({ type }) => type === "upc")
+				.map(({ normalizedValue, sourceText }) => [
+					normalizedValue,
+					sourceText,
+				]),
+		).toEqual([
+			["00042272008070", "0-42272-00807-0"],
+			["00095203001244", "0 95203 00124 4"],
+		]);
+	});
+
 	it("extracts the current FDA exact-barcode recall corpus and affected lots", () => {
 		const currentRecallFixtures = [
 			{
@@ -714,7 +867,7 @@ describe("official food safety alert normalization and matching", () => {
 			});
 			expect(page.nextCursor).toMatchObject({
 				fdaAnnouncementSweepComplete: true,
-				fdaAnnouncementParserVersion: 3,
+				fdaAnnouncementParserVersion: 4,
 				fdaAnnouncementEtag: '"taylor-fixture"',
 			});
 		} finally {
@@ -774,7 +927,7 @@ describe("official food safety alert normalization and matching", () => {
 			const page = await fetchOpenFdaAlertPage(
 				null,
 				{
-					fdaAnnouncementParserVersion: 3,
+					fdaAnnouncementParserVersion: 4,
 					fdaAnnouncementCutoffDate: "2026-08-01",
 				},
 				100,
@@ -839,7 +992,7 @@ describe("official food safety alert normalization and matching", () => {
 				"2026-08-25T00:00:00.000Z",
 				{
 					fdaAnnouncementSweepComplete: true,
-					fdaAnnouncementParserVersion: 2,
+					fdaAnnouncementParserVersion: 3,
 					fdaAnnouncementEtag: '"stale-fixture"',
 				},
 				100,
@@ -855,11 +1008,110 @@ describe("official food safety alert normalization and matching", () => {
 				}),
 			);
 			expect(page.nextCursor).toMatchObject({
-				fdaAnnouncementParserVersion: 3,
+				fdaAnnouncementParserVersion: 4,
 				fdaAnnouncementSweepComplete: true,
 			});
 		} finally {
 			vi.unstubAllGlobals();
+		}
+	});
+
+	it("reads every enforcement record again once after the enforcement parser changes", async () => {
+		const enforcementRequests: URL[] = [];
+		let enforcementAvailable = true;
+		const enforcementRecord = (index: number) => ({
+			recall_number: `F-02${index}-2021`,
+			status: "Terminated",
+			product_description: `Example snack ${index}, UPC 0 12345 67890 5`,
+			report_date: "20210105",
+		});
+		const fetchMock = vi.fn(async (input: string | URL | Request) => {
+			const url = String(input);
+			if (url.startsWith("https://api.fda.gov/food/enforcement.json")) {
+				if (!enforcementAvailable) throw new TypeError("network unavailable");
+				const request = new URL(url);
+				enforcementRequests.push(request);
+				const results =
+					request.searchParams.get("skip") === "0"
+						? [enforcementRecord(1), enforcementRecord(2)]
+						: [];
+				return new Response(JSON.stringify({ results }), { status: 200 });
+			}
+			if (url === FDA_RECALL_FEED_URL) {
+				return new Response(recallFeed([]), { status: 200 });
+			}
+			throw new TypeError("unexpected request");
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-27T08:00:00.000Z"));
+
+		try {
+			// A cursor saved before the enforcement parser had a version.
+			const first = await fetchOpenFdaAlertPage(
+				"2026-12-27T06:00:00.000Z",
+				{ startDate: "20261220", skip: 0 },
+				2,
+			);
+			expect(enforcementRequests[0].searchParams.get("search")).toBe(
+				"report_date:[20200101 TO 99991231]",
+			);
+			expect(enforcementRequests[0].searchParams.get("skip")).toBe("0");
+			expect(first.alerts[0].normalizedAlert.identifiers).toContainEqual(
+				expect.objectContaining({
+					type: "upc",
+					normalizedValue: "00012345678905",
+				}),
+			);
+			expect(first.nextCursor).toMatchObject({
+				startDate: "20200101",
+				skip: 2,
+				openFdaEnforcementParserVersion: 1,
+				hasMore: true,
+			});
+
+			// A failed enforcement read keeps the replay's place.
+			enforcementAvailable = false;
+			const failed = await fetchOpenFdaAlertPage(
+				"2026-12-27T06:00:00.000Z",
+				first.nextCursor,
+				2,
+			);
+			expect(failed.nextCursor).toMatchObject({
+				startDate: "20200101",
+				skip: 2,
+				openFdaEnforcementParserVersion: 1,
+			});
+
+			enforcementAvailable = true;
+			const last = await fetchOpenFdaAlertPage(
+				"2026-12-27T06:00:00.000Z",
+				failed.nextCursor,
+				2,
+			);
+			expect(enforcementRequests[1].searchParams.get("search")).toBe(
+				"report_date:[20200101 TO 99991231]",
+			);
+			expect(enforcementRequests[1].searchParams.get("skip")).toBe("2");
+			expect(last.nextCursor).toMatchObject({
+				startDate: "20261220",
+				skip: 0,
+				openFdaEnforcementParserVersion: 1,
+				hasMore: false,
+			});
+
+			// With the current version, the next run reads only the recent week.
+			await fetchOpenFdaAlertPage(
+				"2026-12-27T08:00:00.000Z",
+				last.nextCursor,
+				2,
+			);
+			expect(enforcementRequests[2].searchParams.get("search")).toBe(
+				"report_date:[20261220 TO 99991231]",
+			);
+		} finally {
+			vi.unstubAllGlobals();
+			vi.useRealTimers();
 		}
 	});
 
@@ -975,7 +1227,7 @@ describe("official food safety alert normalization and matching", () => {
 			}),
 		);
 		const cursor = {
-			fdaAnnouncementParserVersion: 3,
+			fdaAnnouncementParserVersion: 4,
 			fdaAnnouncementCutoffDate: "2026-08-01",
 			fdaAnnouncementOffset: 0,
 			fdaAnnouncementSweepComplete: false,
@@ -1043,7 +1295,7 @@ describe("official food safety alert normalization and matching", () => {
 			const first = await fetchOpenFdaAlertPage(
 				null,
 				{
-					fdaAnnouncementParserVersion: 3,
+					fdaAnnouncementParserVersion: 4,
 					fdaAnnouncementCutoffDate: "2026-08-01",
 				},
 				2,
