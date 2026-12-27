@@ -1,5 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchWithExternalRequestPolicy } from "$lib/server/http/externalRequest.server";
+import {
+	describeExternalRequestFailure,
+	fetchWithExternalRequestPolicy,
+	type ExternalRequestFailure,
+} from "$lib/server/http/externalRequest.server";
+
+const describeReportedFailures = (onAttemptFailure: {
+	mock: { calls: unknown[][] };
+}) =>
+	onAttemptFailure.mock.calls.map(([failure]) =>
+		describeExternalRequestFailure(failure as ExternalRequestFailure),
+	);
 
 describe("fetchWithExternalRequestPolicy", () => {
 	it("retries a short-lived GET failure once", async () => {
@@ -102,15 +113,148 @@ describe("fetchWithExternalRequestPolicy", () => {
 					);
 				}),
 		);
+		const onAttemptFailure = vi.fn();
 
 		await expect(
 			fetchWithExternalRequestPolicy("https://example.com", {
 				fetcher,
 				timeoutMilliseconds: 5,
 				maxAttempts: 1,
+				onAttemptFailure,
 				runtimeEnvironment: "production",
 			}),
 		).rejects.toThrow("External request timed out.");
+		expect(onAttemptFailure).toHaveBeenCalledOnce();
+		expect(onAttemptFailure).toHaveBeenCalledWith({
+			reason: "timeout",
+			timeoutMilliseconds: 5,
+		});
+		expect(describeReportedFailures(onAttemptFailure)).toEqual([
+			"no response within 5 ms",
+		]);
+	});
+
+	it("reports a refused response's status, Retry-After and rate-limit counts", async () => {
+		const fetcher = vi.fn().mockResolvedValue(
+			new Response(null, {
+				status: 429,
+				headers: {
+					"retry-after": "48226",
+					"x-ratelimit-limit": "10",
+					"x-ratelimit-remaining": "0",
+				},
+			}),
+		);
+		const onAttemptFailure = vi.fn();
+
+		await fetchWithExternalRequestPolicy(
+			"https://example.com/search?api_key=private-key&query=cherimoya",
+			{ fetcher, onAttemptFailure, runtimeEnvironment: "production" },
+		);
+
+		expect(onAttemptFailure).toHaveBeenCalledOnce();
+		expect(onAttemptFailure).toHaveBeenCalledWith({
+			reason: "status",
+			status: 429,
+			retryAfterSeconds: 48_226,
+			rateLimitLimit: 10,
+			rateLimitRemaining: 0,
+		});
+		expect(describeReportedFailures(onAttemptFailure)).toEqual([
+			"HTTP 429, Retry-After 48226 s, rate limit 10, 0 remaining",
+		]);
+	});
+
+	it("reports each failed attempt of a retried request, without headers it did not send", async () => {
+		const fetcher = vi
+			.fn()
+			.mockResolvedValueOnce(new Response(null, { status: 503 }))
+			.mockResolvedValueOnce(
+				new Response(null, {
+					status: 403,
+					headers: { "x-ratelimit-limit": "", "x-ratelimit-remaining": "a" },
+				}),
+			);
+		const onAttemptFailure = vi.fn();
+
+		const response = await fetchWithExternalRequestPolicy(
+			"https://example.com",
+			{
+				fetcher,
+				onAttemptFailure,
+				runtimeEnvironment: "production",
+				sleep: vi.fn().mockResolvedValue(undefined),
+			},
+		);
+
+		expect(response.status).toBe(403);
+		expect(describeReportedFailures(onAttemptFailure)).toEqual([
+			"HTTP 503",
+			"HTTP 403",
+		]);
+	});
+
+	it("reports a network failure by its error code, never its message", async () => {
+		const fetcher = vi
+			.fn()
+			.mockRejectedValueOnce(
+				new TypeError("fetch failed", {
+					cause: Object.assign(new Error("getaddrinfo ENOTFOUND example.com"), {
+						code: "ENOTFOUND",
+					}),
+				}),
+			)
+			.mockRejectedValueOnce(
+				new TypeError(
+					"Failed to parse URL from https://example.com/?api_key=private-key",
+				),
+			);
+		const onAttemptFailure = vi.fn();
+
+		await expect(
+			fetchWithExternalRequestPolicy("https://example.com", {
+				fetcher,
+				onAttemptFailure,
+				runtimeEnvironment: "production",
+				sleep: vi.fn().mockResolvedValue(undefined),
+			}),
+		).rejects.toThrow("Failed to parse URL");
+
+		expect(onAttemptFailure.mock.calls).toEqual([
+			[{ reason: "network", code: "ENOTFOUND" }],
+			[{ reason: "network", code: null }],
+		]);
+		expect(describeReportedFailures(onAttemptFailure)).toEqual([
+			"network error ENOTFOUND",
+			"network error",
+		]);
+	});
+
+	it("reports a request its caller cancelled as cancelled", async () => {
+		const caller = new AbortController();
+		const fetcher = vi.fn(
+			(_: RequestInfo | URL, init?: RequestInit) =>
+				new Promise<Response>((_, reject) => {
+					init?.signal?.addEventListener("abort", () =>
+						reject(init.signal?.reason),
+					);
+					caller.abort(new Error("The caller stopped waiting."));
+				}),
+		);
+		const onAttemptFailure = vi.fn();
+
+		await expect(
+			fetchWithExternalRequestPolicy("https://example.com", {
+				fetcher,
+				signal: caller.signal,
+				onAttemptFailure,
+				runtimeEnvironment: "production",
+			}),
+		).rejects.toThrow("The caller stopped waiting.");
+		expect(fetcher).toHaveBeenCalledOnce();
+		expect(describeReportedFailures(onAttemptFailure)).toEqual([
+			"cancelled by the caller",
+		]);
 	});
 
 	it.each(["local", "test", "rehearsal"] as const)(
