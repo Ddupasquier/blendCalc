@@ -70,7 +70,7 @@
 <PrivilegedToolWorkspaceView
 	bind:scrollContainer
 	id="profile-catalog-review-product-view"
-	title="Product readiness"
+	title="Product review"
 	subtitle="Review this product's current evidence, conflicts, and correction needs."
 	informationKey="catalog-review-work"
 	guide={{

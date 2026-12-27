@@ -51,13 +51,10 @@
 	const headerVisibility = createScrollAwareHeaderVisibilityController({
 		isEnabled: () => activeSettingsRoute === null,
 	});
+	// Admin record pages open over Profile and have their own titles too.
 	const documentTitle = $derived(
 		formatDocumentTitle(
-			activeSettingsRoute
-				? getProfileSettingsRouteTitle(
-						getProfileSettingsRouteHref(activeSettingsRoute),
-					)
-				: "Profile",
+			getProfileSettingsRouteTitle(activeProfileRouteUrl.pathname),
 		),
 	);
 

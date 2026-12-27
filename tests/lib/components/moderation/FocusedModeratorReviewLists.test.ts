@@ -48,7 +48,7 @@ const productSubmission = {
 	labelObservedAt: "2026-08-20T10:00:00.000Z",
 	labelObservedDate: "2026-08-20",
 	updateReview: null,
-	nutrients: [{ name: "Protein", value: 8, unit: "g" }],
+	nutrients: [{ name: "Protein", amount: "8 g" }],
 } satisfies ProductSubmissionReviewListProps["submissions"][number];
 
 const matchedRecordSubmission = {
@@ -70,9 +70,9 @@ const matchedRecordSubmission = {
 		differences: [
 			{
 				field: "nutrient:1008",
-				label: "Energy",
-				recordValue: "40 KCAL",
-				sharedValue: "10 KCAL",
+				label: "Calories",
+				recordValue: "40 kcal",
+				sharedValue: "10 kcal",
 			},
 		],
 	},
@@ -212,7 +212,7 @@ describe("focused moderator review lists", () => {
 		expect(
 			screen.getByText("Name", { selector: "dt" }).nextElementSibling,
 		).toHaveTextContent("Yuzu Extract");
-		expect(screen.getByText("40 KCAL → 10 KCAL")).toBeVisible();
+		expect(screen.getByText("40 kcal → 10 kcal")).toBeVisible();
 		expect(
 			screen.getByRole("link", { name: "Open the record on Open Food Facts" }),
 		).toHaveAttribute(
@@ -287,6 +287,7 @@ describe("focused moderator review lists", () => {
 				image: {
 					id: "image-1",
 					name: "Package",
+					category: "Snacks",
 					imageUrl: "https://example.test/front.jpg",
 					source: "community-reviewed",
 					sourceReference: null,

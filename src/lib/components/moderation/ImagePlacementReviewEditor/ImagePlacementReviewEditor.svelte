@@ -64,6 +64,7 @@
 			imageUrl={image.imageUrl}
 			alt={`Shared image for ${image.name}`}
 			foodName={image.name}
+			category={image.category}
 			value={draft}
 			editable={!busy && !disabled}
 			onChange={(value) => (draft = value)}

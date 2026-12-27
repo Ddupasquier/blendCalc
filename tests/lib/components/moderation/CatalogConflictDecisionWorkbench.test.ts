@@ -24,8 +24,9 @@ const handoff = {
 				amountPer100g: 59,
 				unit: "mg",
 				observedAt: "2026-08-01T12:00:00Z",
-				sourceType: "government_dataset",
-				sourceUrl: "https://fdc.nal.usda.gov/",
+				recordedAt: "2026-08-01T12:05:00Z",
+				sourceType: "external_api",
+				recordUrl: "https://fdc.nal.usda.gov/food-details/373595/nutrients",
 				redistributionAllowed: true,
 			},
 			evidence: [
@@ -39,8 +40,9 @@ const handoff = {
 					amountPer100g: 40,
 					unit: "mg",
 					observedAt: "2026-08-02T12:00:00Z",
-					sourceType: "community_database",
-					sourceUrl: "https://world.openfoodfacts.org/",
+					recordedAt: "2026-08-02T12:05:00Z",
+					sourceType: "external_api",
+					recordUrl: "https://world.openfoodfacts.org/product/0000000772914",
 					redistributionAllowed: true,
 				},
 			],
@@ -65,6 +67,81 @@ describe("CatalogConflictDecisionWorkbench", () => {
 		expect(screen.getByText("-19 mg (-32.2%)")).toBeVisible();
 		expect(screen.getByText("Aug 2, 2026")).toBeVisible();
 		expect(screen.getAllByText("Allowed")).toHaveLength(2);
+	});
+
+	it("names the stored source's type and links each provider record", () => {
+		render(CatalogConflictDecisionWorkbench, {
+			props: { productId: "product-id", handoff },
+		});
+
+		expect(screen.getByText("Provider API")).toBeVisible();
+		expect(
+			screen.getByRole("link", {
+				name: "Open the USDA FoodData Central record",
+			}),
+		).toHaveAttribute(
+			"href",
+			"https://fdc.nal.usda.gov/food-details/373595/nutrients",
+		);
+		expect(
+			screen.getByRole("link", { name: "Open the Open Food Facts record" }),
+		).toHaveAttribute(
+			"href",
+			"https://world.openfoodfacts.org/product/0000000772914",
+		);
+	});
+
+	it("rounds stored floats, reads equal values as the same, and dates an undated value by when it was recorded", () => {
+		const finding = handoff.findings[0];
+		render(CatalogConflictDecisionWorkbench, {
+			props: {
+				productId: "product-id",
+				handoff: {
+					...handoff,
+					servingWeightGrams: 28,
+					findings: [
+						{
+							...finding,
+							currentValue: {
+								...finding.currentValue,
+								value: "3.6 g · per 100 g",
+								amountPer100g: 3.6,
+								unit: "g",
+							},
+							evidence: [
+								{
+									...finding.evidence[0],
+									value: "3.6 g · per 100 g",
+									amountPer100g: 3.600000000000001,
+									unit: "g",
+									observedAt: null,
+									recordedAt: "2026-07-30T13:10:00Z",
+									recordUrl: null,
+								},
+								{
+									...finding.evidence[0],
+									index: 1,
+									value: "3.601 g · per 100 g",
+									amountPer100g: 3.601,
+									unit: "g",
+								},
+							],
+						},
+					],
+				},
+			},
+		});
+
+		expect(screen.getByText("Same as the stored value")).toBeVisible();
+		expect(screen.getByText("+0.001 g")).toBeVisible();
+		// 3.601 g per 100 g also rounds to 1.008 g in a 28 g serving.
+		expect(screen.getAllByText("1.008 g per 28 g serving")).toHaveLength(3);
+		expect(screen.getByText("Recorded")).toBeVisible();
+		expect(screen.getByText("Jul 30, 2026")).toBeVisible();
+		expect(screen.queryByText("Date not recorded")).not.toBeInTheDocument();
+		expect(
+			screen.getAllByRole("link", { name: "Open the Open Food Facts record" }),
+		).toHaveLength(1);
 	});
 
 	it("explains all four terminal outcomes and enables one finish action only after a complete note", async () => {

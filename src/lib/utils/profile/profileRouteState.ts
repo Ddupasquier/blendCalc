@@ -33,17 +33,63 @@ const PROFILE_SETTINGS_ROUTE_TITLES: Record<ProfileSettingsRoute, string> = {
 	[PROFILE_SETTINGS_ROUTES.foodPreferences]: "Food Preferences",
 	[PROFILE_SETTINGS_ROUTES.downloadAccountData]: "Download Account Data",
 	[PROFILE_SETTINGS_ROUTES.deleteAccountData]: "Delete Account Data",
-	[PROFILE_SETTINGS_ROUTES.privilegedTools]: "Privileged Tools",
-	[PROFILE_SETTINGS_ROUTES.privilegedProductSubmissions]: "Product Submissions",
+	// Admin pages use their sentence-case headings as titles.
+	[PROFILE_SETTINGS_ROUTES.privilegedTools]: "Privileged tools",
+	[PROFILE_SETTINGS_ROUTES.privilegedProductSubmissions]: "Product submissions",
 	[PROFILE_SETTINGS_ROUTES.privilegedFoodWarningReports]:
-		"Food Warning Reports",
-	[PROFILE_SETTINGS_ROUTES.privilegedProfileImages]: "Profile Image Reviews",
-	[PROFILE_SETTINGS_ROUTES.privilegedImagePlacement]: "Food Image Placement",
-	[PROFILE_SETTINGS_ROUTES.privilegedAccountAccess]: "Account Access",
-	[PROFILE_SETTINGS_ROUTES.privilegedCatalogReviewWork]: "Catalog Review Work",
-	[PROFILE_SETTINGS_ROUTES.privilegedDataOperations]: "Data Operations",
+		"Food warning reports",
+	[PROFILE_SETTINGS_ROUTES.privilegedProfileImages]: "Profile images",
+	[PROFILE_SETTINGS_ROUTES.privilegedImagePlacement]: "Food image placement",
+	[PROFILE_SETTINGS_ROUTES.privilegedAccountAccess]: "Account access",
+	[PROFILE_SETTINGS_ROUTES.privilegedCatalogReviewWork]: "Catalog review work",
+	[PROFILE_SETTINGS_ROUTES.privilegedDataOperations]: "Data operations",
 	[PROFILE_SETTINGS_ROUTES.privilegedCatalogDataHealthCompatibility]:
-		"Data Operations",
+		"Data operations",
+};
+
+/** Admin pages one level below a workspace, each with its record id last. */
+const PRIVILEGED_RECORD_ROUTE_TITLES: ReadonlyArray<{
+	workspace: ProfileSettingsRoute;
+	segment: string;
+	title: string;
+}> = [
+	{
+		workspace: PROFILE_SETTINGS_ROUTES.privilegedCatalogReviewWork,
+		segment: "products",
+		title: "Product review",
+	},
+	{
+		workspace: PROFILE_SETTINGS_ROUTES.privilegedDataOperations,
+		segment: "products",
+		title: "Product readiness",
+	},
+	{
+		workspace: PROFILE_SETTINGS_ROUTES.privilegedDataOperations,
+		segment: "nutrient-mappings",
+		title: "Review nutrient mapping",
+	},
+	{
+		workspace: PROFILE_SETTINGS_ROUTES.privilegedDataOperations,
+		segment: "datasets",
+		title: "Record dataset evidence",
+	},
+	{
+		workspace: PROFILE_SETTINGS_ROUTES.privilegedFoodWarningReports,
+		segment: "follow-ups",
+		title: "Warning follow-up",
+	},
+];
+
+const getPrivilegedRecordRouteTitle = (pathname: string) => {
+	const segments = pathname.split("/").filter(Boolean).slice(1);
+	if (segments.length < 3) return null;
+	const workspace = segments.slice(0, -2).join("/");
+	const segment = segments.at(-2);
+	return (
+		PRIVILEGED_RECORD_ROUTE_TITLES.find(
+			(route) => route.workspace === workspace && route.segment === segment,
+		)?.title ?? null
+	);
 };
 
 export const getProfileSettingsRoute = (
@@ -65,5 +111,5 @@ export const getProfileSettingsRouteTitle = (pathname: string) => {
 	const settingsRoute = getProfileSettingsRoute(pathname);
 	return settingsRoute
 		? PROFILE_SETTINGS_ROUTE_TITLES[settingsRoute]
-		: "Profile";
+		: (getPrivilegedRecordRouteTitle(pathname) ?? "Profile");
 };

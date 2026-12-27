@@ -37,6 +37,7 @@
 				imageUrl={image.imageUrl}
 				alt={`Current image for ${image.name}`}
 				foodName={image.name}
+				category={image.category}
 				value={image.placement}
 			/>
 			<AssetAttribution
@@ -90,6 +91,7 @@
 						imageUrl={image.imageUrl}
 						alt={`Suggested placement for ${image.name}`}
 						foodName={image.name}
+						category={image.category}
 						value={suggestion.placement}
 					/>
 					<form method="POST" action="?/review" use:enhance={submitReview}>
@@ -175,6 +177,7 @@
 								imageUrl={image.imageUrl}
 								alt={`Previous placement before revision ${entry.revision}`}
 								foodName={image.name}
+								category={image.category}
 								value={entry.previous}
 							/>
 							<form method="POST" action="?/review" use:enhance={submitReview}>

@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from "./$types";
 import { requireModeratorPermission } from "$lib/server/moderation/moderationAccess.server";
 import { throwAppError } from "$lib/server/errors/appError.server";
 import { readLimitedFormData } from "$lib/server/security/requestBody.server";
+import { nameImagePlacementReviewImages } from "$lib/server/moderation/imagePlacementReview.server";
 import type { Json } from "$lib/types/database.types";
 import type { ImagePlacementReviewWorkspace } from "$lib/utils/moderation/imagePlacementReview";
 
@@ -19,7 +20,20 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		{ p_image_id: imageId ?? undefined },
 	);
 	if (error || !data) throwAppError(503, "IMAGE_PLACEMENT_SAVE_UNCONFIRMED");
-	return { workspace: data as unknown as ImagePlacementReviewWorkspace };
+	const workspace = data as unknown as Omit<
+		ImagePlacementReviewWorkspace,
+		"images"
+	> & {
+		images: Array<
+			Omit<ImagePlacementReviewWorkspace["images"][number], "category">
+		>;
+	};
+	return {
+		workspace: {
+			...workspace,
+			images: await nameImagePlacementReviewImages(workspace.images),
+		} satisfies ImagePlacementReviewWorkspace,
+	};
 };
 
 export const actions: Actions = {

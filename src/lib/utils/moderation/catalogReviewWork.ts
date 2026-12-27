@@ -154,13 +154,31 @@ const parseProviderChange = (value: unknown, index: number) => {
 
 const MAX_EVIDENCE_VALUE_LENGTH = 240;
 
+// Reviewers compare values at label precision, not stored float precision.
+// Evidence numbers include record IDs, so digits are never grouped.
+const CATALOG_REVIEW_NUMBER_FORMAT = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 3,
+	useGrouping: false,
+});
+/** Below this size a value rounds to zero at the review precision. */
+const CATALOG_REVIEW_ZERO_BOUND = 0.0005;
+
+/**
+ * A number rounded for review, such as 3.6 for 3.600000000000001. A value that
+ * rounds to zero reads "0", never "-0".
+ */
+export const formatCatalogReviewNumber = (value: number) =>
+	CATALOG_REVIEW_NUMBER_FORMAT.format(
+		Math.abs(value) < CATALOG_REVIEW_ZERO_BOUND ? 0 : value,
+	);
+
 export const formatCatalogEvidenceValue = (value: unknown): string => {
 	if (value === null || value === undefined || value === "")
 		return "Not reported";
 	if (typeof value === "string")
 		return value.slice(0, MAX_EVIDENCE_VALUE_LENGTH);
-	if (typeof value === "number" || typeof value === "boolean")
-		return String(value);
+	if (typeof value === "number") return formatCatalogReviewNumber(value);
+	if (typeof value === "boolean") return String(value);
 	if (Array.isArray(value)) {
 		const formatted = value.map(formatCatalogEvidenceValue).join(", ");
 		return formatted.slice(0, MAX_EVIDENCE_VALUE_LENGTH);

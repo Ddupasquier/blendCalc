@@ -375,9 +375,7 @@
 					<ul class="product-submission-review__nutrition">
 						{#each submission.nutrients as nutrient}
 							<li>
-								<span>{nutrient.name}</span><strong
-									>{nutrient.value} {nutrient.unit}</strong
-								>
+								<span>{nutrient.name}</span><strong>{nutrient.amount}</strong>
 							</li>
 						{/each}
 					</ul>

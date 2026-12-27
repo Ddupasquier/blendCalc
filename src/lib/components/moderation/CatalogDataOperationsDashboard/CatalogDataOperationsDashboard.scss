@@ -233,6 +233,13 @@
 	overflow-wrap: anywhere;
 }
 
+/* A barcode is one record number: it stays whole, and the product name beside
+   it wraps instead. */
+.catalog-data-operations__issue-record .catalog-data-operations__barcode {
+	flex: none;
+	overflow-wrap: normal;
+}
+
 @media (min-width: $app-breakpoint-privileged-desktop) {
 	.catalog-data-operations__sections {
 		grid-template-columns: repeat(

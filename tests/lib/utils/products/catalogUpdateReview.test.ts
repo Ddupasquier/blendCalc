@@ -5,6 +5,7 @@ import {
 	createCatalogUpdateSourceCheck,
 	createCatalogUpdateSummary,
 	formatCatalogChangeValue,
+	getCatalogChangeLabel,
 	readCatalogUpdateSummary,
 } from "$lib/utils/products/catalogUpdateReview";
 import { PRODUCT_RESOLUTION_POLICY_FIXTURE } from "../../../fixtures/productResolutionPolicy";
@@ -90,7 +91,7 @@ describe("catalog update review", () => {
 		});
 		expect(
 			formatCatalogChangeValue(summary.changes[0]?.submittedValue ?? null),
-		).toBe("50 KCAL");
+		).toBe("50 kcal");
 	});
 
 	it("shows compared values at label precision", () => {
@@ -100,9 +101,46 @@ describe("catalog update review", () => {
 				unit: "G",
 				basis: "mass",
 			}),
-		).toBe("76.19 G");
+		).toBe("76.19 g");
+		// Provider unit codes read as a label prints them.
+		expect(
+			formatCatalogChangeValue({ value: 2.5, unit: "UG", basis: "mass" }),
+		).toBe("2.5 mcg");
 		expect(formatCatalogChangeValue(21.333333)).toBe("21.33");
 		expect(formatCatalogChangeValue(1786)).toBe("1786");
 		expect(formatCatalogChangeValue("")).toBe("Not reported");
+	});
+
+	it("names nutrient change lines by their label names and keeps other labels", () => {
+		const nutrientNames = new Map([
+			[1004, "Total Fat"],
+			[1093, "Sodium"],
+		]);
+
+		expect(
+			getCatalogChangeLabel(
+				{ field: "nutrient:1004", label: "Total lipid (fat)" },
+				nutrientNames,
+			),
+		).toBe("Total Fat");
+		expect(
+			getCatalogChangeLabel(
+				{ field: "nutrient:1093", label: "Sodium, Na" },
+				nutrientNames,
+			),
+		).toBe("Sodium");
+		// A nutrient without a definition keeps the name it arrived with.
+		expect(
+			getCatalogChangeLabel(
+				{ field: "nutrient:9999", label: "Provider nutrient" },
+				nutrientNames,
+			),
+		).toBe("Provider nutrient");
+		expect(
+			getCatalogChangeLabel(
+				{ field: "servingWeightGrams", label: "Serving weight" },
+				nutrientNames,
+			),
+		).toBe("Serving weight");
 	});
 });
