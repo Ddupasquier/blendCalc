@@ -153,6 +153,8 @@ export const findCanonicalNutrientCandidate = ({
 		.sort(
 			(left, right) =>
 				right.score - left.score ||
+				Number(right.nameMatchKind === "exact-name") -
+					Number(left.nameMatchKind === "exact-name") ||
 				Number(right.preferred) - Number(left.preferred) ||
 				right.observationCount - left.observationCount,
 		);
@@ -160,7 +162,13 @@ export const findCanonicalNutrientCandidate = ({
 	const best = candidates[0];
 	const second = candidates[1];
 	if (!best || best.score < 0.7) return null;
-	if (second && best.score - second.score < 0.025 && best.score < 0.98)
+	// Near-equal scores are ambiguous even at the top of the scale: stripping a
+	// parenthetical makes "Vitamin K (Menaquinone-4)" score like "Vitamin K". Only a
+	// unique exact-name match settles such a tie.
+	const bestIsUniqueExactName =
+		best.nameMatchKind === "exact-name" &&
+		second?.nameMatchKind !== "exact-name";
+	if (second && best.score - second.score < 0.025 && !bestIsUniqueExactName)
 		return null;
 	return best;
 };

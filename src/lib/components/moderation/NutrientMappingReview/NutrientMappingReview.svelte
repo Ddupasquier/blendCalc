@@ -8,6 +8,7 @@
 	import SelectField from "$lib/components/common/forms/SelectField/SelectField.svelte";
 	import TextField from "$lib/components/common/forms/TextField/TextField.svelte";
 	import CompatibleNutrientPicker from "$lib/components/moderation/CompatibleNutrientPicker/CompatibleNutrientPicker.svelte";
+	import { getIdenticalSuggestedNutrient } from "$lib/utils/moderation/nutrientMappingReview";
 	import type { NutrientMappingReviewProps } from "./types";
 
 	let { workspace, form = null }: NutrientMappingReviewProps = $props();
@@ -18,15 +19,24 @@
 	let evidenceReference = $state("");
 	let reviewNote = $state("");
 
+	const numberFormatter = new Intl.NumberFormat();
+	const suggestedNutrient = $derived(
+		getIdenticalSuggestedNutrient(workspace.mapping),
+	);
+	const suggestionIsCompatible = $derived(
+		suggestedNutrient !== null &&
+			workspace.compatibleNutrients.some(
+				(nutrient) => nutrient.nutrientId === suggestedNutrient.nutrientId,
+			),
+	);
+
 	$effect(() => {
 		if (workspace.mapping.id === initializedMappingId) return;
 		initializedMappingId = workspace.mapping.id;
-		selectedNutrientId = workspace.compatibleNutrients.some(
-			(nutrient) =>
-				nutrient.nutrientId === workspace.mapping.currentNutrient.nutrientId,
-		)
-			? String(workspace.mapping.currentNutrient.nutrientId)
-			: "";
+		selectedNutrientId =
+			suggestedNutrient && suggestionIsCompatible
+				? String(suggestedNutrient.nutrientId)
+				: "";
 		outcome = "";
 		evidenceReference = "";
 		reviewNote = "";
@@ -34,15 +44,6 @@
 
 	const resolved = $derived(
 		workspace.mapping.reviewStatus !== "pending_review",
-	);
-	const confidencePercent = $derived(
-		`${Math.round(workspace.mapping.confidence * 100)}%`,
-	);
-	const currentSuggestionIsCompatible = $derived(
-		workspace.compatibleNutrients.some(
-			(nutrient) =>
-				nutrient.nutrientId === workspace.mapping.currentNutrient.nutrientId,
-		),
 	);
 	const setOutcome = (value: string) => {
 		if (value !== "approved" && value !== "excluded") return;
@@ -99,33 +100,35 @@
 			</div>
 			<div>
 				<dt>Suggested nutrient</dt>
-				<dd>{workspace.mapping.currentNutrient.nutrientName}</dd>
+				<dd>{suggestedNutrient?.nutrientName ?? "No matching nutrient"}</dd>
 			</div>
 			<div>
-				<dt>Suggestion confidence</dt>
-				<dd>{confidencePercent}</dd>
-			</div>
-			<div>
-				<dt>Observations</dt>
-				<dd>{workspace.mapping.observationCount}</dd>
+				<dt>Seen in product lookups</dt>
+				<dd>{numberFormatter.format(workspace.mapping.observationCount)}</dd>
 			</div>
 		</dl>
 	</article>
 
 	<CollapsibleSection title="Why this needs review" surface="panel">
 		<div class="nutrient-mapping-review__explanation">
-			{#if workspace.mapping.mappingMethod === "db_reviewed_api_key_match" && !currentSuggestionIsCompatible}
+			{#if workspace.mapping.mappingMethod === "db_reviewed_api_key_match" && !suggestionIsCompatible}
 				<p>
 					The provider key has an exact reviewed identity, but its reported
 					{workspace.mapping.sourceUnitName} unit does not have a reviewed path to
 					{workspace.mapping.currentNutrient.defaultUnitName}. It stays disabled
 					until that nutrient-specific conversion is reviewed.
 				</p>
+			{:else if suggestedNutrient}
+				<p>
+					The provider's name matches {suggestedNutrient.nutrientName}, but the
+					provider key is not an exact reviewed identity. It stays disabled
+					until evidence confirms what it represents.
+				</p>
 			{:else}
 				<p>
-					blendCalc found a possible match, but the provider key is not an exact
-					reviewed identity. It stays disabled until evidence confirms what it
-					represents.
+					No blendCalc nutrient has this provider's name. It stays disabled
+					until evidence confirms which nutrient it represents, or it is
+					excluded.
 				</p>
 			{/if}
 			{#if workspace.mapping.candidateReason}
@@ -207,17 +210,17 @@
 						label: "Exclude — evidence does not prove this match",
 					},
 				]}
-				helper="The suggested nutrient and confidence are clues, not approval evidence."
+				helper="A suggested nutrient is a clue, not approval evidence."
 				disabled={pending}
 				required
 			/>
 
 			{#if outcome === "approved"}
-				{#if !currentSuggestionIsCompatible}
+				{#if suggestedNutrient && !suggestionIsCompatible}
 					<StatusMessage
 						tone="warning"
 						title="The suggested nutrient is not selectable yet"
-						message={`There is no reviewed ${workspace.mapping.sourceUnitName}-to-${workspace.mapping.currentNutrient.defaultUnitName} unit path for ${workspace.mapping.currentNutrient.nutrientName}. Choose another compatible nutrient only if the evidence proves it, or change the decision to Exclude.`}
+						message={`There is no reviewed ${workspace.mapping.sourceUnitName}-to-${suggestedNutrient.defaultUnitName} unit path for ${suggestedNutrient.nutrientName}. Choose another compatible nutrient only if the evidence proves it, or change the decision to Exclude.`}
 					/>
 				{/if}
 				<CompatibleNutrientPicker
