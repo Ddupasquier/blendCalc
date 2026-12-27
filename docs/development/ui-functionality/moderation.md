@@ -37,7 +37,10 @@ The landing page is the sole home for cross-workspace diagnostics. Data operator
 the active shared-catalog total, public blendCalcAPI v1 total, shared-catalog-only total,
 API publication coverage, monitoring status, source activity, dataset/licence state,
 policy coverage, and broad diagnostic matches there. These signals never inflate action
-badges and are not repeated inside focused workspaces.
+badges and are not repeated inside focused workspaces. Publication-readiness,
+nutrient-identity and revision-audit matches count every matching item, not only the
+listed rows; when a list is shorter than its count, the section says "Showing the first
+N of M."
 
 Automated catalog monitoring lists each official recall feed with its last success and
 its failed checks over the summary's seven-day window. A feed without a successful check
@@ -470,12 +473,16 @@ instead of displaying a generic product-information fallback.
 
 Nutrient mapping gaps use a separate path-backed nested right sheet at
 `/profile/privileged-tools/data-operations/nutrient-mappings/[mappingId]`. The summary
-links only disabled candidates that are genuinely waiting for evidence. The sheet keeps
-source identity and the current suggestion visible, puts explanatory evidence in a
-closed shared disclosure, and uses the reusable searchable/select controls to offer
-only database-returned nutrients with a reviewed compatible unit path. Approve requires
-an evidence reference and review note; exclude requires a review note. Resolved work is
-read-only and no longer appears in the summary queue.
-The outcome starts unselected; the suggested nutrient and confidence are explicitly
-described as clues rather than approval evidence, and the action remains unavailable
-until the selected path is complete.
+links only disabled candidates that are genuinely waiting for evidence and that a
+product lookup has used. The sheet keeps source identity visible with how many product
+lookups reported the key. It names a suggested nutrient only when that nutrient is the
+same identity, either an exact reviewed provider key or a nutrient with the provider's
+own name, and otherwise reads "No matching nutrient"; it shows no confidence
+percentage. It puts explanatory evidence in a closed shared disclosure and uses the
+reusable searchable/select controls to offer only database-returned nutrients with a
+reviewed compatible unit path. Approve requires an evidence reference and review note;
+exclude requires a review note. Resolved work is read-only and no longer appears in the
+summary queue.
+The outcome starts unselected and only an identical, compatible suggestion is
+preselected. A suggestion is described as a clue rather than approval evidence, and the
+action remains unavailable until the selected path is complete.

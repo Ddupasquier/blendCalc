@@ -7,6 +7,7 @@ type CatalogDataOperationsOverview = {
 	pendingProductSubmissions: number;
 	pendingCompatibilityReports: number;
 	pendingPreferenceMappings: number;
+	publicationReadinessGaps: number;
 	nutrientMappingReviewGaps: number;
 	revisionHistoryGaps: number;
 	datasetReviewGaps: number;
@@ -200,6 +201,10 @@ const parseOverview = (value: unknown): CatalogDataOperationsOverview => {
 		pendingPreferenceMappings: readNumber(
 			row.pendingPreferenceMappings,
 			"overview.pendingPreferenceMappings",
+		),
+		publicationReadinessGaps: readNumber(
+			row.publicationReadinessGaps,
+			"overview.publicationReadinessGaps",
 		),
 		nutrientMappingReviewGaps: readNumber(
 			row.nutrientMappingReviewGaps,

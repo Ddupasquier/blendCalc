@@ -46,7 +46,43 @@ describe("CatalogDataOperationsDashboard", () => {
 			"href",
 			"/profile/privileged-tools/data-operations/products/product-id",
 		);
-		expect(screen.getAllByText("1 match").length).toBeGreaterThanOrEqual(3);
+		const nutrientIdentity = within(
+			screen.getByText("Nutrient identity").closest("article") as HTMLElement,
+		);
+		expect(nutrientIdentity.getByText("5 matches")).toBeVisible();
+		const revisionAudit = within(
+			screen
+				.getByText("Historical revision audit")
+				.closest("article") as HTMLElement,
+		);
+		expect(revisionAudit.getByText("6 matches")).toBeVisible();
+		const publicationReadiness = within(
+			screen
+				.getByText("Publication readiness")
+				.closest("article") as HTMLElement,
+		);
+		expect(publicationReadiness.getByText("1 match")).toBeVisible();
+
+		const mappingSection = screen
+			.getByText("Nutrient mapping gaps")
+			.closest("details") as HTMLElement;
+		expect(within(mappingSection).getByText("5 matches")).toBeInTheDocument();
+		expect(
+			within(mappingSection).getByText("Showing the first 1 of 5."),
+		).toBeInTheDocument();
+		const revisionSection = screen
+			.getByText("Revision history gaps")
+			.closest("details") as HTMLElement;
+		expect(
+			within(revisionSection).getByText("Showing the first 1 of 6."),
+		).toBeInTheDocument();
+		const publicationSection = screen
+			.getByText("blendCalcAPI publication gaps")
+			.closest("details") as HTMLElement;
+		expect(within(publicationSection).getByText("1 match")).toBeInTheDocument();
+		expect(
+			within(publicationSection).queryByText(/Showing the first/u),
+		).not.toBeInTheDocument();
 		expect(screen.getByText("1 source")).toBeVisible();
 		expect(screen.getByText("1 dataset")).toBeVisible();
 		const monitoringSection = screen

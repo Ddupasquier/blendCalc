@@ -400,10 +400,13 @@ provider key and unit. A taxonomy candidate no product uses stays pending outsid
 queue. Exact provider IDs, reviewed source keys, and approved dataset identities
 continue automatically and never enter the queue.
 
-The focused right sheet shows the source key, source unit, current suggestion,
-confidence, the number of product lookups that reported the key, and why the
-candidate is uncertain. Approval requires a
-canonical nutrient selected from the database-filtered compatible-unit set, an evidence
+The focused right sheet shows the source key, source unit, the number of product
+lookups that reported the key, and why the candidate is uncertain. It names the
+suggested nutrient only when the suggestion is the same identity, either an exact
+reviewed provider key or a nutrient with the provider's own name; otherwise it says no
+nutrient matches. Stored similarity scores are never shown as confidence. Approval
+requires a canonical nutrient selected from the database-filtered compatible-unit set,
+an evidence
 reference, and an internal note. Exclusion requires a note and keeps the candidate
 disabled. Both outcomes create an immutable private decision and immediately remove the
 mapping from unresolved data-health work. They do not rewrite older nutrient facts;

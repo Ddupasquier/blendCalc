@@ -20,7 +20,6 @@ export type NutrientMappingReviewWorkspace = {
 		sourceNutrientName: string | null;
 		sourceUnitName: string;
 		mappingMethod: string;
-		confidence: number;
 		observationCount: number;
 		reviewStatus: string;
 		reviewReference: string | null;
@@ -152,7 +151,6 @@ export const parseNutrientMappingReviewWorkspace = (
 				"mapping.sourceUnitName",
 			),
 			mappingMethod: readString(mapping.mappingMethod, "mapping.mappingMethod"),
-			confidence: readNumber(mapping.confidence, "mapping.confidence"),
 			observationCount: readInteger(
 				mapping.observationCount,
 				"mapping.observationCount",
@@ -205,6 +203,32 @@ export const parseNutrientMappingReviewWorkspace = (
 				}
 			: null,
 	};
+};
+
+const normalizeNutrientIdentityName = (value: string) =>
+	value
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/gu, " ")
+		.trim();
+
+/**
+ * A suggestion counts only when it names the same nutrient as the provider: an exact
+ * reviewed provider key, or a nutrient whose name matches the provider's name.
+ * Similar names such as "Beta alanine" and "Alanine" are not a match.
+ */
+export const getIdenticalSuggestedNutrient = (
+	mapping: NutrientMappingReviewWorkspace["mapping"],
+): NutrientMappingCandidate | null => {
+	if (mapping.mappingMethod === "db_reviewed_api_key_match") {
+		return mapping.currentNutrient;
+	}
+	const providerName = normalizeNutrientIdentityName(
+		mapping.sourceNutrientName ?? mapping.sourceNutrientKey,
+	);
+	return providerName ===
+		normalizeNutrientIdentityName(mapping.currentNutrient.nutrientName)
+		? mapping.currentNutrient
+		: null;
 };
 
 export const parseNutrientMappingReviewDecisionResult = (

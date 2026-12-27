@@ -365,4 +365,61 @@ describe("canonical nutrient matching", () => {
 
 		expect(candidate?.definition.nutrient_id).toBe(1259);
 	});
+
+	it("prefers the exact-name nutrient over parenthetical forms with the same score", () => {
+		const vitaminKForms = [
+			{
+				nutrient_id: 1183,
+				nutrient_name: "Vitamin K (Menaquinone-4)",
+				default_unit_name: "UG",
+				observation_count: 900,
+			},
+			{
+				nutrient_id: 1184,
+				nutrient_name: "Vitamin K (Dihydrophylloquinone)",
+				default_unit_name: "UG",
+				observation_count: 800,
+			},
+			{
+				nutrient_id: 1185,
+				nutrient_name: "Vitamin K",
+				default_unit_name: "UG",
+				observation_count: 10,
+			},
+		];
+
+		expect(
+			findCanonicalNutrientCandidate({
+				sourceName: "Vitamin K",
+				sourceUnit: "UG",
+				definitions: vitaminKForms,
+				preferredNutrientIds: new Set([1184]),
+			}),
+		).toMatchObject({
+			definition: { nutrient_id: 1185 },
+			nameMatchKind: "exact-name",
+		});
+	});
+
+	it("leaves a top-score tie unmatched when no candidate has the exact name", () => {
+		expect(
+			findCanonicalNutrientCandidate({
+				sourceName: "Vitamin K",
+				sourceUnit: "UG",
+				definitions: [
+					{
+						nutrient_id: 1183,
+						nutrient_name: "Vitamin K (Menaquinone-4)",
+						default_unit_name: "UG",
+					},
+					{
+						nutrient_id: 1184,
+						nutrient_name: "Vitamin K (Dihydrophylloquinone)",
+						default_unit_name: "UG",
+					},
+				],
+				preferredNutrientIds: new Set([1184]),
+			}),
+		).toBeNull();
+	});
 });

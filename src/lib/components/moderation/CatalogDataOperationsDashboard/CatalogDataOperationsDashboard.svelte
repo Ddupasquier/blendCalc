@@ -62,10 +62,17 @@
 			tone: "neutral" as const,
 		},
 	]);
+	const formatNumber = (value: number) => numberFormatter.format(value);
+	const formatMatches = (count: number) =>
+		count === 0
+			? "Clear"
+			: `${formatNumber(count)} ${count === 1 ? "match" : "matches"}`;
+	const formatShownRows = (shown: number, total: number) =>
+		`Showing the first ${formatNumber(shown)} of ${formatNumber(total)}.`;
 	const diagnosticItems = $derived([
 		{
 			title: "Publication readiness",
-			count: dashboard.issues.publication.length,
+			count: dashboard.overview.publicationReadinessGaps,
 			description:
 				"Products missing evidence or policy required for blendCalcAPI v1.",
 			href: dashboard.issues.publication[0]
@@ -75,7 +82,7 @@
 		},
 		{
 			title: "Nutrient identity",
-			count: dashboard.issues.nutrientMappings.length,
+			count: dashboard.overview.nutrientMappingReviewGaps,
 			description:
 				"Source nutrients that must be mapped to the correct canonical nutrient.",
 			href: dashboard.issues.nutrientMappings[0]
@@ -85,7 +92,7 @@
 		},
 		{
 			title: "Historical revision audit",
-			count: dashboard.issues.revisions.length,
+			count: dashboard.overview.revisionHistoryGaps,
 			description:
 				"Older revisions missing field-by-field audit details. These checks do not change the current product or its blendCalcAPI status.",
 			href: dashboard.issues.revisions[0]
@@ -94,7 +101,6 @@
 			action: "Inspect first audit gap",
 		},
 	]);
-	const formatNumber = (value: number) => numberFormatter.format(value);
 	const formatDate = (value: string | null) => {
 		if (!value) return "Not recorded";
 		const date = new Date(value);
@@ -178,9 +184,7 @@
 					<header>
 						<strong>{item.title}</strong>
 						<TextBadge
-							label={item.count === 0
-								? "Clear"
-								: `${formatNumber(item.count)} ${item.count === 1 ? "match" : "matches"}`}
+							label={formatMatches(item.count)}
 							tone={item.count === 0 ? "success" : "warning"}
 						/>
 					</header>
@@ -559,13 +563,21 @@
 
 		<CollapsibleSection
 			title="blendCalcAPI publication gaps"
-			badge={dashboard.issues.publication.length === 0
-				? "Clear"
-				: `${dashboard.issues.publication.length} ${dashboard.issues.publication.length === 1 ? "match" : "matches"}`}
-			tone={dashboard.issues.publication.length > 0 ? "warning" : "neutral"}
+			badge={formatMatches(dashboard.overview.publicationReadinessGaps)}
+			tone={dashboard.overview.publicationReadinessGaps > 0
+				? "warning"
+				: "neutral"}
 			surface="panel"
 		>
 			<div class="catalog-data-operations__stack">
+				{#if dashboard.overview.publicationReadinessGaps > dashboard.issues.publication.length}
+					<p class="catalog-data-operations__muted">
+						{formatShownRows(
+							dashboard.issues.publication.length,
+							dashboard.overview.publicationReadinessGaps,
+						)}
+					</p>
+				{/if}
 				{#each dashboard.issues.publication as issue (issue.productId)}
 					<article class="catalog-data-operations__issue-record">
 						<div>
@@ -591,15 +603,21 @@
 
 		<CollapsibleSection
 			title="Nutrient mapping gaps"
-			badge={dashboard.issues.nutrientMappings.length === 0
-				? "Clear"
-				: `${dashboard.issues.nutrientMappings.length} ${dashboard.issues.nutrientMappings.length === 1 ? "match" : "matches"}`}
-			tone={dashboard.issues.nutrientMappings.length > 0
+			badge={formatMatches(dashboard.overview.nutrientMappingReviewGaps)}
+			tone={dashboard.overview.nutrientMappingReviewGaps > 0
 				? "warning"
 				: "neutral"}
 			surface="panel"
 		>
 			<div class="catalog-data-operations__stack">
+				{#if dashboard.overview.nutrientMappingReviewGaps > dashboard.issues.nutrientMappings.length}
+					<p class="catalog-data-operations__muted">
+						{formatShownRows(
+							dashboard.issues.nutrientMappings.length,
+							dashboard.overview.nutrientMappingReviewGaps,
+						)}
+					</p>
+				{/if}
 				{#each dashboard.issues.nutrientMappings as issue (issue.mappingId)}
 					<article class="catalog-data-operations__issue-record">
 						<div>
@@ -625,13 +643,19 @@
 
 		<CollapsibleSection
 			title="Revision history gaps"
-			badge={dashboard.issues.revisions.length === 0
-				? "Clear"
-				: `${dashboard.issues.revisions.length} ${dashboard.issues.revisions.length === 1 ? "match" : "matches"}`}
-			tone={dashboard.issues.revisions.length > 0 ? "warning" : "neutral"}
+			badge={formatMatches(dashboard.overview.revisionHistoryGaps)}
+			tone={dashboard.overview.revisionHistoryGaps > 0 ? "warning" : "neutral"}
 			surface="panel"
 		>
 			<div class="catalog-data-operations__stack">
+				{#if dashboard.overview.revisionHistoryGaps > dashboard.issues.revisions.length}
+					<p class="catalog-data-operations__muted">
+						{formatShownRows(
+							dashboard.issues.revisions.length,
+							dashboard.overview.revisionHistoryGaps,
+						)}
+					</p>
+				{/if}
 				{#each dashboard.issues.revisions as issue (issue.productId)}
 					<article class="catalog-data-operations__issue-record">
 						<div>
