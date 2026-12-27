@@ -841,8 +841,15 @@ description and the code information, while lots and use-by dates come only from
 code information. The announcement and
 enforcement cursors each record their parser version. A parser correction deliberately
 replays recent notices instead of accepting a stale `not modified` response, and reads
-every enforcement record since January 1, 2020 again once, so stored recalls gain the
-identifiers an earlier version missed. Match policy is deliberately conservative:
+every enforcement record since January 1, 2020 again once. It also reads every stored
+announcement again once from its own recall page, including those the feed no longer
+lists. Those re-reads go through the same relay and share a run's limit of ten recall
+pages with the feed. They happen only in a run whose feed answered, so FDA gets no extra
+requests while it refuses the monitor. A page that can't be read keeps its stored
+announcement unchanged, and its failure is named in the run's `error_summary` as
+`fda-stored-announcements`, separately from the feed. Stored recalls thus gain the
+identifiers an earlier version missed and lose words it mistook for codes. Match policy
+is deliberately conservative:
 
 - an exact normalized GTIN can become visible immediately;
 - a strong brand, product, and package identity match requires moderation, including

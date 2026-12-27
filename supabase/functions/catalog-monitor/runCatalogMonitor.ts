@@ -125,6 +125,8 @@ const processSafetyAlertSource = async (
 							secret: fdaRecallProxySecret,
 							protectionBypassSecret: fdaRecallProxyProtectionBypassSecret,
 						},
+						(after, limit) =>
+							repository.readStoredFdaRecallAnnouncements(after, limit),
 					)
 				: await fetchFsisAlertPage(
 						claim.last_successful_at,
