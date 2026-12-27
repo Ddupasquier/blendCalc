@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ guard: vi.fn(), read: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+	guard: vi.fn(),
+	read: vi.fn(),
+	readInbox: vi.fn(),
+}));
 vi.mock("$lib/server/moderation/moderationAccess.server", () => ({
 	requireModeratorApiPermission: mocks.guard,
 }));
 vi.mock("$lib/server/moderation/catalogReviewPages.server", () => ({
 	readCatalogReviewPage: mocks.read,
+	readCatalogReviewInboxPage: mocks.readInbox,
 }));
 import { GET } from "../../src/routes/api/moderation/catalog-review-pages/+server";
 const call = (query: string) =>
@@ -19,6 +24,11 @@ describe("catalog page read boundary", () => {
 		vi.resetAllMocks();
 		mocks.guard.mockResolvedValue(undefined);
 		mocks.read.mockResolvedValue({ items: [], total: 0, nextCursor: null });
+		mocks.readInbox.mockResolvedValue({
+			items: [],
+			total: 0,
+			nextCursor: null,
+		});
 	});
 	it("uses caller session and exact permission, and never caches privileged evidence", async () => {
 		const response = await call("queue=products");
@@ -26,8 +36,13 @@ describe("catalog page read boundary", () => {
 			{ supabase: {} },
 			"moderation.catalog.review",
 		);
-		expect(mocks.read).toHaveBeenCalledWith({}, "products", null, null);
+		// Inbox pages count decisions the way the product page does.
+		expect(mocks.readInbox).toHaveBeenCalledWith({}, null);
+		expect(mocks.read).not.toHaveBeenCalled();
 		expect(response.headers.get("cache-control")).toBe("private, no-store");
+		const productId = "99978000-0000-4000-8000-000000000001";
+		await call(`queue=conflicts&product=${productId}`);
+		expect(mocks.read).toHaveBeenCalledWith({}, "conflicts", productId, null);
 	});
 	it.each([
 		"queue=unknown",
@@ -38,10 +53,12 @@ describe("catalog page read boundary", () => {
 	])("refuses unsupported paging input: %s", async (input) => {
 		await expect(call(input)).rejects.toMatchObject({ status: 400 });
 		expect(mocks.read).not.toHaveBeenCalled();
+		expect(mocks.readInbox).not.toHaveBeenCalled();
 	});
 	it("fails closed before reading when permission or MFA is unavailable", async () => {
 		mocks.guard.mockRejectedValue({ status: 403 });
 		await expect(call("queue=products")).rejects.toMatchObject({ status: 403 });
 		expect(mocks.read).not.toHaveBeenCalled();
+		expect(mocks.readInbox).not.toHaveBeenCalled();
 	});
 });
