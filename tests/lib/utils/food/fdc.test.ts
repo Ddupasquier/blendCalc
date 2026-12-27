@@ -495,6 +495,146 @@ describe("FoodData Central normalization", () => {
 		]);
 	});
 
+	it("never offers a Survey food's unspecified quantity as a portion", () => {
+		const undetermined = { name: "undetermined", abbreviation: "undetermined" };
+		const surveyFood = (
+			fdcId: number,
+			rows: [number, string, string, number][],
+		) =>
+			normalizeFdcFood({
+				fdcId,
+				description: "Survey food",
+				dataType: "Survey (FNDDS)",
+				foodNutrients: [],
+				foodPortions: rows.map(
+					([sequenceNumber, modifier, portionDescription, gramWeight]) => ({
+						sequenceNumber,
+						modifier,
+						portionDescription,
+						gramWeight,
+						measureUnit: undetermined,
+					}),
+				),
+			});
+		const labels = (food: ReturnType<typeof normalizeFdcFood>) =>
+			food.foodServings?.map(({ label }) => label);
+
+		// Live Survey records: canned shrimp, raw apple, raw mustard greens and mustard.
+		const shrimp = surveyFood(2706367, [
+			[5, "90000", "Quantity not specified", 85],
+			[4, "60987", "1 large can", 255],
+			[3, "64762", "1 standard can", 115],
+			[1, "10205", "1 cup", 135],
+			[2, "63981", "1 small can", 75],
+		]);
+		expect(labels(shrimp)).toEqual([
+			"1 large can",
+			"1 standard can",
+			"1 cup",
+			"1 small can",
+		]);
+		const apple = surveyFood(2709215, [
+			[8, "90000", "Quantity not specified", 200],
+			[1, "62015", "1 small", 165],
+			[2, "61238", "1 medium", 200],
+		]);
+		expect(labels(apple)).toEqual(["1 small", "1 medium"]);
+		const greens = surveyFood(2709606, [
+			[2, "90000", "Quantity not specified", 28],
+			[1, "10205", "1 cup", 56],
+		]);
+		expect(labels(greens)).toEqual(["1 cup"]);
+		expect(getSourceServingMeasureOptions(greens)[0].label).toBe("cup");
+		const mustard = surveyFood(2710085, [
+			[5, "90000", "Quantity not specified", 5],
+			[1, "21000", "1 tablespoon", 15],
+			[2, "61573", "1 packet", 5],
+		]);
+		expect(labels(mustard)).toEqual(["1 tablespoon", "1 packet"]);
+		for (const food of [shrimp, apple, greens, mustard]) {
+			const start = getDefaultServingAmount(food);
+			const option = getSourceServingMeasureOptions(food).find(
+				(candidate) => candidate.value === start.unit,
+			);
+			expect(option?.serving.label).not.toBe("Quantity not specified");
+		}
+
+		// The SR Legacy control keeps its portions.
+		expect(
+			labels(
+				normalizeFdcFood({
+					fdcId: 171711,
+					description: "Blueberries, raw",
+					dataType: "SR Legacy",
+					foodNutrients: [],
+					foodPortions: [
+						{
+							sequenceNumber: 1,
+							amount: 1,
+							modifier: "cup",
+							gramWeight: 148,
+							measureUnit: undetermined,
+						},
+						{
+							sequenceNumber: 2,
+							amount: 50,
+							modifier: "berries",
+							gramWeight: 68,
+							measureUnit: undetermined,
+						},
+					],
+				}),
+			),
+		).toEqual(["1 cup", "50 berries"]);
+	});
+
+	it("opens a Survey food in grams when its only portion is unspecified", () => {
+		const food = normalizeFdcFood({
+			fdcId: 2709606,
+			description: "Mustard greens, raw",
+			dataType: "Survey (FNDDS)",
+			foodNutrients: [],
+			foodPortions: [
+				{
+					sequenceNumber: 2,
+					modifier: "90000",
+					portionDescription: "Quantity not specified",
+					gramWeight: 28,
+					measureUnit: { name: "undetermined", abbreviation: "undetermined" },
+				},
+			],
+		});
+
+		expect(food.foodServings).toEqual([]);
+		expect(food.hasSourceServing).toBe(false);
+		expect(getDefaultServingAmount(food).unit).toBe("g");
+	});
+
+	it("drops the unspecified quantity from Survey search results too", () => {
+		const food = normalizeFdcFood({
+			fdcId: 2706367,
+			description: "Shrimp, canned",
+			dataType: "Survey (FNDDS)",
+			foodNutrients: [],
+			foodMeasures: [
+				{
+					disseminationText: "Quantity not specified",
+					modifier: "90000",
+					gramWeight: 85,
+					rank: 5,
+				},
+				{
+					disseminationText: "1 cup",
+					modifier: "10205",
+					gramWeight: 135,
+					rank: 1,
+				},
+			],
+		});
+
+		expect(food.foodServings?.map(({ label }) => label)).toEqual(["1 cup"]);
+	});
+
 	it("leaves Branded package servings as the label states them", () => {
 		// Live Branded record: Branded details carry no portions.
 		const food = normalizeFdcFood({
