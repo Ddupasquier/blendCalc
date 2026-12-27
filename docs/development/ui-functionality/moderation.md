@@ -33,6 +33,11 @@ search-led workspaces remain available as secondary links. The landing-page titl
 each right-sheet heading own one crown without repeating the same visible label inside
 their content.
 
+Each focused tool's browser title is its sentence-case sheet heading, such as "Catalog
+review work · blendCalc". A record page opened over Profile has its own title too:
+Product review, Product readiness, Review nutrient mapping, Record dataset evidence or
+Warning follow-up. The landing page's title is the role title, such as "Admin tools".
+
 The landing page is the sole home for cross-workspace diagnostics. Data operators see
 the active shared-catalog total, public blendCalcAPI v1 total, shared-catalog-only total,
 API publication coverage, monitoring status, source activity, dataset/licence state,
@@ -40,7 +45,8 @@ policy coverage, and broad diagnostic matches there. These signals never inflate
 badges and are not repeated inside focused workspaces. Publication-readiness,
 nutrient-identity and revision-audit matches count every matching item, not only the
 listed rows; when a list is shorter than its count, the section says "Showing the first
-N of M."
+N of M." A listed product's barcode stays whole on one line; the product name beside it
+wraps instead.
 
 Automated catalog monitoring lists each official recall feed with its last success and
 its failed checks over the summary's seven-day window. A feed without a successful check
@@ -95,7 +101,9 @@ width.
 Every route in the `/profile/privileged-tools` family also exposes a desktop-only
 **Product lookup** toolbar action above that same breakpoint, including the privileged
 landing page. Focused workspaces keep the toolbar in the persistent left instruction
-rail rather than competing with the app header or primary work column. It opens a
+rail rather than competing with the app header or primary work column. The rail stacks
+above the work column, so the open inspector covers the page's fields and menus instead
+of opening beneath them. It opens a
 movable, non-modal inspector so the current form, disclosure
 state, and unsaved values remain visible and untouched. The inspector can search the
 active product data stored by blendCalc or request current provider evidence. Stored and
@@ -112,7 +120,8 @@ one-sided missing values, and values that cannot be normalized safely have disti
 written statuses and visual treatments; the tool never treats an incompatible serving
 basis as a numeric conflict. Matching fields are hidden initially but remain available
 through an explicit control. Dragging is limited to the viewport, arrow keys can move
-the inspector, Escape closes it, and closing restores focus to the toolbar action. At
+the inspector, Escape closes it, and closing restores focus to the toolbar action. Escape
+pressed inside the inspector closes only the inspector, never the sheet beneath it. At
 `680px` and below the toolbar and inspector do not render as operable UI.
 
 A product is deleted from its own Data operations page. MFA-verified data operators who
@@ -181,13 +190,19 @@ latest geometry for the same image may be restored even after a lock action. Sta
 decisions require refresh. Global automatic publishing and contributor trust/restriction
 remain explicit moderator controls; contributor restrictions never affect personal
 placement or grant a moderation role. See [the owning workflow](../moderation.md#community-image-placement).
+Each image is named by the active catalog product that uses it, with that product's
+category. An image that no active product uses is named by its barcode and reads "Not
+in the catalog".
 
 ## Catalog Submission Review
 
 - Show product name, brand, barcode, the matched source by name, package-photo status
   (Complete, Required ones provided, Not needed or Missing), the difference count, or
   Not checked when no comparison ran, lookup failures naming the source that failed,
-  review flags, private evidence images, and nutrition details.
+  review flags, private evidence images, and nutrition details. Nutrients use the label
+  names BlendCalc's nutrient definitions hold, such as Sodium, not a provider's database
+  name such as "Sodium, Na", in the nutrition values and in every change line. Amounts
+  are rounded to two decimals, and units read as a label prints them (g, mg, mcg, kcal).
 - Keep package photos, proposed changes, card-image placement, and full nutrition values
   in separate closed disclosures. Missing evidence and validation flags remain visible
   before the decision area.
@@ -367,7 +382,11 @@ rollout and owns no data or mutation logic.
 Source activity uses the database-recorded lookup count for the selected bounded metric
 window and lists the most-used source first. Equal lookup counts fall back to source name
 so refreshes remain stable. API requests, cache hits, matches, errors, and response time
-remain supporting metrics and do not silently alter the usage ranking.
+remain supporting metrics and do not silently alter the usage ranking. Each source names
+what BlendCalc uses it for: a lookup provider reads "Available for lookups" ("Not used
+for lookups" when paused), a recall feed "Checked for recalls", the label reader "Reads
+nutrition labels", a generic food dataset "Generic food dataset", and a standard or
+policy "Reference standard or policy".
 
 Data operations is read-oriented at its workspace summary. Its product-specific route
 may expose a bounded **Safe catalog repairs** disclosure only for issue codes whose
@@ -384,8 +403,10 @@ beyond the authorized account workflow, reviewer identity, or secrets.
 
 Product-specific links open a path-backed nested right sheet:
 
-- review work uses `/profile/privileged-tools/catalog-review-work/products/[productId]`;
-- data operations uses `/profile/privileged-tools/data-operations/products/[productId]`.
+- review work uses `/profile/privileged-tools/catalog-review-work/products/[productId]`,
+  headed **Product review**;
+- data operations uses `/profile/privileged-tools/data-operations/products/[productId]`,
+  headed **Product readiness**.
 
 Each server loader checks its own exact AAL2 permission. The Data Operations route
 renders the full shared readiness passport and its repair controls only when the live
@@ -400,7 +421,12 @@ Each actionable field conflict appears exactly once in the Catalog review workbe
 The comparison identifies the stored value, current source, observation date, source
 type, redistribution status, every competing provider value, and the absolute and
 percentage difference. Nutrients use a common per-100-g basis and also show an automatic
-per-serving conversion when an exact serving weight exists. The reviewer records one of
+per-serving conversion when an exact serving weight exists. Values are rounded to at most
+three decimal places and never read "-0". A difference that rounds to zero reads "Same
+as the stored value", and a percentage too small to show is left out. A value with no
+observation date shows when BlendCalc recorded it instead. The source type reads in
+plain words (Provider API, BlendCalc data, Standard or dataset), and each USDA or Open
+Food Facts value links to that provider's record. The reviewer records one of
 four outcomes for every field: keep the stored value, use a named provider observation,
 enter another value with an exact evidence reference, or state that current evidence is
 insufficient. Every outcome requires a field-specific private note and explains its

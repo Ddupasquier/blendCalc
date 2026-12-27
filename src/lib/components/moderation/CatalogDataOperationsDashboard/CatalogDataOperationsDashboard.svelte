@@ -4,6 +4,7 @@
 	import {
 		getCatalogHealthStatusLabel,
 		getCatalogIssueReasonLabel,
+		getProductSourceUseLabel,
 	} from "$lib/utils/moderation/catalogHealthMessages";
 	import {
 		getRecallFailureReason,
@@ -19,6 +20,9 @@
 	let { dashboard, catalogMonitor }: CatalogDataOperationsDashboardProps =
 		$props();
 
+	const datasetSourceKeys = $derived(
+		new Set(dashboard.datasets.map((dataset) => dataset.sourceKey)),
+	);
 	const numberFormatter = new Intl.NumberFormat();
 	const dateFormatter = new Intl.DateTimeFormat(undefined, {
 		dateStyle: "medium",
@@ -371,9 +375,7 @@
 							<div>
 								<strong>{source.displayName}</strong>
 								<span
-									>{source.enabled
-										? "Available for lookups"
-										: "Not used for lookups"}</span
+									>{getProductSourceUseLabel(source, datasetSourceKeys)}</span
 								>
 							</div>
 							<TextBadge
@@ -591,7 +593,9 @@
 				{#each dashboard.issues.publication as issue (issue.productId)}
 					<article class="catalog-data-operations__issue-record">
 						<div>
-							<strong>{issue.productName}</strong><span>{issue.barcode}</span>
+							<strong>{issue.productName}</strong><span
+								class="catalog-data-operations__barcode">{issue.barcode}</span
+							>
 						</div>
 						<ul>
 							{#each issue.reasonDetails as reason}<li>
@@ -669,7 +673,9 @@
 				{#each dashboard.issues.revisions as issue (issue.productId)}
 					<article class="catalog-data-operations__issue-record">
 						<div>
-							<strong>{issue.productName}</strong><span>{issue.barcode}</span>
+							<strong>{issue.productName}</strong><span
+								class="catalog-data-operations__barcode">{issue.barcode}</span
+							>
 						</div>
 						<p>{getCatalogIssueReasonLabel(issue.issue)}</p>
 						<a

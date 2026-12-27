@@ -45,6 +45,7 @@ import type {
 } from "$lib/utils/food/images/types";
 import {
 	formatCatalogChangeValue,
+	getCatalogChangeLabel,
 	readCatalogUpdateSummary,
 } from "$lib/utils/products/catalogUpdateReview";
 import {
@@ -69,6 +70,7 @@ import {
 	reviewProfileImageReport,
 } from "$lib/server/moderation/profileImageReports.server";
 import { runPrivilegedQueueAdmission } from "$lib/server/moderation/privilegedQueueAdmission.server";
+import { getNutrientDefinitionCatalog } from "$lib/server/nutrition/nutrientDefinitionCatalog.server";
 
 const PERMANENT_BAN_DURATION = "876000h";
 const MODERATION_FORM_MAX_BYTES = 512 * 1024;
@@ -435,6 +437,16 @@ export const loadModerationWorkspaceData = async (
 			})),
 	);
 
+	// A submitted food keeps its provider's nutrient names, such as "Sodium, Na";
+	// reviewers read the label names BlendCalc's nutrient definitions hold.
+	const nutrientNames = new Map(
+		pendingProductSubmissions.length > 0
+			? (await getNutrientDefinitionCatalog()).map(
+					(definition) =>
+						[definition.nutrient_id, definition.nutrient_name] as const,
+				)
+			: [],
+	);
 	const productSubmissions = pendingProductSubmissions.map((submission) => {
 		const food = submission.food as unknown as FoodItem;
 		const validationReport = submission.validation_report as {
@@ -469,7 +481,17 @@ export const loadModerationWorkspaceData = async (
 			: [];
 		const updateSummary = readCatalogUpdateSummary(submission.change_summary);
 		const isQaFixture = validationReport.qaSeed === true;
-		const matchedRecordReview = matchedRecordReviews.get(submission.id) ?? null;
+		const matchedRecord = matchedRecordReviews.get(submission.id) ?? null;
+		const matchedRecordReview =
+			matchedRecord?.status === "compared"
+				? {
+						...matchedRecord,
+						differences: matchedRecord.differences.map((difference) => ({
+							...difference,
+							label: getCatalogChangeLabel(difference, nutrientNames),
+						})),
+					}
+				: matchedRecord;
 		const approval = describeProductSubmissionApproval({
 			approvalPath: approvalPathBySubmissionId.get(submission.id) ?? null,
 			evidencePaths: submission.evidence_paths as ProductEvidencePaths,
@@ -532,7 +554,7 @@ export const loadModerationWorkspaceData = async (
 						baseRevisionNumber: updateSummary.baseRevisionNumber,
 						changes: updateSummary.changes.map((change) => ({
 							field: change.field,
-							label: change.label,
+							label: getCatalogChangeLabel(change, nutrientNames),
 							changeType: change.changeType,
 							previousValue: formatCatalogChangeValue(change.previousValue),
 							submittedValue: formatCatalogChangeValue(change.submittedValue),
@@ -554,9 +576,11 @@ export const loadModerationWorkspaceData = async (
 					}
 				: null,
 			nutrients: (food.foodNutrients ?? []).map((nutrient) => ({
-				name: nutrient.nutrientName,
-				value: nutrient.value,
-				unit: nutrient.unitName,
+				name: nutrientNames.get(nutrient.nutrientId) ?? nutrient.nutrientName,
+				amount: formatCatalogChangeValue({
+					value: nutrient.value,
+					unit: nutrient.unitName,
+				}),
 			})),
 		};
 	});

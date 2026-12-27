@@ -5,7 +5,10 @@ export type ImagePlacementReviewWorkspace = {
 	pendingImages: number;
 	images: Array<{
 		id: string;
+		/** The product that uses the image, or its barcode when none does. */
 		name: string;
+		/** The product's category, or that the image is not in the catalog. */
+		category: string;
 		imageUrl: string;
 		source: string;
 		sourceReference: string | null;

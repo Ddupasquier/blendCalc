@@ -90,6 +90,9 @@ $app-shell-padding-y: 1.2rem;
 $app-privileged-desktop-gutter: clamp(1.5rem, calc(20vw - 7rem), 15rem);
 $app-privileged-card-grid-min-width: 32rem;
 $app-privileged-card-grid-max-width: 40rem;
+// A sticky privileged-tool rail stacks its floating Product lookup inside the
+// rail, so the rail sits above the work column's own layers (popovers use 20).
+$app-privileged-rail-layer: 30;
 
 $app-breakpoint-xs: 420px;
 $app-breakpoint-sm: 520px;

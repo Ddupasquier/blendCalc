@@ -1,3 +1,4 @@
+import { formatNutrientUnitNameForDisplay } from "$lib/utils/food/nutrients/nutrientUnitNames";
 import type { FoodItem } from "$lib/utils/food/types";
 import {
 	compareCatalogSubmissionToExistingProduct,
@@ -104,6 +105,19 @@ const CHANGE_VALUE_NUMBER_FORMAT = new Intl.NumberFormat("en-US", {
 	useGrouping: false,
 });
 
+/**
+ * Names a change line as a label does: a "nutrient:<id>" change reads the
+ * nutrient's label name, and any other change keeps its own label.
+ */
+export const getCatalogChangeLabel = (
+	change: { field: string; label: string },
+	nutrientNames: ReadonlyMap<number, string>,
+) =>
+	change.field.startsWith("nutrient:")
+		? (nutrientNames.get(Number(change.field.slice("nutrient:".length))) ??
+			change.label)
+		: change.label;
+
 export const formatCatalogChangeValue = (
 	value: CatalogSubmissionFieldChange["previousValue"],
 ) => {
@@ -115,7 +129,9 @@ export const formatCatalogChangeValue = (
 			typeof value.value === "number"
 				? CHANGE_VALUE_NUMBER_FORMAT.format(value.value)
 				: value.value;
-		return `${amount} ${value.unit}`.trim();
+		// Stored units are provider codes such as "G" or "KCAL"; reviewers read
+		// them as a label prints them.
+		return `${amount} ${formatNutrientUnitNameForDisplay(value.unit)}`.trim();
 	}
 	return String(value);
 };

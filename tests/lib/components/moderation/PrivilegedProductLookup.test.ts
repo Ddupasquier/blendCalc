@@ -24,8 +24,53 @@ const product = (
 	],
 });
 
+const stubDesktopWidth = () =>
+	vi.stubGlobal("matchMedia", () => ({
+		matches: true,
+		media: "(min-width: 681px)",
+		onchange: null,
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+		addListener: vi.fn(),
+		removeListener: vi.fn(),
+		dispatchEvent: vi.fn(),
+	}));
+
 describe("PrivilegedProductLookup", () => {
 	afterEach(() => vi.unstubAllGlobals());
+
+	it("closes only itself on Escape and keeps the key from the sheet beneath it", async () => {
+		stubDesktopWidth();
+		// Stands in for the privileged-tool sheet, whose Escape handler closes it.
+		const sheetEscape = vi.fn();
+		const listenAsSheet = (event: KeyboardEvent) => {
+			if (event.key === "Escape") sheetEscape();
+		};
+		document.body.addEventListener("keydown", listenAsSheet);
+		try {
+			render(PrivilegedProductLookup);
+			const launcher = screen.getByRole("button", { name: "Product lookup" });
+			await fireEvent.click(launcher);
+			const search = screen.getByRole("searchbox", {
+				name: "Product name or UPC / GTIN",
+			});
+			await waitFor(() => expect(search).toHaveFocus());
+
+			await fireEvent.keyDown(search, { key: "Escape" });
+
+			await waitFor(() =>
+				expect(
+					screen.queryByRole("dialog", {
+						name: "Product lookup and comparison",
+					}),
+				).not.toBeInTheDocument(),
+			);
+			await waitFor(() => expect(launcher).toHaveFocus());
+			expect(sheetEscape).not.toHaveBeenCalled();
+		} finally {
+			document.body.removeEventListener("keydown", listenAsSheet);
+		}
+	});
 
 	it("keeps stored and provider results separate and highlights their differences", async () => {
 		vi.stubGlobal("matchMedia", () => ({

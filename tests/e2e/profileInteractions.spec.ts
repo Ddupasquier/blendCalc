@@ -2225,7 +2225,7 @@ test.describe("administrator data operations", () => {
 			await expect(conflictProduct).toContainText("1 decision");
 			await conflictProduct.click();
 			const conflictReadinessSheet = page.getByRole("dialog", {
-				name: "Product readiness",
+				name: "Product review",
 			});
 			await expect(
 				conflictReadinessSheet.getByText("Sodium", { exact: true }),
@@ -2467,7 +2467,7 @@ test.describe("administrator data operations", () => {
 			// The shared category is the one the record maps to, so only protein differs.
 			await expect(differences).toHaveCount(1);
 			await expect(differences.filter({ hasText: "Protein" })).toContainText(
-				"76.19 G → 57.14 G",
+				"76.19 g → 57.14 g",
 			);
 			await expect(fact("Differences")).toHaveText("1");
 			await expect(

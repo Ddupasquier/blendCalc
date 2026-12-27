@@ -116,8 +116,13 @@ describe("page metadata", () => {
 			"Food Preferences · blendCalc",
 		);
 		expect(getAppDocumentTitle(url("/profile/privileged-tools"))).toBe(
-			"Privileged Tools · blendCalc",
+			"Privileged tools · blendCalc",
 		);
+		expect(
+			getAppDocumentTitle(
+				url("/profile/privileged-tools/data-operations/products/product-id"),
+			),
+		).toBe("Product readiness · blendCalc");
 	});
 
 	it("uses readable paths without transient query parameters as canonicals", () => {
