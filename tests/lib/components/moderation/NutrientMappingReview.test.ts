@@ -12,6 +12,16 @@ describe("NutrientMappingReview", () => {
 		expect(screen.getByText("Possible protein")).toBeInTheDocument();
 		expect(screen.getByText("Needs review")).toBeInTheDocument();
 		expect(screen.getByText("Provider key")).toBeInTheDocument();
+		expect(screen.getByText("No matching nutrient")).toBeInTheDocument();
+		expect(screen.queryByText("Protein")).not.toBeInTheDocument();
+		expect(screen.queryByText(/confidence/iu)).not.toBeInTheDocument();
+		expect(screen.queryByText(/%/u)).not.toBeInTheDocument();
+		expect(
+			screen.getByText("Seen in product lookups").nextElementSibling,
+		).toHaveTextContent("3");
+		expect(
+			screen.getByText(/No blendCalc nutrient has this provider's name/u),
+		).toBeInTheDocument();
 		expect(
 			screen.getByRole("combobox", {
 				name: "1. What does the evidence support?",
@@ -40,10 +50,47 @@ describe("NutrientMappingReview", () => {
 		expect(
 			screen.getByRole("group", { name: "Confirmed nutrient" }),
 		).toBeInTheDocument();
-		expect(screen.getByText("Protein · G")).toBeInTheDocument();
+		expect(screen.getByText("No nutrient selected yet")).toBeInTheDocument();
+		expect(
+			screen.queryByText("The suggested nutrient is not selectable yet"),
+		).not.toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: "Approve nutrient mapping" }),
 		).toBeDisabled();
+	});
+
+	it("names and preselects a suggestion only when it is the same nutrient", async () => {
+		render(NutrientMappingReview, {
+			props: {
+				workspace: {
+					...nutrientMappingReviewWorkspaceFixture,
+					mapping: {
+						...nutrientMappingReviewWorkspaceFixture.mapping,
+						sourceNutrientKey: "proteins",
+						sourceNutrientName: "Protein",
+					},
+				},
+			},
+		});
+
+		expect(
+			screen.getByText("Suggested nutrient").nextElementSibling,
+		).toHaveTextContent("Protein");
+		expect(
+			screen.getByText(/The provider's name matches Protein/u),
+		).toBeInTheDocument();
+
+		await fireEvent.click(
+			screen.getByRole("combobox", {
+				name: "1. What does the evidence support?",
+			}),
+		);
+		await fireEvent.click(
+			screen.getByRole("option", {
+				name: "Approve — evidence proves an exact identity",
+			}),
+		);
+		expect(screen.getByText("Protein · G")).toBeInTheDocument();
 	});
 
 	it("shows searchable compatible choices without erasing or disabling the selection", async () => {

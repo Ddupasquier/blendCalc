@@ -13,7 +13,6 @@ export const nutrientMappingReviewWorkspaceFixture: NutrientMappingReviewWorkspa
 			sourceNutrientName: "Possible protein",
 			sourceUnitName: "G",
 			mappingMethod: "api_taxonomy_match",
-			confidence: 0.75,
 			observationCount: 3,
 			reviewStatus: "pending_review",
 			reviewReference: null,

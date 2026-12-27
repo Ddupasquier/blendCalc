@@ -11,6 +11,7 @@ export const catalogDataOperationsHealthFixture: CatalogDataOperationsHealth = {
 		pendingProductSubmissions: 2,
 		pendingCompatibilityReports: 3,
 		pendingPreferenceMappings: 4,
+		publicationReadinessGaps: 1,
 		nutrientMappingReviewGaps: 5,
 		revisionHistoryGaps: 6,
 		datasetReviewGaps: 1,
