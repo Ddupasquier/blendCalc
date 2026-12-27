@@ -444,6 +444,14 @@ identities and timing only. If coordination is unavailable, the Open Food Facts 
 fails closed to stale cache, another provider, or manual completion instead of sending
 an unbudgeted request. This policy does not change USDA or COLA Cloud behavior.
 
+Each failed USDA, Open Food Facts or COLA Cloud attempt logs one server warning, such as
+`usda search request failed: HTTP 429, Retry-After 48226 s, rate limit 10, 0 remaining.`
+It names the provider, the request kind and what failed: the HTTP status with any
+`Retry-After`, `X-RateLimit-Limit` and `X-RateLimit-Remaining` values, a timeout, a
+network error code, or a response that is not valid JSON. It never includes the request
+URL, the search text, the key or the error's own message, because provider URLs carry
+the key and the query. The source counters still count the attempt as an API error.
+
 Search completes its bounded database reads before deciding whether provider coverage
 is insufficient. Exact provider results with reviewed canonical-storage rights are
 retained asynchronously as immutable normalized observations; the existing catalog

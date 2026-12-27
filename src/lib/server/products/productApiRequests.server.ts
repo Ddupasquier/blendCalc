@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { fetchWithExternalRequestPolicy } from "$lib/server/http/externalRequest.server";
+import {
+	describeExternalRequestFailure,
+	fetchWithExternalRequestPolicy,
+} from "$lib/server/http/externalRequest.server";
 import { completeServerBackgroundTask } from "$lib/server/runtime/backgroundTask.server";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import { toRequiredJson } from "$lib/utils/storage/supabase/shared";
@@ -241,6 +244,15 @@ const warnAboutCacheFailure = (
 	);
 };
 
+// Names what failed, never the request URL: provider URLs can hold a key and search text.
+const warnAboutProviderFailure = (
+	provider: string,
+	requestKind: string,
+	failure: string,
+) => {
+	console.warn(`${provider} ${requestKind} request failed: ${failure}.`);
+};
+
 const readCacheSafely = async <T>(
 	store: ProductApiCacheStore,
 	provider: string,
@@ -400,7 +412,14 @@ export const fetchCachedProductApiJson = async <T>(
 					maxAttempts: input.maxAttempts,
 					acceptedStatusCodes: [...notFoundStatuses, ...(cached ? [304] : [])],
 					onAttempt: () => recordProductSourceApiRequest(input.trace),
-					onAttemptFailure: () => recordProductSourceApiError(input.trace),
+					onAttemptFailure: (failure) => {
+						recordProductSourceApiError(input.trace);
+						warnAboutProviderFailure(
+							input.provider,
+							input.requestKind,
+							describeExternalRequestFailure(failure),
+						);
+					},
 					fetcher: input.fetcher,
 					sleep: input.sleep,
 				});
@@ -443,6 +462,11 @@ export const fetchCachedProductApiJson = async <T>(
 						payload = (await response.json()) as T;
 					} catch (error) {
 						recordProductSourceApiError(input.trace);
+						warnAboutProviderFailure(
+							input.provider,
+							input.requestKind,
+							`HTTP ${response.status} response was not valid JSON`,
+						);
 						throw error;
 					}
 				}
