@@ -336,6 +336,41 @@ const isPackageAmountLineBeforeServing = ({
 	);
 };
 
+/** How many amount-only lines follow a name printed apart from its values. */
+const countFollowingAmountLines = (lines: string[], lineIndex: number) => {
+	let count = 0;
+	while (AMOUNT_ONLY_LINE_PATTERN.test(lines[lineIndex + count + 1] ?? "")) {
+		count += 1;
+	}
+	return count;
+};
+
+/** One nutrient name on the label and what each of its mappings read there. */
+type LabelNutrientRow = {
+	/** The amounts printed after the name, one per column; percent daily values are not amounts. */
+	amountCount: number;
+	readings: {
+		candidate: NutritionLabelOcrCandidate | null;
+		upperBoundFact: NutritionLabelOcrQualitativeFact | null;
+	}[];
+};
+
+/**
+ * On a label with a whole-package column every nutrient prints one amount per
+ * column. A name with one amount between rows that have two lost the other, so
+ * the column it belongs to is unknown: a whole-package protein would pass for
+ * the serving's.
+ */
+const isLoneColumnAmountRow = (rows: LabelNutrientRow[], index: number) => {
+	if (rows[index].amountCount !== 1) return false;
+	const previous = rows
+		.slice(0, index)
+		.filter((row) => row.amountCount > 0)
+		.at(-1);
+	const next = rows.slice(index + 1).find((row) => row.amountCount > 0);
+	return (previous?.amountCount ?? 0) >= 2 && (next?.amountCount ?? 0) >= 2;
+};
+
 /**
  * Chooses the amount that belongs to one nutrient name. The amount follows the
  * name, or sits directly before it as in "Includes 10g Added Sugars". Calories
@@ -558,6 +593,10 @@ export const parseNutritionLabelText = ({
 	);
 
 	const packageColumnServingCount = readPackageColumnServingCount(lines);
+	const hasPackageColumn = lines.some((line) =>
+		PER_CONTAINER_COLUMN_PATTERN.test(line),
+	);
+	const rows: LabelNutrientRow[] = [];
 
 	for (const [lineIndex, ownLine] of lines.entries()) {
 		const matches = findAliasMatches(ownLine, mappings);
@@ -593,21 +632,46 @@ export const parseNutritionLabelText = ({
 		const line = takesFollowingAmount
 			? `${ownLine} ${servingAmountLine}`
 			: ownLine;
+		// Two mappings for one alias, such as vitamin D in mcg and IU, read one name.
+		const rowsBySpan = new Map<string, LabelNutrientRow>();
 		for (const match of matches) {
 			const bounds = findAmountBounds(matches, match, line.length);
-			const upperBoundFact = findUpperBoundFactForMatch({
-				line,
-				match,
-				nextStart: bounds.nextStart,
+			const span = `${match.start}:${match.end}`;
+			let row = rowsBySpan.get(span);
+			if (!row) {
+				row = {
+					// The amount lines that follow belong to the line's last name.
+					amountCount:
+						takesFollowingAmount && bounds.nextStart === line.length
+							? countFollowingAmountLines(lines, lineIndex)
+							: readAmounts(line.slice(match.end, bounds.nextStart)).length,
+					readings: [],
+				};
+				rowsBySpan.set(span, row);
+				rows.push(row);
+			}
+			row.readings.push({
+				candidate: findCandidateForMatch({ line, match, ...bounds }),
+				upperBoundFact: findUpperBoundFactForMatch({
+					line,
+					match,
+					nextStart: bounds.nextStart,
+				}),
 			});
+		}
+	}
+
+	for (const [index, row] of rows.entries()) {
+		const loneColumnAmount =
+			hasPackageColumn && isLoneColumnAmountRow(rows, index);
+		for (const { candidate, upperBoundFact } of row.readings) {
 			if (upperBoundFact) {
 				qualitativeFactsByNutrient.set(
 					upperBoundFact.nutrientId,
 					upperBoundFact,
 				);
 			}
-			const candidate = findCandidateForMatch({ line, match, ...bounds });
-			if (!candidate) continue;
+			if (!candidate || loneColumnAmount) continue;
 			qualitativeFactsByNutrient.delete(candidate.nutrientId);
 			const existing = candidatesByNutrient.get(candidate.nutrientId);
 			if (!existing || candidate.alias.length > existing.alias.length) {
