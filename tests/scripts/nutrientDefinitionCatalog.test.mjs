@@ -3,21 +3,27 @@ import { createNutrientDefinitionCatalog } from "../../scripts/lib/reference-dat
 
 describe("nutrient definition catalog", () => {
 	it("reuses the canonical definition when a new source ID has the same nutrient number", () => {
-		const catalog = createNutrientDefinitionCatalog([{
-			nutrient_id: 700861,
-			nutrient_name: "Fatty acids, polyunsaturated, 22:3",
-			nutrient_number: "861",
-			default_unit_name: "G",
-		}]);
+		// USDA reports stigmasterol as nutrient 1285, number 638, which the Canadian
+		// file's definition already holds.
+		const catalog = createNutrientDefinitionCatalog([
+			{
+				nutrient_id: 700638,
+				nutrient_name: "Stigmasterol",
+				nutrient_number: "638",
+				default_unit_name: "MG",
+			},
+		]);
 
-		const definition = catalog.resolve(199999, "861") ?? catalog.register({
-			nutrient_id: 199999,
-			nutrient_name: "Duplicate source label",
-			nutrient_number: "861",
-			default_unit_name: "G",
-		});
+		const definition =
+			catalog.resolve(1285, "638") ??
+			catalog.register({
+				nutrient_id: 1285,
+				nutrient_name: "Stigmasterol",
+				nutrient_number: "638",
+				default_unit_name: "MG",
+			});
 
-		expect(definition.nutrient_id).toBe(700861);
+		expect(definition.nutrient_id).toBe(700638);
 		expect([...catalog.values()]).toHaveLength(1);
 	});
 
