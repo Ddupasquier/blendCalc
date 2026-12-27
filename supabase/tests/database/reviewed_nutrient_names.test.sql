@@ -27,7 +27,7 @@ select results_eq(
 	$$
 		select nutrient_id, nutrient_name
 		from public.nutrient_definitions
-		where nutrient_id in (1106, 1107, 1110, 1329, 2028, 2033, 700329, 700860, 700897)
+		where nutrient_id in (1106, 1107, 1110, 1329, 2028, 2033, 700855, 700884, 700898)
 		order by nutrient_id
 	$$,
 	$$
@@ -38,9 +38,9 @@ select results_eq(
 			(1329, 'Total trans-monoenoic fatty acids'),
 			(2028, 'Trans-beta-carotene'),
 			(2033, 'Total Dietary Fiber (AOAC 2011.25)'),
-			(700329, '25-hydroxyvitamin D3'),
-			(700860, 'MUFA 12:1 (lauroleic acid)'),
-			(700897, 'TFA 18:1 11t')
+			(700855, 'PUFA 20:4 n-6'),
+			(700884, 'MUFA 18:1 10c'),
+			(700898, 'TFA 18:1 4t')
 	$$,
 	'label nutrients read as on a label and the others keep their scientific or short fatty-acid names'
 );

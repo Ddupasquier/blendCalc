@@ -2804,6 +2804,14 @@ without calling the source again.
 | `generic_food_measures`                     | `dataset_key, source_food_key, source_measure_key`  | Stores source household measures                                       | Source label, gram weight, measure type and metadata, with no amount or unit columns: the application types each label on read; never inferred from names                         |
 | `generic_food_dataset_reference_rows`       | `dataset_key, reference_type, source_key`           | Stores source dictionaries used to interpret imports                   | Reference labels and metadata remain tied to the dataset release                                                                                                                  |
 
+A dataset's nutrient code (`generic_food_nutrients.source_nutrient_key`) is its own and
+is never read as a USDA `nutrient_number`. Its canonical `nutrient_id` comes only from an
+approved `nutrient_source_mappings` row for the dataset's source; an unmapped code stays
+unmapped until a reviewed mapping exists. Migration
+`20261227210000_merge_repeated_canadian_nutrients` removed five Canadian definitions that
+repeated USDA compounds, moved their values and references to the USDA definitions, and
+gave CNF 24:1 undifferentiated its own definition (`700859`).
+
 Runtime generic search reads only active, import-enabled datasets through an indexed
 prefix-search RPC. A result must have at least one canonical measured nutrient, so
 identity-only shells cannot consume result slots. Results retain alternate descriptions,
