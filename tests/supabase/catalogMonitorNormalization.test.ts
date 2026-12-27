@@ -346,6 +346,211 @@ describe("official food safety alert normalization and matching", () => {
 		});
 	});
 
+	describe("lot codes and package dates", () => {
+		const codesIn = (codeInformation: string) =>
+			normalizeOpenFdaAlert({
+				recall_number: "F-0102-2027",
+				status: "Ongoing",
+				product_description: "Example food",
+				code_info: codeInformation,
+				report_date: "20261220",
+			})
+				?.identifiers.filter(
+					({ type }) => type === "lot_code" || type === "use_by_date",
+				)
+				.map(({ type, normalizedValue }) => `${type}: ${normalizedValue}`);
+
+		it.each([
+			[
+				"a list after a codes label",
+				"Lot Codes: 130209, 130212",
+				["lot_code: 130209", "lot_code: 130212"],
+			],
+			[
+				"a list joined by and",
+				"Lot 25247 and 180",
+				["lot_code: 180", "lot_code: 25247"],
+			],
+			[
+				"footnote marks",
+				"Lot 7099*, 7130*",
+				["lot_code: 7099", "lot_code: 7130"],
+			],
+			["a footnote mark on the label", "Lot code* 6FCB", ["lot_code: 6FCB"]],
+			[
+				"a label that runs into its code",
+				"LOT50011 HH 19115 BEST IF USED BY 11/15/20",
+				["lot_code: 50011", "use_by_date: 11/15/20"],
+			],
+			[
+				"a hyphen after each lot",
+				"Lot 2426991- Best By Mar 22, 2025 Lot 2426891- Best By Feb 23, 2025",
+				[
+					"lot_code: 2426891",
+					"lot_code: 2426991",
+					"use_by_date: FEB 23, 2025",
+					"use_by_date: MAR 22, 2025",
+				],
+			],
+			[
+				"a lot and a best-by date",
+				"Lot #: 22926RC00 Best By: 03/17/27",
+				["lot_code: 22926RC00", "use_by_date: 03/17/27"],
+			],
+			[
+				"a spelled-out month",
+				"Use by JULY 9, 2027",
+				["use_by_date: JULY 9, 2027"],
+			],
+			["an abbreviated label", "EXP 08/03/27", ["use_by_date: 08/03/27"]],
+			[
+				"the day before the month",
+				"Best Before 22 DEC 2026",
+				["use_by_date: 22 DEC 2026"],
+			],
+			[
+				"a plant code after the date",
+				"Best By: APR1327PCA, SEP2427PC1",
+				["use_by_date: APR1327PCA", "use_by_date: SEP2427PC1"],
+			],
+			[
+				"a month and year at the end of a sentence",
+				"Expiration date 09/2028. Sold in Ohio.",
+				["use_by_date: 09/2028"],
+			],
+			[
+				"a month and year joined by a hyphen",
+				"Best by OCT-2025",
+				["use_by_date: OCT-2025"],
+			],
+			[
+				"extra spaces inside a date",
+				"Best By MAR 26  2025",
+				["use_by_date: MAR 26 2025"],
+			],
+			[
+				"slashes after the month",
+				"Best by NOV/26/2027 624 R24107",
+				["use_by_date: NOV/26/2027"],
+			],
+			[
+				"a range between two dates",
+				"Best by dates between 11/30/25 and 12/15/25",
+				["use_by_date: 11/30/25", "use_by_date: 12/15/25"],
+			],
+			[
+				"a range from one date through another",
+				"Use by dates from 11 DEC 2025 through 20 DEC 2025",
+				["use_by_date: 11 DEC 2025", "use_by_date: 20 DEC 2025"],
+			],
+			[
+				"a range joined by a hyphen",
+				"Best by date range is 12/29/24 - 01/15/25",
+				["use_by_date: 01/15/25", "use_by_date: 12/29/24"],
+			],
+			[
+				"dates on or before a date",
+				"Sell by dates on or before 10/15/24",
+				["use_by_date: 10/15/24"],
+			],
+			[
+				"dates before a date",
+				"All products with Best By Date before 01/15/2027",
+				["use_by_date: 01/15/2027"],
+			],
+			[
+				"dates up to a date",
+				"All Use By Dates up to 6/14/26.",
+				["use_by_date: 6/14/26"],
+			],
+			[
+				"a label that runs into its date",
+				"Use by3/14/2022, 3/15/2022",
+				["use_by_date: 3/14/2022", "use_by_date: 3/15/2022"],
+			],
+			[
+				"a weekday before each date",
+				"Must Use By: Tue 06/27/23 Must Use By: Wed 06/28/23",
+				["use_by_date: 06/27/23", "use_by_date: 06/28/23"],
+			],
+			[
+				"a day and month without a year",
+				"Best By: 12 DEC",
+				["use_by_date: 12 DEC"],
+			],
+			[
+				"a month and day without a year",
+				"BEST BY Apr 10 480906",
+				["use_by_date: APR 10"],
+			],
+			[
+				"the month between slashes",
+				"Lot 1071GY0A Best By 12/MAR/2022 GY",
+				["lot_code: 1071GY0A", "use_by_date: 12/MAR/2022"],
+			],
+			[
+				"a comma after the date label",
+				"Lot # 111-2023021 and Best by date, January 2026",
+				["lot_code: 111-2023021", "use_by_date: JANUARY 2026"],
+			],
+			[
+				"lots paired with dates by a slash",
+				"Lot / Best By: FED310852 / 04/18/2024, FED310951 / 04/19/2024",
+				[
+					"lot_code: FED310852",
+					"lot_code: FED310951",
+					"use_by_date: 04/18/2024",
+					"use_by_date: 04/19/2024",
+				],
+			],
+			[
+				"lots paired with dates by a comma",
+				"Lot code, Best By: 11775A, 12/27/2026; 21775A, 12/28/2026",
+				[
+					"lot_code: 11775A",
+					"lot_code: 21775A",
+					"use_by_date: 12/27/2026",
+					"use_by_date: 12/28/2026",
+				],
+			],
+			[
+				"a sentence that excludes other codes",
+				"Lot Code: 30I1626J Best By: 09/2028. No other products or lot codes are affected, including other units from lot code 30I1626.",
+				["lot_code: 30I1626J", "use_by_date: 09/2028"],
+			],
+		])("stores the codes in %s", (_, codeInformation, expected) => {
+			expect(codesIn(codeInformation)).toEqual(expected);
+		});
+
+		// Wording modeled on FDA notices of December 2026 whose words were stored as
+		// lot codes (AND, WAS, HAVE, BECAUSE) or package dates.
+		it.each([
+			[
+				"words after a lot label",
+				"Lot and best by dates are printed on the bottom of each jar",
+			],
+			[
+				"a sentence about the lot",
+				"The lot was distributed to stores in Ohio because of demand",
+			],
+			[
+				"a sentence about purchases",
+				"Consumers who purchased products from these lots have been notified",
+			],
+			[
+				"where the date is printed",
+				"Use by CAN BE FOUND IN UPPER right corner",
+			],
+			["a date label without a date", "Best by date is located on the lid"],
+			[
+				"codes named only to exclude them",
+				"No other products or lot codes are affected, including other units from lot code 30I1626.",
+			],
+		])("stores no code for %s", (_, codeInformation) => {
+			expect(codesIn(codeInformation)).toEqual([]);
+		});
+	});
+
 	it("normalizes the current FSIS dataset fields without inventing identifiers", () => {
 		const alert = normalizeFsisAlert({
 			field_title:
@@ -724,6 +929,60 @@ describe("official food safety alert normalization and matching", () => {
 		]);
 	});
 
+	it("reads lots and dates from FDA recall tables however they are laid out", () => {
+		const codesOn = (bodyHtml: string) =>
+			normalizeFdaRecallAnnouncement(
+				feedItem("example-food-recall"),
+				recallPage({ productDescriptions: ["Example food"] }, bodyHtml),
+			)
+				?.identifiers.filter(
+					({ type }) => type === "lot_code" || type === "use_by_date",
+				)
+				.map(({ type, normalizedValue }) => `${type}: ${normalizedValue}`);
+
+		// A header row names the columns. Footnote marks, wrapped lines and notes beside
+		// a date are not part of a code, and a cell without one stores nothing.
+		expect(
+			codesOn(`
+				<table>
+					<tr><th>Product</th><th>Lot Code</th><th>Best By</th></tr>
+					<tr><td>Whole milk</td><td>N345-CB17262-16A-G*</td><td>May 16,<br>2027</td></tr>
+					<tr><td>Skim milk</td><td>6FCB 04 D2215</td><td>DEC 21, 2026 Located on the cap</td></tr>
+					<tr><td>Cream</td><td>See the cap</td><td>All dates</td></tr>
+				</table>
+			`),
+		).toEqual([
+			"lot_code: 6FCB 04 D2215",
+			"lot_code: N345-CB17262-16A-G",
+			"use_by_date: DEC 21, 2026",
+			"use_by_date: MAY 16, 2027",
+		]);
+
+		// The first cell of a row can name the codes beside it, as on FDA's Ballerina Farm
+		// notice of December 2026, and a table without a header can name each code in its
+		// own cell, as on the Klein's notice of the same month.
+		expect(
+			codesOn(`
+				<table>
+					<tr><th>Product</th><th>Tomato relish, 8 oz</th><th>Pear sauce, 8 oz</th></tr>
+					<tr><td>Lot Code(s)*</td><td>112026</td><td>BF112526</td></tr>
+					<tr><td>Best By</td><td>DEC 28, 2026</td><td>DEC 30, 2026</td></tr>
+				</table>
+				<p>* The lot code is printed on the lid.</p>
+				<table>
+					<tr><td><strong>Vanilla ice cream, 1 pint</strong></td><td>EXP 08/03/27</td><td>LOT #98701524</td></tr>
+				</table>
+			`),
+		).toEqual([
+			"lot_code: 112026",
+			"lot_code: 98701524",
+			"lot_code: BF112526",
+			"use_by_date: 08/03/27",
+			"use_by_date: DEC 28, 2026",
+			"use_by_date: DEC 30, 2026",
+		]);
+	});
+
 	it("extracts the current FDA exact-barcode recall corpus and affected lots", () => {
 		const currentRecallFixtures = [
 			{
@@ -747,6 +1006,7 @@ describe("official food safety alert normalization and matching", () => {
 					"226",
 					"230",
 				],
+				expectedCodeInformation: "Lots 222, 223, 225, 226, 230",
 			},
 			{
 				slug: "hampton-grocers-inc-recalls-its-8-ounce-packages-lacnola-lactation-granola-because-possible-health",
@@ -765,6 +1025,8 @@ describe("official food safety alert normalization and matching", () => {
 					"21OCT2026",
 					"13FEB2027",
 				],
+				expectedCodeInformation:
+					"Lots HGLC-021326, HGLC-102125. Date codes 13FEB2027; 21OCT2026",
 			},
 		];
 
@@ -778,7 +1040,31 @@ describe("official food safety alert normalization and matching", () => {
 			expect(normalizedIdentifiers).toEqual(
 				expect.arrayContaining(fixture.expectedIdentifiers),
 			);
+			expect(alert?.codeInformation).toBe(fixture.expectedCodeInformation);
 		}
+	});
+
+	it("names each kind of code a recalled product's sheet asks users to check", () => {
+		const codeInformationOn = (bodyHtml: string) =>
+			normalizeFdaRecallAnnouncement(
+				feedItem("example-food-recall"),
+				recallPage({ productDescriptions: ["Example food"] }, bodyHtml),
+			)?.codeInformation;
+
+		expect(codeInformationOn("Lot code: 30I1626J. Best By: 09/2028.")).toBe(
+			"Lot 30I1626J. Date code 09/2028",
+		);
+		expect(
+			codeInformationOn(`
+				<table>
+					<tr><th>Product</th><th>Use-By Date</th></tr>
+					<tr><td>Baby spring mix</td><td>Dec 21, 2026</td></tr>
+					<tr><td>Spring mix</td><td>Dec 28, 2026</td></tr>
+				</table>
+			`),
+		).toBe("Date codes Dec 21, 2026; Dec 28, 2026");
+		// Barcodes are matched exactly, so they are not codes to check.
+		expect(codeInformationOn("UPC: 681131328944")).toBeNull();
 	});
 
 	it("skips announcements that aren't human food or whose page has no summary", () => {
@@ -867,7 +1153,7 @@ describe("official food safety alert normalization and matching", () => {
 			});
 			expect(page.nextCursor).toMatchObject({
 				fdaAnnouncementSweepComplete: true,
-				fdaAnnouncementParserVersion: 4,
+				fdaAnnouncementParserVersion: 5,
 				fdaAnnouncementEtag: '"taylor-fixture"',
 			});
 		} finally {
@@ -927,7 +1213,7 @@ describe("official food safety alert normalization and matching", () => {
 			const page = await fetchOpenFdaAlertPage(
 				null,
 				{
-					fdaAnnouncementParserVersion: 4,
+					fdaAnnouncementParserVersion: 5,
 					fdaAnnouncementCutoffDate: "2026-08-01",
 				},
 				100,
@@ -992,7 +1278,7 @@ describe("official food safety alert normalization and matching", () => {
 				"2026-08-25T00:00:00.000Z",
 				{
 					fdaAnnouncementSweepComplete: true,
-					fdaAnnouncementParserVersion: 3,
+					fdaAnnouncementParserVersion: 4,
 					fdaAnnouncementEtag: '"stale-fixture"',
 				},
 				100,
@@ -1008,7 +1294,7 @@ describe("official food safety alert normalization and matching", () => {
 				}),
 			);
 			expect(page.nextCursor).toMatchObject({
-				fdaAnnouncementParserVersion: 4,
+				fdaAnnouncementParserVersion: 5,
 				fdaAnnouncementSweepComplete: true,
 			});
 		} finally {
@@ -1066,7 +1352,7 @@ describe("official food safety alert normalization and matching", () => {
 			expect(first.nextCursor).toMatchObject({
 				startDate: "20200101",
 				skip: 2,
-				openFdaEnforcementParserVersion: 1,
+				openFdaEnforcementParserVersion: 2,
 				hasMore: true,
 			});
 
@@ -1080,7 +1366,7 @@ describe("official food safety alert normalization and matching", () => {
 			expect(failed.nextCursor).toMatchObject({
 				startDate: "20200101",
 				skip: 2,
-				openFdaEnforcementParserVersion: 1,
+				openFdaEnforcementParserVersion: 2,
 			});
 
 			enforcementAvailable = true;
@@ -1096,7 +1382,7 @@ describe("official food safety alert normalization and matching", () => {
 			expect(last.nextCursor).toMatchObject({
 				startDate: "20261220",
 				skip: 0,
-				openFdaEnforcementParserVersion: 1,
+				openFdaEnforcementParserVersion: 2,
 				hasMore: false,
 			});
 
@@ -1227,7 +1513,7 @@ describe("official food safety alert normalization and matching", () => {
 			}),
 		);
 		const cursor = {
-			fdaAnnouncementParserVersion: 4,
+			fdaAnnouncementParserVersion: 5,
 			fdaAnnouncementCutoffDate: "2026-08-01",
 			fdaAnnouncementOffset: 0,
 			fdaAnnouncementSweepComplete: false,
@@ -1295,7 +1581,7 @@ describe("official food safety alert normalization and matching", () => {
 			const first = await fetchOpenFdaAlertPage(
 				null,
 				{
-					fdaAnnouncementParserVersion: 4,
+					fdaAnnouncementParserVersion: 5,
 					fdaAnnouncementCutoffDate: "2026-08-01",
 				},
 				2,
