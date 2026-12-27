@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
 	recordProductSourceApiError,
@@ -107,6 +107,11 @@ describe("fetchCachedProductApiJson", () => {
 		recordProductSourceCacheMiss.mockClear();
 		recordProductSourceCoalescedRequest.mockClear();
 		recordProductSourceStaleFallback.mockClear();
+		vi.spyOn(console, "warn").mockImplementation(() => undefined);
+	});
+
+	afterEach(() => {
+		vi.mocked(console.warn).mockRestore();
 	});
 
 	it("returns a fresh persistent cache entry without an external request", async () => {
@@ -390,5 +395,64 @@ describe("fetchCachedProductApiJson", () => {
 		expect(fetcher).not.toHaveBeenCalled();
 		expect(coordinator.releaseLease).toHaveBeenCalledOnce();
 		expect(recordProductSourceStaleFallback).toHaveBeenCalledOnce();
+	});
+
+	it("logs a refused provider request's status without its URL, search text or key", async () => {
+		const fetcher = vi.fn().mockResolvedValue(
+			new Response(null, {
+				status: 429,
+				headers: {
+					"retry-after": "48226",
+					"x-ratelimit-limit": "10",
+					"x-ratelimit-remaining": "0",
+				},
+			}),
+		);
+
+		await expect(
+			fetchCachedProductApiJson({
+				provider: "usda",
+				requestKind: "search",
+				cacheValue: { query: "cherimoya" },
+				url: "https://api.example.com/fdc/v1/foods/search?api_key=private-key&query=cherimoya",
+				ttlMilliseconds: 60_000,
+				cacheStore: { read: vi.fn().mockResolvedValue(null), write: vi.fn() },
+				fetcher,
+			}),
+		).rejects.toThrow("usda request failed with 429.");
+
+		expect(fetcher).toHaveBeenCalledOnce();
+		expect(console.warn).toHaveBeenCalledOnce();
+		expect(console.warn).toHaveBeenCalledWith(
+			"usda search request failed: HTTP 429, Retry-After 48226 s, rate limit 10, 0 remaining.",
+		);
+		expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(
+			/private-key|cherimoya|api\.example\.com/,
+		);
+		expect(recordProductSourceApiError).toHaveBeenCalledOnce();
+	});
+
+	it("logs a provider response that is not valid JSON", async () => {
+		const fetcher = vi
+			.fn()
+			.mockResolvedValue(new Response("<html>Busy</html>", { status: 200 }));
+
+		await expect(
+			fetchCachedProductApiJson({
+				provider: "usda",
+				requestKind: "food-detail",
+				cacheValue: { fdcId: 1 },
+				url: "https://api.example.com/fdc/v1/food/1?api_key=private-key",
+				ttlMilliseconds: 60_000,
+				cacheStore: { read: vi.fn().mockResolvedValue(null), write: vi.fn() },
+				fetcher,
+			}),
+		).rejects.toThrow();
+
+		expect(console.warn).toHaveBeenCalledOnce();
+		expect(console.warn).toHaveBeenCalledWith(
+			"usda food-detail request failed: HTTP 200 response was not valid JSON.",
+		);
+		expect(recordProductSourceApiError).toHaveBeenCalledOnce();
 	});
 });
