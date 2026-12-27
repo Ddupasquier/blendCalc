@@ -461,6 +461,13 @@ summary reports how many values changed. Dry runs report input/distinct counts, 
 counts; after source validation they still read the configured approval/mapping registry.
 Later write failures are not an atomic rollback of the existing replacement workflow.
 
+The CNF import maps a Canadian nutrient code only through an approved
+`nutrient_source_mappings` row for `health-canada-cnf`. A CNF code is not a USDA
+nutrient number (CNF 859 is 24:1 undifferentiated; USDA 859 is a trans 18:1 isomer), so
+an unmapped code whose number matches a definition gets a disabled, pending mapping
+proposal for review and stays unmapped. The summary lists those proposals in
+`proposedNutrientMappings`.
+
 | Command                                                                                           | Write scope                                                                                                                      |
 | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run import:nutrition:cnf -- --dry-run`                                                       | Download and validate Canadian Nutrient File 2026 without replacing dataset rows                                                 |

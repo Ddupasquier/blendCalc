@@ -13,6 +13,7 @@ import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { parse } from "csv-parse";
 import WebSocket from "ws";
+import { createDatasetNutrientMappingRegistry } from "../../lib/nutrition/dataset_nutrient_mappings.mjs";
 import {
 	createTemporaryDownloadDirectory,
 	downloadTemporaryFile,
@@ -279,6 +280,7 @@ const foodKeys = new Set(foodRows.map((row) => String(row.Food_Code)));
 const [
 	{ data: dataset, error: datasetError },
 	{ data: definitions, error: definitionError },
+	{ data: mappingRows, error: mappingError },
 ] = await Promise.all([
 	supabase
 		.from("generic_food_datasets")
@@ -288,20 +290,26 @@ const [
 	supabase
 		.from("nutrient_definitions")
 		.select("nutrient_id, nutrient_number, nutrient_name, default_unit_name"),
+	supabase
+		.from("nutrient_source_mappings")
+		.select(
+			"source_nutrient_key, source_unit_name, nutrient_id, enabled, review_status",
+		)
+		.eq("source_key", SOURCE_KEY)
+		.order("priority", { ascending: true }),
 ]);
 if (datasetError) throw datasetError;
 if (definitionError) throw definitionError;
+if (mappingError) throw mappingError;
 if (!dataset.import_enabled || dataset.license_review_status !== "approved") {
 	throw new Error(`${DATASET_KEY} is not approved and enabled for import.`);
 }
 const datasetMetadata = dataset.metadata ?? {};
-const canonicalNutrients = new Map(
-	(definitions ?? []).flatMap((definition) =>
-		definition.nutrient_number
-			? [[String(definition.nutrient_number), definition]]
-			: [],
-	),
-);
+const nutrientMappings = createDatasetNutrientMappingRegistry({
+	mappingRows: mappingRows ?? [],
+	definitions: definitions ?? [],
+	normalizeUnit: normalizeDatasetUnit,
+});
 
 if (!dryRun) {
 	const { error: deactivateError } = await supabase
@@ -317,38 +325,37 @@ const nutrientMappingWriter = createBatchWriter(
 	"source_key,source_nutrient_key,source_unit_name",
 );
 const mappingObservedAt = new Date().toISOString();
-const compatibleCanonicalNutrientKeys = new Set();
+let proposedMappingCount = 0;
 for (const row of nutrientNameRows) {
 	const sourceNutrientKey = String(row.Nutrient_Code);
-	const canonicalDefinition = canonicalNutrients.get(sourceNutrientKey);
-	if (!canonicalDefinition) continue;
-	const sourceUnitName = normalizeDatasetUnit(row.Nutrient_Unit);
-	const canonicalUnitName = normalizeDatasetUnit(
-		canonicalDefinition.default_unit_name,
+	const proposal = nutrientMappings.proposalFor(
+		sourceNutrientKey,
+		row.Nutrient_Unit,
 	);
-	const hasCompatibleUnit = sourceUnitName === canonicalUnitName;
-	if (hasCompatibleUnit) compatibleCanonicalNutrientKeys.add(sourceNutrientKey);
+	if (!proposal) continue;
+	proposedMappingCount += 1;
 	await nutrientMappingWriter.add({
 		source_key: SOURCE_KEY,
 		source_nutrient_key: sourceNutrientKey,
 		source_unit_name: row.Nutrient_Unit,
 		source_nutrient_name: row.Nutrient_Name_EN,
-		nutrient_id: canonicalDefinition.nutrient_id,
+		nutrient_id: proposal.nutrientId,
 		priority: 10,
 		mapping_method: "standards_dataset",
 		confidence: 1,
-		enabled: hasCompatibleUnit,
-		review_status: hasCompatibleUnit ? "approved" : "pending_review",
-		review_reference: hasCompatibleUnit
-			? "CNF nutrient-code identity with exact normalized unit"
-			: null,
-		reviewed_at: hasCompatibleUnit ? mappingObservedAt : null,
+		enabled: false,
+		review_status: "pending_review",
+		review_reference: null,
+		reviewed_at: null,
 		observation_count: 0,
 		first_observed_at: mappingObservedAt,
 		last_observed_at: mappingObservedAt,
 		provenance: {
 			datasetKey: DATASET_KEY,
-			candidateUnitCompatibility: hasCompatibleUnit ? "exact" : "incompatible",
+			candidateBasis: "nutrient-number match",
+			candidateUnitCompatibility: proposal.unitCompatible
+				? "exact"
+				: "incompatible",
 			nutrientSymbol: textOrNull(row.Nutrient_Symbol),
 			tagname: textOrNull(row.Tagname),
 		},
@@ -449,9 +456,10 @@ for await (const row of csvRows(downloadedPaths.nutrientAmounts)) {
 		invalidNutrientCount += 1;
 		continue;
 	}
-	const nutrientId = compatibleCanonicalNutrientKeys.has(sourceNutrientKey)
-		? (canonicalNutrients.get(sourceNutrientKey)?.nutrient_id ?? null)
-		: null;
+	const nutrientId = nutrientMappings.nutrientIdFor(
+		sourceNutrientKey,
+		nutrientDefinition.Nutrient_Unit,
+	);
 	if (!nutrientId) unmappedNutrientKeys.add(sourceNutrientKey);
 	await nutrientWriter.add({
 		dataset_key: DATASET_KEY,
@@ -521,6 +529,7 @@ const summary = {
 	nutrientValues: nutrientValueCount,
 	measures: measureCount,
 	unmappedNutrientKeys: unmappedNutrientKeys.size,
+	proposedNutrientMappings: proposedMappingCount,
 	invalidNutrientRows: invalidNutrientCount,
 	invalidMeasureRows: invalidMeasureCount,
 	checksum,
