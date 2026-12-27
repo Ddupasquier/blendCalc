@@ -817,7 +817,18 @@ reads the source's current `field_*` contract, keeps
 active and recently changed notices, and uses conditional validators to avoid
 reprocessing an unchanged dataset. FDA recall pages are read as structured
 tables when the notice publishes package identifiers in UPC, GTIN, lot-code, or
-use-by columns. A barcode counts only inside a UPC or GTIN column or after a UPC,
+use-by columns, in a row whose first cell names the codes beside it, or, in a table
+without a header, after each cell's own label ("EXP 08/03/27", "LOT #98701524"). A lot
+code counts only after a lot label or in a lot column, and only when it contains a digit
+and at least three characters. A package date counts only after a best-by, use-by,
+sell-by, or expiration label or in a date column, and only when it reads as a date,
+including a date without a year, a month and year, and both ends of a range. The words
+around a code, footnote marks, and notes beside a date are never stored, a date printed
+beside each lot is stored as a date rather than a lot, and a sentence that names codes
+only to exclude them ("No other products or lot codes are affected") contributes none.
+An announcement's codes to check name its lots and date codes ("Lots 222, 223. Date
+codes DEC 21, 2026; DEC 28, 2026").
+A barcode counts only inside a UPC or GTIN column or after a UPC,
 GTIN, EAN, or barcode label, including each entry of a list that follows the label,
 printed unbroken or in groups separated by spaces or hyphens. The shortest run of
 groups that forms a 12-, 13-, or 14-digit GTIN with a valid check digit wins, so a

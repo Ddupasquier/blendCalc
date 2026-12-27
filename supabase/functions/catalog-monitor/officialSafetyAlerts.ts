@@ -27,15 +27,16 @@ const MAX_OPEN_FDA_SKIP = 25_000;
 const FDA_ANNOUNCEMENT_INITIAL_LOOKBACK_DAYS = 90;
 const FDA_ANNOUNCEMENT_REFRESH_LOOKBACK_DAYS = 14;
 const FDA_ANNOUNCEMENT_BATCH_SIZE = 10;
-// Version 3 reads the RSS feed and each recall page's summary, and version 4 reads
-// UPCs printed in spaced or hyphenated groups; a version change replays the recent
-// announcements once.
-const FDA_ANNOUNCEMENT_PARSER_VERSION = 4;
+// Version 3 reads the RSS feed and each recall page's summary, version 4 reads UPCs
+// printed in spaced or hyphenated groups, and version 5 stores only lot codes that
+// contain a digit and package dates that read as dates; a version change replays the
+// recent announcements once.
+const FDA_ANNOUNCEMENT_PARSER_VERSION = 5;
 // Version 1 reads labeled UPCs and GTINs from each openFDA product description as
-// well as its code information. A version change reads every enforcement record
-// since INITIAL_OPEN_FDA_START_DATE again once, so stored recalls gain the barcodes
-// an earlier version missed.
-const OPEN_FDA_ENFORCEMENT_PARSER_VERSION = 1;
+// well as its code information, and version 2 reads lots and dates the way
+// announcements do. A version change reads every enforcement record since
+// INITIAL_OPEN_FDA_START_DATE again once, so stored recalls gain the corrections.
+const OPEN_FDA_ENFORCEMENT_PARSER_VERSION = 2;
 // The FDA source reads two feeds. Each failed feed is named in the run's error
 // summary, and each successful one records its own time in the cursor's
 // feedLastSuccessfulAt, so Admin tools can show one feed failing while the other works.
@@ -285,6 +286,40 @@ const splitStructuredTableCellValues = (cellHtml: string) => {
 	);
 };
 
+const collectFdaTableCellIdentifiers = (
+	identifierType: FdaTableIdentifierColumn,
+	cellHtml: string,
+): OfficialSafetyAlertIdentifier[] => {
+	if (identifierType === "upc" || identifierType === "gtin") {
+		return splitStructuredTableCellValues(cellHtml).flatMap((value) =>
+			readGtinsInLabeledValue(value).map((barcode) => ({
+				type: identifierType,
+				normalizedValue: barcode.normalizedValue,
+				sourceText: barcode.sourceText,
+			})),
+		);
+	}
+	// A date may wrap onto a second line ("May 16,<br>2027"), so a date cell is read
+	// whole; lots are one per line.
+	const codes =
+		identifierType === "use_by_date"
+			? readTablePackageDates(
+					htmlToText(cellHtml.replace(/<br\b[^>]*>/gi, " ")) ?? "",
+				)
+			: splitStructuredTableCellValues(cellHtml).flatMap((value) => {
+					const code = readTableLotCode(value);
+					return code ? [code] : [];
+				});
+	return codes.map((code) => ({
+		type: identifierType,
+		normalizedValue: code.toUpperCase(),
+		sourceText: code,
+	}));
+};
+
+// FDA tables name their codes in a header row, in the first cell of a row
+// ("Lot Code(s)*" followed by the codes), or in each cell's own words ("EXP 08/03/27",
+// "LOT #98701524") when the table has no header at all.
 const collectFdaTableIdentifiers = (detailHtml: string) => {
 	const identifiers: OfficialSafetyAlertIdentifier[] = [];
 	for (const tableMatch of detailHtml.matchAll(
@@ -306,6 +341,21 @@ const collectFdaTableIdentifiers = (detailHtml: string) => {
 			const possibleColumns = cells.map(({ text }) =>
 				getFdaTableIdentifierColumn(text),
 			);
+			const rowHeader = possibleColumns[0];
+			if (
+				rowHeader &&
+				cells.length > 1 &&
+				!/\d/.test(cells[0].text) &&
+				cells.slice(1).every(({ isHeader }) => !isHeader) &&
+				possibleColumns.slice(1).every((column) => column === null)
+			) {
+				for (const cell of cells.slice(1)) {
+					identifiers.push(
+						...collectFdaTableCellIdentifiers(rowHeader, cell.html),
+					);
+				}
+				continue;
+			}
 			if (
 				cells.some(({ isHeader }) => isHeader) &&
 				possibleColumns.some((column) => column !== null)
@@ -313,33 +363,21 @@ const collectFdaTableIdentifiers = (detailHtml: string) => {
 				identifierColumns = possibleColumns;
 				continue;
 			}
-			if (!identifierColumns) continue;
+			if (!identifierColumns) {
+				for (const cell of cells) {
+					identifiers.push(...collectLabeledIdentifiers(cell.text));
+				}
+				continue;
+			}
 
 			for (const [columnIndex, identifierType] of identifierColumns.entries()) {
 				if (!identifierType || !cells[columnIndex]) continue;
-				const values = splitStructuredTableCellValues(cells[columnIndex].html);
-				if (identifierType === "upc" || identifierType === "gtin") {
-					for (const value of values) {
-						for (const barcode of readGtinsInLabeledValue(value)) {
-							identifiers.push({
-								type: identifierType,
-								normalizedValue: barcode.normalizedValue,
-								sourceText: barcode.sourceText,
-							});
-						}
-					}
-					continue;
-				}
-
-				for (const value of values) {
-					const normalizedValue = value.toUpperCase();
-					if (!normalizedValue) continue;
-					identifiers.push({
-						type: identifierType,
-						normalizedValue,
-						sourceText: value,
-					});
-				}
+				identifiers.push(
+					...collectFdaTableCellIdentifiers(
+						identifierType,
+						cells[columnIndex].html,
+					),
+				);
 			}
 		}
 	}
@@ -356,38 +394,168 @@ const collectFdaAnnouncementIdentifiers = (detailHtml: string) =>
 		),
 	]);
 
+// The words FDA prints around codes ("lot and", "Lot was", "Use by CAN BE FOUND IN
+// UPPER") are not codes: a lot code contains a digit, and a package date reads as one.
+const MONTH_NAME =
+	"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const PACKAGE_DATE_SOURCE = [
+	// 03/17/22, 1/10/2027, 08-03-27 and 2027-01-10
+	String.raw`\d{1,2}[/.-]\d{1,2}[/.-]\d{2}(?:\d{2})?(?!\d)`,
+	String.raw`\d{4}[/.-]\d{1,2}[/.-]\d{1,2}(?!\d)`,
+	// 09/2028 and 01/26, which may end a sentence
+	String.raw`\d{1,2}[/.-]\d{2}(?:\d{2})?(?![\d/-]|\.\d)`,
+	// NOV/26/2027
+	String.raw`${MONTH_NAME}[/.-]\d{1,2}[/.-]\d{2}(?:\d{2})?(?!\d)`,
+	// JULY 9, 2027, SEP 01 2028, DEC 22 26, and APR1327 with a plant code (APR1327PCA,
+	// SEP2427PC1)
+	String.raw`${MONTH_NAME}\.?\s?\d{1,2}(?:st|nd|rd|th)?,?\s?\d{2}(?:\d{2})?(?:[a-z][a-z\d]{0,3})?(?![a-z\d])`,
+	// 22 DEC 2026, 22DEC26, 12/MAR/2022 and 02-AUG-24
+	String.raw`\d{1,2}[\s/.-]?${MONTH_NAME}\.?,?[\s/.-]?\d{2}(?:\d{2})?(?![a-z\d])`,
+	// DEC 2026 and OCT-2025
+	String.raw`${MONTH_NAME}\.?[\s-]\d{4}(?!\d)`,
+	// Without a year: APR 10 and 12 DEC
+	String.raw`${MONTH_NAME}\.?\s?\d{1,2}(?:st|nd|rd|th)?(?![a-z\d/.])`,
+	String.raw`\d{1,2}\s?${MONTH_NAME}\.?(?![a-z\d])`,
+]
+	.map((source) => `(?:${source})`)
+	.join("|");
+// A date label may run into its date ("Use by3/14/2022"), and may introduce a range or a
+// limit ("Best by dates between 11/30/25 and 12/15/25", "date range is 12/29/24 -
+// 01/15/25", "dates up to 6/14/26") and a weekday ("Must Use By: Tue 06/27/23").
+const DATE_LABEL_PATTERN =
+	/\b(?:(?:best|use|sell|enjoy|freshest)(?:\s+if\s+used)?[\s-]+(?:by|before|thru|through)|fresh\s+(?:thru|through)|exp(?:iration|iry)?(?:\s+dates?)?|expires?)(?:\b|(?=\d))\.?(?:\s*dates?\b)?(?:\s*\([^)]{0,30}\))?(?:\s+(?:range(?:\s+(?:is|of|from))?|of|is|are|on(?:\s+or\s+(?:before|after))?|from|between|ranging\s+from|through|thru|before|after|prior\s+to|up\s+to|until|all\s+of)\b)?\s*\*?\s*(?:[:#,-]\s*)?(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?/gi;
+// A lot label may run into its code (LOT50011) or name the dates paired with each lot
+// ("Lot / Best By: FED310852 / 04/18/2024").
+const LOT_LABEL_PATTERN =
+	/\blots?(?:\b|(?=\d))(?:\s*(?:codes?|nos?\.?|numbers?|#))?(?:\s*[/,&]\s*(?:best|use|sell)(?:\s+if\s+used)?[\s-]+by(?:\s+dates?)?)?(?:\s*\([^)]{0,30}\))?\s*\*?\s*(?:[:#-]\s*)?/gi;
+const LIST_SEPARATOR = /\**\s*(?:[,;&]|\band\b|\bor\b)\s*/iy;
+const DATE_LIST_SEPARATOR =
+	/\**\s*(?:[,;&\u2013-]|\band\b|\bor\b|\bto\b|\bthrough\b|\bthru\b)\s*/iy;
+
+const readLabeledList = (
+	text: string,
+	start: number,
+	readValue: (position: number) => { value: string; end: number } | null,
+	separatorPattern = LIST_SEPARATOR,
+) => {
+	const values: Array<{ value: string; end: number }> = [];
+	let position = start;
+	while (values.length < 20) {
+		const read = readValue(position);
+		if (!read) break;
+		values.push(read);
+		separatorPattern.lastIndex = read.end;
+		const separator = separatorPattern.exec(text);
+		if (!separator) break;
+		position = read.end + separator[0].length;
+	}
+	return values;
+};
+
+const readPackageDate = (text: string, position: number) => {
+	const date = new RegExp(PACKAGE_DATE_SOURCE, "iy");
+	date.lastIndex = position;
+	const match = date.exec(text);
+	return match
+		? { value: match[0].replace(/\s+/g, " "), end: position + match[0].length }
+		: null;
+};
+
+// A lot paired with its date ("FED310852 / 04/18/2024", "11775A, 12/27/2026") holds
+// letters and digits, then a spaced slash or a comma.
+const PAIRED_LOT_CODE =
+	/(?=[a-z\d-]*[a-z])(?=[a-z\d-]*\d)[a-z\d-]+(?:\s+\/\s+|\s*,\s*)/iy;
+const PAIRED_PACKAGE_DATE = new RegExp(
+	String.raw`(?:\s+/\s+|\s*,\s*)(?:${PACKAGE_DATE_SOURCE})`,
+	"iy",
+);
+
+const readLabeledPackageDate = (text: string, position: number) => {
+	const date = readPackageDate(text, position);
+	if (date) return date;
+	PAIRED_LOT_CODE.lastIndex = position;
+	const lot = PAIRED_LOT_CODE.exec(text);
+	return lot ? readPackageDate(text, position + lot[0].length) : null;
+};
+
+// A hyphen after a lot code ("Lot 2426991- Best By ...") ends it, and the date paired
+// with a lot is read as a date, not as the next lot.
+const readLotCode = (text: string, position: number) => {
+	const token = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?![a-z0-9]|-[a-z0-9])/iy;
+	token.lastIndex = position;
+	const match = token.exec(text);
+	if (!match || match[0].length < 3 || !/\d/.test(match[0])) return null;
+	const end = position + match[0].length;
+	PAIRED_PACKAGE_DATE.lastIndex = end;
+	const pairedDate = PAIRED_PACKAGE_DATE.exec(text);
+	return { value: match[0], end: end + (pairedDate?.[0].length ?? 0) };
+};
+
+// A sentence that names codes only to exclude them ("No other products or lot codes
+// are affected, including other units from lot code 30I1626 ...") lists none to check.
+const removeExclusionSentences = (text: string) =>
+	text
+		.split(/(?<=[.!?])\s+/)
+		.filter((sentence) => !/^\W*no other\b/i.test(sentence))
+		.join(" ");
+
 const collectLabeledIdentifiers = (text: string) => {
 	const identifiers: OfficialSafetyAlertIdentifier[] =
 		collectLabeledBarcodes(text);
-	const genericIdentifierLabels = new Set([
-		"code",
-		"codes",
-		"number",
-		"numbers",
-		"information",
-	]);
-	for (const match of text.matchAll(
-		/\blot(?:\s+(?:code|no\.?|number))?\s*[:#-]?\s*([a-z0-9][a-z0-9-]{2,})\b/gi,
-	)) {
-		const normalizedValue = match[1].toUpperCase();
-		if (genericIdentifierLabels.has(normalizedValue.toLowerCase())) continue;
-		identifiers.push({
-			type: "lot_code",
-			normalizedValue,
-			sourceText: match[0],
-		});
+	const packageText = removeExclusionSentences(text.replace(/\s+/g, " "));
+	for (const label of packageText.matchAll(LOT_LABEL_PATTERN)) {
+		for (const { value } of readLabeledList(
+			packageText,
+			(label.index ?? 0) + label[0].length,
+			(position) => readLotCode(packageText, position),
+		)) {
+			identifiers.push({
+				type: "lot_code",
+				normalizedValue: value.toUpperCase(),
+				sourceText: value,
+			});
+		}
 	}
-	for (const match of text.matchAll(
-		/\b(?:use|best)\s+by\s*[:#-]?\s*([a-z0-9/, -]{4,24})/gi,
-	)) {
-		identifiers.push({
-			type: "use_by_date",
-			normalizedValue: match[1].trim().toUpperCase(),
-			sourceText: match[0],
-		});
+	for (const label of packageText.matchAll(DATE_LABEL_PATTERN)) {
+		for (const { value } of readLabeledList(
+			packageText,
+			(label.index ?? 0) + label[0].length,
+			(position) => readLabeledPackageDate(packageText, position),
+			DATE_LIST_SEPARATOR,
+		)) {
+			identifiers.push({
+				type: "use_by_date",
+				normalizedValue: value.toUpperCase(),
+				sourceText: value,
+			});
+		}
 	}
 	return identifiers;
 };
+
+// A table cell under a lot column counts when every part of it holds a digit
+// ("6FCB 04 D2215", "N345-CB17262-16A-G*"); a cell under a date column contributes
+// each date it contains ("DEC 21, 2026 Located on the front").
+const readTableLotCode = (value: string) => {
+	const code = value
+		.replace(/\([^)]*\)/g, " ")
+		.replace(/[*†]/g, " ")
+		.replace(/^\s*lot(?:\s*(?:codes?|nos?\.?|numbers?|#))?\s*[:#-]?\s*/i, "")
+		.replace(/\s+/g, " ")
+		.trim();
+	return /^[a-z0-9][a-z0-9 ./-]*$/i.test(code) &&
+		code.split(" ").every((part) => /\d/.test(part)) &&
+		code.replace(/\W/g, "").length >= 3
+		? code
+		: null;
+};
+
+const readTablePackageDates = (value: string) =>
+	[
+		...value.matchAll(
+			new RegExp(`(?<![a-z\\d])(?:${PACKAGE_DATE_SOURCE})`, "gi"),
+		),
+	].map((match) => match[0].replace(/\s+/g, " "));
 
 const deduplicateIdentifiers = (
 	identifiers: OfficialSafetyAlertIdentifier[],
@@ -544,6 +712,29 @@ const isHumanFoodRecall = (productTypes: string[]) =>
 	productTypes.some((type) => /\bFood & Beverages\b/i.test(type)) &&
 	!productTypes.some((type) => /Animal & Veterinary|Pet Food/i.test(type));
 
+// An announcement's codes to check, as the product sheet shows them: "Lots 222, 223.
+// Date codes DEC 21, 2026; DEC 28, 2026". A date can hold a comma, so dates are
+// separated by semicolons.
+const describeAnnouncementPackageCodes = (
+	identifiers: OfficialSafetyAlertIdentifier[],
+) => {
+	const valuesOf = (type: OfficialSafetyAlertIdentifier["type"]) =>
+		identifiers
+			.filter((identifier) => identifier.type === type)
+			.map(({ sourceText, normalizedValue }) => sourceText ?? normalizedValue);
+	const lots = valuesOf("lot_code");
+	const dates = valuesOf("use_by_date");
+	const parts = [
+		lots.length > 0
+			? `${lots.length === 1 ? "Lot" : "Lots"} ${lots.join(", ")}`
+			: null,
+		dates.length > 0
+			? `${dates.length === 1 ? "Date code" : "Date codes"} ${dates.join("; ")}`
+			: null,
+	].filter((part): part is string => part !== null);
+	return parts.length > 0 ? parts.join(". ") : null;
+};
+
 export const normalizeFdaRecallAnnouncement = (
 	item: FdaRecallFeedItem,
 	pageHtml: string,
@@ -554,9 +745,6 @@ export const normalizeFdaRecallAnnouncement = (
 	if (!productDescription) return null;
 	const reportDate = summary.publishDate ?? item.publishedDate;
 	const identifiers = collectFdaAnnouncementIdentifiers(pageHtml);
-	const packageIdentifiers = identifiers.filter(
-		(identifier) => identifier.type !== "gtin" && identifier.type !== "upc",
-	);
 	const path = new URL(item.sourceUrl).pathname;
 
 	return {
@@ -573,13 +761,7 @@ export const normalizeFdaRecallAnnouncement = (
 		recallingOrganization: summary.companyName,
 		distributionPattern: null,
 		packageDescription: null,
-		codeInformation:
-			packageIdentifiers.length > 0
-				? packageIdentifiers
-						.map((identifier) => identifier.sourceText)
-						.filter(Boolean)
-						.join("; ")
-				: null,
+		codeInformation: describeAnnouncementPackageCodes(identifiers),
 		sourceUrl: item.sourceUrl,
 		reportDate,
 		recallInitiatedAt: reportDate,
