@@ -142,16 +142,18 @@ describe("source nutrient mapping catalog", () => {
 	});
 
 	it("does not resolve pending semantic candidates", () => {
-		const catalog = createSourceNutrientMappingCatalog([{
-			source_nutrient_key: "vitamin-a",
-			source_unit_name: "UG",
-			nutrient_id: 1106,
-			priority: 10,
-			confidence: 1,
-			enabled: false,
-			mapping_method: "api_taxonomy_match",
-			review_status: "pending_review",
-		}]);
+		const catalog = createSourceNutrientMappingCatalog([
+			{
+				source_nutrient_key: "vitamin-a",
+				source_unit_name: "UG",
+				nutrient_id: 1106,
+				priority: 10,
+				confidence: 1,
+				enabled: false,
+				mapping_method: "api_taxonomy_match",
+				review_status: "pending_review",
+			},
+		]);
 
 		expect(
 			catalog.resolve({
@@ -162,18 +164,20 @@ describe("source nutrient mapping catalog", () => {
 	});
 
 	it("does not reuse an approved mapping from a different unit", () => {
-		const catalog = createSourceNutrientMappingCatalog([{
-			source_nutrient_key: "vitamin-d",
-			source_unit_name: "UG",
-			nutrient_id: 1114,
-			priority: 10,
-			confidence: 1,
-			enabled: true,
-			mapping_method: "db_reviewed_api_key_match",
-			review_status: "approved",
-			review_reference: "reviewed-vitamin-d-micrograms",
-			reviewed_at: "2026-08-11T00:00:00.000Z",
-		}]);
+		const catalog = createSourceNutrientMappingCatalog([
+			{
+				source_nutrient_key: "vitamin-d",
+				source_unit_name: "UG",
+				nutrient_id: 1114,
+				priority: 10,
+				confidence: 1,
+				enabled: true,
+				mapping_method: "db_reviewed_api_key_match",
+				review_status: "approved",
+				review_reference: "reviewed-vitamin-d-micrograms",
+				reviewed_at: "2026-08-11T00:00:00.000Z",
+			},
+		]);
 
 		expect(
 			catalog.resolve({
@@ -184,18 +188,20 @@ describe("source nutrient mapping catalog", () => {
 	});
 
 	it("normalizes equivalent source unit spellings before exact lookup", () => {
-		const catalog = createSourceNutrientMappingCatalog([{
-			source_nutrient_key: "vitamin-a",
-			source_unit_name: "UG",
-			nutrient_id: 1106,
-			priority: 10,
-			confidence: 1,
-			enabled: true,
-			mapping_method: "db_reviewed_api_key_match",
-			review_status: "approved",
-			review_reference: "reviewed-vitamin-a-micrograms",
-			reviewed_at: "2026-08-11T00:00:00.000Z",
-		}]);
+		const catalog = createSourceNutrientMappingCatalog([
+			{
+				source_nutrient_key: "vitamin-a",
+				source_unit_name: "UG",
+				nutrient_id: 1106,
+				priority: 10,
+				confidence: 1,
+				enabled: true,
+				mapping_method: "db_reviewed_api_key_match",
+				review_status: "approved",
+				review_reference: "reviewed-vitamin-a-micrograms",
+				reviewed_at: "2026-08-11T00:00:00.000Z",
+			},
+		]);
 
 		expect(
 			catalog.resolve({
@@ -207,40 +213,44 @@ describe("source nutrient mapping catalog", () => {
 
 	it("does not let a later API observation overwrite a reviewed mapping", () => {
 		const [mapping] = preserveReviewedSourceNutrientMappings({
-			existingMappings: [{
-				source_key: "open-food-facts",
-				source_nutrient_key: "fat",
-				source_unit_name: "G",
-				source_nutrient_name: "Fat",
-				nutrient_id: 1004,
-				priority: 0,
-				mapping_method: "db_reviewed_api_key_match",
-				confidence: 1,
-				enabled: true,
-				review_status: "approved",
-				review_reference: "reviewed-core-label-field",
-				reviewed_at: "2026-07-19T00:00:00.000Z",
-				first_observed_at: "2026-07-19T00:00:00.000Z",
-				provenance: { reviewed: true },
-			}],
-			observedMappings: [{
-				source_key: "open-food-facts",
-				source_nutrient_key: "fat",
-				source_unit_name: "G",
-				source_nutrient_name: "Total fat",
-				nutrient_id: 1085,
-				priority: 10,
-				mapping_method: "api_taxonomy_match",
-				confidence: 0.99,
-				enabled: true,
-				review_status: "approved",
-				review_reference: "taxonomy",
-				reviewed_at: "2026-07-27T00:00:00.000Z",
-				observation_count: 25,
-				first_observed_at: "2026-07-27T00:00:00.000Z",
-				last_observed_at: "2026-07-27T00:00:00.000Z",
-				provenance: { sampleSize: 25 },
-			}],
+			existingMappings: [
+				{
+					source_key: "open-food-facts",
+					source_nutrient_key: "fat",
+					source_unit_name: "G",
+					source_nutrient_name: "Fat",
+					nutrient_id: 1004,
+					priority: 0,
+					mapping_method: "db_reviewed_api_key_match",
+					confidence: 1,
+					enabled: true,
+					review_status: "approved",
+					review_reference: "reviewed-core-label-field",
+					reviewed_at: "2026-07-19T00:00:00.000Z",
+					first_observed_at: "2026-07-19T00:00:00.000Z",
+					provenance: { reviewed: true },
+				},
+			],
+			observedMappings: [
+				{
+					source_key: "open-food-facts",
+					source_nutrient_key: "fat",
+					source_unit_name: "G",
+					source_nutrient_name: "Total fat",
+					nutrient_id: 1085,
+					priority: 10,
+					mapping_method: "api_taxonomy_match",
+					confidence: 0.99,
+					enabled: true,
+					review_status: "approved",
+					review_reference: "taxonomy",
+					reviewed_at: "2026-07-27T00:00:00.000Z",
+					observation_count: 25,
+					first_observed_at: "2026-07-27T00:00:00.000Z",
+					last_observed_at: "2026-07-27T00:00:00.000Z",
+					provenance: { sampleSize: 25 },
+				},
+			],
 		});
 
 		expect(mapping).toMatchObject({
@@ -287,11 +297,13 @@ describe("canonical nutrient matching", () => {
 		const candidate = findCanonicalNutrientCandidate({
 			sourceName: "Vitamin A",
 			sourceUnit: "micrograms",
-			definitions: [{
-				nutrient_id: 1106,
-				nutrient_name: "Vitamin A",
-				default_unit_name: "UG",
-			}],
+			definitions: [
+				{
+					nutrient_id: 1106,
+					nutrient_name: "Vitamin A",
+					default_unit_name: "UG",
+				},
+			],
 		});
 
 		expect(candidate).toMatchObject({
@@ -306,11 +318,13 @@ describe("canonical nutrient matching", () => {
 			findCanonicalNutrientCandidate({
 				sourceName: "Vitamin E",
 				sourceUnit: "G",
-				definitions: [{
-					nutrient_id: 1109,
-					nutrient_name: "Vitamin E",
-					default_unit_name: "MG",
-				}],
+				definitions: [
+					{
+						nutrient_id: 1109,
+						nutrient_name: "Vitamin E",
+						default_unit_name: "MG",
+					},
+				],
 			}),
 		).toMatchObject({ unitCompatibility: "conversion-required" });
 	});
@@ -320,11 +334,13 @@ describe("canonical nutrient matching", () => {
 			findCanonicalNutrientCandidate({
 				sourceName: "Vitamin K",
 				sourceUnit: "KCAL",
-				definitions: [{
-					nutrient_id: 1184,
-					nutrient_name: "Vitamin K",
-					default_unit_name: "UG",
-				}],
+				definitions: [
+					{
+						nutrient_id: 1184,
+						nutrient_name: "Vitamin K",
+						default_unit_name: "UG",
+					},
+				],
 			}),
 		).toMatchObject({ unitCompatibility: "incompatible" });
 	});
