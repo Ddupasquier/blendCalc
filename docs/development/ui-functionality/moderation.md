@@ -112,7 +112,8 @@ one-sided missing values, and values that cannot be normalized safely have disti
 written statuses and visual treatments; the tool never treats an incompatible serving
 basis as a numeric conflict. Matching fields are hidden initially but remain available
 through an explicit control. Dragging is limited to the viewport, arrow keys can move
-the inspector, Escape closes it, and closing restores focus to the toolbar action. At
+the inspector, Escape closes it, and closing restores focus to the toolbar action. Escape
+pressed inside the inspector closes only the inspector, never the sheet beneath it. At
 `680px` and below the toolbar and inspector do not render as operable UI.
 
 A product is deleted from its own Data operations page. MFA-verified data operators who

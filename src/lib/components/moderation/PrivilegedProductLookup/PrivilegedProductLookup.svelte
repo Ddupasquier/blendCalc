@@ -131,6 +131,16 @@
 		void tick().then(() => launcherElement?.focus({ preventScroll: true }));
 	};
 
+	// The inspector floats above a privileged-tool sheet whose own Escape
+	// handler closes the sheet, so Escape inside the inspector closes only the
+	// inspector and stops before it reaches the sheet.
+	const handlePanelKeydown = (event: KeyboardEvent) => {
+		if (event.key !== "Escape" || event.defaultPrevented) return;
+		event.preventDefault();
+		event.stopPropagation();
+		closeLookup();
+	};
+
 	const searchProducts = async () => {
 		const cleanQuery = query.trim();
 		if (cleanQuery.length < 2) {
@@ -327,6 +337,8 @@
 		style:top={panelY === null ? undefined : `${panelY}px`}
 		role="dialog"
 		aria-label="Product lookup and comparison"
+		tabindex="-1"
+		onkeydown={handlePanelKeydown}
 	>
 		<header class="privileged-product-lookup__header">
 			<RoundedActionButton
