@@ -139,16 +139,52 @@ const toPositiveNumber = (value: unknown) => {
 	return Number.isFinite(number) && number > 0 ? number : null;
 };
 
-const getDetailPortionLabel = (portion: FdcDetailPortion) =>
-	portion.portionDescription?.trim() ||
-	portion.modifier?.trim() ||
-	[
-		toPositiveNumber(portion.amount),
-		portion.measureUnit?.abbreviation?.trim() ||
-			portion.measureUnit?.name?.trim(),
-	]
+/** USDA's name for a portion whose unit is told only by its modifier. */
+const UNDETERMINED_MEASURE_UNIT = "undetermined";
+
+const getDetailPortionUnit = (portion: FdcDetailPortion) =>
+	[portion.measureUnit?.abbreviation, portion.measureUnit?.name]
+		.map((name) => name?.trim() ?? "")
+		.find(
+			(name) =>
+				name !== "" &&
+				name.toLocaleLowerCase("en-US") !== UNDETERMINED_MEASURE_UNIT,
+		);
+
+/** Lowercases a capitalized word such as USDA's "Banana", leaving "RACC" alone. */
+const lowercaseCapitalizedWord = (text: string) =>
+	/^\p{Lu}\p{Ll}/u.test(text)
+		? `${text.charAt(0).toLocaleLowerCase("en-US")}${text.slice(1)}`
+		: text;
+
+const startsWithWord = (text: string, word: string) =>
+	text.toLocaleLowerCase("en-US").startsWith(word.toLocaleLowerCase("en-US")) &&
+	!/^[\p{L}\p{N}]/u.test(text.slice(word.length));
+
+/**
+ * Names a portion with every part the record reports. SR Legacy gives an amount and a
+ * modifier ("50" and "berries"), Foundation adds a unit ("1", "Banana" and "Peeled"),
+ * and Survey foods give the whole description. The amount stays in the name because
+ * the portion's gram weight is for that many.
+ */
+const getDetailPortionLabel = (portion: FdcDetailPortion) => {
+	const description = portion.portionDescription?.trim();
+	if (description) return description;
+	const amount = toPositiveNumber(portion.amount);
+	const unit = getDetailPortionUnit(portion);
+	const modifier = portion.modifier?.trim();
+	// A bare amount names nothing, so that portion is left out.
+	if (!modifier) return unit ? [amount, unit].filter(Boolean).join(" ") : "";
+	// A modifier that starts with a number or with the unit already names the measure.
+	if (/^\d/.test(modifier)) return modifier;
+	if (!unit || startsWithWord(modifier, unit)) {
+		return [amount, modifier].filter(Boolean).join(" ");
+	}
+	const measure = [amount, lowercaseCapitalizedWord(unit)]
 		.filter(Boolean)
 		.join(" ");
+	return `${measure}, ${lowercaseCapitalizedWord(modifier)}`;
+};
 
 const getSearchMeasureLabel = (measure: FdcSearchMeasure) =>
 	measure.disseminationText?.trim() ||

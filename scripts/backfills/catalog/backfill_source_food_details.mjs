@@ -231,17 +231,38 @@ const normalizeNutrients = (detail) =>
 		];
 	});
 
-const getPortionLabel = (portion) =>
-	String(
-		portion?.portionDescription ||
-			portion?.modifier ||
-			[
-				toPositiveNumber(portion?.amount),
-				portion?.measureUnit?.abbreviation || portion?.measureUnit?.name,
-			]
-				.filter(Boolean)
-				.join(" "),
-	).trim();
+const lowercaseCapitalizedWord = (text) =>
+	/^\p{Lu}\p{Ll}/u.test(text)
+		? `${text.charAt(0).toLocaleLowerCase("en-US")}${text.slice(1)}`
+		: text;
+
+const startsWithWord = (text, word) =>
+	text.toLocaleLowerCase("en-US").startsWith(word.toLocaleLowerCase("en-US")) &&
+	!/^[\p{L}\p{N}]/u.test(text.slice(word.length));
+
+// Mirrors getDetailPortionLabel in src/lib/utils/food/sources/fdc.ts: the amount stays
+// in the name because the portion's gram weight is for that many, such as "50 berries".
+const getPortionLabel = (portion) => {
+	const description = String(portion?.portionDescription ?? "").trim();
+	if (description) return description;
+	const amount = toPositiveNumber(portion?.amount);
+	const unit = [portion?.measureUnit?.abbreviation, portion?.measureUnit?.name]
+		.map((name) => String(name ?? "").trim())
+		.find(
+			(name) =>
+				name !== "" && name.toLocaleLowerCase("en-US") !== "undetermined",
+		);
+	const modifier = String(portion?.modifier ?? "").trim();
+	if (!modifier) return unit ? [amount, unit].filter(Boolean).join(" ") : "";
+	if (/^\d/.test(modifier)) return modifier;
+	if (!unit || startsWithWord(modifier, unit)) {
+		return [amount, modifier].filter(Boolean).join(" ");
+	}
+	const measure = [amount, lowercaseCapitalizedWord(unit)]
+		.filter(Boolean)
+		.join(" ");
+	return `${measure}, ${lowercaseCapitalizedWord(modifier)}`;
+};
 
 const normalizeServings = (detail) => {
 	const rows = (detail?.foodPortions ?? []).flatMap((portion) => {
