@@ -89,6 +89,11 @@ type CachedProductApiRequest<T> = {
 	cacheValue: unknown;
 	url: string | URL;
 	headers?: HeadersInit;
+	/**
+	 * Criteria sent as a JSON body. The request is then a POST that only reads, so
+	 * it is cached and retried like a GET and sends no `If-None-Match`.
+	 */
+	jsonBody?: unknown;
 	ttlMilliseconds: number;
 	notFoundTtlMilliseconds?: number;
 	staleIfErrorMilliseconds?: number;
@@ -359,7 +364,9 @@ export const fetchCachedProductApiJson = async <T>(
 			if (input.cacheOnly) return input.notFoundValue as T;
 
 			const headers = new Headers(input.headers);
-			if (cached?.etag) headers.set("if-none-match", cached.etag);
+			const sendsJsonBody = input.jsonBody !== undefined;
+			if (sendsJsonBody) headers.set("content-type", "application/json");
+			else if (cached?.etag) headers.set("if-none-match", cached.etag);
 			const coordinator =
 				input.coordination?.coordinator ?? supabaseProductApiRequestCoordinator;
 			const ownerToken = input.coordination ? randomUUID() : null;
@@ -408,6 +415,13 @@ export const fetchCachedProductApiJson = async <T>(
 
 				const response = await fetchWithExternalRequestPolicy(input.url, {
 					headers,
+					...(sendsJsonBody
+						? {
+								method: "POST",
+								body: JSON.stringify(input.jsonBody),
+								idempotent: true,
+							}
+						: {}),
 					timeoutMilliseconds: input.timeoutMilliseconds,
 					maxAttempts: input.maxAttempts,
 					acceptedStatusCodes: [...notFoundStatuses, ...(cached ? [304] : [])],

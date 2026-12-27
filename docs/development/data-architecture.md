@@ -422,7 +422,7 @@ The active layers are:
 | Shared catalog and imported datasets | Exact product and generic-food reads use Supabase before provider enrichment                                                                                                                                                                       | Durable canonical or licensed dataset data; this is the preferred read path                           |
 | Provider request memory cache        | Keeps the 250 most recently used USDA and Open Food Facts request records in each running server process                                                                                                                                           | Process-local acceleration only; resets on a cold start                                               |
 | `product_api_cache`                  | Stores keyed USDA and Open Food Facts payloads, status, expiry, and optional ETag; concurrent identical requests are coalesced in-process and by short shared request leases across app instances                                                  | Durable private licensed cache; never exposed by blendCalcAPI and never treated as canonical evidence |
-| USDA request policy                  | Generic search: 12 hours; exact branded search and detail: 30 days; stale-on-provider-error: up to 30 additional days                                                                                                                              | Persistent through `product_api_cache`                                                                |
+| USDA request policy                  | Generic search: 12 hours; exact branded search and detail: 30 days; stale-on-provider-error: up to 30 additional days; searches are POST requests with their criteria in a JSON body                                                               | Persistent through `product_api_cache`                                                                |
 | Open Food Facts request policy       | One stable-v2 provider-normalized exact read; field-specific response; 12 requests/minute shared ceiling; no inline retry; exact product: 7 days; product-not-found: 12 hours; stale-on-provider-error/budget exhaustion: up to 30 additional days | Persistent cache plus service-role-only shared lease and budget rows                                  |
 | COLA Cloud request policy            | No response payload cache; requests use a transient no-op store until retention rights are reviewed                                                                                                                                                | No durable raw response storage; source-field coverage may still prevent unnecessary repeat lookups   |
 | Source-field coverage                | Records whether a provider reported, omitted, could not apply, or could not find each requested exact-barcode field                                                                                                                                | Durable expiring lookup knowledge; suppresses known-unhelpful calls but is not provenance             |
@@ -443,6 +443,11 @@ Open Food Facts at 12 reads per minute across instances, below the provider's do
 identities and timing only. If coordination is unavailable, the Open Food Facts adapter
 fails closed to stale cache, another provider, or manual completion instead of sending
 an unbudgeted request. This policy does not change USDA or COLA Cloud behavior.
+
+USDA searches send their criteria as a JSON body in a POST request. The GET search
+intermittently answers HTTP 400 when its query string lists several data types, while
+the POST search takes the same criteria reliably. A search only reads, so a failed one
+is retried like a GET. Food details remain GET requests.
 
 Each failed USDA, Open Food Facts or COLA Cloud attempt logs one server warning, such as
 `usda search request failed: HTTP 429, Retry-After 48226 s, rate limit 10, 0 remaining.`

@@ -104,6 +104,33 @@ describe("fetchWithExternalRequestPolicy", () => {
 		expect(withKey).toHaveBeenCalledTimes(2);
 	});
 
+	it("retries a POST marked idempotent like a GET", async () => {
+		const fetcher = vi
+			.fn()
+			.mockResolvedValueOnce(new Response(null, { status: 503 }))
+			.mockResolvedValueOnce(new Response("ok", { status: 200 }));
+
+		const response = await fetchWithExternalRequestPolicy(
+			"https://example.com",
+			{
+				method: "POST",
+				body: "{}",
+				idempotent: true,
+				fetcher,
+				runtimeEnvironment: "production",
+				sleep: vi.fn().mockResolvedValue(undefined),
+			},
+		);
+
+		expect(response.status).toBe(200);
+		expect(fetcher).toHaveBeenCalledTimes(2);
+		expect(fetcher.mock.calls[1][1]).not.toHaveProperty("idempotent");
+		expect(fetcher.mock.calls[1][1]).toMatchObject({
+			method: "POST",
+			body: "{}",
+		});
+	});
+
 	it("aborts a request that exceeds its deadline", async () => {
 		const fetcher = vi.fn(
 			(_: RequestInfo | URL, init?: RequestInit) =>

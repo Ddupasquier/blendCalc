@@ -25,7 +25,9 @@ const DETAIL_CACHE_MILLISECONDS = 30 * 24 * 60 * 60 * 1000;
 const STALE_CACHE_FALLBACK_MILLISECONDS = 30 * 24 * 60 * 60 * 1000;
 const SEARCH_RESULT_LIMIT = 100;
 const PARTIAL_SEARCH_CANDIDATE_LIMIT = 100;
-const GENERIC_USDA_DATA_TYPES = "Foundation,SR Legacy,Survey (FNDDS)";
+const GENERIC_USDA_DATA_TYPES = ["Foundation", "SR Legacy", "Survey (FNDDS)"];
+/** Cache keys keep the earlier comma-separated form, so stored searches stay valid. */
+const GENERIC_USDA_DATA_TYPES_CACHE_KEY = GENERIC_USDA_DATA_TYPES.join(",");
 
 type CacheRequestKind = "search" | "barcode-search" | "food-detail";
 
@@ -45,9 +47,21 @@ const buildFdcUrl = (path: string, params: Record<string, string> = {}) => {
 	return url;
 };
 
+/**
+ * FoodData Central search criteria. Searches send them as a JSON body: the GET
+ * search intermittently answers HTTP 400 when its query string lists several data
+ * types, while the POST search takes the same criteria reliably.
+ */
+type FdcSearchCriteria = {
+	query: string;
+	dataType: string[];
+	pageSize: number;
+};
+
 const fetchUsdaJson = async <T>(input: {
 	path: string;
 	params?: Record<string, string>;
+	searchCriteria?: FdcSearchCriteria;
 	requestKind: CacheRequestKind;
 	cacheValue: unknown;
 	ttlMilliseconds: number;
@@ -58,6 +72,7 @@ const fetchUsdaJson = async <T>(input: {
 		requestKind: input.requestKind,
 		cacheValue: input.cacheValue,
 		url: buildFdcUrl(input.path, input.params),
+		jsonBody: input.searchCriteria,
 		headers: { accept: "application/json" },
 		ttlMilliseconds: input.ttlMilliseconds,
 		staleIfErrorMilliseconds: STALE_CACHE_FALLBACK_MILLISECONDS,
@@ -95,15 +110,15 @@ const searchUsdaFoodsWithTrace = async (
 
 	const exactData = await fetchUsdaJson<FdcSearchResponse>({
 		path: "/foods/search",
-		params: {
+		searchCriteria: {
 			query: exactQuery,
 			dataType: GENERIC_USDA_DATA_TYPES,
-			pageSize: String(SEARCH_RESULT_LIMIT),
+			pageSize: SEARCH_RESULT_LIMIT,
 		},
 		requestKind: "search",
 		cacheValue: {
 			query: exactQuery,
-			dataType: GENERIC_USDA_DATA_TYPES,
+			dataType: GENERIC_USDA_DATA_TYPES_CACHE_KEY,
 			pageSize: SEARCH_RESULT_LIMIT,
 		},
 		ttlMilliseconds: SEARCH_CACHE_MILLISECONDS,
@@ -122,15 +137,15 @@ const searchUsdaFoodsWithTrace = async (
 
 	const partialData = await fetchUsdaJson<FdcSearchResponse>({
 		path: "/foods/search",
-		params: {
+		searchCriteria: {
 			query: partialQuery,
 			dataType: GENERIC_USDA_DATA_TYPES,
-			pageSize: String(PARTIAL_SEARCH_CANDIDATE_LIMIT),
+			pageSize: PARTIAL_SEARCH_CANDIDATE_LIMIT,
 		},
 		requestKind: "search",
 		cacheValue: {
 			query: partialQuery,
-			dataType: GENERIC_USDA_DATA_TYPES,
+			dataType: GENERIC_USDA_DATA_TYPES_CACHE_KEY,
 			pageSize: PARTIAL_SEARCH_CANDIDATE_LIMIT,
 		},
 		ttlMilliseconds: SEARCH_CACHE_MILLISECONDS,
@@ -184,7 +199,7 @@ export const searchUsdaBrandedFoods = async (
 ) =>
 	fetchUsdaJson<FdcSearchResponse>({
 		path: "/foods/search",
-		params: { query, dataType: "Branded", pageSize: "50" },
+		searchCriteria: { query, dataType: ["Branded"], pageSize: 50 },
 		requestKind: "barcode-search",
 		cacheValue: { query, dataType: "Branded", pageSize: 50 },
 		ttlMilliseconds: BARCODE_CACHE_MILLISECONDS,
