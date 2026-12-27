@@ -211,6 +211,13 @@ describe("public static documentation", () => {
 				"utf8",
 			);
 			expect(output).toContain('href="/blendCalc/assets/site.css"');
+			// Fonts load with the page, so a section link lands on its heading.
+			for (const font of ["dm-sans", "plus-jakarta-sans"])
+				expect(output).toMatch(
+					new RegExp(
+						`<link\\s+rel="preload"\\s+href="/blendCalc/assets/${font}\\.woff2"\\s+as="font"\\s+type="font/woff2"\\s+crossorigin`,
+					),
+				);
 			expect(output).toMatch(
 				/href="https:\/\/github\.com\/Ddupasquier\/blendCalc\/blob\/[a-f0-9]{40}\/docs\//,
 			);

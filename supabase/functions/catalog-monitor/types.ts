@@ -95,6 +95,23 @@ export type FdaRecallFeedItem = {
 	publishedDate: string | null;
 };
 
+/**
+ * A stored FDA recall announcement that the monitor reads again from its own recall page
+ * after the announcement reader changes, including one the feed no longer lists.
+ */
+export type StoredFdaRecallAnnouncement = {
+	external_alert_id: string;
+	source_url: string;
+	report_date: string | null;
+	source_updated_at: string | null;
+};
+
+/** Reads up to `limit` stored announcements in id order, after the id `after`. */
+export type StoredFdaRecallAnnouncementReader = (
+	after: string | null,
+	limit: number,
+) => Promise<StoredFdaRecallAnnouncement[]>;
+
 export type CatalogSafetyMatchCandidate = {
 	id: string;
 	barcode: string;
