@@ -817,10 +817,21 @@ reads the source's current `field_*` contract, keeps
 active and recently changed notices, and uses conditional validators to avoid
 reprocessing an unchanged dataset. FDA recall pages are read as structured
 tables when the notice publishes package identifiers in UPC, GTIN, lot-code, or
-use-by columns; unlabeled numbers and invalid GTIN check digits remain ignored. The
-announcement cursor records the parser version so a parser correction deliberately
-replays recent notices instead of accepting a stale `not modified` response. Match
-policy is deliberately conservative:
+use-by columns. A barcode counts only inside a UPC or GTIN column or after a UPC,
+GTIN, EAN, or barcode label, including each entry of a list that follows the label,
+printed unbroken or in groups separated by spaces or hyphens. The shortest run of
+groups that forms a 12-, 13-, or 14-digit GTIN with a valid check digit wins, so a
+number printed after the barcode is not absorbed; an 8-digit GTIN counts only when it
+is printed alone. Unlabeled numbers, invalid check digits, and codes printed with a
+digit missing remain ignored without hiding the valid entries listed after them, and
+the reader never completes a malformed code or reads a shorter code from its middle.
+openFDA enforcement records are read for labeled barcodes in both the product
+description and the code information, while lots and use-by dates come only from the
+code information. The announcement and
+enforcement cursors each record their parser version. A parser correction deliberately
+replays recent notices instead of accepting a stale `not modified` response, and reads
+every enforcement record since January 1, 2020 again once, so stored recalls gain the
+identifiers an earlier version missed. Match policy is deliberately conservative:
 
 - an exact normalized GTIN can become visible immediately;
 - a strong brand, product, and package identity match requires moderation, including
