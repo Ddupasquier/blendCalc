@@ -85,6 +85,16 @@ export type NormalizedOfficialSafetyAlert = {
 	identifiers: OfficialSafetyAlertIdentifier[];
 };
 
+/**
+ * One recall announcement in FDA's food safety recall RSS feed: its FDA recall page and
+ * when the feed says it was published (`publishedDate` is the calendar day FDA printed).
+ */
+export type FdaRecallFeedItem = {
+	sourceUrl: string;
+	publishedAt: string | null;
+	publishedDate: string | null;
+};
+
 export type CatalogSafetyMatchCandidate = {
 	id: string;
 	barcode: string;

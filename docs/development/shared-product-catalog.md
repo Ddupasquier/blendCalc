@@ -805,13 +805,15 @@ real evidence.
 FDA recall announcements, FDA enforcement records, and USDA FSIS recalls/public-health
 alerts are ingested with immutable revisions and exact identifiers. The announcement
 channel closes the gap where FDA has published a current notice that has not yet reached
-openFDA enforcement data. Current FDA announcement and FSIS dataset reads may pass
-through blendCalc's fixed-origin protected relay when an official source blocks the
-Edge runtime. The worker authenticates to that relay with a dedicated internal header
+openFDA enforcement data. Announcements come from FDA's food safety recall RSS feed and
+the summary on each recall page it links; FDA's recall table refuses hosted servers.
+FDA feed, FDA recall page, and FSIS dataset reads may pass through blendCalc's
+fixed-origin protected relay when an official source blocks the Edge runtime. The
+worker authenticates to that relay with a dedicated internal header
 that remains independent from deployment-protection authorization. The FSIS adapter
 reads the source's current `field_*` contract, keeps
 active and recently changed notices, and uses conditional validators to avoid
-reprocessing an unchanged dataset. FDA announcement details are read as structured
+reprocessing an unchanged dataset. FDA recall pages are read as structured
 tables when the notice publishes package identifiers in UPC, GTIN, lot-code, or
 use-by columns; unlabeled numbers and invalid GTIN check digits remain ignored. The
 announcement cursor records the parser version so a parser correction deliberately

@@ -60,7 +60,7 @@ future public API.
 | USDA FoodData Central                          | Runtime barcode/product data and nutrition                   | CC0 1.0/public domain                                                                                                           | Canonical and API reuse allowed                                                                                                                                                         |
 | Open Food Facts                                | Runtime barcode lookup, licensed cache, package images       | ODbL/Database Contents Licence; images under CC BY-SA                                                                           | Product fields are excluded from blendCalcAPI v1; individually licensed images remain eligible                                                                                          |
 | COLA Cloud                                     | Optional exact-barcode U.S. alcohol-label lookup             | Proprietary API terms over public TTB records and provider enrichments                                                          | Server-only trial; canonical storage, label-image use, and API redistribution blocked                                                                                                   |
-| FDA Food Safety Notices                        | Scheduled FDA recall announcements plus enforcement evidence | openFDA terms and FDA website policy; generally U.S. government information, with stated third-party exceptions and disclaimers | Normalized index/enforcement facts and attribution may be retained; company-authored announcement prose is not copied, raw evidence stays private, and matches are never medical advice |
+| FDA Food Safety Notices                        | Scheduled FDA recall announcements plus enforcement evidence | openFDA terms and FDA website policy; generally U.S. government information, with stated third-party exceptions and disclaimers | Normalized recall-page/enforcement facts and attribution may be retained; company-authored announcement prose is not copied, raw evidence is private, and matches aren't medical advice |
 | USDA FSIS Recalls and Public Health Alerts     | Scheduled official meat, poultry, and egg safety evidence    | U.S. government source with USDA website policy and source attribution                                                          | Normalized current notices may be retained; provider failures retry independently and conservative matching is required                                                                 |
 | Canadian Nutrient File 2026                    | Imported generic-food composition data                       | Open Government Licence – Canada                                                                                                | Canonical and API reuse approved in the registry with attribution                                                                                                                       |
 | UK CoFID 2021                                  | Imported generic-food composition data                       | Open Government Licence v3.0                                                                                                    | Canonical and API reuse approved in the registry with attribution                                                                                                                       |
@@ -237,10 +237,12 @@ catalog or public blendCalcAPI source.
 - The [food enforcement endpoint](https://open.fda.gov/apis/food/enforcement/) contains
   publicly releasable Recall Enterprise System records and may revise older records.
   Its update cadence is not a real-time guarantee.
-- The [FDA recall-announcement index](https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts)
-  can publish a current notice before the corresponding enforcement record reaches
-  openFDA. Company-authored announcement prose and third-party images are not assumed to
-  be government works merely because FDA hosts the page.
+- FDA's [food safety recall RSS feed](https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/food-safety-recalls/rss.xml)
+  links the latest [recall announcements](https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts),
+  which can publish a current notice before the corresponding enforcement record
+  reaches openFDA. The feed lists only the most recent announcements and does not say
+  when FDA ends a recall. Company-authored announcement prose and third-party images
+  are not assumed to be government works merely because FDA hosts the page.
 - The service may rate-limit or terminate access. A key is optional for trial requests
   but recommended for scheduled use.
 - FDA states that the endpoint must not be relied on for medical decisions and warns
@@ -253,16 +255,22 @@ catalog or public blendCalcAPI source.
   FDA attribution, terms, the policy review date, and the medical-decision disclaimer
   requirement.
 - The scheduled server worker retrieves bounded enforcement pages with an optional
-  `OPENFDA_API_KEY` and bounded recent announcement batches. Conditional ETag and
-  last-modified requests avoid downloading an unchanged announcement index. When
-  FDA.gov denies Supabase Edge network traffic, the worker uses a protected blendCalc
-  app-server relay that is restricted to the fixed FDA recall index and FDA recall
-  detail path. Browsers never call either source or the relay.
+  `OPENFDA_API_KEY`, and reads the recall pages that FDA's food safety recall RSS feed
+  links in bounded recent batches. FDA's recall table refuses hosted servers, so it is
+  not used. Conditional ETag and last-modified requests avoid downloading an unchanged
+  feed. When FDA.gov denies Supabase Edge network traffic, the worker uses a protected
+  blendCalc app-server relay that is restricted to the fixed FDA recall feed and FDA
+  recall page path. Browsers never call either source or the relay.
 - Raw and normalized changed payloads are immutable private evidence. Public API and
   app surfaces receive only the current normalized notice, FDA attribution, official
   link, and package-check guidance.
-- Announcement evidence stores index facts and explicitly labeled package identifiers;
-  it does not persist full company press-release prose or page HTML.
+- Announcement evidence stores the feed item's link and dates, the facts in the recall
+  page's summary (company, brands, product description, reason, and FDA publish
+  date), and explicitly labeled package identifiers. The summary's product type only
+  decides whether the announcement is human food. Evidence does not persist the feed's
+  titles or descriptions, full company press-release prose, or page HTML.
+  Because neither the feed nor the page says when FDA ends a recall, an announcement
+  stays open; openFDA's enforcement record carries the recall's end.
 - Exact GTIN evidence can activate a product notice. Strong non-GTIN identity remains
   under moderation, and weak title-only similarity is discarded.
 - blendCalc does not claim complete recall coverage, provide medical advice, or tell a

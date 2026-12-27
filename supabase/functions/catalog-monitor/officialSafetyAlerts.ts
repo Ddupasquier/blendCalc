@@ -1,6 +1,7 @@
 import { hashJson } from "./providerProducts.ts";
 import type {
 	CatalogSafetyMatchCandidate,
+	FdaRecallFeedItem,
 	JsonObject,
 	NormalizedOfficialSafetyAlert,
 	OfficialSafetyAlertIdentifier,
@@ -11,9 +12,13 @@ import type {
 } from "./types.ts";
 
 const OPEN_FDA_ENFORCEMENT_URL = "https://api.fda.gov/food/enforcement.json";
-const FDA_RECALL_ANNOUNCEMENTS_URL =
-	"https://www.fda.gov/datatables-json/recalls-market-withdrawals.json?_format=json";
+// FDA's official food safety recall RSS feed lists the latest recall announcements;
+// FDA's recall table refuses hosted servers.
+const FDA_FOOD_SAFETY_RECALL_FEED_URL =
+	"https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/food-safety-recalls/rss.xml";
 const FDA_ORIGIN = "https://www.fda.gov";
+const FDA_RECALL_PAGE_PATH_PREFIX =
+	"/safety/recalls-market-withdrawals-safety-alerts/";
 const FSIS_RECALL_URL = "https://www.fsis.usda.gov/fsis/api/recall/v/1";
 const OPEN_FDA_SOURCE_PAGE = "https://open.fda.gov/apis/food/enforcement/";
 const FSIS_SOURCE_PAGE = "https://www.fsis.usda.gov/recalls-alerts";
@@ -22,7 +27,9 @@ const MAX_OPEN_FDA_SKIP = 25_000;
 const FDA_ANNOUNCEMENT_INITIAL_LOOKBACK_DAYS = 90;
 const FDA_ANNOUNCEMENT_REFRESH_LOOKBACK_DAYS = 14;
 const FDA_ANNOUNCEMENT_BATCH_SIZE = 10;
-const FDA_ANNOUNCEMENT_PARSER_VERSION = 2;
+// Version 3 reads the RSS feed and each recall page's summary; a version change
+// replays the recent announcements once.
+const FDA_ANNOUNCEMENT_PARSER_VERSION = 3;
 // The FDA source reads two feeds. Each failed feed is named in the run's error
 // summary, and each successful one records its own time in the cursor's
 // feedLastSuccessfulAt, so Admin tools can show one feed failing while the other works.
@@ -305,50 +312,161 @@ const deduplicateIdentifiers = (
 	);
 };
 
-const getFdaAnnouncementSourceUpdatedAt = (record: JsonObject) => {
-	const changedMarkup = asString(record.changed) ?? "";
-	const datetime = changedMarkup.match(/datetime=["']([^"']+)["']/i)?.[1];
-	if (datetime) {
-		const parsed = new Date(datetime);
-		if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
-	}
-	const reportDate = parseCompactDate(record.field_change_date_2);
-	return reportDate ? `${reportDate}T00:00:00.000Z` : null;
+const MONTH_NAMES = [
+	"january",
+	"february",
+	"march",
+	"april",
+	"may",
+	"june",
+	"july",
+	"august",
+	"september",
+	"october",
+	"november",
+	"december",
+];
+
+const toIsoDate = (year: string, monthIndex: number, day: string) =>
+	monthIndex >= 0
+		? `${year}-${String(monthIndex + 1).padStart(2, "0")}-${day.padStart(2, "0")}`
+		: null;
+
+// "December 24, 2026", as a recall page's summary prints its dates.
+const parseLongDate = (value: string | null) => {
+	const match = value?.match(/^([a-z]+)\s+(\d{1,2}),\s*(\d{4})$/i);
+	return match
+		? toIsoDate(match[3], MONTH_NAMES.indexOf(match[1].toLowerCase()), match[2])
+		: null;
 };
 
-const getFdaAnnouncementSourceUrl = (record: JsonObject) => {
-	const path = asString(record.path);
-	if (!path?.startsWith("/safety/recalls-market-withdrawals-safety-alerts/")) {
+// "Tue, 22 Dec 2026 16:24:00 EST". The date keeps the calendar day FDA printed,
+// whatever the time zone.
+const parseFeedDate = (value: string | null) => {
+	const parsed = value ? new Date(value) : null;
+	const match = value?.match(/\b(\d{1,2})\s+([a-z]{3})[a-z]*\s+(\d{4})\b/i);
+	const month = match?.[2].toLowerCase();
+	return {
+		publishedAt:
+			parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : null,
+		publishedDate:
+			match && month
+				? toIsoDate(
+						match[3],
+						MONTH_NAMES.findIndex((name) => name.startsWith(month)),
+						match[1],
+					)
+				: null,
+	};
+};
+
+const readFeedElement = (itemXml: string, name: string) => {
+	const text = itemXml
+		.match(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, "i"))?.[1]
+		.replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, "$1");
+	return text ? asString(decodeHtmlEntities(text)) : null;
+};
+
+// Only an FDA recall page, always over HTTPS; the feed links them over HTTP.
+const toFdaRecallPageUrl = (value: string | null) => {
+	if (!value) return null;
+	try {
+		const url = new URL(value, FDA_ORIGIN);
+		return url.hostname === "www.fda.gov" &&
+			!url.search &&
+			!url.hash &&
+			url.pathname.length > FDA_RECALL_PAGE_PATH_PREFIX.length &&
+			url.pathname.startsWith(FDA_RECALL_PAGE_PATH_PREFIX)
+			? `${FDA_ORIGIN}${url.pathname}`
+			: null;
+	} catch {
 		return null;
 	}
-	return new URL(path, FDA_ORIGIN).toString();
 };
 
-const isHumanFoodAnnouncement = (record: JsonObject) => {
-	const productTypes = htmlToText(record.field_regulated_product_field) ?? "";
-	return (
-		/\bFood & Beverages\b/i.test(productTypes) &&
-		!/(?:Animal & Veterinary|Pet Food)/i.test(productTypes)
-	);
+// Each recall page the feed links to, once. The feed's titles and descriptions are
+// company press-release prose, so nothing reads them.
+const parseFdaRecallFeed = (feedXml: string) => {
+	const items = new Map<string, FdaRecallFeedItem>();
+	for (const itemMatch of feedXml.matchAll(
+		/<item\b[^>]*>([\s\S]*?)<\/item>/gi,
+	)) {
+		const sourceUrl = toFdaRecallPageUrl(
+			readFeedElement(itemMatch[1], "link") ??
+				readFeedElement(itemMatch[1], "guid"),
+		);
+		if (!sourceUrl || items.has(sourceUrl)) continue;
+		items.set(sourceUrl, {
+			sourceUrl,
+			...parseFeedDate(readFeedElement(itemMatch[1], "pubDate")),
+		});
+	}
+	return [...items.values()];
 };
+
+// A summary value lists its items, or its lines when it has no items. The field
+// labels FDA repeats inside a value ("Brand Name(s)") are never values.
+const readFdaSummaryValues = (valueHtml: string) => {
+	const items = [
+		...valueHtml.matchAll(
+			/<div\b[^>]*\bclass=["'][^"']*\bfield--item\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi,
+		),
+	].map((match) => match[1]);
+	const lines =
+		items.length > 0
+			? items
+			: valueHtml
+					.replace(
+						/<div\b[^>]*\bclass=["'][^"']*\bfield--label\b[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
+						" ",
+					)
+					.split(/<br\b[^>]*>/i);
+	return uniqueStrings(lines.map((line) => htmlToText(line)));
+};
+
+// The recall page's summary list ("Product Type:", "Company Name:" and so on) holds
+// the facts FDA records for the announcement.
+const parseFdaRecallPageSummary = (pageHtml: string) => {
+	for (const listMatch of pageHtml.matchAll(/<dl\b[^>]*>([\s\S]*?)<\/dl>/gi)) {
+		const fields = new Map<string, string[]>();
+		for (const fieldMatch of listMatch[1].matchAll(
+			/<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi,
+		)) {
+			const label = htmlToText(fieldMatch[1])?.replace(/:$/, "").toLowerCase();
+			if (label) fields.set(label, readFdaSummaryValues(fieldMatch[2]));
+		}
+		const productTypes = fields.get("product type");
+		if (!productTypes) continue;
+		return {
+			productTypes,
+			companyName: fields.get("company name")?.[0] ?? null,
+			brandNames: (fields.get("brand name") ?? []).flatMap(splitBrandNames),
+			productDescriptions: fields.get("product description") ?? [],
+			reasons: fields.get("reason for announcement") ?? [],
+			publishDate: parseLongDate(fields.get("fda publish date")?.[0] ?? null),
+		};
+	}
+	return null;
+};
+
+const isHumanFoodRecall = (productTypes: string[]) =>
+	productTypes.some((type) => /\bFood & Beverages\b/i.test(type)) &&
+	!productTypes.some((type) => /Animal & Veterinary|Pet Food/i.test(type));
 
 export const normalizeFdaRecallAnnouncement = (
-	record: JsonObject,
-	detailHtml = "",
+	item: FdaRecallFeedItem,
+	pageHtml: string,
 ): NormalizedOfficialSafetyAlert | null => {
-	if (!isHumanFoodAnnouncement(record)) return null;
-	const sourceUrl = getFdaAnnouncementSourceUrl(record);
-	const productDescription = htmlToText(record.field_product_description);
-	if (!sourceUrl || !productDescription) return null;
-	const reportDate = parseCompactDate(record.field_change_date_2);
-	const brandText = htmlToText(record.field_brand_name);
-	const recallingOrganization = htmlToText(record.field_company_name);
-	const terminatedText = htmlToText(record.field_terminated_recall);
-	const identifiers = collectFdaAnnouncementIdentifiers(detailHtml);
+	const summary = parseFdaRecallPageSummary(pageHtml);
+	if (!summary || !isHumanFoodRecall(summary.productTypes)) return null;
+	const productDescription = summary.productDescriptions.join("; ");
+	if (!productDescription) return null;
+	const reportDate = summary.publishDate ?? item.publishedDate;
+	const identifiers = collectFdaAnnouncementIdentifiers(pageHtml);
 	const packageIdentifiers = identifiers.filter(
 		(identifier) => identifier.type !== "gtin" && identifier.type !== "upc",
 	);
-	const path = new URL(sourceUrl).pathname;
+	const path = new URL(item.sourceUrl).pathname;
 
 	return {
 		externalAlertId: `announcement:${path.split("/").filter(Boolean).at(-1)}`,
@@ -356,10 +474,12 @@ export const normalizeFdaRecallAnnouncement = (
 		eventId: null,
 		alertType: "recall",
 		classification: null,
-		status: terminatedText ? "terminated" : "active",
+		// Neither the feed nor the page says when FDA ends a recall; openFDA's
+		// enforcement records do.
+		status: "active",
 		productDescription,
-		reason: htmlToText(record.field_recall_reason_description),
-		recallingOrganization,
+		reason: summary.reasons.join("; ") || null,
+		recallingOrganization: summary.companyName,
 		distributionPattern: null,
 		packageDescription: null,
 		codeInformation:
@@ -369,16 +489,13 @@ export const normalizeFdaRecallAnnouncement = (
 						.filter(Boolean)
 						.join("; ")
 				: null,
-		sourceUrl,
+		sourceUrl: item.sourceUrl,
 		reportDate,
 		recallInitiatedAt: reportDate,
-		terminatedAt: terminatedText ? reportDate : null,
-		sourceUpdatedAt: getFdaAnnouncementSourceUpdatedAt(record),
-		isActive: !terminatedText,
-		brandNames: uniqueStrings([
-			...splitBrandNames(brandText),
-			recallingOrganization,
-		]),
+		terminatedAt: null,
+		sourceUpdatedAt: item.publishedAt,
+		isActive: true,
+		brandNames: uniqueStrings([...summary.brandNames, summary.companyName]),
 		identifiers,
 	};
 };
@@ -612,32 +729,16 @@ const fetchSafetyAlertJson = async (url: URL, allowEmpty404 = false) => {
 	return value;
 };
 
-const fetchSafetyAlertText = async (
-	url: URL,
-	additionalHeaders?: Record<string, string>,
-) => {
-	try {
-		const response = await fetch(url, {
-			headers: {
-				accept: "text/html",
-				"user-agent": "blendCalc catalog safety monitor",
-				...additionalHeaders,
-			},
-			signal: AbortSignal.timeout(20_000),
-		});
-		if (!response.ok) return "";
-		return await response.text();
-	} catch {
-		return "";
-	}
-};
-
-type FdaAnnouncementDataset = {
-	records: JsonObject[];
+type FdaRecallFeed = {
+	items: FdaRecallFeedItem[];
 	etag: string | null;
 	lastModified: string | null;
 	notModified: boolean;
 };
+
+type FdaRecallPageRead =
+	| { html: string }
+	| { code: SafetyAlertErrorCode; details: SafetyAlertRequestDetails };
 
 type OfficialFoodSafetySourceProxyConfiguration = {
 	url?: string;
@@ -671,13 +772,14 @@ const buildOfficialFoodSafetyProxyUrl = (
 	return url;
 };
 
-const fetchFdaAnnouncementDataset = async (
+const fetchFdaRecallFeed = async (
 	etag: string | null,
 	lastModified: string | null,
 	proxy: OfficialFoodSafetySourceProxyConfiguration,
-): Promise<FdaAnnouncementDataset> => {
+): Promise<FdaRecallFeed> => {
+	const viaRelay = Boolean(proxy.url && proxy.secret);
 	const headers = new Headers({
-		accept: "application/json",
+		accept: "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8",
 		"user-agent": "blendCalc catalog safety monitor",
 	});
 	if (etag) headers.set("if-none-match", etag);
@@ -686,9 +788,9 @@ const fetchFdaAnnouncementDataset = async (
 	let response: Response;
 	try {
 		response = await fetch(
-			proxy.url && proxy.secret
+			proxy.url && viaRelay
 				? buildOfficialFoodSafetyProxyUrl(proxy.url)
-				: FDA_RECALL_ANNOUNCEMENTS_URL,
+				: FDA_FOOD_SAFETY_RECALL_FEED_URL,
 			{
 				headers,
 				signal: AbortSignal.timeout(45_000),
@@ -696,35 +798,70 @@ const fetchFdaAnnouncementDataset = async (
 		);
 	} catch (error) {
 		throw new SafetyAlertRequestError(
-			"FDA recall announcement request failed",
+			"FDA recall feed request failed",
 			isRequestTimeout(error) ? "request_timed_out" : "provider_unavailable",
 		);
 	}
 	if (response.status === 304) {
-		return { records: [], etag, lastModified, notModified: true };
+		return { items: [], etag, lastModified, notModified: true };
 	}
 	if (!response.ok) {
-		const viaRelay = Boolean(proxy.url && proxy.secret);
 		const details = await readSafetyAlertRequestDetails(response, viaRelay);
 		throw new SafetyAlertRequestError(
-			`FDA recall announcements returned ${response.status}`,
+			`FDA recall feed returned ${response.status}`,
 			classifySafetyAlertFailure(details, viaRelay),
 			details,
 		);
 	}
-	const value = await response.json();
-	if (!Array.isArray(value)) {
+	const feedXml = await response.text();
+	if (!/<rss\b/i.test(feedXml)) {
 		throw new SafetyAlertRequestError(
-			"FDA recall announcements response was invalid",
+			"FDA recall feed response was invalid",
 			"invalid_response",
 		);
 	}
 	return {
-		records: value.map(asObject),
+		items: parseFdaRecallFeed(feedXml),
 		etag: response.headers.get("etag"),
 		lastModified: response.headers.get("last-modified"),
 		notModified: false,
 	};
+};
+
+// A recall page that can't be read comes back with why, so a feed whose pages all
+// fail can say so instead of storing announcements without their facts.
+const fetchFdaRecallPage = async (
+	sourceUrl: string,
+	proxy: OfficialFoodSafetySourceProxyConfiguration,
+): Promise<FdaRecallPageRead> => {
+	const viaRelay = Boolean(proxy.url && proxy.secret);
+	const headers = new Headers({
+		accept: "text/html",
+		"user-agent": "blendCalc catalog safety monitor",
+	});
+	addOfficialFoodSafetyProxyHeaders(headers, proxy);
+	try {
+		const response = await fetch(
+			proxy.url && viaRelay
+				? buildOfficialFoodSafetyProxyUrl(proxy.url, {
+						sourceUrl: new URL(sourceUrl),
+					})
+				: sourceUrl,
+			{ headers, signal: AbortSignal.timeout(20_000) },
+		);
+		if (!response.ok) {
+			const details = await readSafetyAlertRequestDetails(response, viaRelay);
+			return { code: classifySafetyAlertFailure(details, viaRelay), details };
+		}
+		return { html: await response.text() };
+	} catch (error) {
+		return {
+			code: isRequestTimeout(error)
+				? "request_timed_out"
+				: "provider_unavailable",
+			details: {},
+		};
+	}
 };
 
 export class SafetyAlertRequestError extends Error {
@@ -887,7 +1024,7 @@ const fetchFdaRecallAnnouncementPage = async (
 						FDA_ANNOUNCEMENT_INITIAL_LOOKBACK_DAYS,
 					),
 				));
-	const dataset = await fetchFdaAnnouncementDataset(
+	const feed = await fetchFdaRecallFeed(
 		offset === 0 && previousSweepComplete
 			? asString(cursor.fdaAnnouncementEtag)
 			: null,
@@ -896,7 +1033,7 @@ const fetchFdaRecallAnnouncementPage = async (
 			: null,
 		proxy,
 	);
-	if (dataset.notModified) {
+	if (feed.notModified) {
 		return {
 			providerKey: "open-fda-food-enforcement",
 			alerts: [],
@@ -904,81 +1041,90 @@ const fetchFdaRecallAnnouncementPage = async (
 				fdaAnnouncementOffset: 0,
 				fdaAnnouncementCutoffDate: cutoffDate,
 				fdaAnnouncementParserVersion: FDA_ANNOUNCEMENT_PARSER_VERSION,
-				fdaAnnouncementEtag: dataset.etag,
-				fdaAnnouncementLastModified: dataset.lastModified,
+				fdaAnnouncementEtag: feed.etag,
+				fdaAnnouncementLastModified: feed.lastModified,
 				fdaAnnouncementSweepComplete: true,
+				fdaAnnouncementSweepHadFailures: false,
 				hasMore: false,
 			},
 			sourceUpdatedAt: null,
 		};
 	}
 
-	const eligibleRecords = dataset.records
-		.flatMap((record) => {
-			const alert = normalizeFdaRecallAnnouncement(record);
-			return alert && (!cutoffDate || (alert.reportDate ?? "") >= cutoffDate)
-				? [{ record, alert }]
-				: [];
-		})
+	const eligibleItems = feed.items
+		.filter((item) => !cutoffDate || (item.publishedDate ?? "") >= cutoffDate)
 		.sort(
 			(left, right) =>
-				(left.alert.reportDate ?? "").localeCompare(
-					right.alert.reportDate ?? "",
-				) ||
-				left.alert.externalAlertId.localeCompare(right.alert.externalAlertId),
+				(left.publishedDate ?? "").localeCompare(right.publishedDate ?? "") ||
+				left.sourceUrl.localeCompare(right.sourceUrl),
 		);
 	const limit = Math.max(1, Math.min(pageSize, FDA_ANNOUNCEMENT_BATCH_SIZE));
-	const selectedRecords = eligibleRecords.slice(offset, offset + limit);
-	const alerts = await Promise.all(
-		selectedRecords.map(async ({ record, alert }) => {
-			const sourceUrl = new URL(alert.sourceUrl);
-			const detailHeaders: Record<string, string> = {};
-			if (proxy.url && proxy.secret) {
-				detailHeaders[OFFICIAL_FOOD_SAFETY_RELAY_SECRET_HEADER] = proxy.secret;
-				if (proxy.protectionBypassSecret) {
-					detailHeaders["x-vercel-protection-bypass"] =
-						proxy.protectionBypassSecret;
-				}
-			}
-			const detailHtml = await fetchSafetyAlertText(
-				proxy.url && proxy.secret
-					? buildOfficialFoodSafetyProxyUrl(proxy.url, { sourceUrl })
-					: sourceUrl,
-				proxy.url && proxy.secret ? detailHeaders : undefined,
-			);
-			const normalizedAlert =
-				normalizeFdaRecallAnnouncement(record, detailHtml) ?? alert;
-			const rawPayload: JsonObject = {
-				announcement: record,
-				extractedIdentifiers: normalizedAlert.identifiers,
-			};
-			return {
-				rawPayload,
-				normalizedAlert,
-				contentHash: await hashJson(normalizedAlert),
-			};
-		}),
+	const selectedItems = eligibleItems.slice(offset, offset + limit);
+	const pageReads = await Promise.all(
+		selectedItems.map((item) => fetchFdaRecallPage(item.sourceUrl, proxy)),
 	);
-	const nextOffset = offset + selectedRecords.length;
-	const hasMore = nextOffset < eligibleRecords.length;
+	const failedReads = pageReads.flatMap((read) =>
+		"code" in read ? [read] : [],
+	);
+	// When every page fails, FDA refused them rather than removed them: the feed fails,
+	// and the next run starts this batch again.
+	if (failedReads.length > 0 && failedReads.length === selectedItems.length) {
+		throw new SafetyAlertRequestError(
+			"FDA recall pages could not be read",
+			failedReads[0].code,
+			failedReads[0].details,
+		);
+	}
+	const alerts = (
+		await Promise.all(
+			selectedItems.map(async (item, index) => {
+				const read = pageReads[index];
+				const normalizedAlert =
+					"html" in read
+						? normalizeFdaRecallAnnouncement(item, read.html)
+						: null;
+				if (!normalizedAlert) return [];
+				const rawPayload: JsonObject = {
+					announcement: item,
+					extractedIdentifiers: normalizedAlert.identifiers,
+				};
+				return [
+					{
+						rawPayload,
+						normalizedAlert,
+						contentHash: await hashJson(normalizedAlert),
+					},
+				];
+			}),
+		)
+	).flat();
+	const nextOffset = offset + selectedItems.length;
+	const hasMore = nextOffset < eligibleItems.length;
+	// A page that failed while others were read waits for the next sweep, which starts
+	// over without the conditional request.
+	const sweepHadFailures =
+		failedReads.length > 0 ||
+		(offset > 0 && cursor.fdaAnnouncementSweepHadFailures === true);
 
 	return {
 		providerKey: "open-fda-food-enforcement",
 		alerts,
 		nextCursor: {
 			fdaAnnouncementOffset: hasMore ? nextOffset : 0,
-			fdaAnnouncementCutoffDate: hasMore
-				? cutoffDate
-				: parseCompactDate(
-						subtractDays(
-							new Date().toISOString(),
-							FDA_ANNOUNCEMENT_REFRESH_LOOKBACK_DAYS,
+			fdaAnnouncementCutoffDate:
+				hasMore || sweepHadFailures
+					? cutoffDate
+					: parseCompactDate(
+							subtractDays(
+								new Date().toISOString(),
+								FDA_ANNOUNCEMENT_REFRESH_LOOKBACK_DAYS,
+							),
 						),
-					),
 			fdaAnnouncementParserVersion: FDA_ANNOUNCEMENT_PARSER_VERSION,
-			fdaAnnouncementEtag: dataset.etag,
-			fdaAnnouncementLastModified: dataset.lastModified,
-			fdaAnnouncementSweepComplete: !hasMore,
+			fdaAnnouncementEtag: feed.etag,
+			fdaAnnouncementLastModified: feed.lastModified,
+			fdaAnnouncementSweepComplete: !hasMore && !sweepHadFailures,
+			fdaAnnouncementSweepHadFailures: hasMore && sweepHadFailures,
 			hasMore,
 		},
 		sourceUpdatedAt:
@@ -1064,6 +1210,7 @@ export const fetchOpenFdaAlertPage = async (
 				fdaAnnouncementEtag: cursor.fdaAnnouncementEtag,
 				fdaAnnouncementLastModified: cursor.fdaAnnouncementLastModified,
 				fdaAnnouncementSweepComplete: cursor.fdaAnnouncementSweepComplete,
+				fdaAnnouncementSweepHadFailures: cursor.fdaAnnouncementSweepHadFailures,
 			}),
 			feedLastSuccessfulAt,
 			hasMore:
