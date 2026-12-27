@@ -41,6 +41,11 @@ it from legacy embedded JSON or invent a mass conversion.
   in `nutrient_number`; a source's own wording is not copied into a reviewed name. A
   nutrient a provider record adds keeps the provider's wording only while
   `label_reviewed` is false.
+- One compound has one definition. A source's nutrient code is its own, not another
+  source's number: a national dataset value reaches a definition only through an
+  approved `nutrient_source_mappings` row for that dataset, and a matching number is at
+  most a mapping proposal for review. A dataset that reports a compound blendCalc
+  already defines maps to that definition instead of adding its own.
 - The database holds every reviewed name to that rule: it refuses a name with
   reference-database wording, which always contains ", " ("Zinc, Zn", "Carotene,
   beta"), and a name another reviewed definition already holds in any letter case. An
