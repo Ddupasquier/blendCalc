@@ -227,3 +227,73 @@ export const getCatalogResponsibleGroupLabel = (responsibleGroup: string) =>
 export const getCatalogResolutionActionLabel = (resolutionAction: string) =>
 	CATALOG_RESOLUTION_ACTION_LABELS[resolutionAction] ??
 	"Review the available evidence";
+
+const PRODUCT_SOURCE_TYPE_LABELS: Record<string, string> = {
+	external_api: "Provider API",
+	internal_catalog: "BlendCalc data",
+	standards_api: "Standard or dataset",
+};
+
+export const getProductSourceTypeLabel = (sourceType: string | null) =>
+	sourceType
+		? (PRODUCT_SOURCE_TYPE_LABELS[sourceType] ?? "Other source")
+		: "Source type not recorded";
+
+type ProductSourceUse = "lookup" | "recall" | "label" | "dataset" | "reference";
+
+// What BlendCalc's code uses each source for. Source types alone can't tell a
+// lookup provider from a recall feed, so a key missing here reads as its type.
+const PRODUCT_SOURCE_USES: Record<string, ProductSourceUse> = {
+	"shared-catalog": "lookup",
+	usda: "lookup",
+	"open-food-facts": "lookup",
+	"cola-cloud": "lookup",
+	foodrepo: "lookup",
+	"open-fda-food-enforcement": "recall",
+	"usda-fsis-recalls": "recall",
+	"nutrition-label-ocr": "label",
+	"blendcalc-nutrition-policy": "reference",
+};
+
+const PRODUCT_SOURCE_USE_LABELS: Record<
+	ProductSourceUse,
+	{ enabled: string; disabled: string }
+> = {
+	lookup: {
+		enabled: "Available for lookups",
+		disabled: "Not used for lookups",
+	},
+	recall: {
+		enabled: "Checked for recalls",
+		disabled: "Not checked for recalls",
+	},
+	label: { enabled: "Reads nutrition labels", disabled: "Not reading labels" },
+	dataset: {
+		enabled: "Generic food dataset",
+		disabled: "Generic food dataset",
+	},
+	reference: {
+		enabled: "Reference standard or policy",
+		disabled: "Reference standard or policy",
+	},
+};
+
+/**
+ * What a source is used for, such as "Available for lookups" for a lookup
+ * provider. Datasets are the sources a generic food dataset names.
+ */
+export const getProductSourceUseLabel = (
+	source: { key: string; sourceType: string; enabled: boolean },
+	datasetSourceKeys: ReadonlySet<string>,
+) => {
+	const use =
+		PRODUCT_SOURCE_USES[source.key] ??
+		(datasetSourceKeys.has(source.key)
+			? "dataset"
+			: source.sourceType === "standards_api"
+				? "reference"
+				: null);
+	if (!use) return getProductSourceTypeLabel(source.sourceType);
+	const labels = PRODUCT_SOURCE_USE_LABELS[use];
+	return source.enabled ? labels.enabled : labels.disabled;
+};

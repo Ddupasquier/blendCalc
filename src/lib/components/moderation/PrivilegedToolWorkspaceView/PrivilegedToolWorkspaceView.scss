@@ -20,5 +20,6 @@
 	.privileged-tool-workspace-view__guide {
 		position: sticky;
 		top: 0;
+		z-index: $app-privileged-rail-layer;
 	}
 }

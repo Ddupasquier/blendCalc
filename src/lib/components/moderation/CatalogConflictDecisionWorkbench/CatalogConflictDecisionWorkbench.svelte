@@ -10,6 +10,8 @@
 		findCatalogConflictBasisGroups,
 		type CatalogConflictBasisGroup,
 	} from "$lib/utils/moderation/catalogConflictBasisGroups";
+	import { getProductSourceTypeLabel } from "$lib/utils/moderation/catalogHealthMessages";
+	import { formatCatalogReviewNumber } from "$lib/utils/moderation/catalogReviewWork";
 	import type {
 		CatalogConflictDecision,
 		CatalogConflictDecisionUnit,
@@ -119,7 +121,7 @@
 	const decisionOptions = [
 		{
 			value: "",
-			label: "Choose what the evidence supports",
+			label: "Choose an outcome",
 			placeholder: true,
 		},
 		{ value: "keep_current", label: "Keep the stored value" },
@@ -281,13 +283,20 @@
 			? "Date not recorded"
 			: dateFormatter.format(date);
 	};
-	const formatSourceType = (value: string | null) =>
-		value ? value.replaceAll("_", " ") : "Source type not recorded";
+	/** A value's own observation date, or when BlendCalc recorded it. */
+	const evidenceDate = (evidence: CatalogConflictEvidence) =>
+		evidence.observedAt || !evidence.recordedAt
+			? { label: "Observed", value: formatDate(evidence.observedAt) }
+			: { label: "Recorded", value: formatDate(evidence.recordedAt) };
 	const perServingValue = (evidence: CatalogConflictEvidence) => {
 		if (evidence.amountPer100g === null || handoff.servingWeightGrams == null)
 			return null;
-		return `${((evidence.amountPer100g * handoff.servingWeightGrams) / 100).toLocaleString(undefined, { maximumFractionDigits: 3 })} ${evidence.unit ?? ""} per ${handoff.servingWeightGrams.toLocaleString()} g serving`;
+		return `${formatCatalogReviewNumber((evidence.amountPer100g * handoff.servingWeightGrams) / 100)} ${evidence.unit ?? ""} per ${formatCatalogReviewNumber(handoff.servingWeightGrams)} g serving`;
 	};
+	const percentFormatter = new Intl.NumberFormat("en-US", {
+		maximumFractionDigits: 1,
+		signDisplay: "always",
+	});
 	const difference = (
 		current: CatalogConflictEvidence | null,
 		candidate: CatalogConflictEvidence,
@@ -300,11 +309,18 @@
 		)
 			return "Not directly calculable";
 		const delta = candidate.amountPer100g - current.amountPer100g;
+		const roundedDelta = formatCatalogReviewNumber(delta);
+		if (roundedDelta === "0") return "Same as the stored value";
 		const percent =
 			current.amountPer100g === 0
 				? null
 				: (delta / current.amountPer100g) * 100;
-		return `${delta >= 0 ? "+" : ""}${delta.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${current.unit ?? ""}${percent === null ? "" : ` (${percent >= 0 ? "+" : ""}${percent.toLocaleString(undefined, { maximumFractionDigits: 1 })}%)`}`;
+		// A difference too small to show as a percentage leaves the percentage out.
+		const roundedPercent =
+			percent === null || Math.abs(percent) < 0.05
+				? null
+				: percentFormatter.format(percent);
+		return `${delta > 0 ? "+" : ""}${roundedDelta} ${current.unit ?? ""}${roundedPercent === null ? "" : ` (${roundedPercent}%)`}`;
 	};
 	const outcomeCopy = (outcome: string) =>
 		({
@@ -320,7 +336,7 @@
 	const formatAmount = (amount: number | null, unit: string | null) =>
 		amount === null
 			? "Not recorded"
-			: `${amount.toLocaleString(undefined, { maximumFractionDigits: 3 })}${unit ? ` ${unit}` : ""}`;
+			: `${formatCatalogReviewNumber(amount)}${unit ? ` ${unit}` : ""}`;
 	const formatFactor = (factor: number) =>
 		`${factor.toLocaleString(undefined, { maximumSignificantDigits: 3 })}×`;
 	/** How close a factor must be to a serving's share of 100 g to name it. */
@@ -346,7 +362,7 @@
 	const groupDecisionOptions = (group: CatalogConflictBasisGroup) => [
 		{
 			value: "",
-			label: "Choose what the evidence supports",
+			label: "Choose an outcome",
 			placeholder: true,
 		},
 		{ value: "keep_current", label: "Keep the stored values" },
@@ -457,10 +473,11 @@
 										</div>
 									{/each}
 								</dl>
-								{#if members[0]?.evidence.sourceUrl}<a
-										href={members[0].evidence.sourceUrl}
+								{#if members[0]?.evidence.recordUrl}<a
+										href={members[0].evidence.recordUrl}
 										target="_blank"
-										rel="noreferrer">Open provider documentation</a
+										rel="noreferrer"
+										>Open the {members[0].evidence.sourceName} record</a
 									>{/if}
 							</article>
 						</div>
@@ -533,13 +550,15 @@
 											<dd>{finding.currentValue.source}</dd>
 										</div>
 										<div>
-											<dt>Observed</dt>
-											<dd>{formatDate(finding.currentValue.observedAt)}</dd>
+											<dt>{evidenceDate(finding.currentValue).label}</dt>
+											<dd>{evidenceDate(finding.currentValue).value}</dd>
 										</div>
 										<div>
 											<dt>Type</dt>
 											<dd>
-												{formatSourceType(finding.currentValue.sourceType)}
+												{getProductSourceTypeLabel(
+													finding.currentValue.sourceType,
+												)}
 											</dd>
 										</div>
 										<div>
@@ -553,6 +572,12 @@
 											</dd>
 										</div>
 									</dl>
+									{#if finding.currentValue.recordUrl}<a
+											href={finding.currentValue.recordUrl}
+											target="_blank"
+											rel="noreferrer"
+											>Open the {finding.currentValue.sourceName} record</a
+										>{/if}
 								{:else}
 									<strong>Stored value unavailable</strong>
 									<small>Do not choose “keep stored value.”</small>
@@ -572,8 +597,8 @@
 											<dd>{evidence.source}</dd>
 										</div>
 										<div>
-											<dt>Observed</dt>
-											<dd>{formatDate(evidence.observedAt)}</dd>
+											<dt>{evidenceDate(evidence).label}</dt>
+											<dd>{evidenceDate(evidence).value}</dd>
 										</div>
 										<div>
 											<dt>Difference</dt>
@@ -590,10 +615,10 @@
 											</dd>
 										</div>
 									</dl>
-									{#if evidence.sourceUrl}<a
-											href={evidence.sourceUrl}
+									{#if evidence.recordUrl}<a
+											href={evidence.recordUrl}
 											target="_blank"
-											rel="noreferrer">Open provider documentation</a
+											rel="noreferrer">Open the {evidence.sourceName} record</a
 										>{/if}
 								</article>
 							{/each}

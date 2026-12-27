@@ -11,7 +11,7 @@ import {
 } from "$lib/server/products/productEvidence.server";
 import { getProductReferenceCatalog } from "$lib/server/products/productReferenceCatalog.server";
 import { getDefaultProductResolutionPolicy } from "$lib/server/products/productResolutionPolicy.server";
-import { getOpenFoodFactsRequestBarcode } from "$lib/server/products/sources/openFoodFactsRequestPolicy";
+import { getOpenFoodFactsRecordUrl } from "$lib/server/products/sources/providerRecordUrl";
 import { ensureServerServingMeasureCatalog } from "$lib/server/serving/servingMeasureCatalog.server";
 import type { Database } from "$lib/types/database.types";
 import type { BarcodeProductDraft } from "$lib/utils/barcode/barcodeProductMappers";
@@ -56,13 +56,8 @@ export type MatchedRecordReviewRequest = {
 	sharedFood: FoodItem;
 };
 
-// Open Food Facts serves records under its own request form of the barcode.
-const getOpenFoodFactsRecordUrl = (request: MatchedRecordReviewRequest) => {
-	const reference = request.matchedReference ?? request.barcode;
-	return `https://world.openfoodfacts.org/product/${encodeURIComponent(
-		getOpenFoodFactsRequestBarcode(reference) ?? reference,
-	)}`;
-};
+const getMatchedRecordUrl = (request: MatchedRecordReviewRequest) =>
+	getOpenFoodFactsRecordUrl(request.matchedReference ?? request.barcode);
 
 // The shared category is a BlendCalc category, so the record speaks to it only through
 // the BlendCalc category its own categories resolve to, as at submission.
@@ -103,7 +98,7 @@ export const loadMatchedRecordReviews = async (
 	const markUnavailable = (request: MatchedRecordReviewRequest) =>
 		reviews.set(request.submissionId, {
 			status: "unavailable",
-			recordUrl: getOpenFoodFactsRecordUrl(request),
+			recordUrl: getMatchedRecordUrl(request),
 		});
 
 	try {
@@ -173,7 +168,7 @@ export const loadMatchedRecordReviews = async (
 					}
 					reviews.set(request.submissionId, {
 						status: "compared",
-						recordUrl: getOpenFoodFactsRecordUrl(request),
+						recordUrl: getMatchedRecordUrl(request),
 						recordName: recordFood.description,
 						recordBrand: recordFood.brandOwner ?? null,
 						differences,

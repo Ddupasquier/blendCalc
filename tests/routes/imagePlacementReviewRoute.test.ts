@@ -9,7 +9,7 @@ import {
 const imageId = "13010000-0000-4000-8000-000000000001";
 const createEvent = (
 	fields: Record<string, string> = {},
-	result = { data: {}, error: null as unknown },
+	result = { data: { images: [] } as unknown, error: null as unknown },
 ) => {
 	const rpc = vi.fn().mockResolvedValue(result);
 	return {

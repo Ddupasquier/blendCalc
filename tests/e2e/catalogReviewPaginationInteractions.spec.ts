@@ -205,7 +205,7 @@ const findCatalogReviewProductLink = async (page: Page, productId: string) => {
 	// Finishing a product advances to the next one, not directly to the inbox.
 	if (new URL(page.url()).pathname !== root) {
 		await page
-			.getByRole("dialog", { name: "Product readiness", exact: true })
+			.getByRole("dialog", { name: "Product review", exact: true })
 			.getByRole("button", { name: "Back to privileged tools", exact: true })
 			.click();
 		await expect(page).toHaveURL((url) => url.pathname === root);
@@ -319,7 +319,7 @@ test("catalog inbox appends, retries and preserves focus during routed navigatio
 		const documentEpoch = await page.evaluate(() => performance.timeOrigin);
 		await inbox.locator(`a[href="${root}/products/${productId}"]`).click();
 		await waitForAppReady(page);
-		const product = page.getByRole("dialog", { name: "Product readiness" });
+		const product = page.getByRole("dialog", { name: "Product review" });
 		await expect(product).toBeVisible();
 		expect(await page.evaluate(() => performance.timeOrigin)).toBe(
 			documentEpoch,
@@ -336,7 +336,7 @@ test("exact-product catalog queues preserve drafts and reconcile terminal recall
 		async ({ scope, productId }) => {
 			await openCatalogReviewProduct(page, productId);
 			await waitForAppReady(page);
-			const product = page.getByRole("dialog", { name: "Product readiness" });
+			const product = page.getByRole("dialog", { name: "Product review" });
 			await expect(product).toBeVisible();
 			const recallFooter = product.getByLabel("Recall matches pagination", {
 				exact: true,
@@ -443,7 +443,7 @@ test("loaded catalog queues retain readable responsive controls and enlarged tex
 	await withCatalogReviewFixture(page, testInfo, async ({ productId }) => {
 		await openCatalogReviewProduct(page, productId);
 		await waitForAppReady(page);
-		const product = page.getByRole("dialog", { name: "Product readiness" });
+		const product = page.getByRole("dialog", { name: "Product review" });
 		const recallFooter = product.getByLabel("Recall matches pagination", {
 			exact: true,
 		});
@@ -576,7 +576,7 @@ commit;`);
 			await page.screenshot({ path: testInfo.outputPath("basis-inbox.png") });
 			await openCatalogReviewProduct(page, productId);
 			await waitForAppReady(page);
-			const product = page.getByRole("dialog", { name: "Product readiness" });
+			const product = page.getByRole("dialog", { name: "Product review" });
 			const workbench = product.locator(".catalog-conflict-workbench");
 			const basis = workbench
 				.locator(".catalog-conflict-workbench__finding")

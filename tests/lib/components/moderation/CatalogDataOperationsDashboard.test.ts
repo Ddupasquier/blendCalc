@@ -300,4 +300,69 @@ describe("CatalogDataOperationsDashboard", () => {
 			"/profile/privileged-tools/data-operations/datasets/cnf-2026",
 		);
 	});
+
+	it("names what each source is used for, so only lookup providers read as available for lookups", () => {
+		const [fixtureSource] = catalogDataOperationsHealthFixture.sources;
+		const source = (
+			key: string,
+			displayName: string,
+			sourceType: string,
+			enabled = true,
+		) => ({ ...fixtureSource, key, displayName, sourceType, enabled });
+		const { container } = render(CatalogDataOperationsDashboard, {
+			props: {
+				dashboard: {
+					...catalogDataOperationsHealthFixture,
+					sources: [
+						source("usda", "USDA FoodData Central", "external_api"),
+						source(
+							"open-fda-food-enforcement",
+							"openFDA food enforcement",
+							"external_api",
+						),
+						source(
+							"usda-fsis-recalls",
+							"FSIS recall feed",
+							"external_api",
+							false,
+						),
+						source(
+							"blendcalc-nutrition-policy",
+							"BlendCalc nutrition policy",
+							"internal_catalog",
+						),
+						source(
+							"health-canada-cnf",
+							"Health Canada Canadian Nutrient File",
+							"standards_api",
+						),
+					],
+				},
+				catalogMonitor: catalogMonitorModerationFixture,
+			},
+		});
+		const sourceUse = (displayName: string) =>
+			[
+				...container.querySelectorAll<HTMLElement>(
+					".catalog-data-operations__record header",
+				),
+			]
+				.find(
+					(header) =>
+						header.querySelector("strong")?.textContent?.trim() === displayName,
+				)
+				?.querySelector(":scope > div > span")
+				?.textContent?.trim();
+
+		expect(sourceUse("USDA FoodData Central")).toBe("Available for lookups");
+		expect(sourceUse("openFDA food enforcement")).toBe("Checked for recalls");
+		expect(sourceUse("FSIS recall feed")).toBe("Not checked for recalls");
+		expect(sourceUse("BlendCalc nutrition policy")).toBe(
+			"Reference standard or policy",
+		);
+		expect(sourceUse("Health Canada Canadian Nutrient File")).toBe(
+			"Generic food dataset",
+		);
+		expect(screen.getAllByText("Available for lookups")).toHaveLength(1);
+	});
 });

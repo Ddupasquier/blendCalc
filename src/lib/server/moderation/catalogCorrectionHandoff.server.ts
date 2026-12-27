@@ -5,6 +5,7 @@ import {
 	getCatalogIssueCodeLabel,
 	getCatalogIssueReasonLabel,
 } from "$lib/utils/moderation/catalogHealthMessages";
+import { getProviderRecordUrl } from "$lib/server/products/sources/providerRecordUrl";
 import { formatCatalogEvidenceValue } from "$lib/utils/moderation/catalogReviewWork";
 import type { CatalogProductReadinessIssue } from "$lib/utils/moderation/catalogProductReadinessPassport";
 
@@ -36,9 +37,13 @@ export type CatalogConflictEvidence = {
 	value: string;
 	amountPer100g: number | null;
 	unit: string | null;
+	/** When the source reported the value, if that was recorded. */
 	observedAt: string | null;
+	/** When BlendCalc recorded the value, for values with no observation date. */
+	recordedAt: string | null;
 	sourceType: string | null;
-	sourceUrl: string | null;
+	/** The provider's page for this exact record, when it has one. */
+	recordUrl: string | null;
 	redistributionAllowed: boolean | null;
 };
 
@@ -187,7 +192,7 @@ export const readCatalogCorrectionHandoff = async (
 	const admin = getSupabaseAdminClient();
 	let actionableConflictQuery = admin
 		.from("catalog_actionable_product_conflicts")
-		.select("id, field_path, observed_values")
+		.select("id, field_path, observed_values, created_at")
 		.eq("shared_product_id", sharedProductId)
 		.eq("status", "open")
 		.order("created_at", { ascending: true })
@@ -205,7 +210,7 @@ export const readCatalogCorrectionHandoff = async (
 		? actionableConflictResult
 		: await admin
 				.from("shared_product_conflicts")
-				.select("id, field_path, observed_values")
+				.select("id, field_path, observed_values, created_at")
 				.eq("shared_product_id", sharedProductId)
 				.eq("status", "open")
 				.order("created_at", { ascending: true });
@@ -233,7 +238,7 @@ export const readCatalogCorrectionHandoff = async (
 			admin
 				.from("shared_products")
 				.select(
-					"food, product_name, brand_owner, source, source_reference, canonical_provenance, last_verified_at",
+					"food, product_name, brand_owner, source, source_reference, canonical_provenance, last_verified_at, updated_at",
 				)
 				.eq("id", sharedProductId)
 				.maybeSingle(),
@@ -311,7 +316,7 @@ export const readCatalogCorrectionHandoff = async (
 				? admin
 						.from("food_nutrients")
 						.select(
-							"nutrient_id, amount_per_100g, unit_name, source, source_reference",
+							"nutrient_id, amount_per_100g, unit_name, source, source_reference, updated_at",
 						)
 						.eq("shared_product_id", sharedProductId)
 						.in("nutrient_id", nutrientIds)
@@ -347,9 +352,7 @@ export const readCatalogCorrectionHandoff = async (
 		providerKeys.length > 0
 			? await admin
 					.from("product_data_sources")
-					.select(
-						"key, display_name, source_type, homepage_url, api_redistribution_allowed",
-					)
+					.select("key, display_name, source_type, api_redistribution_allowed")
 					.in("key", providerKeys)
 			: { data: [], error: null };
 	if (sourceResult.error) throw sourceResult.error;
@@ -429,10 +432,13 @@ export const readCatalogCorrectionHandoff = async (
 						amountPer100g: Number(currentNutrient.amount_per_100g),
 						unit: formatUnit(currentNutrient.unit_name),
 						observedAt: productResult.data?.last_verified_at ?? null,
+						recordedAt: currentNutrient.updated_at,
 						sourceType:
 							sources.get(currentNutrient.source)?.source_type ?? null,
-						sourceUrl:
-							sources.get(currentNutrient.source)?.homepage_url ?? null,
+						recordUrl: getProviderRecordUrl(
+							currentNutrient.source,
+							currentNutrient.source_reference,
+						),
 						redistributionAllowed:
 							sources.get(currentNutrient.source)?.api_redistribution_allowed ??
 							null,
@@ -456,12 +462,14 @@ export const readCatalogCorrectionHandoff = async (
 										amountPer100g: null,
 										unit: null,
 										observedAt: productResult.data.last_verified_at,
+										recordedAt: productResult.data.updated_at,
 										sourceType:
 											sources.get(productResult.data.source)?.source_type ??
 											null,
-										sourceUrl:
-											sources.get(productResult.data.source)?.homepage_url ??
-											null,
+										recordUrl: getProviderRecordUrl(
+											productResult.data.source,
+											productResult.data.source_reference,
+										),
 										redistributionAllowed:
 											sources.get(productResult.data.source)
 												?.api_redistribution_allowed ?? null,
@@ -499,6 +507,10 @@ export const readCatalogCorrectionHandoff = async (
 									? record.source
 									: (snapshot?.provider_key ?? "unknown");
 							const sourceMetadata = sources.get(sourceKey);
+							const sourceReference =
+								typeof record.sourceReference === "string"
+									? record.sourceReference
+									: (snapshot?.source_reference ?? null);
 							const sourceLabel =
 								typeof record.source === "string"
 									? formatSource(
@@ -514,10 +526,7 @@ export const readCatalogCorrectionHandoff = async (
 								source: sourceLabel,
 								sourceKey,
 								sourceName: sourceNames.get(sourceKey) ?? sourceKey,
-								sourceReference:
-									typeof record.sourceReference === "string"
-										? record.sourceReference
-										: (snapshot?.source_reference ?? null),
+								sourceReference,
 								value: formatValueWithContext(
 									record.value ?? value,
 									record.unitName ?? record.unit,
@@ -534,8 +543,9 @@ export const readCatalogCorrectionHandoff = async (
 									(typeof record.observedAt === "string"
 										? record.observedAt
 										: null),
+								recordedAt: conflict.created_at,
 								sourceType: sourceMetadata?.source_type ?? null,
-								sourceUrl: sourceMetadata?.homepage_url ?? null,
+								recordUrl: getProviderRecordUrl(sourceKey, sourceReference),
 								redistributionAllowed:
 									sourceMetadata?.api_redistribution_allowed ?? null,
 							};

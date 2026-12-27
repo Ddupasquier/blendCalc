@@ -24,8 +24,9 @@ const evidence = (
 	amountPer100g,
 	unit,
 	observedAt: null,
+	recordedAt: null,
 	sourceType: null,
-	sourceUrl: null,
+	recordUrl: null,
 	redistributionAllowed: true,
 });
 

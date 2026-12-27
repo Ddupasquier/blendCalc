@@ -114,8 +114,8 @@ describe("loadMatchedRecordReviews", () => {
 				{
 					field: `nutrient:${NUTRIENT_IDS.CALORIES}`,
 					label: "Energy",
-					recordValue: "40 KCAL",
-					sharedValue: "10 KCAL",
+					recordValue: "40 kcal",
+					sharedValue: "10 kcal",
 				},
 			],
 		});

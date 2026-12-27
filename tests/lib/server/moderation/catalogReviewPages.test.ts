@@ -41,8 +41,9 @@ const evidenceAt = (
 	amountPer100g,
 	unit: "g",
 	observedAt: null,
+	recordedAt: null,
 	sourceType: null,
-	sourceUrl: null,
+	recordUrl: null,
 	redistributionAllowed: true,
 });
 /** One conflict whose provider value is `factor` times the stored value. */
