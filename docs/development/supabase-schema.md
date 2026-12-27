@@ -549,7 +549,11 @@ Notes:
   revision or `user-label` observation) adds nothing. A nutrient the list does not
   know stays in that food's own JSON and gets no normalized row.
 - `nutrient_name` uses nutrition-label wording for every nutrient that can appear on a
-  label; `docs/development/normalized-food-nutrients.md` owns the naming rule.
+  label; `docs/development/normalized-food-nutrients.md` owns the naming rule. A
+  reviewed name never contains ", " (`nutrient_definitions_reviewed_name_wording_check`)
+  and is unique among reviewed names ignoring letter case (the partial unique index
+  `nutrient_definitions_reviewed_name_key`). Neither applies while `label_reviewed` is
+  false.
 
 ### `food_nutrients`
 
@@ -715,6 +719,9 @@ Notes:
   `20260627170000` with that key while the tracked file keyed the table by
   `dedupe_key`; `20261209173122_reconcile_nutrient_manual_entry_fields_key` converges every
   replay on the production key and is a no-op where the key already matches.
+- A `display_label` reads as on a nutrition label and never contains ", "
+  (`nutrient_manual_entry_fields_display_label_wording_check`). Without one, the form
+  shows the definition's name and unit.
 
 ### `nutrient_relationship_rules`
 

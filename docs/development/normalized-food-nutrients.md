@@ -33,11 +33,19 @@ it from legacy embedded JSON or invent a mass conversion.
   blendCalc does not know stays in that food's saved JSON and has no normalized row.
 - A definition's name reads the way a nutrition label names the nutrient (Calories,
   Total Fat, Dietary Fiber, Zinc), because it is what people read wherever no display
-  profile supplies a label. A nutrient that never appears on a label, such as a single
-  amino acid or fatty acid, keeps its scientific name. A label name is never
-  given to two definitions. Source codes stay in `nutrient_number`; a source's own wording is not copied
-  into a reviewed name. A nutrient a provider record adds keeps the provider's wording
-  only while `label_reviewed` is false.
+  profile supplies a label. A nutrient that never appears on a label keeps its
+  scientific name in sentence case (Beta-carotene, Trans-lycopene, Free choline), and a
+  fatty acid its short form (SFA 16:0, PUFA 22:6 n-3 (DHA)). A qualifier follows the
+  name in parentheses, as in Vitamin A (RAE). A label name is never given to two
+  definitions. Source codes stay
+  in `nutrient_number`; a source's own wording is not copied into a reviewed name. A
+  nutrient a provider record adds keeps the provider's wording only while
+  `label_reviewed` is false.
+- The database holds every reviewed name to that rule: it refuses a name with
+  reference-database wording, which always contains ", " ("Zinc, Zn", "Carotene,
+  beta"), and a name another reviewed definition already holds in any letter case. An
+  entry-form label (`nutrient_manual_entry_fields.display_label`) is refused with ", "
+  as well.
 - `food_nutrient_measurements` owns one exact-basis value for exactly one parent:
   fridge or shopping-list item, custom food, pending shared-product submission, active
   shared product, shared-product revision, or source observation.
