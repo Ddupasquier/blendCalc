@@ -13,6 +13,30 @@ const assertNoOverflow = async (page: Page) => {
 	).toBe(true);
 };
 
+// A heading that ends out of view also reports where the page stopped, which a CI log
+// can't otherwise show.
+const expectHeadingInView = async (page: Page, selector: string) => {
+	const heading = page.locator(selector);
+	try {
+		await expect(heading).toBeInViewport();
+	} catch (error) {
+		const position = await heading.evaluate((element) => ({
+			scrollY: Math.round(window.scrollY),
+			headingTop: Math.round(element.getBoundingClientRect().top),
+			viewportHeight: window.innerHeight,
+			visualViewportScale: window.visualViewport?.scale ?? null,
+			pageHeight: document.documentElement.scrollHeight,
+			pageWidth: document.documentElement.scrollWidth,
+			targeted: element.matches(":target"),
+			readyState: document.readyState,
+		}));
+		throw new Error(
+			`${(error as Error).message}\nPage position: ${JSON.stringify(position)}`,
+			{ cause: error },
+		);
+	}
+};
+
 const pageErrors = new WeakMap<Page, string[]>();
 
 test.beforeEach(async ({ page, javaScriptEnabled }) => {
@@ -323,6 +347,6 @@ test.describe("without JavaScript", () => {
 			.getByRole("link", { name: "Saved Recipes", exact: true })
 			.click();
 		await expect(page).toHaveURL(/\/user\/#saved-recipes$/);
-		await expect(page.locator("#saved-recipes")).toBeInViewport();
+		await expectHeadingInView(page, "#saved-recipes");
 	});
 });
