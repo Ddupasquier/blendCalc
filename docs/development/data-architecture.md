@@ -786,9 +786,11 @@ such as `140 g`, `100 ml` or `1 cup`. Any other portion the source names, such a
 its label and gram weight and carries no amount or unit, so it never becomes a number of
 generic `item` units. A USDA portion's name keeps every part the record reports, because
 its gram weight is for that many: an SR Legacy amount and modifier read `50 berries` or
-`2 tbsp`, and a Foundation unit joins them as `1 banana, peeled`. A count unit comes
-only from a package label that states a count, and a count is converted to grams only
-through the weight that same serving reports.
+`2 tbsp`, and a Foundation unit joins them as `1 banana, peeled`. A USDA survey food's
+`Quantity not specified` (portion code 90000) is an assumed weight rather than a
+portion, so the adapter drops it. A count unit comes only from a package label that
+states a count, and a count is converted to grams only through the weight that same
+serving reports.
 National datasets do not mark a usual portion, so the dataset adapter marks one primary
 portion per food: one medium item, then the first single named item, then the first
 plain volume measure, then the first reported portion.

@@ -186,6 +186,17 @@ const getDetailPortionLabel = (portion: FdcDetailPortion) => {
 	return `${measure}, ${lowercaseCapitalizedWord(modifier)}`;
 };
 
+/** Survey (FNDDS) portion code 90000 and its text, an assumed weight rather than a portion. */
+const UNSPECIFIED_SURVEY_PORTION_CODE = "90000";
+const UNSPECIFIED_SURVEY_PORTION_TEXT = "quantity not specified";
+
+const isUnspecifiedSurveyPortion = (
+	code: string | undefined,
+	text: string | undefined,
+) =>
+	code?.trim() === UNSPECIFIED_SURVEY_PORTION_CODE ||
+	text?.trim().toLocaleLowerCase("en-US") === UNSPECIFIED_SURVEY_PORTION_TEXT;
+
 const getSearchMeasureLabel = (measure: FdcSearchMeasure) =>
 	measure.disseminationText?.trim() ||
 	measure.modifier?.trim() ||
@@ -228,6 +239,11 @@ const normalizeFoodServings = (food: FdcFoodResponse): FoodServing[] => {
 	const origin = getFdcServingOrigin(food);
 	const rows = [
 		...(food.foodPortions ?? []).flatMap((portion) => {
+			if (
+				isUnspecifiedSurveyPortion(portion.modifier, portion.portionDescription)
+			) {
+				return [];
+			}
 			const label = canonicalizeProviderServingLabel(
 				getDetailPortionLabel(portion),
 			);
@@ -264,6 +280,11 @@ const normalizeFoodServings = (food: FdcFoodResponse): FoodServing[] => {
 				: [];
 		}),
 		...(food.foodMeasures ?? []).flatMap((measure) => {
+			if (
+				isUnspecifiedSurveyPortion(measure.modifier, measure.disseminationText)
+			) {
+				return [];
+			}
 			const label = canonicalizeProviderServingLabel(
 				getSearchMeasureLabel(measure),
 			);
