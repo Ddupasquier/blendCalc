@@ -314,25 +314,93 @@ describe("official food safety alert normalization and matching", () => {
 		}
 	});
 
+	const FDA_RECALL_FEED_URL =
+		"https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/food-safety-recalls/rss.xml";
+	const recallPagePath = (slug: string) =>
+		`/safety/recalls-market-withdrawals-safety-alerts/${slug}`;
+	const feedItem = (slug: string, publishedDate = "2026-08-14") => ({
+		sourceUrl: `https://www.fda.gov${recallPagePath(slug)}`,
+		publishedAt: `${publishedDate}T16:00:00.000Z`,
+		publishedDate,
+	});
+	// FDA's food safety recall RSS feed as FDA publishes it, with HTTP links.
+	const recallFeed = (
+		entries: Array<{ slug: string; pubDate: string; link?: string }>,
+	) => `<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0" xml:base="http://www.fda.gov/">
+	<channel>
+		<title>FDA Food Safety Recalls RSS Feed</title>
+		<link>http://www.fda.gov/</link>
+		${entries
+			.map(
+				({ slug, pubDate, link }) => `<item>
+			<title>Example Foods Recalls One Product</title>
+			<link>${link ?? `http://www.fda.gov${recallPagePath(slug)}`}</link>
+			<description>Example Foods is voluntarily recalling one product.</description>
+			<pubDate>${pubDate}</pubDate>
+			<dc:creator>FDA</dc:creator>
+			<guid isPermaLink="true">${link ?? `http://www.fda.gov${recallPagePath(slug)}`}</guid>
+		</item>`,
+			)
+			.join("\n")}
+	</channel>
+</rss>`;
+	// A recall page laid out as FDA lays them out: the summary list, then the body.
+	const recallPage = (
+		summary: {
+			publishDate?: string | null;
+			productTypes?: string[];
+			companyName?: string;
+			brandNames?: string[];
+			productDescriptions?: string[];
+			reason?: string;
+		} = {},
+		bodyHtml = "",
+	) => `<html><body><main>
+<dl class="lcds-description-list--grid">
+	<dt class="cell-1_1">Company Announcement Date:</dt>
+	<dd class="cell-2_1"><time datetime="2026-08-14T21:00:00Z">August 14, 2026</time></dd>
+	${
+		summary.publishDate === null
+			? ""
+			: `<dt class="cell-1_2">FDA Publish Date:</dt>
+	<dd class="cell-2_2"><time datetime="2026-08-14T04:00:00Z">${summary.publishDate ?? "August 14, 2026"}</time></dd>`
+	}
+	<dt class="cell-1_3">Product Type:</dt>
+	<dd class="cell-2_3">${(summary.productTypes ?? ["Food &amp; Beverages", "Foodborne Illness"]).join("\n<br/>")}</dd>
+	<dt class="cell-1_4">Reason for Announcement:</dt>
+	<dd class="cell-2_4"><div class="field field--name-field-recall-reason-description field--label-above"><div class="field--label">Recall Reason Description</div><div class="field--item">${summary.reason ?? "Possible contamination"}</div></div></dd>
+	<dt class="cell-1_5">Company Name:</dt>
+	<dd class="cell-2_5">${summary.companyName ?? "Example Foods"}</dd>
+	<dt class="cell-1_6">Brand Name:</dt>
+	<dd class="cell-2_6"><div class="field field--name-field-brand-name field--label-inline"><div class="field--label">Brand Name(s)</div><div class="field--items">${(summary.brandNames ?? ["Example Foods"]).map((brand) => `<div class="field--item">${brand}</div>`).join("")}</div></div></dd>
+	<dt class="cell-1_7">Product Description:</dt>
+	<dd class="cell-2_7"><div class="field field--name-field-product-description field--label-above"><div class="field--label">Product Description</div><div class="field--items">${(summary.productDescriptions ?? ["Example food"]).map((description) => `<div class="field--item">${description}</div>`).join("")}</div></div></dd>
+</dl>
+<article>${bodyHtml}</article>
+</main></body></html>`;
+
 	it("ingests the current FDA Taylor Farms Cyclospora announcement without inventing UPCs", () => {
 		const alert = normalizeFdaRecallAnnouncement(
-			{
-				path: "/safety/recalls-market-withdrawals-safety-alerts/taylor-fresh-foods-recalls-iceberg-lettuce-central-mexico-because-possible-health-risk",
-				field_change_date_2: "07/18/2026",
-				field_brand_name: '<a href="/recall">CV, JB, Mark and more</a>',
-				field_product_description: "Iceberg lettuce",
-				field_recall_reason_description: "Possible Cyclospora Contamination",
-				field_company_name: "Taylor Fresh Foods",
-				field_regulated_product_field: "Food &amp; Beverages",
-				field_terminated_recall: null,
-				changed: '<time datetime="2026-07-18T07:40:32-04:00">July 18</time>',
-			},
-			`
-			<table>
-				<tr><th>Brand</th><th>Description</th><th>Best if Used By</th></tr>
-				<tr><td>MKTSD</td><td>Iceberg Salad 12 oz, 24 oz</td><td>7/18/2026 to 8/3/2026</td></tr>
-			</table>
-		`,
+			feedItem(
+				"taylor-fresh-foods-recalls-iceberg-lettuce-central-mexico-because-possible-health-risk",
+				"2026-07-18",
+			),
+			recallPage(
+				{
+					publishDate: "July 18, 2026",
+					companyName: "Taylor Fresh Foods",
+					brandNames: ["CV, JB, Mark and more"],
+					productDescriptions: ["Iceberg lettuce"],
+					reason: "Possible Cyclospora Contamination",
+				},
+				`
+				<table>
+					<tr><th>Brand</th><th>Description</th><th>Best if Used By</th></tr>
+					<tr><td>MKTSD</td><td>Iceberg Salad 12 oz, 24 oz</td><td>7/18/2026 to 8/3/2026</td></tr>
+				</table>
+			`,
+			),
 		);
 
 		expect(alert).toMatchObject({
@@ -341,6 +409,7 @@ describe("official food safety alert normalization and matching", () => {
 			productDescription: "Iceberg lettuce",
 			reason: "Possible Cyclospora Contamination",
 			recallingOrganization: "Taylor Fresh Foods",
+			brandNames: ["CV", "JB", "Mark", "Taylor Fresh Foods"],
 			reportDate: "2026-07-18",
 			isActive: true,
 		});
@@ -351,19 +420,55 @@ describe("official food safety alert normalization and matching", () => {
 		).toEqual([]);
 	});
 
+	it("reads an announcement's facts from the summary on its recall page", () => {
+		const item = {
+			sourceUrl: `https://www.fda.gov${recallPagePath("example-farm-recalls-relish")}`,
+			publishedAt: "2026-12-25T00:23:00.000Z",
+			publishedDate: "2026-12-24",
+		};
+		const alert = normalizeFdaRecallAnnouncement(
+			item,
+			recallPage({
+				publishDate: "December 24, 2026",
+				companyName: "Example Farm",
+				brandNames: ["Example Farm", "Example Pantry"],
+				productDescriptions: ["Pear sauce", "Tomato relish"],
+				reason: "Potential for Clostridium botulinum contamination",
+			}),
+		);
+
+		expect(alert).toMatchObject({
+			externalAlertId: "announcement:example-farm-recalls-relish",
+			sourceUrl: item.sourceUrl,
+			productDescription: "Pear sauce; Tomato relish",
+			reason: "Potential for Clostridium botulinum contamination",
+			recallingOrganization: "Example Farm",
+			brandNames: ["Example Farm", "Example Pantry"],
+			reportDate: "2026-12-24",
+			recallInitiatedAt: "2026-12-24",
+			sourceUpdatedAt: "2026-12-25T00:23:00.000Z",
+			status: "active",
+			isActive: true,
+		});
+		// Without FDA's publish date, the day the feed printed stands in.
+		expect(
+			normalizeFdaRecallAnnouncement(
+				{ ...item, publishedDate: "2026-12-23" },
+				recallPage({ publishDate: null }),
+			)?.reportDate,
+		).toBe("2026-12-23");
+	});
+
 	it("extracts exact UPCs and package evidence from current FDA recall tables", () => {
 		const currentRecallTableFixtures = [
 			{
-				record: {
-					path: "/safety/recalls-market-withdrawals-safety-alerts/taylor-fresh-foods-recalls-products-made-jalapeno-peppers-because-possible-health-risk",
-					field_change_date_2: "08/13/2026",
-					field_brand_name: "Freshness Guaranteed, Trader Joe's",
-					field_product_description: "Products made with jalapeño peppers",
-					field_recall_reason_description: "Possible health risk",
-					field_company_name: "Taylor Fresh Foods",
-					field_regulated_product_field: "Food &amp; Beverages",
+				slug: "taylor-fresh-foods-recalls-products-made-jalapeno-peppers-because-possible-health-risk",
+				summary: {
+					companyName: "Taylor Fresh Foods",
+					brandNames: ["Freshness Guaranteed", "Trader Joe's"],
+					productDescriptions: ["Products made with jalapeño peppers"],
 				},
-				detailHtml: `
+				bodyHtml: `
 					<table>
 						<tr><th>Store(s)</th><th>Brand</th><th>Description</th><th>Best if Used By</th><th>UPC</th><th>Distributed to States</th></tr>
 						<tr><td>Walmart</td><td>Freshness Guaranteed</td><td>Hot Pico De Gallo</td><td>8/08/2026 - 8/16/2026</td><td>681131276351</td><td>FL, IL</td></tr>
@@ -374,16 +479,13 @@ describe("official food safety alert normalization and matching", () => {
 				expectedIdentifiers: ["00681131276351", "00000000818377"],
 			},
 			{
-				record: {
-					path: "/safety/recalls-market-withdrawals-safety-alerts/frankies-organic-issues-allergy-alert-undeclared-milk-frankies-organic-plant-based-vegan-cheddar",
-					field_change_date_2: "08/14/2026",
-					field_brand_name: "Frankie's Organic",
-					field_product_description: "Plant Based Vegan Cheddar Puffs",
-					field_recall_reason_description: "Undeclared milk",
-					field_company_name: "Frankie's Organic",
-					field_regulated_product_field: "Food &amp; Beverages",
+				slug: "frankies-organic-issues-allergy-alert-undeclared-milk-frankies-organic-plant-based-vegan-cheddar",
+				summary: {
+					companyName: "Frankie's Organic",
+					brandNames: ["Frankie's Organic"],
+					productDescriptions: ["Plant Based Vegan Cheddar Puffs"],
 				},
-				detailHtml: `
+				bodyHtml: `
 					<table>
 						<tr><th>Product Name</th><th>Best If Used By</th><th>UPC</th><th>Lot Code</th><th>Territory</th><th>Size</th></tr>
 						<tr><td>Frankie's Organic Plant Based Vegan Cheddar Puffs</td><td>May 16,<br>2027</td><td>816929000089</td><td>05 16 2027</td><td>Washington</td><td>4 oz.</td></tr>
@@ -392,16 +494,13 @@ describe("official food safety alert normalization and matching", () => {
 				expectedIdentifiers: ["00816929000089", "05 16 2027"],
 			},
 			{
-				record: {
-					path: "/safety/recalls-market-withdrawals-safety-alerts/kettle-cuisine-recalls-marketside-tomato-bisque-soup-kit-sold-exclusively-walmart-stores-because",
-					field_change_date_2: "08/14/2026",
-					field_brand_name: "Marketside",
-					field_product_description: "Tomato Bisque Soup Kit",
-					field_recall_reason_description: "Possible contamination",
-					field_company_name: "Kettle Cuisine",
-					field_regulated_product_field: "Food &amp; Beverages",
+				slug: "kettle-cuisine-recalls-marketside-tomato-bisque-soup-kit-sold-exclusively-walmart-stores-because",
+				summary: {
+					companyName: "Kettle Cuisine",
+					brandNames: ["Marketside"],
+					productDescriptions: ["Tomato Bisque Soup Kit"],
 				},
-				detailHtml: `
+				bodyHtml: `
 					<table>
 						<tr><th>Brand</th><th>Product Description</th><th>Package Size</th><th>UPC</th><th>Best-by / use-by Date</th><th>Quantity Recalled</th></tr>
 						<tr><td>Marketside</td><td>Tomato Bisque Soup Kit</td><td>14 oz</td><td>194346474004</td><td>8/22/26</td><td>3240 packs</td></tr>
@@ -413,8 +512,8 @@ describe("official food safety alert normalization and matching", () => {
 
 		for (const fixture of currentRecallTableFixtures) {
 			const alert = normalizeFdaRecallAnnouncement(
-				fixture.record,
-				fixture.detailHtml,
+				feedItem(fixture.slug),
+				recallPage(fixture.summary, fixture.bodyHtml),
 			);
 			const normalizedIdentifiers =
 				alert?.identifiers.map(({ normalizedValue }) => normalizedValue) ?? [];
@@ -429,40 +528,33 @@ describe("official food safety alert normalization and matching", () => {
 
 	it("does not turn generic lot-code labels into package evidence", () => {
 		const alert = normalizeFdaRecallAnnouncement(
-			{
-				path: "/safety/recalls-market-withdrawals-safety-alerts/example-food-recall",
-				field_change_date_2: "08/14/2026",
-				field_brand_name: "Example Foods",
-				field_product_description: "Example salad",
-				field_recall_reason_description: "Possible contamination",
-				field_company_name: "Example Foods",
-				field_regulated_product_field: "Food &amp; Beverages",
-			},
-			"Review the affected products, lot codes, and package information.",
+			feedItem("example-food-recall"),
+			recallPage(
+				{ productDescriptions: ["Example salad"] },
+				"Review the affected products, lot codes, and package information.",
+			),
 		);
 
 		expect(alert?.identifiers).toEqual([]);
 	});
 
-	it("accepts only valid explicitly labeled UPCs from FDA announcement details", () => {
+	it("accepts only valid explicitly labeled UPCs from FDA recall pages", () => {
 		const alert = normalizeFdaRecallAnnouncement(
-			{
-				path: "/safety/recalls-market-withdrawals-safety-alerts/example-food-recall",
-				field_change_date_2: "08/14/2026",
-				field_brand_name: "Marketside",
-				field_product_description: "Shredded iceberg lettuce",
-				field_recall_reason_description: "Possible contamination",
-				field_company_name: "Example Foods",
-				field_regulated_product_field: "Food &amp; Beverages",
-			},
-			`
-			<p>UPC: 681131328944</p>
-			<p>UPC: 681131328951</p>
-			<p>UPC: 681131328968</p>
-			<p>UPC: 681131532099</p>
-			<p>UPC: 681131532999</p>
-			<p>Lot code: LETTUCE-26</p>
-		`,
+			feedItem("example-food-recall"),
+			recallPage(
+				{
+					brandNames: ["Marketside"],
+					productDescriptions: ["Shredded iceberg lettuce"],
+				},
+				`
+				<p>UPC: 681131328944</p>
+				<p>UPC: 681131328951</p>
+				<p>UPC: 681131328968</p>
+				<p>UPC: 681131532099</p>
+				<p>UPC: 681131532999</p>
+				<p>Lot code: LETTUCE-26</p>
+			`,
+			),
 		);
 
 		const values =
@@ -482,17 +574,15 @@ describe("official food safety alert normalization and matching", () => {
 	it("extracts the current FDA exact-barcode recall corpus and affected lots", () => {
 		const currentRecallFixtures = [
 			{
-				record: {
-					path: "/safety/recalls-market-withdrawals-safety-alerts/everything-sprouts-llc-recalls-alfalfa-sprouts-due-potential-e-coli-and-salmonella-risk",
-					field_change_date_2: "08/22/2026",
-					field_brand_name: "Everything Sprouts, Calco",
-					field_product_description: "Alfalfa Sprouts",
-					field_recall_reason_description:
+				slug: "everything-sprouts-llc-recalls-alfalfa-sprouts-due-potential-e-coli-and-salmonella-risk",
+				summary: {
+					companyName: "Everything Sprouts, LLC",
+					brandNames: ["Everything Sprouts", "Calco"],
+					productDescriptions: ["Alfalfa Sprouts"],
+					reason:
 						"Potential Salmonella and Shiga toxin-producing E. coli contamination",
-					field_company_name: "Everything Sprouts, LLC",
-					field_regulated_product_field: "Food &amp; Beverages",
 				},
-				detailHtml:
+				bodyHtml:
 					"The containers bear the following bar codes: 860014523113, 860014523120, and 850079470149. Lot 222; Lot 223; Lot 225; Lot 226; Lot 230",
 				expectedIdentifiers: [
 					"00860014523113",
@@ -506,16 +596,14 @@ describe("official food safety alert normalization and matching", () => {
 				],
 			},
 			{
-				record: {
-					path: "/safety/recalls-market-withdrawals-safety-alerts/hampton-grocers-inc-recalls-its-8-ounce-packages-lacnola-lactation-granola-because-possible-health",
-					field_change_date_2: "08/14/2026",
-					field_brand_name: "The Hampton Grocer",
-					field_product_description: "Lacnola Lactation Granola",
-					field_recall_reason_description: "Potential Salmonella contamination",
-					field_company_name: "The Hampton Grocer, Inc.",
-					field_regulated_product_field: "Food &amp; Beverages",
+				slug: "hampton-grocers-inc-recalls-its-8-ounce-packages-lacnola-lactation-granola-because-possible-health",
+				summary: {
+					companyName: "The Hampton Grocer, Inc.",
+					brandNames: ["The Hampton Grocer"],
+					productDescriptions: ["Lacnola Lactation Granola"],
+					reason: "Potential Salmonella contamination",
 				},
-				detailHtml:
+				bodyHtml:
 					"UPC: 850035324554. Lot HGLC-102125. Lot HGLC-021326. Best by 21OCT2026. Best by 13FEB2027.",
 				expectedIdentifiers: [
 					"00850035324554",
@@ -529,8 +617,8 @@ describe("official food safety alert normalization and matching", () => {
 
 		for (const fixture of currentRecallFixtures) {
 			const alert = normalizeFdaRecallAnnouncement(
-				fixture.record,
-				fixture.detailHtml,
+				feedItem(fixture.slug),
+				recallPage(fixture.summary, fixture.bodyHtml),
 			);
 			const normalizedIdentifiers =
 				alert?.identifiers.map(({ normalizedValue }) => normalizedValue) ?? [];
@@ -540,59 +628,69 @@ describe("official food safety alert normalization and matching", () => {
 		}
 	});
 
-	it("filters non-human-food announcements and closes terminated notices", () => {
-		const nonFood = normalizeFdaRecallAnnouncement({
-			path: "/safety/recalls-market-withdrawals-safety-alerts/example-pet-food-recall",
-			field_change_date_2: "08/14/2026",
-			field_product_description: "Canine food",
-			field_regulated_product_field:
-				"Animal &amp; Veterinary, Pet Food, Food &amp; Beverages",
-		});
-		const terminated = normalizeFdaRecallAnnouncement({
-			path: "/safety/recalls-market-withdrawals-safety-alerts/example-terminated-food-recall",
-			field_change_date_2: "08/14/2026",
-			field_product_description: "Example food",
-			field_regulated_product_field: "Food &amp; Beverages",
-			field_terminated_recall: "Terminated",
-		});
-
-		expect(nonFood).toBeNull();
-		expect(terminated).toMatchObject({ isActive: false, status: "terminated" });
+	it("skips announcements that aren't human food or whose page has no summary", () => {
+		expect(
+			normalizeFdaRecallAnnouncement(
+				feedItem("example-pet-food-recall"),
+				recallPage({
+					productTypes: [
+						"Animal &amp; Veterinary",
+						"Pet Food",
+						"Food &amp; Beverages",
+					],
+					productDescriptions: ["Canine food"],
+				}),
+			),
+		).toBeNull();
+		expect(
+			normalizeFdaRecallAnnouncement(
+				feedItem("example-food-recall"),
+				"<html><body><p>This page has moved.</p></body></html>",
+			),
+		).toBeNull();
+		// A summary without a product description names nothing to match.
+		expect(
+			normalizeFdaRecallAnnouncement(
+				feedItem("example-food-recall"),
+				recallPage({ productDescriptions: [] }),
+			),
+		).toBeNull();
 	});
 
 	it("ingests a current FDA announcement even when openFDA has no enforcement record", async () => {
+		const pageRequests: string[] = [];
 		const fetchMock = vi.fn(async (input: string | URL | Request) => {
 			const url = String(input);
 			if (url.startsWith("https://api.fda.gov/food/enforcement.json")) {
 				return new Response("", { status: 404 });
 			}
-			if (url.includes("datatables-json/recalls-market-withdrawals.json")) {
+			if (url === FDA_RECALL_FEED_URL) {
 				return new Response(
-					JSON.stringify([
+					recallFeed([
 						{
-							path: "/safety/recalls-market-withdrawals-safety-alerts/taylor-fresh-foods-recalls-iceberg-lettuce-central-mexico-because-possible-health-risk",
-							field_change_date_2: "07/18/2026",
-							field_brand_name: "CV, JB, Mark and more",
-							field_product_description: "Iceberg lettuce",
-							field_recall_reason_description:
-								"Possible Cyclospora Contamination",
-							field_company_name: "Taylor Fresh Foods",
-							field_regulated_product_field: "Food &amp; Beverages",
-							field_terminated_recall: null,
+							slug: "taylor-fresh-foods-recalls-iceberg-lettuce-central-mexico-because-possible-health-risk",
+							pubDate: "Sat, 18 Jul 2026 07:40:00 EDT",
 						},
 					]),
 					{
 						status: 200,
 						headers: {
-							"content-type": "application/json",
+							"content-type": "application/rss+xml; charset=utf-8",
 							etag: '"taylor-fixture"',
 						},
 					},
 				);
 			}
-			return new Response("<p>Current official recall notice.</p>", {
-				status: 200,
-			});
+			pageRequests.push(url);
+			return new Response(
+				recallPage({
+					publishDate: "July 18, 2026",
+					companyName: "Taylor Fresh Foods",
+					productDescriptions: ["Iceberg lettuce"],
+					reason: "Possible Cyclospora Contamination",
+				}),
+				{ status: 200 },
+			);
 		});
 		vi.stubGlobal("fetch", fetchMock);
 		vi.useFakeTimers({ toFake: ["Date"] });
@@ -605,14 +703,18 @@ describe("official food safety alert normalization and matching", () => {
 				100,
 			);
 
+			expect(pageRequests).toEqual([
+				"https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/taylor-fresh-foods-recalls-iceberg-lettuce-central-mexico-because-possible-health-risk",
+			]);
 			expect(page.alerts).toHaveLength(1);
 			expect(page.alerts[0].normalizedAlert).toMatchObject({
 				productDescription: "Iceberg lettuce",
 				reason: "Possible Cyclospora Contamination",
+				sourceUpdatedAt: "2026-07-18T11:40:00.000Z",
 			});
 			expect(page.nextCursor).toMatchObject({
 				fdaAnnouncementSweepComplete: true,
-				fdaAnnouncementParserVersion: 2,
+				fdaAnnouncementParserVersion: 3,
 				fdaAnnouncementEtag: '"taylor-fixture"',
 			});
 		} finally {
@@ -621,33 +723,111 @@ describe("official food safety alert normalization and matching", () => {
 		}
 	});
 
-	it("replays recent FDA announcements after the identifier parser changes", async () => {
-		const announcementRequests: Headers[] = [];
+	it("reads each FDA recall page in the feed once, over HTTPS", async () => {
+		const pageRequests: string[] = [];
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: string | URL | Request) => {
+				const url = String(input);
+				if (url.startsWith("https://api.fda.gov/")) {
+					return new Response(JSON.stringify({ results: [] }), {
+						status: 200,
+					});
+				}
+				if (url === FDA_RECALL_FEED_URL) {
+					return new Response(
+						recallFeed([
+							{
+								slug: "first-food-recall",
+								pubDate: "Mon, 24 Aug 2026 10:00:00 EDT",
+							},
+							{
+								slug: "first-food-recall",
+								pubDate: "Mon, 24 Aug 2026 10:00:00 EDT",
+							},
+							{
+								slug: "outbreak",
+								pubDate: "Mon, 24 Aug 2026 11:00:00 EDT",
+								link: "http://www.fda.gov/food/outbreaks-foodborne-illness",
+							},
+							{
+								slug: "elsewhere",
+								pubDate: "Mon, 24 Aug 2026 12:00:00 EDT",
+								link: "https://example.com/safety/recalls-market-withdrawals-safety-alerts/elsewhere",
+							},
+							{
+								slug: "second-food-recall",
+								pubDate: "Mon, 24 Aug 2026 23:30:00 EDT",
+							},
+						]),
+						{ status: 200 },
+					);
+				}
+				pageRequests.push(url);
+				return new Response(recallPage({ publishDate: null }), {
+					status: 200,
+				});
+			}),
+		);
+
+		try {
+			const page = await fetchOpenFdaAlertPage(
+				null,
+				{
+					fdaAnnouncementParserVersion: 3,
+					fdaAnnouncementCutoffDate: "2026-08-01",
+				},
+				100,
+			);
+
+			expect(pageRequests).toEqual([
+				"https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/first-food-recall",
+				"https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/second-food-recall",
+			]);
+			// 23:30 EDT is the next day in UTC; the date stays the one FDA printed.
+			expect(
+				page.alerts.map(({ normalizedAlert }) => [
+					normalizedAlert.reportDate,
+					normalizedAlert.sourceUpdatedAt,
+				]),
+			).toEqual([
+				["2026-08-24", "2026-08-24T14:00:00.000Z"],
+				["2026-08-24", "2026-08-25T03:30:00.000Z"],
+			]);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("replays recent FDA announcements after the announcement parser changes", async () => {
+		const feedRequests: Headers[] = [];
 		const fetchMock = vi.fn(
 			async (input: string | URL | Request, init?: RequestInit) => {
 				const url = String(input);
 				if (url.startsWith("https://api.fda.gov/food/enforcement.json")) {
 					return new Response("", { status: 404 });
 				}
-				if (url.includes("datatables-json/recalls-market-withdrawals.json")) {
-					announcementRequests.push(new Headers(init?.headers));
+				if (url === FDA_RECALL_FEED_URL) {
+					feedRequests.push(new Headers(init?.headers));
 					return new Response(
-						JSON.stringify([
+						recallFeed([
 							{
-								path: "/safety/recalls-market-withdrawals-safety-alerts/kettle-cuisine-recalls-marketside-tomato-bisque-soup-kit-sold-exclusively-walmart-stores-because",
-								field_change_date_2: "08/14/2026",
-								field_brand_name: "Marketside",
-								field_product_description: "Tomato Bisque Soup Kit",
-								field_recall_reason_description: "Possible contamination",
-								field_company_name: "Kettle Cuisine",
-								field_regulated_product_field: "Food &amp; Beverages",
+								slug: "kettle-cuisine-recalls-marketside-tomato-bisque-soup-kit-sold-exclusively-walmart-stores-because",
+								pubDate: "Fri, 14 Aug 2026 10:00:00 EDT",
 							},
 						]),
 						{ status: 200, headers: { etag: '"current-fixture"' } },
 					);
 				}
 				return new Response(
-					"<table><tr><th>UPC</th></tr><tr><td>194346474004</td></tr></table>",
+					recallPage(
+						{
+							companyName: "Kettle Cuisine",
+							brandNames: ["Marketside"],
+							productDescriptions: ["Tomato Bisque Soup Kit"],
+						},
+						"<table><tr><th>UPC</th></tr><tr><td>194346474004</td></tr></table>",
+					),
 					{ status: 200 },
 				);
 			},
@@ -659,14 +839,15 @@ describe("official food safety alert normalization and matching", () => {
 				"2026-08-25T00:00:00.000Z",
 				{
 					fdaAnnouncementSweepComplete: true,
-					fdaAnnouncementParserVersion: 1,
+					fdaAnnouncementParserVersion: 2,
 					fdaAnnouncementEtag: '"stale-fixture"',
 				},
 				100,
 			);
 
-			expect(announcementRequests).toHaveLength(1);
-			expect(announcementRequests[0].has("if-none-match")).toBe(false);
+			expect(feedRequests).toHaveLength(1);
+			expect(feedRequests[0].has("if-none-match")).toBe(false);
+			expect(feedRequests[0].get("accept")).toContain("application/rss+xml");
 			expect(page.alerts[0].normalizedAlert.identifiers).toContainEqual(
 				expect.objectContaining({
 					type: "upc",
@@ -674,7 +855,7 @@ describe("official food safety alert normalization and matching", () => {
 				}),
 			);
 			expect(page.nextCursor).toMatchObject({
-				fdaAnnouncementParserVersion: 2,
+				fdaAnnouncementParserVersion: 3,
 				fdaAnnouncementSweepComplete: true,
 			});
 		} finally {
@@ -688,23 +869,18 @@ describe("official food safety alert normalization and matching", () => {
 			if (url.startsWith("https://api.fda.gov/food/enforcement.json")) {
 				throw new TypeError("network unavailable");
 			}
-			if (url.includes("datatables-json/recalls-market-withdrawals.json")) {
+			if (url === FDA_RECALL_FEED_URL) {
 				return new Response(
-					JSON.stringify([
+					recallFeed([
 						{
-							path: "/safety/recalls-market-withdrawals-safety-alerts/example-food-recall",
-							field_change_date_2: "08/14/2026",
-							field_brand_name: "Example Foods",
-							field_product_description: "Example food",
-							field_recall_reason_description: "Possible contamination",
-							field_company_name: "Example Foods",
-							field_regulated_product_field: "Food &amp; Beverages",
+							slug: "example-food-recall",
+							pubDate: "Fri, 14 Aug 2026 10:00:00 EDT",
 						},
 					]),
 					{ status: 200 },
 				);
 			}
-			throw new TypeError("detail page unavailable");
+			return new Response(recallPage(), { status: 200 });
 		});
 		vi.stubGlobal("fetch", fetchMock);
 		vi.useFakeTimers({ toFake: ["Date"] });
@@ -726,7 +902,7 @@ describe("official food safety alert normalization and matching", () => {
 		}
 	});
 
-	it("keeps enforcement coverage when the FDA announcement index is unavailable", async () => {
+	it("keeps enforcement coverage when the FDA recall feed is unavailable", async () => {
 		const fetchMock = vi.fn(async (input: string | URL | Request) => {
 			const url = String(input);
 			if (url.startsWith("https://api.fda.gov/food/enforcement.json")) {
@@ -764,6 +940,140 @@ describe("official food safety alert normalization and matching", () => {
 		}
 	});
 
+	it("fails the FDA announcements when FDA refuses every recall page", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: string | URL | Request) => {
+				const url = new URL(String(input));
+				if (url.hostname === "api.fda.gov") {
+					return new Response(JSON.stringify({ results: [] }), {
+						status: 200,
+					});
+				}
+				if (!url.searchParams.has("sourcePath")) {
+					return new Response(
+						recallFeed([
+							{
+								slug: "first-food-recall",
+								pubDate: "Mon, 24 Aug 2026 10:00:00 EDT",
+							},
+							{
+								slug: "second-food-recall",
+								pubDate: "Mon, 24 Aug 2026 11:00:00 EDT",
+							},
+						]),
+						{ status: 200, headers: { etag: '"two-recalls"' } },
+					);
+				}
+				return new Response(
+					JSON.stringify({
+						message: "The official recall source refused the request.",
+						upstreamStatus: 404,
+					}),
+					{ status: 502, headers: { "content-type": "application/json" } },
+				);
+			}),
+		);
+		const cursor = {
+			fdaAnnouncementParserVersion: 3,
+			fdaAnnouncementCutoffDate: "2026-08-01",
+			fdaAnnouncementOffset: 0,
+			fdaAnnouncementSweepComplete: false,
+		};
+
+		try {
+			const page = await fetchOpenFdaAlertPage(null, cursor, 100, undefined, {
+				url: "https://blendcalc.example/api/internal/food-safety/fda-recall-source",
+				secret: "proxy-secret",
+			});
+
+			expect(page.alerts).toEqual([]);
+			expect(page.sourceErrors).toEqual([
+				{
+					source: "fda-recall-announcements",
+					code: "provider_unavailable",
+					status: 502,
+					upstreamStatus: 404,
+				},
+			]);
+			// The announcement cursor stays where it was for the next run.
+			expect(page.nextCursor).toMatchObject(cursor);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("keeps the announcements it could read and retries a failed recall page in the next sweep", async () => {
+		const feedRequests: Headers[] = [];
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+				const url = String(input);
+				if (url.startsWith("https://api.fda.gov/")) {
+					return new Response(JSON.stringify({ results: [] }), {
+						status: 200,
+					});
+				}
+				if (url === FDA_RECALL_FEED_URL) {
+					feedRequests.push(new Headers(init?.headers));
+					return new Response(
+						recallFeed(
+							[
+								"a-first-food-recall",
+								"b-second-food-recall",
+								"c-third-food-recall",
+							].map((slug) => ({
+								slug,
+								pubDate: "Mon, 24 Aug 2026 10:00:00 EDT",
+							})),
+						),
+						{ status: 200, headers: { etag: '"three-recalls"' } },
+					);
+				}
+				return url.endsWith("/b-second-food-recall")
+					? new Response("Not Found", { status: 404 })
+					: new Response(recallPage(), { status: 200 });
+			}),
+		);
+		const readIds = (page: Awaited<ReturnType<typeof fetchOpenFdaAlertPage>>) =>
+			page.alerts.map(({ normalizedAlert }) => normalizedAlert.externalAlertId);
+
+		try {
+			// Two pages a run: the first batch reads one page and misses the other.
+			const first = await fetchOpenFdaAlertPage(
+				null,
+				{
+					fdaAnnouncementParserVersion: 3,
+					fdaAnnouncementCutoffDate: "2026-08-01",
+				},
+				2,
+			);
+			expect(readIds(first)).toEqual(["announcement:a-first-food-recall"]);
+			expect(first.sourceErrors).toEqual([]);
+			expect(first.nextCursor).toMatchObject({
+				fdaAnnouncementOffset: 2,
+				fdaAnnouncementSweepHadFailures: true,
+				hasMore: true,
+			});
+
+			const second = await fetchOpenFdaAlertPage(null, first.nextCursor, 2);
+			expect(readIds(second)).toEqual(["announcement:c-third-food-recall"]);
+			expect(second.nextCursor).toMatchObject({
+				fdaAnnouncementOffset: 0,
+				fdaAnnouncementCutoffDate: "2026-08-01",
+				fdaAnnouncementSweepComplete: false,
+				fdaAnnouncementSweepHadFailures: false,
+			});
+
+			// The next sweep reads the feed again in full instead of trusting its ETag.
+			await fetchOpenFdaAlertPage(null, second.nextCursor, 2);
+			expect(feedRequests).toHaveLength(3);
+			expect(feedRequests[2].has("if-none-match")).toBe(false);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it("records each FDA feed's own last success", async () => {
 		let announcementsAvailable = false;
 		const fetchMock = vi.fn(async (input: string | URL | Request) => {
@@ -773,9 +1083,9 @@ describe("official food safety alert normalization and matching", () => {
 					? new Response("Unavailable", { status: 503 })
 					: new Response(JSON.stringify({ results: [] }), { status: 200 });
 			}
-			if (url.includes("datatables-json/recalls-market-withdrawals.json")) {
+			if (url === FDA_RECALL_FEED_URL) {
 				return announcementsAvailable
-					? new Response(JSON.stringify([]), { status: 200 })
+					? new Response(recallFeed([]), { status: 200 })
 					: new Response("Unavailable", { status: 503 });
 			}
 			throw new TypeError("unexpected request");
@@ -817,7 +1127,7 @@ describe("official food safety alert normalization and matching", () => {
 		}
 	});
 
-	it("uses the protected app relay for FDA announcement indexes and details", async () => {
+	it("uses the protected app relay for the FDA recall feed and recall pages", async () => {
 		const fetchMock = vi.fn(
 			async (input: string | URL | Request, init?: RequestInit) => {
 				const url = new URL(String(input));
@@ -831,21 +1141,25 @@ describe("official food safety alert normalization and matching", () => {
 				expect(headers.get("authorization")).toBeNull();
 				if (!url.searchParams.has("sourcePath")) {
 					return new Response(
-						JSON.stringify([
+						recallFeed([
 							{
-								path: "/safety/recalls-market-withdrawals-safety-alerts/example-food-recall",
-								field_change_date_2: "08/24/2026",
-								field_brand_name: "Example Foods",
-								field_product_description: "Example salad",
-								field_recall_reason_description: "Possible contamination",
-								field_company_name: "Example Foods",
-								field_regulated_product_field: "Food &amp; Beverages",
+								slug: "example-food-recall",
+								pubDate: "Mon, 24 Aug 2026 10:00:00 EDT",
 							},
 						]),
 						{ status: 200 },
 					);
 				}
-				return new Response("<p>UPC: 681131328944</p>", { status: 200 });
+				expect(url.searchParams.get("sourcePath")).toBe(
+					recallPagePath("example-food-recall"),
+				);
+				return new Response(
+					recallPage(
+						{ productDescriptions: ["Example salad"] },
+						"<p>UPC: 681131328944</p>",
+					),
+					{ status: 200 },
+				);
 			},
 		);
 		vi.stubGlobal("fetch", fetchMock);

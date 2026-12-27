@@ -339,9 +339,9 @@ Provider availability is not a database assertion. Before enabling the hosted mo
 perform one secret-authenticated deployed-function smoke run with each configured
 source and confirm that a failed source records an isolated retry without clearing
 stored alerts or blocking other work. When direct official-source reads are unavailable
-from Edge, verify the protected app relay with the FDA announcement index, one allowed
-FDA recall detail path, and the fixed FSIS dataset. The FSIS smoke result must contain
-at least one source-shaped normalized alert and must preserve conditional cache
+from Edge, verify the protected app relay with FDA's food safety recall RSS feed, one
+allowed FDA recall page path, and the fixed FSIS dataset. The FSIS smoke result must
+contain at least one source-shaped normalized alert and must preserve conditional cache
 validators before treating that source as active.
 
 A separate remote staging project can be added later for real-device and hosted-preview
