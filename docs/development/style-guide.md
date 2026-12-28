@@ -102,6 +102,10 @@ letter of the name, so the wordmark reads as one word: the logo, then `lendCalc`
   is the kit's web favicon (`3-app-icons/web/favicon.svg`), and the native app icons
   come from the kit's `3-app-icons` files. `tests/config/brandKit.test.ts` keeps each
   copy equal to its kit file.
+- The favicon's address, `APP_FAVICON_URL`, ends in a version: the first eight
+  characters of the icon's SHA-256. A changed icon therefore gets a new address, and
+  browsers fetch it instead of keeping their cached copy. The favicon test fails until
+  the version matches the icon.
 - The tagline is "Know your food." and the site is blendcalc.food. The site's own link
   preview is `static/social-preview.png`; the kit's link-preview image is for links to
   other places.
