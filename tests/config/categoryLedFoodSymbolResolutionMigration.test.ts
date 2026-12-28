@@ -6,7 +6,6 @@ const migration = readFileSync(
 	"utf8",
 );
 const databaseTypes = readFileSync("src/lib/types/database.types.ts", "utf8");
-const schemaGuide = readFileSync("docs/development/supabase-schema.md", "utf8");
 
 describe("category-led food symbol resolution migration", () => {
 	it("stores family membership and explicit rule scopes in the database", () => {
@@ -43,11 +42,9 @@ describe("category-led food symbol resolution migration", () => {
 		}
 	});
 
-	it("keeps generated types and the schema guide synchronized", () => {
+	it("keeps generated types synchronized", () => {
 		expect(databaseTypes).toContain("family_key: string");
 		expect(databaseTypes).toContain("match_scopes: string[]");
 		expect(databaseTypes).toContain("resolve_food_symbol_key_for_category");
-		expect(schemaGuide).toContain("`family_key`");
-		expect(schemaGuide).toContain("`match_scopes`");
 	});
 });

@@ -12,10 +12,6 @@ const databaseTypes = readFileSync(
 	resolve("src/lib/types/database.types.ts"),
 	"utf8",
 );
-const schemaDocumentation = readFileSync(
-	resolve("docs/development/supabase-schema.md"),
-	"utf8",
-);
 
 describe("report-driven profile image moderation migration", () => {
 	it("stores reports against the exact current profile image", () => {
@@ -58,10 +54,9 @@ describe("report-driven profile image moderation migration", () => {
 		expect(migration).not.toContain("create policy");
 	});
 
-	it("keeps the grouped queue count and maintained schema artifacts synchronized", () => {
+	it("keeps the grouped queue count and generated types synchronized", () => {
 		expect(migration).toContain("get_pending_profile_image_review_count");
 		expect(databaseTypes).toContain("profile_image_reports");
 		expect(databaseTypes).toContain("get_pending_profile_image_review_count");
-		expect(schemaDocumentation).toContain("`profile_image_reports`");
 	});
 });

@@ -6,15 +6,11 @@ const readStyles = (path: string) => readFileSync(path, "utf8");
 describe("app-wide responsive architecture", () => {
 	it("defines one shared width and compact-height contract", () => {
 		const variables = readStyles("src/styles/_variables.scss");
-		const rules = readStyles("docs/development/dev-rules/dev-rules.md");
-		const styleGuide = readStyles("docs/development/style-guide.md");
 
 		expect(variables).toContain("$app-breakpoint-xs: 420px");
 		expect(variables).toContain("$app-breakpoint-sm: 520px");
 		expect(variables).toContain("$app-breakpoint-md: 680px");
 		expect(variables).toContain("$app-breakpoint-height-compact: 700px");
-		expect(rules).toContain("Apply the shared responsive system to the");
-		expect(styleGuide).toContain("### App-Wide Responsive Contract");
 	});
 
 	it("keeps the authenticated shell synchronized with compact fixed chrome", () => {

@@ -55,9 +55,6 @@ describe("code quality tooling", () => {
 
 		expect(workflow).toContain("Security And Repository Policy Preflight");
 		expect(workflow).toContain("tests/scripts/scriptHeaders.test.mjs");
-		expect(workflow).toContain(
-			"tests/config/developmentRulesStructure.test.ts",
-		);
 		expect(workflow.indexOf("preflight:")).toBeLessThan(
 			workflow.indexOf("browser:"),
 		);

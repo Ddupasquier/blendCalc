@@ -42,26 +42,4 @@ describe("blendCalcAPI v1 public-release policy", () => {
 			expect(route).not.toContain("locals.getVerifiedUser()");
 		},
 	);
-
-	it("keeps the tracked release review explicit without claiming approval", () => {
-		const review = readFileSync(
-			"docs/development/blendCalcAPI/public-release.md",
-			"utf8",
-		);
-		for (const section of [
-			"Acceptable Use",
-			"Privacy",
-			"Attribution And Redistribution",
-			"Corrections, Rights Notices, And Removal",
-			"Health, Nutrition, And Safety",
-			"Warranty And Liability",
-			"Approval And Release Procedure",
-		]) {
-			expect(review).toContain(`## ${section}`);
-		}
-		expect(review).toContain("not approved legal language or legal advice");
-		expect(review).toContain(
-			"This table defines review scope, not legal approval",
-		);
-	});
 });

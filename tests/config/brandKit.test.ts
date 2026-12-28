@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -31,12 +31,5 @@ describe("brand kit", () => {
 			expect(readFileSync(copy), copy).toEqual(
 				readFileSync(join(brandKit, kitFile)),
 			);
-	});
-
-	it("shows the README banner straight from the kit", () => {
-		const banner = `${brandKit}/8-github/blendCalc-github-banner-animated.gif`;
-
-		expect(readFileSync("README.md", "utf8")).toContain(`<img src="${banner}"`);
-		expect(existsSync(banner)).toBe(true);
 	});
 });

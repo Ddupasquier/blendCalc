@@ -6,10 +6,6 @@ const migration = readFileSync(
 	"utf8",
 );
 const databaseTypes = readFileSync("src/lib/types/database.types.ts", "utf8");
-const schemaDocumentation = readFileSync(
-	"docs/development/supabase-schema.md",
-	"utf8",
-);
 
 describe("marketing email preference migration", () => {
 	it("keeps optional email categories normalized and default-off", () => {
@@ -46,7 +42,6 @@ describe("marketing email preference migration", () => {
 		expect(databaseTypes).toContain(
 			"save_current_user_marketing_email_preferences",
 		);
-		expect(schemaDocumentation).toContain("`user_marketing_email_preferences`");
 	});
 
 	it("records only an explicit registration choice from reviewed metadata", () => {

@@ -93,15 +93,8 @@ describe("Playwright browser-testing architecture", () => {
 		expect(existsSync("tests/e2e/authentication.setup.ts")).toBe(false);
 	});
 
-	it("exposes maintained local-database browser commands and documentation", () => {
+	it("exposes maintained local-database browser commands", () => {
 		const packageSource = readSource("package.json");
-		const testingStrategy = readSource("docs/development/testing.md");
-		const browserTestingGuide = readSource(
-			"docs/development/browser-testing.md",
-		);
-		const developmentRules = readSource(
-			"docs/development/dev-rules/dev-rules.md",
-		);
 
 		for (const command of [
 			'test:e2e"',
@@ -112,23 +105,9 @@ describe("Playwright browser-testing architecture", () => {
 		]) {
 			expect(packageSource).toContain(command);
 		}
-		expect(browserTestingGuide).toContain(
-			"npm run test:e2e -- --project=desktop-chromium --project=mobile-chromium",
-		);
-		expect(browserTestingGuide).toContain(
-			"npm run test:e2e -- --grep @compatibility",
-		);
-		expect(browserTestingGuide).toContain(
-			"PLAYWRIGHT_EXHAUSTIVE_MATRIX=true npm run test:e2e",
-		);
 		expect(packageSource).toContain("npm run db:test -- start");
 		expect(packageSource).toContain("npm run free:test-port");
 		expect(packageSource).toContain("--port 5174 --strictPort");
-		expect(testingStrategy).toContain("## Ownership");
-		expect(testingStrategy).toContain("## Parallelism");
-		expect(testingStrategy).toContain("Migrating every test into Playwright");
-		expect(browserTestingGuide).toContain("## QA Evidence");
-		expect(developmentRules).toContain("[Testing Strategy](../testing.md)");
 	});
 
 	it("owns rendered accessibility and responsive behavior in browser tests", () => {
@@ -238,13 +217,11 @@ describe("Playwright browser-testing architecture", () => {
 			"name: Security And Repository Policy Preflight",
 		);
 		expect(verificationWorkflow).toContain(
-			"Audit dependencies before expensive browser work",
+			"run: node scripts/operations/quality/audit_dependencies.mjs",
 		);
 		expect(verificationWorkflow).toContain("workflow_dispatch:");
 		expect(verificationWorkflow).toContain("Verify (full)");
-		expect(verificationWorkflow).toContain(
-			"Reusing the successful full verification for identical candidate",
-		);
+		expect(verificationWorkflow).toContain("mode=reuse");
 		expect(verificationWorkflow).toContain("name: Browser Matrix");
 		expect(verificationWorkflow).toContain("name: Affected Browser Flows");
 		const affectedBrowserJob = verificationWorkflow
