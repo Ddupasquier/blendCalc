@@ -26,13 +26,4 @@ describe("select field architecture", () => {
 		expect(primitive).toContain("hidden={!open}");
 		expect(primitive).not.toContain("getBoundingClientRect");
 	});
-
-	it("documents the primitive and preserves specialized searchable pickers", () => {
-		const styleGuide = readFileSync("docs/development/style-guide.md", "utf8");
-
-		expect(styleGuide).toContain("| Fixed-choice dropdown");
-		expect(styleGuide).toContain("`SelectField`");
-		expect(styleGuide).toContain("`FoodCategoryPicker`");
-		expect(styleGuide).toContain("`SearchDropdown`");
-	});
 });

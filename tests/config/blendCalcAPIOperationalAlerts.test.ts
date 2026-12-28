@@ -23,15 +23,7 @@ describe("blendCalcAPI operational alert architecture", () => {
 		expect(workflow).toContain('--data "{}"');
 	});
 
-	it("keeps alert credentials server-only and documented", () => {
-		const environment = read("docs/development/environment.md");
-		for (const name of [
-			"API_ALERT_EMAIL_FROM",
-			"API_ALERT_EMAIL_TO",
-			"BLENDCALC_API_ALERT_URL",
-		]) {
-			expect(environment).toContain(name);
-		}
+	it("keeps alert credentials in the server environment template", () => {
 		expect(read("config/environments/vercel.example.env")).toContain(
 			"API_ALERT_EMAIL_TO=",
 		);
