@@ -150,9 +150,10 @@ $bottom-sheet-handle-row-height-compact: 1rem;
 	}
 }
 
-/* A centered desktop dialog has no edge to drag from.*/
+/* A centered desktop dialog or a docked side panel has no edge to drag from.*/
 @media (min-width: $app-breakpoint-desktop) {
-	:global(.sheet-base--desktop-dialog) .bottom-sheet__handle {
+	:global(.sheet-base--desktop-dialog) .bottom-sheet__handle,
+	:global(.sheet-base--desktop-side-panel) .bottom-sheet__handle {
 		display: none;
 	}
 }

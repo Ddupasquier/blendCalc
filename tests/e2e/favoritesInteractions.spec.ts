@@ -296,27 +296,45 @@ test(
 		await page.request.post("/api/favorites", {
 			data: { kind: "recipe", targetId: id, favorite: false },
 		});
+		const panel = page.getByRole("dialog", {
+			name: "QA Morning Green",
+			exact: true,
+		});
+		const openDetails = async () => {
+			await card
+				.getByRole("button", {
+					name: "Details for QA Morning Green",
+					exact: true,
+				})
+				.click();
+			await expect(panel).toBeVisible();
+		};
 		try {
 			await page.reload();
 			await waitForAppReady(page);
-			await card.locator("summary").first().click();
-			const favorite = card.getByRole("button", {
+			await openDetails();
+			const favorite = panel.getByRole("button", {
 				name: "Favorite: QA Morning Green",
 				exact: true,
 			});
 			if (isMobile) await favorite.tap();
 			else await favorite.click();
-			const remove = card.getByRole("button", {
+			const remove = panel.getByRole("button", {
 				name: "Remove favorite: QA Morning Green",
 				exact: true,
 			});
 			await expect(remove).toBeEnabled();
-			await expect(card.locator("details").first()).toHaveAttribute("open", "");
+			await expect(panel).toBeVisible();
 			await expect(remove).toHaveAttribute("aria-pressed", "true");
+			// The panel has its own address, so a reload opens it again.
 			await page.reload();
 			await waitForAppReady(page);
-			await card.locator("summary").first().click();
+			await expect(panel).toBeVisible();
 			await expect(remove).toHaveAttribute("aria-pressed", "true");
+			await panel
+				.getByRole("button", { name: "Close sheet", exact: true })
+				.click();
+			await expect(panel).toBeHidden();
 			// On phones the Saved header hides while the list scrolls down; scrolling
 			// back to the top reveals the filter control the way a person would.
 			if (isMobile)
@@ -340,8 +358,7 @@ test(
 				.getByRole("button", { name: "Close sheet", exact: true })
 				.click();
 			await expect(page.locator(".saved-recipe-card")).toHaveCount(1);
-			if (!(await card.locator("details").first().getAttribute("open")))
-				await card.locator("summary").first().click();
+			await openDetails();
 			await page.route("**/api/favorites", async (route) => {
 				if (route.request().method() === "POST")
 					await route.fulfill({
@@ -351,11 +368,11 @@ test(
 					});
 				else await route.continue();
 			});
-			// On phones, scrolling the control into view collapses the Saved
-			// header and shifts the card; let that finish before clicking.
+			// The panel's actions are docked below its details; let it finish
+			// sliding in before clicking.
 			await scrollIntoViewAndSettle(remove);
 			await remove.click();
-			await expect(card.getByRole("alert")).toHaveText(
+			await expect(panel.getByRole("alert")).toHaveText(
 				"Favorite could not be saved. Try again.",
 			);
 			await expect(remove).toHaveAttribute("aria-pressed", "true");

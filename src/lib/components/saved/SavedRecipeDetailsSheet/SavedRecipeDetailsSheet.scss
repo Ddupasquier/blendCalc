@@ -1,0 +1,79 @@
+@use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
+
+/* Three secondary actions share a row while each keeps room for its icon and
+   word; narrower or zoomed screens move one to the next line instead.*/
+$saved-recipe-details-action-min-width: 6rem;
+
+.saved-recipe-details {
+	@include patterns.stack;
+}
+
+.saved-recipe-details__meta {
+	@include patterns.meta-line;
+}
+
+.saved-recipe-details__pills {
+	@include patterns.wrap-row($gap: $app-gap-xs);
+}
+
+.saved-recipe-details__recall {
+	@include patterns.stack($gap: $app-gap-xs);
+}
+
+.saved-recipe-details__recall-foods {
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-xs;
+	overflow-wrap: anywhere;
+
+	strong {
+		color: $app-shell-text-primary;
+	}
+}
+
+.saved-recipe-details__section {
+	@include patterns.stack($gap: $app-gap-sm);
+
+	h3 {
+		@include patterns.eyebrow;
+		margin: 0;
+	}
+}
+
+.saved-recipe-details__empty {
+	@include patterns.help-text;
+}
+
+/* Docked below the scrolling details: Open recipe, then the secondary actions.*/
+.saved-recipe-details__actions {
+	@include patterns.stack($gap: $app-gap-sm);
+	padding-top: $app-gap-sm;
+}
+
+.saved-recipe-details__more-actions {
+	display: grid;
+	grid-template-columns: repeat(
+		auto-fit,
+		minmax(min(100%, $saved-recipe-details-action-min-width), 1fr)
+	);
+	gap: $app-gap-sm;
+}
+
+.saved-recipe-details__more-actions :global(.rounded-action-button) {
+	width: 100%;
+	min-height: $app-shell-control-height-narrow;
+	padding-inline: $app-gap-sm;
+	font-size: $app-font-size-sm;
+}
+
+@media (max-width: $app-breakpoint-xs),
+	(max-height: $app-breakpoint-height-compact) {
+	.saved-recipe-details {
+		gap: $app-gap-sm;
+	}
+
+	.saved-recipe-details__more-actions :global(.rounded-action-button) {
+		padding-inline: $app-gap-xs;
+	}
+}

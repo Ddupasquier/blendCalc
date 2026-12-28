@@ -18,13 +18,14 @@
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import ListControls from "$lib/components/common/lists/ListControls/ListControls.svelte";
 	import ListSortSheet from "$lib/components/common/lists/ListSortSheet/ListSortSheet.svelte";
-	import ProductSafetyAlertInformationSheet from "$lib/components/ingredients/nutrition/ProductSafetyAlertInformationSheet/ProductSafetyAlertInformationSheet.svelte";
 	import PaginatedListControls from "$lib/components/common/navigation/PaginatedListControls/PaginatedListControls.svelte";
 	import ViewBody from "$lib/components/common/view/ViewBody/ViewBody.svelte";
 	import ViewFrame from "$lib/components/common/view/ViewFrame/ViewFrame.svelte";
 	import ViewHeader from "$lib/components/common/view/ViewHeader/ViewHeader.svelte";
 	import ViewTop from "$lib/components/common/view/ViewTop/ViewTop.svelte";
 	import SavedRecipeCard from "$lib/components/saved/SavedRecipeCard/SavedRecipeCard.svelte";
+	import SavedRecipeDetailsSheet from "$lib/components/saved/SavedRecipeDetailsSheet/SavedRecipeDetailsSheet.svelte";
+	import { SAVED_RECIPE_DETAILS_OPEN_BUTTON_ID } from "$lib/components/saved/SavedRecipeDetailsSheet/types";
 	import SavedRecipesEmptyState from "$lib/components/saved/SavedRecipesEmptyState/SavedRecipesEmptyState.svelte";
 	import { LIST_PAGE_SIZES } from "$lib/config/listPagination";
 	import { getAppDocumentTitle } from "$lib/config/pageMetadata";
@@ -40,16 +41,15 @@
 		isFoodSafetyFilter,
 		type FoodSafetyFilter,
 	} from "$lib/utils/food/safety/foodSafetyFilters";
+	import { DIALOG_FOCUSABLE_SELECTOR } from "$lib/utils/accessibility/dialogFocus";
 	import { createScrollAwareHeaderVisibilityController } from "$lib/utils/navigation/scrollAwareHeaderVisibilityController.svelte";
 	import { navigateShallowRoute } from "$lib/utils/navigation/shallowRouteNavigation";
 	import { SHALLOW_ROUTE_PAGE_STATE_KEYS } from "$lib/utils/navigation/shallowRouteState";
-	import {
-		getRecipeRecallSummary,
-		recipeHasActiveRecall,
-	} from "$lib/utils/food/safety/recipeRecallSummary";
+	import { recipeHasActiveRecall } from "$lib/utils/food/safety/recipeRecallSummary";
 	import {
 		buildSavedRecipesRouteHref,
 		getActiveSavedRecipesRouteUrl,
+		getSavedRecipeDetailsRecipeId,
 		getSavedRecipesRouteState,
 		SAVED_RECIPES_ROUTE_OVERLAYS,
 		type SavedRecipesRouteTarget,
@@ -95,10 +95,13 @@
 	);
 	let deleteError = $state("");
 	let loadError = $state(initialSavedData?.loadError ?? "");
+	let openError = $state("");
+	// Where focus goes when the details panel closes after its recipe was deleted.
+	let deletedDetailsFocusId = $state<string | null>(null);
 	let loadingRecipes = $state(false);
 	let scrollContainer = $state<HTMLElement | null>(null);
 	const headerVisibility = createScrollAwareHeaderVisibilityController({
-		isEnabled: () => !sortSheetOpen && !pendingRecipe,
+		isEnabled: () => !sortSheetOpen && !pendingRecipe && !detailsRecipe,
 	});
 
 	const sortOptions = [
@@ -140,10 +143,19 @@
 	const sortSheetOpen = $derived(
 		savedRecipesRouteState.overlay === SAVED_RECIPES_ROUTE_OVERLAYS.sort,
 	);
-	const recallNoticeRecipeId = $derived(
-		savedRecipesRouteState.overlay === SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice
-			? savedRecipesRouteState.recipeId
-			: null,
+	const detailsRecipeId = $derived(
+		getSavedRecipeDetailsRecipeId(savedRecipesRouteState),
+	);
+	const detailsRecipe = $derived(
+		detailsRecipeId === null
+			? null
+			: (recipes.find((recipe) => recipe.id === detailsRecipeId) ??
+					favoriteRecipes.find((recipe) => recipe.id === detailsRecipeId) ??
+					null),
+	);
+	const recallNoticeOpen = $derived(
+		savedRecipesRouteState.overlay ===
+			SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice,
 	);
 	const documentTitle = $derived(
 		getAppDocumentTitle(activeSavedRecipesRouteUrl),
@@ -217,18 +229,18 @@
 	const loadRecipe = async (
 		recipe: SavedRecipe,
 		confirmedDraftKey?: string,
+		openerId = `open-saved-recipe-${recipe.id}`,
 	) => {
 		if (loadingRecipeId || deletingRecipeId) return;
-		if (!pendingRecipe)
-			loadOpener = document.getElementById(`open-saved-recipe-${recipe.id}`);
-		loadError = "";
+		if (!pendingRecipe) loadOpener = document.getElementById(openerId);
+		openError = "";
 		loadingRecipeId = recipe.id;
 
 		try {
 			const guard = await readSavedRecipeLoadGuard({ owner: requestOwner });
 			if (!requestOwner.isCurrent()) return;
 			if (guard.status === "unavailable") {
-				loadError =
+				openError =
 					"Your current recipe could not be checked. Open Recipe to review your work, then try again.";
 				return;
 			}
@@ -246,7 +258,7 @@
 			if (!requestOwner.isCurrent()) return;
 			if (!restored) {
 				pendingRecipe = null;
-				loadError =
+				openError =
 					"We could not finish opening this recipe. Your saved recipes and ingredient lists are unchanged. Review your recipe before trying again.";
 				return;
 			}
@@ -258,7 +270,7 @@
 			);
 		} catch {
 			pendingRecipe = null;
-			loadError =
+			openError =
 				"We could not finish opening this recipe. Review your recipe before trying again.";
 		} finally {
 			loadingRecipeId = null;
@@ -284,6 +296,15 @@
 				deleteError = "We couldn't delete that recipe. Please try again.";
 				return;
 			}
+			// Focus moves to the card that takes the deleted card's place.
+			const index = visibleRecipes.findIndex(
+				(visibleRecipe) => visibleRecipe.id === recipe.id,
+			);
+			const nextRecipe =
+				visibleRecipes[index + 1] ?? visibleRecipes[index - 1] ?? null;
+			deletedDetailsFocusId = nextRecipe
+				? `saved-recipe-details-${nextRecipe.id}`
+				: null;
 			recipes = recipes.filter((savedRecipe) => savedRecipe.id !== recipe.id);
 			if (favoritesOnly) await loadFavoriteRecipes();
 		} catch {
@@ -331,18 +352,47 @@
 		closeSavedRecipesOverlay();
 	};
 
-	const setRecallNoticeOpen = (recipe: SavedRecipe, open: boolean) => {
+	const openDetails = (recipe: SavedRecipe) => {
+		if (detailsRecipeId === recipe.id) return;
+		deletedDetailsFocusId = null;
+		navigateSavedRecipesRoute({
+			overlay: SAVED_RECIPES_ROUTE_OVERLAYS.details,
+			recipeId: recipe.id,
+		});
+	};
+
+	const showDetailsWithoutRecallNotice = (recipeId: string) =>
+		navigateSavedRecipesRoute(
+			{ overlay: SAVED_RECIPES_ROUTE_OVERLAYS.details, recipeId },
+			{ replaceState: true },
+		);
+
+	// The recall notice opens over its recipe's details and closes back to them.
+	const setRecallNoticeOpen = (open: boolean) => {
+		if (!detailsRecipe || open === recallNoticeOpen) return;
 		if (open) {
-			if (recallNoticeRecipeId === recipe.id) return;
 			navigateSavedRecipesRoute({
 				overlay: SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice,
-				recipeId: recipe.id,
+				recipeId: detailsRecipe.id,
 			});
 			return;
 		}
-		if (recallNoticeRecipeId !== recipe.id) return;
-		closeSavedRecipesOverlay();
+		showDetailsWithoutRecallNotice(detailsRecipe.id);
 	};
+
+	// Closing the panel returns focus to its card's Details button; after a delete,
+	// to the card that took its place, or else the first control left on the page.
+	let detailsReturnRecipeId: string | null = null;
+	$effect(() => {
+		if (detailsRecipeId) detailsReturnRecipeId = detailsRecipeId;
+	});
+	const getDetailsReturnFocusTarget = () =>
+		document.getElementById(`saved-recipe-details-${detailsReturnRecipeId}`) ??
+		(deletedDetailsFocusId
+			? document.getElementById(deletedDetailsFocusId)
+			: null) ??
+		scrollContainer?.querySelector<HTMLElement>(DIALOG_FOCUSABLE_SELECTOR) ??
+		null;
 
 	const applySort = (
 		value: string,
@@ -397,28 +447,16 @@
 
 	$effect(() => headerVisibility.observe(scrollContainer));
 
-	const recallNoticeRecipe = $derived(
-		recallNoticeRecipeId === null
-			? null
-			: ((favoritesOnly ? favoriteRecipes : recipes).find(
-					(recipe) =>
-						recipe.id === recallNoticeRecipeId &&
-						recipeHasActiveRecall(recipe.foods),
-				) ?? null),
-	);
-	const recallNoticeAlerts = $derived(
-		recallNoticeRecipe
-			? getRecipeRecallSummary(recallNoticeRecipe.foods).alerts
-			: [],
-	);
-
+	// A link to a recipe that is gone closes its panel; a recall notice for a recipe
+	// no longer listed with a recall closes back to the recipe's details.
 	$effect(() => {
-		if (
-			recallNoticeRecipeId !== null &&
-			!loadingRecipes &&
-			recallNoticeRecipe === null
-		) {
+		if (loadingRecipes || detailsRecipeId === null) return;
+		if (detailsRecipe === null) {
 			closeSavedRecipesOverlay();
+			return;
+		}
+		if (recallNoticeOpen && !recipeHasActiveRecall(detailsRecipe.foods)) {
+			showDetailsWithoutRecallNotice(detailsRecipe.id);
 		}
 	});
 </script>
@@ -434,7 +472,7 @@
 	confirmLabel="Open saved recipe"
 	cancelLabel="Keep current recipe"
 	busy={loadingRecipeId !== null}
-	error={loadError}
+	error={openError}
 	onConfirm={() => {
 		if (pendingRecipe)
 			void loadRecipe(pendingRecipe.recipe, pendingRecipe.draftKey);
@@ -469,10 +507,19 @@
 	onClose={closeSortSheet}
 />
 
-<ProductSafetyAlertInformationSheet
-	open={recallNoticeRecipe !== null}
-	alerts={recallNoticeAlerts}
+<SavedRecipeDetailsSheet
+	recipe={detailsRecipe}
+	{recallNoticeOpen}
+	loading={detailsRecipe !== null && loadingRecipeId === detailsRecipe.id}
+	deleting={detailsRecipe !== null && deletingRecipeId === detailsRecipe.id}
+	disabled={loadingRecipeId !== null || deletingRecipeId !== null}
+	error={openError}
+	returnFocusTarget={getDetailsReturnFocusTarget}
 	onClose={closeSavedRecipesOverlay}
+	onRecallNoticeOpenChange={setRecallNoticeOpen}
+	onLoad={(recipe) =>
+		void loadRecipe(recipe, undefined, SAVED_RECIPE_DETAILS_OPEN_BUTTON_ID)}
+	onDelete={(recipe) => void removeRecipe(recipe)}
 />
 
 <ViewFrame appShell className="saved-page">
@@ -521,6 +568,9 @@
 				{#if deleteError}
 					<StatusMessage tone="danger" message={deleteError} />
 				{/if}
+				{#if openError}
+					<StatusMessage tone="danger" message={openError} />
+				{/if}
 				{#if loadError}
 					<StatusMessage tone="danger" message={loadError} />
 					{#if favoritesOnly}<RoundedActionButton
@@ -546,15 +596,10 @@
 									<SavedRecipeCard
 										{recipe}
 										loading={loadingRecipeId === recipe.id}
-										deleting={deletingRecipeId === recipe.id}
 										disabled={loadingRecipeId !== null ||
 											deletingRecipeId !== null}
-										recallNoticeOpen={recallNoticeRecipeId === recipe.id}
-										onRecallNoticeOpenChange={(open) =>
-											setRecallNoticeOpen(recipe, open)}
+										onDetailsOpen={openDetails}
 										onLoad={(selectedRecipe) => void loadRecipe(selectedRecipe)}
-										onDelete={(selectedRecipe) =>
-											void removeRecipe(selectedRecipe)}
 									/>
 								</li>
 							{/each}
@@ -586,10 +631,12 @@
 					pathname={activeSavedRecipesRouteUrl.pathname}
 					hasContent={visibleRecipes.length > 0}
 					busy={sortSheetOpen ||
+						detailsRecipe !== null ||
 						loadingRecipes ||
 						!!loadingRecipeId ||
 						!!deletingRecipeId ||
 						!!loadError ||
+						!!openError ||
 						!!deleteError}
 				/>
 			</div>

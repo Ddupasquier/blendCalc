@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	getSavedRecipeCalories,
+	getSavedRecipeCountLabels,
 	getSavedRecipeGoalProgress,
 	getSavedRecipeOverallGoalScore,
 } from "$lib/utils/recipes/savedRecipePresentation";
@@ -85,6 +86,24 @@ describe("saved recipe presentation", () => {
 		expect(getSavedRecipeOverallGoalScore(recipe)).toEqual({
 			percent: 80,
 			goalCount: 2,
+		});
+	});
+
+	it("counts ingredients and servings in words", () => {
+		expect(getSavedRecipeCountLabels(recipe)).toEqual({
+			ingredients: "1 ingredient",
+			servings: "1 serving",
+		});
+		expect(
+			getSavedRecipeCountLabels({
+				...recipe,
+				foods: [...recipe.foods, { ...recipe.foods[0], fdcId: 2 }],
+				servingCount: 4,
+			}),
+		).toEqual({ ingredients: "2 ingredients", servings: "4 servings" });
+		expect(getSavedRecipeCountLabels({ ...recipe, foods: [] })).toEqual({
+			ingredients: "0 ingredients",
+			servings: "1 serving",
 		});
 	});
 

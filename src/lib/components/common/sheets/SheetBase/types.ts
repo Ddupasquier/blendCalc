@@ -22,6 +22,12 @@ export type SheetBaseProps = {
 	 * confirmation rather than a two-column form.
 	 */
 	compactDesktopDialog?: boolean;
+	/**
+	 * A bottom sheet that docks at the right edge on desktop widths, a full-height
+	 * side panel over the dimmed page. Bottom sheets opened from inside it dock in
+	 * the same place.
+	 */
+	desktopSidePanel?: boolean;
 	className?: string;
 	panelClass?: string;
 	returnFocusTarget?: DialogReturnFocusTarget;

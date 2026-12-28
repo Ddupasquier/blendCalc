@@ -128,17 +128,6 @@ const loadSavedRecipe = async (page: Page, name: string) => {
 		.locator(".saved-recipe-card")
 		.filter({ has: page.getByText(name, { exact: true }) });
 	await expect(card).toHaveCount(1);
-	const disclosure = card.locator(":scope > details");
-	if ((await disclosure.getAttribute("open")) === null)
-		await disclosure.locator(":scope > summary").click();
-	await expect(disclosure).toHaveAttribute("open", "");
-	await disclosure.evaluate(async (element) => {
-		await Promise.all(
-			element
-				.getAnimations({ subtree: true })
-				.map((animation) => animation.finished.catch(() => undefined)),
-		);
-	});
 	await openSavedRecipeInMix(page, name);
 	await expect(page).toHaveURL(/\/mix$/);
 	await waitForAppReady(page);

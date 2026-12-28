@@ -838,10 +838,6 @@ test("guest Save returns through real email sign-in for explicit saving while pr
 		await expect(quantityFor(page, name)).toHaveValue("83");
 		await page.goto("/saved");
 		await waitForAppReady(page);
-		const card = page
-			.locator(".saved-recipe-card")
-			.filter({ has: page.getByText(recipeName, { exact: true }) });
-		await card.locator("summary").first().click();
 		await openSavedRecipeInMix(page, recipeName);
 		await expect(page).toHaveURL(/\/mix$/);
 		await expect(quantityFor(page, name)).toHaveValue("137");
@@ -991,7 +987,6 @@ test("fresh registration confirms in a new tab and returns to the guest recipe f
 			.filter({ has: confirmationTab.getByText(recipeName, { exact: true }) });
 		await expect(card).toBeVisible();
 		expect(await readRecipes()).toHaveLength(1);
-		await card.locator("summary").first().click();
 		await openSavedRecipeInMix(confirmationTab, recipeName);
 		await expect(confirmationTab).toHaveURL(/\/mix$/);
 		await expect(quantityFor(confirmationTab, foodName)).toHaveValue("149");

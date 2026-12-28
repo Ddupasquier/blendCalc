@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { Locator, Page, TestInfo } from "@playwright/test";
-import { expect, test, waitForAppReady } from "./support/browserTest";
+import {
+	expect,
+	scrollIntoViewAndSettle,
+	test,
+	waitForAppReady,
+} from "./support/browserTest";
 import {
 	getAuthenticatedLocalQaDatabaseClient,
 	readLocalQaSavedRecipesByNamePrefix,
@@ -170,7 +175,7 @@ const readBaselineRecipe = async (testInfo: TestInfo) => {
 	return baseline.recipe as unknown as SavedRecipe;
 };
 
-const openRecipeCard = async (
+const openRecipeDetails = async (
 	page: Page,
 	testInfo: TestInfo,
 	recipeName: string,
@@ -182,30 +187,34 @@ const openRecipeCard = async (
 			name: "Search saved recipes by name or ingredient",
 		})
 		.fill(recipeName);
-	const card = page
-		.locator(".saved-recipe-card")
-		.filter({ has: page.getByText(recipeName, { exact: true }) });
-	await activate(card.locator("summary").first(), testInfo);
-	await expect(card.locator("details").first()).toHaveAttribute("open", "");
-	// Sharing starts after disclosure motion; touch projects exercise the same
+	// The search moves the matching card into place; press it once it holds still.
+	const detailsButton = page.getByRole("button", {
+		name: `Details for ${recipeName}`,
+		exact: true,
+	});
+	await scrollIntoViewAndSettle(detailsButton);
+	await activate(detailsButton, testInfo);
+	const details = page.getByRole("dialog", { name: recipeName, exact: true });
+	await expect(details).toBeVisible();
+	// Sharing starts after the panel's motion; touch projects exercise the same
 	// input a phone user actually uses.
-	await card.evaluate(async (element) => {
+	await details.evaluate(async (element) => {
 		await Promise.all(
 			element
 				.getAnimations({ subtree: true })
 				.map((animation) => animation.finished.catch(() => undefined)),
 		);
 	});
-	return card;
+	return details;
 };
 
 const openShareSheet = async (
 	page: Page,
 	testInfo: TestInfo,
-	card: Locator,
+	details: Locator,
 ) => {
 	await activate(
-		card.getByRole("button", { name: "Share recipe", exact: true }),
+		details.getByRole("button", { name: "Share recipe", exact: true }),
 		testInfo,
 	);
 	const sheet = page.getByRole("dialog", { name: "Share recipe" });
@@ -281,8 +290,8 @@ for (const transport of ["clipboard", "share"] as const) {
 						testInfo.parallelIndex,
 						recipe.name,
 					);
-					const card = await openRecipeCard(page, testInfo, recipe.name);
-					const sheet = await openShareSheet(page, testInfo, card);
+					const details = await openRecipeDetails(page, testInfo, recipe.name);
+					const sheet = await openShareSheet(page, testInfo, details);
 					await activate(
 						sheet.getByRole("button", {
 							name:
@@ -364,8 +373,8 @@ test(
 				testInfo.parallelIndex,
 				recipe.name,
 			);
-			const card = await openRecipeCard(page, testInfo, recipe.name);
-			const sheet = await openShareSheet(page, testInfo, card);
+			const details = await openRecipeDetails(page, testInfo, recipe.name);
+			const sheet = await openShareSheet(page, testInfo, details);
 			const image = await createStoryImage(sheet, testInfo);
 			const alt = await image.getAttribute("alt");
 			expect(alt).toContain(recipe.name);
@@ -426,8 +435,8 @@ test(
 			useProteinOnly(variant, () => 10);
 		});
 		await withSeededRecipes(testInfo, [recipe], async () => {
-			const card = await openRecipeCard(page, testInfo, recipe.name);
-			const sheet = await openShareSheet(page, testInfo, card);
+			const details = await openRecipeDetails(page, testInfo, recipe.name);
+			const sheet = await openShareSheet(page, testInfo, details);
 			await createStoryImage(sheet, testInfo);
 			await expect(
 				sheet.getByRole("button", { name: "Share Story image" }),
@@ -474,8 +483,8 @@ test(
 				testInfo.parallelIndex,
 				recipe.name,
 			);
-			const card = await openRecipeCard(page, testInfo, recipe.name);
-			const sheet = await openShareSheet(page, testInfo, card);
+			const details = await openRecipeDetails(page, testInfo, recipe.name);
+			const sheet = await openShareSheet(page, testInfo, details);
 			await activate(
 				sheet.getByRole("button", { name: "Share recipe text" }),
 				testInfo,
@@ -499,7 +508,7 @@ test(
 			).toEqual(before);
 			await closeShareSheet(page, testInfo, sheet);
 			await expect(
-				card.getByRole("button", { name: "Share recipe", exact: true }),
+				details.getByRole("button", { name: "Share recipe", exact: true }),
 			).toBeVisible();
 		});
 	},
@@ -513,8 +522,15 @@ test("saved recipe sharing works from the keyboard and returns focus to the Shar
 		"Keyboard operation is covered in desktop Chromium.",
 	);
 	await installShareStub(page, "share-files");
-	const card = await openRecipeCard(page, testInfo, "QA Export Berry Mix");
-	const share = card.getByRole("button", { name: "Share recipe", exact: true });
+	const details = await openRecipeDetails(
+		page,
+		testInfo,
+		"QA Export Berry Mix",
+	);
+	const share = details.getByRole("button", {
+		name: "Share recipe",
+		exact: true,
+	});
 	await share.focus();
 	await page.keyboard.press("Enter");
 	const sheet = page.getByRole("dialog", { name: "Share recipe" });
@@ -560,8 +576,12 @@ test("saved recipe fallback writes readable text with the link to the real Chrom
 			value: undefined,
 		}),
 	);
-	const card = await openRecipeCard(page, testInfo, "QA Export Berry Mix");
-	const sheet = await openShareSheet(page, testInfo, card);
+	const details = await openRecipeDetails(
+		page,
+		testInfo,
+		"QA Export Berry Mix",
+	);
+	const sheet = await openShareSheet(page, testInfo, details);
 	await sheet.getByRole("button", { name: "Copy recipe text" }).click();
 	await expect(
 		sheet.getByText("Recipe copied to your clipboard.", { exact: true }),

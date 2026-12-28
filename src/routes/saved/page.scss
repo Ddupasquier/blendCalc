@@ -37,10 +37,11 @@
 	min-width: 0;
 }
 
+/* Empty tracks stay, so a short last row keeps the same card width.*/
 @media (min-width: $app-breakpoint-desktop) {
 	.saved-page__list {
 		grid-template-columns: repeat(
-			auto-fit,
+			auto-fill,
 			minmax(min(100%, $app-desktop-card-min-width), 1fr)
 		);
 		gap: $app-gap-lg;
