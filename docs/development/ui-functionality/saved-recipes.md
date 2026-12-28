@@ -112,11 +112,11 @@ recipe and offers two user-initiated deliveries:
   incompleteness note when it applies, `Created with blendCalc` and, as its last line,
   the canonical HTTPS blendCalc link from the brand configuration.
 - **Create Story image**, an optional 1080×1920 PNG drawn in the browser from the same
-  share snapshot. It shows the blendCalc cup and wordmark, the recipe name on up to
-  three lines, the ingredient and serving counts, the ingredient list, a `Nutrition`
-  block labelled `Estimates · whole recipe`, the incompleteness note when it applies,
-  `Created with blendCalc` and the readable link `www.blendcalc.food`, all inside the
-  Story safe area. The preview carries alternative text describing its contents.
+  share snapshot. It shows the blendCalc wordmark, with the leaf logo as its "b", the
+  recipe name on up to three lines, the ingredient and serving counts, the ingredient
+  list, a `Nutrition` block labelled `Estimates · whole recipe`, the incompleteness
+  note when it applies, `Created with blendCalc` and the readable link
+  `www.blendcalc.food`, all inside the Story safe area. The preview carries alternative text describing its contents.
   `Share Story image` appears only when the browser confirms it can share files;
   `Download Story image` is always offered and names the file after the recipe. When
   the browser cannot draw images the action stays visible but disabled with an
