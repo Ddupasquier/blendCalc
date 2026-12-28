@@ -1,36 +1,29 @@
 @use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
 
+/* A card fills its grid row, so cards in a row share one height and their
+   actions line up along the bottom.*/
 .saved-recipe-card {
+	display: flex;
+	flex-direction: column;
+	gap: $app-gap-sm;
+	height: 100%;
+	min-width: 0;
+	padding: $app-shell-card-padding;
 	color: $app-shell-text-primary;
 	background: $app-shell-surface-panel;
-	border: 2px solid transparent;
 	border-radius: $app-shell-radius-card;
-	overflow: hidden;
 	box-sizing: border-box;
 }
 
-:global(.collapsible-section.saved-recipe-card__collapse > summary) {
-	min-height: $app-shell-control-height;
-	padding-inline: $app-shell-card-padding-compact;
-	border-radius: $app-shell-radius-card;
+.saved-recipe-card__header {
+	@include patterns.split-row($align: flex-start);
+	min-width: 0;
 }
 
-:global(
-	.collapsible-section.saved-recipe-card__collapse
-		> summary
-		.collapsible-section__heading
-) {
-	flex: 1 1 auto;
-}
-
-:global(
-	.collapsible-section.saved-recipe-card__collapse
-		> summary
-		.collapsible-section__title
-) {
-	display: block;
-	overflow: hidden;
-	color: $app-shell-text-primary;
+.saved-recipe-card__title {
+	min-width: 0;
+	margin: 0;
 	font-family: $app-font-family-interface;
 	font-size: $app-font-size-md;
 	font-weight: $app-font-weight-heavy;
@@ -39,127 +32,49 @@
 	overflow-wrap: anywhere;
 }
 
-:global(
-	.collapsible-section.saved-recipe-card__collapse
-		> .collapsible-section__content
-) {
-	padding: 0 $app-shell-card-padding $app-shell-card-padding;
-}
-
-:global(.saved-recipe-card__calories),
-:global(.saved-recipe-card__goal-score) {
+:global(.saved-recipe-card__calories) {
 	flex: 0 0 auto;
 }
 
-.saved-recipe-card__meta,
-.saved-recipe-card__date {
-	display: flex;
-	flex-wrap: wrap;
-	gap: $app-gap-sm;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-semibold;
-	margin: 0;
+.saved-recipe-card__meta {
+	@include patterns.meta-line;
+}
+
+.saved-recipe-card__status {
+	@include patterns.wrap-row($gap: $app-gap-xs);
+	min-width: 0;
 }
 
 :global(.saved-recipe-card__recall-pill) {
 	max-width: 100%;
 }
 
-.saved-recipe-card__body {
-	display: grid;
-	gap: $app-gap-md;
-	min-width: 0;
-	padding-top: $app-gap-md;
+/* Details and Open recipe share the footer, below a rule, at the card's bottom.*/
+.saved-recipe-card__actions {
+	@include patterns.split-row;
+	margin-top: auto;
+	padding-top: $app-gap-sm;
 	border-top: 1px solid $app-shell-border-subtle;
 }
 
-.saved-recipe-card__recall {
-	display: grid;
-	gap: $app-gap-xs;
-	min-width: 0;
-}
-
-/* Open in Mix is a compact action under the summary, not a full-width bar.*/
-.saved-recipe-card__open {
-	display: flex;
-	justify-content: flex-end;
-	padding: 0 $app-shell-card-padding $app-shell-card-padding;
-	min-width: 0;
-}
-
-.saved-recipe-card__open :global(.rounded-action-button),
 .saved-recipe-card__actions :global(.rounded-action-button) {
 	min-height: $app-shell-control-height-narrow;
 	padding-inline: $app-gap-md;
 	font-size: $app-font-size-sm;
 }
 
-.saved-recipe-card__meta span + span::before {
-	margin-right: $app-gap-xs;
-	content: "•";
-}
-
-.saved-recipe-card__recall-foods {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	overflow-wrap: anywhere;
-
-	strong {
-		color: $app-shell-text-primary;
-	}
-}
-
-.saved-recipe-card__no-ingredients {
-	margin: 0;
-	color: $app-shell-text-muted;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-semibold;
-}
-
-.saved-recipe-card__actions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	align-items: center;
-	gap: $app-gap-sm;
-	min-width: 0;
-}
-
-/* The delete confirmation note takes its own line under the actions.*/
-.saved-recipe-card__actions :global(.two-step-confirmation__message) {
-	flex: 1 0 100%;
-}
-
 @media (max-width: $app-breakpoint-xs),
 	(max-height: $app-breakpoint-height-compact) {
-	:global(.collapsible-section.saved-recipe-card__collapse > summary) {
-		min-height: $app-shell-control-height-narrow;
-		padding: 0 $app-gap-sm;
+	.saved-recipe-card {
+		gap: $app-gap-xs;
+		padding: $app-gap-sm;
 	}
 
-	:global(
-		.collapsible-section.saved-recipe-card__collapse
-			> summary
-			.collapsible-section__title
-	) {
+	.saved-recipe-card__title {
 		font-size: $app-font-size-sm;
 	}
 
-	:global(
-		.collapsible-section.saved-recipe-card__collapse
-			> .collapsible-section__content
-	) {
-		padding: 0 $app-gap-sm $app-gap-sm;
-	}
-
-	.saved-recipe-card__body {
-		gap: $app-gap-sm;
-		padding-top: $app-gap-sm;
-	}
-
-	.saved-recipe-card__open {
-		padding: 0 $app-gap-sm $app-gap-sm;
+	.saved-recipe-card__actions {
+		padding-top: $app-gap-xs;
 	}
 }

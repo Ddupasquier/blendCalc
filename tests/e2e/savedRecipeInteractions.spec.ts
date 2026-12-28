@@ -1,11 +1,12 @@
 import {
 	expect,
 	expectCompactHeaderHidesAndRevealsWithScroll,
+	scrollIntoViewAndSettle,
 	signInLocalQaAccount,
 	test,
 	waitForAppReady,
 } from "./support/browserTest";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { Json } from "$lib/types/database.types";
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
 import {
@@ -137,12 +138,6 @@ test(
 
 		await page.goto("/saved");
 		await waitForAppReady(page);
-		const recipeSummaries = page.locator(
-			".saved-recipe-card > details > summary",
-		);
-		for (let index = 0; index < (await recipeSummaries.count()); index += 1) {
-			await recipeSummaries.nth(index).click();
-		}
 		await expectCompactHeaderHidesAndRevealsWithScroll(
 			page.locator(".saved-page__top"),
 			page.locator(".saved-page__scroll"),
@@ -150,33 +145,9 @@ test(
 	},
 );
 
-test("saved recipes default closed and expose their complete details on demand @smoke @compatibility", async ({
-	page,
-}) => {
-	await page.goto("/saved");
-	await waitForAppReady(page);
-
-	const card = page
-		.locator(".saved-recipe-card")
-		.filter({ has: page.getByText("QA Morning Green", { exact: true }) });
-	const details = card.locator("details").first();
-	const summary = card.locator("summary").first();
-	await expect(details).not.toHaveAttribute("open", "");
-	await expect(card.getByText(/609 kcal/)).toBeVisible();
-	await expect(card.getByLabel(/Overall goal match/)).toBeVisible();
-	await expect(card.getByText(/Goal match \d+%/)).toBeVisible();
-	await expect(card.getByText(/10 ingredients/)).toBeVisible();
-	await expect(
-		card.getByRole("button", { name: "Open QA Morning Green as your recipe" }),
-	).toBeVisible();
-
-	await summary.click();
-	await expect(details).toHaveAttribute("open", "");
-	await expect(card.getByText(/10 ingredients/)).toBeVisible();
-	await expect(
-		card.getByRole("button", { name: "Open QA Morning Green as your recipe" }),
-	).toBeVisible();
-	await card.evaluate(async (element) => {
+/** Waits until a sheet has finished sliding in, so its controls hold still. */
+const settleAnimations = (locator: Locator) =>
+	locator.evaluate(async (element) => {
 		await Promise.all(
 			element
 				.getAnimations({ subtree: true })
@@ -184,10 +155,81 @@ test("saved recipes default closed and expose their complete details on demand @
 		);
 	});
 
-	const remainingIngredients = card.locator("details").nth(1);
-	await expect(remainingIngredients).not.toHaveAttribute("open", "");
-	await remainingIngredients.locator("summary").click();
-	await expect(remainingIngredients).toHaveAttribute("open", "");
+const openRecipeDetails = async (page: Page, name: string) => {
+	// A search or sort moves cards into place; press Details once it holds still.
+	const detailsButton = page.getByRole("button", {
+		name: `Details for ${name}`,
+		exact: true,
+	});
+	await scrollIntoViewAndSettle(detailsButton);
+	await detailsButton.click();
+	const panel = page.getByRole("dialog", { name, exact: true });
+	await expect(panel).toBeVisible();
+	await settleAnimations(panel);
+	return panel;
+};
+
+test("saved recipe cards summarize each recipe and open its details panel @smoke @compatibility", async ({
+	page,
+}, testInfo) => {
+	await page.goto("/saved");
+	await waitForAppReady(page);
+
+	const card = page
+		.locator(".saved-recipe-card")
+		.filter({ has: page.getByText("QA Morning Green", { exact: true }) });
+	await expect(card.getByText(/609 kcal/)).toBeVisible();
+	await expect(card.getByLabel(/Overall goal match/)).toBeVisible();
+	await expect(card.getByText(/Goal match \d+%/)).toBeVisible();
+	await expect(card.getByText(/10 ingredients/)).toBeVisible();
+	await expect(
+		card.getByRole("button", { name: "Open QA Morning Green as your recipe" }),
+	).toBeVisible();
+	if (testInfo.project.name.startsWith("desktop-")) {
+		// Cards in one grid row share its height, so their footers line up.
+		const boxes = await page
+			.locator(".saved-recipe-card")
+			.evaluateAll((cards) =>
+				cards.map((element) => element.getBoundingClientRect()),
+			);
+		const firstRow = boxes.filter((box) => box.top === boxes[0].top);
+		expect(firstRow.length).toBeGreaterThan(1);
+		for (const box of firstRow) expect(box.height).toBe(firstRow[0].height);
+	}
+
+	const detailsButton = card.getByRole("button", {
+		name: "Details for QA Morning Green",
+	});
+	const panel = await openRecipeDetails(page, "QA Morning Green");
+	await expect(page).toHaveURL(/\/saved\/recipes\/[0-9a-f-]{36}$/);
+	await expect(page).toHaveTitle("Saved Recipe Details · blendCalc");
+	const ingredients = panel.getByRole("list", { name: "Ingredients" });
+	await expect(ingredients.getByRole("listitem")).toHaveCount(10);
+	await expect(panel.getByLabel("Saved recipe goal progress")).toBeVisible();
+	await expect(
+		panel.getByRole("button", { name: "Open QA Morning Green as your recipe" }),
+	).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(panel).toBeHidden();
+	await expect(page).toHaveURL(/\/saved$/);
+	await expect(detailsButton).toBeFocused();
+
+	// Browser Back closes the panel without clearing the search behind it. On a
+	// short phone the last card's Details action scrolled the list, so the compact
+	// header retracted; scrolling back up reveals the search again.
+	await page
+		.locator(".saved-page__scroll")
+		.evaluate((element) => element.scrollTo({ top: 0 }));
+	const search = page.getByRole("searchbox", {
+		name: "Search saved recipes by name or ingredient",
+	});
+	await search.fill("Morning");
+	await openRecipeDetails(page, "QA Morning Green");
+	await page.goBack();
+	await expect(panel).toBeHidden();
+	await expect(page).toHaveURL(/\/saved$/);
+	await expect(search).toHaveValue("Morning");
+	await expect(page.locator(".saved-recipe-card")).toHaveCount(1);
 });
 
 test("saved recipe deletion requires two deliberate activations", async ({
@@ -196,18 +238,8 @@ test("saved recipe deletion requires two deliberate activations", async ({
 	await page.goto("/saved");
 	await waitForAppReady(page);
 
-	const card = page
-		.locator(".saved-recipe-card")
-		.filter({ has: page.getByText("QA Morning Green", { exact: true }) });
-	await card.locator("summary").first().click();
-	await card.evaluate(async (element) => {
-		await Promise.all(
-			element
-				.getAnimations({ subtree: true })
-				.map((animation) => animation.finished.catch(() => undefined)),
-		);
-	});
-	const deleteButton = card.getByRole("button", {
+	const panel = await openRecipeDetails(page, "QA Morning Green");
+	const deleteButton = panel.getByRole("button", {
 		name: "Delete QA Morning Green",
 	});
 	await expect(deleteButton).toBeVisible();
@@ -215,13 +247,13 @@ test("saved recipe deletion requires two deliberate activations", async ({
 	await deleteButton.click();
 
 	await expect(
-		card.getByText("Tap or click delete again to confirm."),
+		panel.getByText("Tap or click delete again to confirm."),
 	).toBeVisible();
 	await expect(
-		card.getByRole("button", { name: "Confirm deletion of QA Morning Green" }),
+		panel.getByRole("button", { name: "Confirm deletion of QA Morning Green" }),
 	).toBeVisible();
 	await expect(page.locator(".saved-recipe-card")).toHaveCount(4);
-	await expect(card).toBeVisible();
+	await expect(panel).toBeVisible();
 });
 
 test("opening a saved recipe protects an unsaved or unreadable working recipe before writes @mobile @compatibility", async ({
@@ -592,12 +624,12 @@ test("saved recipes flag ingredients in an active recall and the recall filter m
 	await expect(recallPill).toHaveAttribute("data-tone", "danger");
 	await expect(recallPill).toContainText(/iceberg/i);
 	await expect(cleanCard.getByLabel(/^Active recall: /)).toHaveCount(0);
-	const details = recalledCard.locator(":scope > details");
-	await expect(details).not.toHaveAttribute("open", "");
+	await expect(
+		recalledCard.getByRole("region", { name: "Official food safety alerts" }),
+	).toHaveCount(0);
 
-	await details.locator(":scope > summary").click();
-	await expect(details).toHaveAttribute("open", "");
-	const notice = recalledCard.getByRole("region", {
+	const panel = await openRecipeDetails(page, "QA Recall Check");
+	const notice = panel.getByRole("region", {
 		name: "Official food safety alerts",
 	});
 	await expect(notice).toBeVisible();
@@ -606,12 +638,10 @@ test("saved recipes flag ingredients in an active recall and the recall filter m
 		"An ingredient in this recipe may be part of an active recall. Check the affected package details before using it.",
 	);
 	await expect(
-		recalledCard.locator(".saved-recipe-card__recall-foods"),
+		panel.locator(".saved-recipe-details__recall-foods"),
 	).toContainText(/Active recall: .*iceberg/i);
-	await expect(
-		cleanCard.getByRole("region", { name: "Official food safety alerts" }),
-	).toHaveCount(0);
 
+	// The notice opens over the details and closes back to them.
 	const detailsAction = notice.getByRole("button", {
 		name: "View recall details",
 	});
@@ -621,13 +651,23 @@ test("saved recipes flag ingredients in an active recall and the recall filter m
 	);
 	const sheet = page.getByRole("dialog", { name: "Official safety notice" });
 	await expect(sheet).toBeVisible();
+	await settleAnimations(sheet);
+	// On desktop the notice docks in the panel's place rather than beside it.
+	const [panelBox, sheetBox] = await Promise.all([
+		panel.boundingBox(),
+		sheet.boundingBox(),
+	]);
+	expect(sheetBox?.x).toBe(panelBox?.x);
+	expect(sheetBox?.width).toBe(panelBox?.width);
 	await expect(sheet).toContainText("Possible Cyclospora contamination");
 	await expect(sheet).toContainText("Taylor Fresh Foods");
 	await page.keyboard.press("Escape");
 	await expect(sheet).toBeHidden();
-	await expect(page).toHaveURL(/\/saved$/);
+	await expect(page).toHaveURL(/\/saved\/recipes\/[0-9a-f-]{36}$/);
+	await expect(panel).toBeVisible();
 	await expect(detailsAction).toBeFocused();
 
+	// A link to the notice opens it over its recipe's details.
 	await detailsAction.click();
 	await expect(page).toHaveURL(
 		/\/saved\/recipes\/[0-9a-f-]{36}\/recall-notice$/,
@@ -635,14 +675,13 @@ test("saved recipes flag ingredients in an active recall and the recall filter m
 	const noticeUrl = page.url();
 	await page.goto(noticeUrl);
 	await waitForAppReady(page);
-	await expect(
-		page.getByRole("dialog", { name: "Official safety notice" }),
-	).toBeVisible();
-	await expect(recalledCard.locator(":scope > details")).toHaveAttribute(
-		"open",
-		"",
-	);
+	await expect(sheet).toBeVisible();
+	await expect(panel).toBeVisible();
 	await page.keyboard.press("Escape");
+	await expect(sheet).toBeHidden();
+	await expect(page).toHaveURL(/\/saved\/recipes\/[0-9a-f-]{36}$/);
+	await page.keyboard.press("Escape");
+	await expect(panel).toBeHidden();
 	await expect(page).toHaveURL(/\/saved$/);
 
 	await page

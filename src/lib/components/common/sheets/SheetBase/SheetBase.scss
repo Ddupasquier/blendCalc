@@ -237,4 +237,20 @@ $viewport-height-dynamic: 100dvh;
 			max-width: $app-shell-content-max-width;
 		}
 	}
+
+	// A desktopSidePanel bottom sheet: a full-height panel at the sheet's own phone
+	// width, docked at the right edge so the dimmed page stays in view beside it.
+	.sheet-base--bottom.sheet-base--desktop-side-panel {
+		top: var(--sheet-top-offset);
+		right: 0;
+		left: auto;
+		width: min(#{$app-shell-content-max-width}, 100%);
+		align-items: stretch;
+
+		.sheet-base__panel--bottom {
+			max-height: none;
+			padding: $app-gap-lg $app-gap-lg $app-gap-md;
+			border-radius: $app-shell-radius-sheet 0 0 $app-shell-radius-sheet;
+		}
+	}
 }

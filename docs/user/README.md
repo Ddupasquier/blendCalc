@@ -65,8 +65,9 @@ Review suggested changes before applying them, especially if information is miss
 
 ## Saved Recipes
 
-Search, sort, open or remove recipes in **Saved Recipes**. Save your current
-recipe before loading another recipe if you want to keep your changes.
+Search, sort, open or remove recipes in **Saved Recipes**. **Details** on a recipe
+shows every ingredient and goal, with **Favorite**, **Share** and **Delete**. Save
+your current recipe before loading another recipe if you want to keep your changes.
 
 Loading a recipe leaves the saved original intact. After editing, choose
 **Save as New** for a variation or **Overwrite existing** to replace the original.

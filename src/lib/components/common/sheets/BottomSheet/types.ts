@@ -14,6 +14,8 @@ export type BottomSheetProps = {
 	desktopDialog?: boolean;
 	/** Keeps that dialog at the sheet's phone width, for a short confirmation. */
 	compactDesktopDialog?: boolean;
+	/** Docks at the right edge on desktop widths, a full-height side panel. */
+	desktopSidePanel?: boolean;
 	returnFocusTarget?: DialogReturnFocusTarget;
 	titleAccessory?: Snippet;
 	children: Snippet;

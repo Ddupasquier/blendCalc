@@ -1,8 +1,17 @@
+<script module lang="ts">
+	import { createContext } from "svelte";
+
+	// Tells sheets opened from inside this one whether it docks as a desktop side panel.
+	const [getEnclosingSheet, setEnclosingSheet, hasEnclosingSheet] =
+		createContext<{ readonly docksAsSidePanel: boolean }>();
+</script>
+
 <script lang="ts">
 	import { fade, fly, scale } from "svelte/transition";
 	import type { SheetBaseProps } from "./types";
 	import {
 		DIALOG_FOCUSABLE_SELECTOR,
+		hasModalDialogInFront,
 		manageDialogFocus,
 		trapDialogFocus,
 	} from "$lib/utils/accessibility/dialogFocus";
@@ -27,18 +36,38 @@
 		comfortable = false,
 		desktopDialog = false,
 		compactDesktopDialog = false,
+		desktopSidePanel: requestedSidePanel = false,
 		className = "",
 		panelClass = "",
 		returnFocusTarget: explicitReturnFocusTarget,
 		children,
 		onClose = () => {},
 	}: SheetBaseProps = $props();
+	// A bottom sheet opened from inside a side panel docks in the same place, so it
+	// covers the panel instead of rising from the bottom beside it.
+	const enclosingSheet = hasEnclosingSheet() ? getEnclosingSheet() : null;
+	const desktopSidePanel = $derived(
+		requestedSidePanel ||
+			(placement === "bottom" &&
+				!desktopDialog &&
+				(enclosingSheet?.docksAsSidePanel ?? false)),
+	);
+	setEnclosingSheet({
+		get docksAsSidePanel() {
+			return desktopSidePanel;
+		},
+	});
 	let sheetElement = $state<HTMLDivElement | null>(null);
-	// Matches $app-breakpoint-desktop, where a desktopDialog sheet is a centered dialog.
+	// Matches $app-breakpoint-desktop, where a desktopDialog sheet is a centered dialog
+	// and a desktopSidePanel sheet docks at the right edge.
 	const DESKTOP_DIALOG_MEDIA_QUERY = "(min-width: 64rem)";
 	let desktopWidth = $state(false);
 	$effect(() => {
-		if (!desktopDialog || typeof window.matchMedia !== "function") return;
+		if (
+			!(desktopDialog || desktopSidePanel) ||
+			typeof window.matchMedia !== "function"
+		)
+			return;
 		const query = window.matchMedia(DESKTOP_DIALOG_MEDIA_QUERY);
 		const update = () => (desktopWidth = query.matches);
 		update();
@@ -46,12 +75,16 @@
 		return () => query.removeEventListener("change", update);
 	});
 	const centered = $derived(desktopDialog && desktopWidth);
+	const docked = $derived(desktopSidePanel && desktopWidth);
 	const isModal = $derived(modal || centered);
 	let returnFocusTarget: HTMLElement | null = null;
 	let wasOpen = false;
 
+	// Escape pressed outside every sheet, such as after the focused control was
+	// disabled, closes only the sheet in front.
 	const handleWindowKeydown = (event: KeyboardEvent) => {
 		if (!open || event.key !== "Escape" || event.defaultPrevented) return;
+		if (sheetElement && hasModalDialogInFront(sheetElement)) return;
 		event.preventDefault();
 		onClose();
 	};
@@ -116,7 +149,7 @@
 	});
 
 	const transitionOptions = $derived(
-		placement === "right"
+		placement === "right" || docked
 			? {
 					x: "100%",
 					duration: getMotionSafeDuration(MOTION_DURATION_MS.sheetRight),
@@ -174,6 +207,7 @@
 			desktopDialog && compactDesktopDialog
 				? "sheet-base--compact-desktop-dialog"
 				: "",
+			desktopSidePanel ? "sheet-base--desktop-side-panel" : "",
 			className,
 		]
 			.filter(Boolean)

@@ -220,10 +220,12 @@ both approved production hostnames against the budgets in
   a `page.goto` that reports nothing within 15 seconds is issued once more to the same
   URL. The guard changes no assertion and applies to every page of the context,
   including pages a test opens itself.
-- Before clicking a control that a phone layout must scroll to, use
-  `scrollIntoViewAndSettle` from the same support file. Scrolling collapses or reveals
-  the scroll-aware header, and that transition moves the control while Playwright is
-  choosing its click point; the helper waits until the control has stopped moving.
+- Before clicking a control that a phone layout must scroll to, or a card control that
+  a search has just moved into place, use `scrollIntoViewAndSettle` from the same
+  support file. Scrolling collapses or reveals the scroll-aware header, and a filtered
+  list slides its remaining cards into their new places; either motion moves the control
+  while Playwright is choosing its click point. The helper waits until the control has
+  stopped moving.
 - A test that changes durable Mix state through the page must let that write land
   before restoring the account: wait for the persisted configuration to reflect the
   last change, then close the page, then restore. The page saves straight to the

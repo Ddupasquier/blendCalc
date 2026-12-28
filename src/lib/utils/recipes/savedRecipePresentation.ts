@@ -47,6 +47,15 @@ const hasNutrientEvidence = (recipe: SavedRecipe, nutrientId: number) => {
 	);
 };
 
+const countLabel = (count: number, one: string, other: string) =>
+	`${count} ${count === 1 ? one : other}`;
+
+/** The ingredient and serving counts a recipe card and its details panel show. */
+export const getSavedRecipeCountLabels = (recipe: SavedRecipe) => ({
+	ingredients: countLabel(recipe.foods.length, "ingredient", "ingredients"),
+	servings: countLabel(recipe.servingCount ?? 1, "serving", "servings"),
+});
+
 export const getSavedRecipeCalories = (recipe: SavedRecipe) => {
 	if (!hasNutrientEvidence(recipe, NUTRIENT_IDS.CALORIES)) return null;
 	const servingConversions = getServingConversions(

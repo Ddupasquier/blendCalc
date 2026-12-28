@@ -496,17 +496,17 @@ other.
 the danger summary, its `View recall details` action and the composed
 `ProductSafetyAlertInformationSheet`, as a controlled component whose owner supplies
 the sheet's open state. `ingredients/nutrition/IngredientProductSafetyAlerts` owns the
-Ingredients recall-notice route state for Nutrition Details and Manual Entry. Owners
-that render the notice inside an isolated card surface
-(`mix/ingredients/MixIngredientAmountCard`, `saved/SavedRecipeCard`) pass
-`renderInformationSheet={false}`, and the Mix and Saved pages render
-`ProductSafetyAlertInformationSheet` once beside their other page-level sheets so it
-layers above sticky actions and the navigation. Mix owns
-its sheet state through `utils/mix/navigation/mixRouteState.ts`
-(`/mix/ingredients/{foodId}/recall-notice`) and Saved through
-`utils/recipes/savedRecipesRouteState.ts` (`/saved/sort` and
-`/saved/recipes/{recipeId}/recall-notice`); both route folders re-export their base
-page. `utils/food/safety/recipeRecallSummary.ts` derives a recipe's recalled
+Ingredients recall-notice route state for Nutrition Details and Manual Entry.
+`mix/ingredients/MixIngredientAmountCard` renders the notice inside an isolated card
+surface, so it passes `renderInformationSheet={false}` and the Mix page renders
+`ProductSafetyAlertInformationSheet` once beside its other page-level sheets so it
+layers above sticky actions and the navigation. `saved/SavedRecipeDetailsSheet`
+renders the composed notice inside the recipe's Details panel, whose isolated stacking
+context keeps the nested sheet above the panel. Mix owns its sheet state through
+`utils/mix/navigation/mixRouteState.ts` (`/mix/ingredients/{foodId}/recall-notice`)
+and Saved through `utils/recipes/savedRecipesRouteState.ts` (`/saved/sort`,
+`/saved/recipes/{recipeId}` and `/saved/recipes/{recipeId}/recall-notice`); every
+route folder re-exports its base page. `utils/food/safety/recipeRecallSummary.ts` derives a recipe's recalled
 ingredients and deduplicated notices from the same rule as the
 `foodSafetyFilters.ts` active-recalls filter.
 `server/food-safety/foodSafetyAlertRefresh.server.ts` re-evaluates stored food

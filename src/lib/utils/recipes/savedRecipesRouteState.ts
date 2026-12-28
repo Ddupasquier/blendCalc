@@ -3,6 +3,7 @@ import { getActiveShallowRouteHref } from "$lib/utils/navigation/shallowRouteSta
 
 export const SAVED_RECIPES_ROUTE_OVERLAYS = {
 	sort: "sort",
+	details: "details",
 	recallNotice: "recall-notice",
 } as const;
 
@@ -18,7 +19,9 @@ export type SavedRecipesRouteTarget =
 	| { overlay: null }
 	| { overlay: typeof SAVED_RECIPES_ROUTE_OVERLAYS.sort }
 	| {
-			overlay: typeof SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice;
+			overlay:
+				| typeof SAVED_RECIPES_ROUTE_OVERLAYS.details
+				| typeof SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice;
 			recipeId: string;
 	  };
 
@@ -51,6 +54,9 @@ export const getSavedRecipesRouteState = (
 			overlay: SAVED_RECIPES_ROUTE_OVERLAYS.sort,
 		};
 	}
+	if (first === "recipes" && second && third === undefined) {
+		return { overlay: SAVED_RECIPES_ROUTE_OVERLAYS.details, recipeId: second };
+	}
 	if (
 		first === "recipes" &&
 		second &&
@@ -65,6 +71,16 @@ export const getSavedRecipesRouteState = (
 	return EMPTY_SAVED_RECIPES_ROUTE_STATE;
 };
 
+/** The recipe whose details panel is open; its recall notice opens over that panel. */
+export const getSavedRecipeDetailsRecipeId = ({
+	overlay,
+	recipeId,
+}: SavedRecipesRouteState) =>
+	overlay === SAVED_RECIPES_ROUTE_OVERLAYS.details ||
+	overlay === SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice
+		? recipeId
+		: null;
+
 export const buildSavedRecipesRouteHref = (
 	url: ReadonlyURL,
 	target: SavedRecipesRouteTarget,
@@ -76,6 +92,9 @@ export const buildSavedRecipesRouteHref = (
 			break;
 		case SAVED_RECIPES_ROUTE_OVERLAYS.sort:
 			nextUrl.pathname = "/saved/sort";
+			break;
+		case SAVED_RECIPES_ROUTE_OVERLAYS.details:
+			nextUrl.pathname = `/saved/recipes/${encodeURIComponent(target.recipeId)}`;
 			break;
 		case SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice:
 			nextUrl.pathname = `/saved/recipes/${encodeURIComponent(target.recipeId)}/${SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice}`;
@@ -89,6 +108,8 @@ export const getSavedRecipesRouteTitle = (url: ReadonlyURL) => {
 	switch (getSavedRecipesRouteState(url).overlay) {
 		case SAVED_RECIPES_ROUTE_OVERLAYS.sort:
 			return "Sort Saved Recipes";
+		case SAVED_RECIPES_ROUTE_OVERLAYS.details:
+			return "Saved Recipe Details";
 		case SAVED_RECIPES_ROUTE_OVERLAYS.recallNotice:
 			return "Saved Recipe Recall Notice";
 		default:
