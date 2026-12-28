@@ -95,7 +95,9 @@ letter of the name, so the wordmark reads as one word: the logo, then `lendCalc`
   keeps its own colors and navy outline in both themes.
 - Brand colors are green `#56AD7B`, navy `#1A1A2E`, cream `#F5F2EB` and pink `#F7A6A1`.
 - Copy kit files unchanged. Do not redraw, recolor or regenerate the logo, and do not add
-  shadows to the splat artwork.
+  shadows to the splat artwork. `src/lib/assets/favicon.svg` is the kit's web favicon
+  (`3-app-icons/web/favicon.svg`) byte for byte, and the native app icons come from
+  the kit's `3-app-icons` files.
 - The tagline is "Know your food." and the site is blendcalc.food. The site's own link
   preview is `static/social-preview.png`; the kit's link-preview image is for links to
   other places.
