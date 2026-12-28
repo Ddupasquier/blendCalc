@@ -5,6 +5,7 @@
  * Never reads environment values, private workspace content or application data.
  */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
 	copyFileSync,
 	existsSync,
@@ -93,6 +94,11 @@ export function buildDocumentation({
 		cwd: repositoryRoot,
 		encoding: "utf8",
 	}).trim();
+	// A changed icon gets a new address, so browsers replace their cached favicon.
+	const faviconVersion = createHash("sha256")
+		.update(readFileSync(resolve(repositoryRoot, "src/lib/assets/favicon.svg")))
+		.digest("hex")
+		.slice(0, 8);
 	/** @type {Map<string, Set<string>>} */
 	const omittedFragments = new Map();
 	const documents = documentationPages.map((page) => {
@@ -159,6 +165,7 @@ export function buildDocumentation({
 			sections: documentationSections,
 			version,
 			base,
+			faviconVersion,
 			content: rendered.html,
 			headings: rendered.headings,
 		});

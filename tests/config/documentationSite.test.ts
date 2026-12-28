@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
 	existsSync,
 	mkdtempSync,
@@ -198,11 +199,18 @@ describe("public static documentation", () => {
 				suggestion,
 			).toBe(true);
 	}, 30_000);
-	it("shows the logo as the name's first letter, from unchanged brand-kit files", () => {
+	it("shows the logo as the name's first letter and a versioned favicon, from unchanged brand-kit files", () => {
 		buildDocumentation({ base: "/blendCalc/", output: temporaryOutput });
 		const home = new JSDOM(
 			readFileSync(join(temporaryOutput, "index.html"), "utf8"),
 		).window.document;
+		const faviconDigest = createHash("sha256")
+			.update(readFileSync("src/lib/assets/favicon.svg"))
+			.digest("hex");
+		// A changed icon gets a new address, so browsers replace their cached favicon.
+		expect(home.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe(
+			`/blendCalc/assets/favicon.svg?v=${faviconDigest.slice(0, 8)}`,
+		);
 		const brand = home.querySelector(".site-header .brand");
 		// The logo stands in for the "b", so the full word never sits beside it.
 		expect(brand?.querySelector(".brand-name")?.textContent).toBe("lendCalc");

@@ -267,13 +267,14 @@ function renderOutline(headings) {
 		.join("");
 }
 
-/** @param {{page: DocumentationPage, sections: DocumentationSections, pages: DocumentationPage[], version: string, base: string, content: string, headings: DocumentationHeading[]}} options */
+/** @param {{page: DocumentationPage, sections: DocumentationSections, pages: DocumentationPage[], version: string, base: string, faviconVersion: string, content: string, headings: DocumentationHeading[]}} options */
 export function renderSite({
 	page,
 	sections,
 	pages,
 	version,
 	base,
+	faviconVersion,
 	content,
 	headings,
 }) {
@@ -306,7 +307,7 @@ export function renderSite({
 				<link
 					rel="icon"
 					type="image/svg+xml"
-					href="${base}assets/favicon.svg"
+					href="${base}assets/favicon.svg?v=${faviconVersion}"
 				/>
 				<link
 					rel="preload"
