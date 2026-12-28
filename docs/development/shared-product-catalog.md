@@ -838,13 +838,34 @@ digit missing remain ignored without hiding the valid entries listed after them,
 the reader never completes a malformed code or reads a shorter code from its middle.
 openFDA enforcement records are read for labeled barcodes in both the product
 description and the code information, while lots and use-by dates come only from the
-code information. The announcement and
-enforcement cursors each record their parser version. A parser correction deliberately
-replays recent notices instead of accepting a stale `not modified` response, and reads
-every enforcement record since January 1, 2020 again once. It also reads every stored
-announcement again once from its own recall page, including those the feed no longer
-lists. Those re-reads go through the same relay and share a run's limit of ten recall
-pages with the feed. They happen only in a run whose feed answered, so FDA gets no extra
+code information.
+
+openFDA republishes its enforcement data about weekly. It changes a record in place,
+leaving the report date alone, when FDA ends the recall, gives it a recall number, or
+corrects it, and it can publish a record more than a week after its report date. The
+monitor therefore compares every enforcement record since January 1, 2020 with its
+stored copy rather than reading a recent window. A comparison starts when openFDA's
+data carries a new date or a new number of records, when the enforcement parser
+changes, and at least once a week. Between comparisons a run asks openFDA only for that
+date and number. A comparison reads one page a run, newest first. A new recall is
+therefore stored by the run that notices the new data, and a recall FDA has ended stops
+showing as active within about a day of openFDA publishing the change, whatever its
+report date: 22 hourly pages of 500 records today. A record whose stored copy already
+says the same counts as observed and is not written again, which leaves its matches and
+their reviews untouched.
+
+A recall FDA publishes before giving it a recall number is stored under FDA's event
+number. It ends with the status `Replaced by numbered recall` on the last page of the
+comparison in which every record openFDA lists for that event has a recall number, so
+the numbered records that carry the recall are stored first. A stored recall whose event
+openFDA no longer lists stays open.
+
+The announcement and enforcement cursors each record their parser version. A parser
+correction deliberately replays recent notices instead of accepting a stale
+`not modified` response, and starts an enforcement comparison at once. It also reads
+every stored announcement again once from its own recall page, including those the feed
+no longer lists. Those re-reads go through the same relay and share a run's limit of ten
+recall pages with the feed. They happen only in a run whose feed answered, so FDA gets no extra
 requests while it refuses the monitor. A page that can't be read keeps its stored
 announcement unchanged, and its failure is named in the run's `error_summary` as
 `fda-stored-announcements`, separately from the feed. Stored recalls thus gain the

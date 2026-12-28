@@ -11,6 +11,8 @@ import type {
 	SafetyAlertRequestDetails,
 	StoredFdaRecallAnnouncement,
 	StoredFdaRecallAnnouncementReader,
+	StoredFdaRecallReaders,
+	StoredUnnumberedOpenFdaRecall,
 } from "./types.ts";
 
 const OPEN_FDA_ENFORCEMENT_URL = "https://api.fda.gov/food/enforcement.json";
@@ -26,6 +28,21 @@ const OPEN_FDA_SOURCE_PAGE = "https://open.fda.gov/apis/food/enforcement/";
 const FSIS_SOURCE_PAGE = "https://www.fsis.usda.gov/recalls-alerts";
 const INITIAL_OPEN_FDA_START_DATE = "20200101";
 const MAX_OPEN_FDA_SKIP = 25_000;
+// openFDA republishes its enforcement data about weekly. It changes a record in place,
+// without touching its report date, when FDA ends the recall, gives it a recall number
+// or corrects it, and it can publish a record more than a week after its report date.
+// So the monitor compares every record since INITIAL_OPEN_FDA_START_DATE with its
+// stored copy, newest first and one page a run. A comparison starts when openFDA's data
+// carries a new date or a new number of records, when the enforcement parser changes,
+// or when the last comparison finished this many days ago. Between comparisons a run
+// asks only for that date and number.
+const OPEN_FDA_ALL_RECORDS_SEARCH = `report_date:[${INITIAL_OPEN_FDA_START_DATE} TO 99991231]`;
+const OPEN_FDA_COMPARISON_MAX_AGE_DAYS = 7;
+// The newest stored recalls without a recall number that one comparison checks, and
+// the most records one request returns.
+const OPEN_FDA_UNNUMBERED_RECALL_LIMIT = 25;
+const OPEN_FDA_REQUEST_RECORD_LIMIT = 1000;
+const OPEN_FDA_NUMBERED_RECALL_STATUS = "Replaced by numbered recall";
 const FDA_ANNOUNCEMENT_INITIAL_LOOKBACK_DAYS = 90;
 const FDA_ANNOUNCEMENT_REFRESH_LOOKBACK_DAYS = 14;
 const FDA_ANNOUNCEMENT_BATCH_SIZE = 10;
@@ -37,8 +54,8 @@ const FDA_ANNOUNCEMENT_BATCH_SIZE = 10;
 const FDA_ANNOUNCEMENT_PARSER_VERSION = 5;
 // Version 1 reads labeled UPCs and GTINs from each openFDA product description as
 // well as its code information, and version 2 reads lots and dates the way
-// announcements do. A version change reads every enforcement record since
-// INITIAL_OPEN_FDA_START_DATE again once, so stored recalls gain the corrections.
+// announcements do. A version change starts a comparison at once, so stored recalls
+// gain the corrections.
 const OPEN_FDA_ENFORCEMENT_PARSER_VERSION = 2;
 // The FDA source reads two feeds. Each failed feed is named in the run's error
 // summary, and each successful one records its own time in the cursor's
@@ -1217,37 +1234,201 @@ const describeSourceError = (source: string, reason: unknown) =>
 		? { source, code: reason.code, ...reason.details }
 		: { source, code: "provider_unavailable" as const };
 
+/** Which openFDA enforcement data an answer came from, as far as the answer says. */
+type OpenFdaEnforcementData = {
+	/** The date openFDA last published its enforcement data. */
+	datasetDate: string | null;
+	/** How many records the data holds for the search. */
+	recordCount: number | null;
+};
+
+type OpenFdaEnforcementAnswer = OpenFdaEnforcementData & {
+	records: JsonObject[];
+};
+
+const asRecordCount = (value: unknown) =>
+	typeof value === "number" && Number.isInteger(value) && value >= 0
+		? value
+		: null;
+
+const requestOpenFdaEnforcementRecords = async (
+	search: string,
+	limit: number,
+	skip: number,
+	apiKey?: string,
+): Promise<OpenFdaEnforcementAnswer> => {
+	const url = new URL(OPEN_FDA_ENFORCEMENT_URL);
+	url.searchParams.set("search", search);
+	url.searchParams.set("sort", "report_date:desc");
+	url.searchParams.set("limit", String(limit));
+	url.searchParams.set("skip", String(skip));
+	if (apiKey) url.searchParams.set("api_key", apiKey);
+	// openFDA answers 404 when no record matches.
+	const answer = asObject(await fetchSafetyAlertJson(url, true));
+	const meta = asObject(answer.meta);
+	return {
+		records: (Array.isArray(answer.results) ? answer.results : []).map(
+			asObject,
+		),
+		datasetDate: asString(meta.last_updated),
+		recordCount: asRecordCount(asObject(meta.results).total),
+	};
+};
+
+// The enforcement fields of the FDA cursor: the next page of a comparison under way
+// (`skip`, 0 when none is), the openFDA data that comparison reads or the last one
+// read (its date and its number of records), and when the last comparison finished.
+const openFdaEnforcementCursor = (cursor: JsonObject): JsonObject => ({
+	skip: cursor.skip,
+	openFdaEnforcementParserVersion: cursor.openFdaEnforcementParserVersion,
+	openFdaEnforcementDatasetDate: cursor.openFdaEnforcementDatasetDate,
+	openFdaEnforcementRecordCount: cursor.openFdaEnforcementRecordCount,
+	openFdaEnforcementComparedAt: cursor.openFdaEnforcementComparedAt,
+});
+
+const isOlderThanDays = (timestamp: string | null, days: number) => {
+	const time = timestamp ? Date.parse(timestamp) : Number.NaN;
+	return Number.isNaN(time) || Date.now() - time > days * 86_400_000;
+};
+
+// A record FDA publishes before giving it a recall number is stored under FDA's event
+// number. Once every record openFDA lists for that event has a recall number, those
+// records carry the recall and the stored one ends, keeping what it said. An event
+// openFDA no longer lists settles nothing, so its stored recall stays open.
+// `comparedDatasetDate` is the data the finished comparison read. An answer from other
+// data can name records that are not stored yet, so it ends nothing.
+const endNumberedOpenFdaRecalls = async (
+	unnumberedRecalls: StoredUnnumberedOpenFdaRecall[],
+	comparedDatasetDate: string | null,
+	apiKey?: string,
+): Promise<SafetyAlertPage["alerts"]> => {
+	const storedRecalls = unnumberedRecalls
+		.filter(({ eventId }) => /^\d+$/.test(eventId))
+		.slice(0, OPEN_FDA_UNNUMBERED_RECALL_LIMIT);
+	if (storedRecalls.length === 0) return [];
+	const eventIds = [...new Set(storedRecalls.map(({ eventId }) => eventId))];
+	const { records, datasetDate } = await requestOpenFdaEnforcementRecords(
+		`event_id:(${eventIds.map((eventId) => `"${eventId}"`).join(" OR ")})`,
+		OPEN_FDA_REQUEST_RECORD_LIMIT,
+		0,
+		apiKey,
+	);
+	// A full answer may have left records out, so it proves no event fully numbered.
+	if (
+		datasetDate !== comparedDatasetDate ||
+		records.length >= OPEN_FDA_REQUEST_RECORD_LIMIT
+	) {
+		return [];
+	}
+	const recallNumbersByEvent = new Map<string, string[]>();
+	const eventsWithUnnumberedRecords = new Set<string>();
+	for (const record of records) {
+		const eventId = asString(record.event_id);
+		if (!eventId) continue;
+		const recallNumber = asString(record.recall_number);
+		if (!recallNumber) eventsWithUnnumberedRecords.add(eventId);
+		else {
+			recallNumbersByEvent.set(eventId, [
+				...(recallNumbersByEvent.get(eventId) ?? []),
+				recallNumber,
+			]);
+		}
+	}
+	return Promise.all(
+		storedRecalls.flatMap(({ externalAlertId, eventId, normalizedAlert }) => {
+			const recallNumbers = recallNumbersByEvent.get(eventId);
+			if (!recallNumbers || eventsWithUnnumberedRecords.has(eventId)) return [];
+			const endedAlert: NormalizedOfficialSafetyAlert = {
+				...normalizedAlert,
+				externalAlertId,
+				status: OPEN_FDA_NUMBERED_RECALL_STATUS,
+				isActive: false,
+			};
+			return [
+				hashJson(endedAlert).then((contentHash) => ({
+					rawPayload: {
+						eventId,
+						replacedByRecallNumbers: [...recallNumbers].sort(),
+					},
+					normalizedAlert: endedAlert,
+					contentHash,
+				})),
+			];
+		}),
+	);
+};
+
 const fetchOpenFdaEnforcementAlertPage = async (
-	lastSuccessfulAt: string | null,
 	cursor: JsonObject,
 	pageSize: number,
-	apiKey?: string,
+	apiKey: string | undefined,
+	unnumberedRecalls: StoredUnnumberedOpenFdaRecall[],
 ): Promise<SafetyAlertPage> => {
-	const parserReplayRequired =
-		Number(cursor.openFdaEnforcementParserVersion) !==
+	const limit = Math.max(1, Math.min(pageSize, OPEN_FDA_REQUEST_RECORD_LIMIT));
+	const parserCurrent =
+		Number(cursor.openFdaEnforcementParserVersion) ===
 		OPEN_FDA_ENFORCEMENT_PARSER_VERSION;
-	const cursorStartDate = parserReplayRequired
-		? INITIAL_OPEN_FDA_START_DATE
-		: asString(cursor.startDate);
-	const startDate =
-		cursorStartDate ??
-		(lastSuccessfulAt
-			? subtractDays(lastSuccessfulAt, 7)
-			: INITIAL_OPEN_FDA_START_DATE);
-	const skip = parserReplayRequired ? 0 : Math.max(0, Number(cursor.skip) || 0);
-	const limit = Math.max(1, Math.min(pageSize, 1000));
-	const url = new URL(OPEN_FDA_ENFORCEMENT_URL);
-	url.searchParams.set("search", `report_date:[${startDate} TO 99991231]`);
-	url.searchParams.set("sort", "report_date:asc");
-	url.searchParams.set("limit", String(limit));
-	url.searchParams.set("skip", String(Math.min(skip, MAX_OPEN_FDA_SKIP)));
-	if (apiKey) url.searchParams.set("api_key", apiKey);
-	const response = asObject(await fetchSafetyAlertJson(url, true));
-	const records = Array.isArray(response.results) ? response.results : [];
+	// The openFDA data the stored records were last compared with, or that the comparison
+	// under way reads; none after a parser change.
+	const compared: OpenFdaEnforcementData = {
+		datasetDate: parserCurrent
+			? asString(cursor.openFdaEnforcementDatasetDate)
+			: null,
+		recordCount: parserCurrent
+			? asRecordCount(cursor.openFdaEnforcementRecordCount)
+			: null,
+	};
+	const comparedAt = parserCurrent
+		? asString(cursor.openFdaEnforcementComparedAt)
+		: null;
+	// An answer that names no date can't tell whether its data was compared.
+	const isComparedData = (data: OpenFdaEnforcementData) =>
+		data.datasetDate !== null &&
+		data.datasetDate === compared.datasetDate &&
+		data.recordCount === compared.recordCount;
+	const requestRecords = (recordLimit: number, recordSkip: number) =>
+		requestOpenFdaEnforcementRecords(
+			OPEN_FDA_ALL_RECORDS_SEARCH,
+			recordLimit,
+			recordSkip,
+			apiKey,
+		);
+	let skip = parserCurrent ? Math.max(0, Number(cursor.skip) || 0) : 0;
+	let answer = skip > 0 ? await requestRecords(limit, skip) : null;
+	// The page past the last record is openFDA's "no matches" answer, which names no data.
+	const pastLastRecord = answer !== null && answer.datasetDate === null;
+	// New data under a comparison moves its pages, so the comparison starts over.
+	if (answer && !pastLastRecord && !isComparedData(answer)) {
+		skip = 0;
+		answer = await requestRecords(limit, 0);
+	}
+	if (!answer) {
+		// No comparison is under way: ask only which data openFDA holds, and stop there
+		// while the stored records were compared with that data within the last week.
+		const current = await requestRecords(1, 0);
+		if (
+			isComparedData(current) &&
+			!isOlderThanDays(comparedAt, OPEN_FDA_COMPARISON_MAX_AGE_DAYS)
+		) {
+			return {
+				providerKey: "open-fda-food-enforcement",
+				alerts: [],
+				nextCursor: {
+					skip: 0,
+					openFdaEnforcementParserVersion: OPEN_FDA_ENFORCEMENT_PARSER_VERSION,
+					openFdaEnforcementDatasetDate: compared.datasetDate,
+					openFdaEnforcementRecordCount: compared.recordCount,
+					openFdaEnforcementComparedAt: comparedAt,
+					hasMore: false,
+				},
+				sourceUpdatedAt: null,
+			};
+		}
+		answer = await requestRecords(limit, 0);
+	}
 	const alerts = await Promise.all(
-		records
-			.flatMap((entry) => {
-				const rawPayload = asObject(entry);
+		answer.records
+			.flatMap((rawPayload) => {
 				const normalizedAlert = normalizeOpenFdaAlert(rawPayload);
 				return normalizedAlert ? [{ rawPayload, normalizedAlert }] : [];
 			})
@@ -1257,23 +1438,29 @@ const fetchOpenFdaEnforcementAlertPage = async (
 				contentHash: await hashJson(normalizedAlert),
 			})),
 	);
-	const hasMore = records.length === limit && skip + limit < MAX_OPEN_FDA_SKIP;
+	const hasMore =
+		answer.records.length === limit && skip + limit < MAX_OPEN_FDA_SKIP;
+	// The page past the last record ends a comparison of the data its earlier pages read.
+	const { datasetDate, recordCount } = pastLastRecord ? compared : answer;
+	// A comparison checks the stored recalls without a recall number once, on its last
+	// page. Every earlier page is stored by then and this page's records are written
+	// first, so a recall ends only after the numbered records that replace it are stored.
+	const endedRecalls = hasMore
+		? []
+		: await endNumberedOpenFdaRecalls(unnumberedRecalls, datasetDate, apiKey);
 	return {
 		providerKey: "open-fda-food-enforcement",
-		alerts,
-		nextCursor: hasMore
-			? {
-					startDate,
-					skip: skip + limit,
-					openFdaEnforcementParserVersion: OPEN_FDA_ENFORCEMENT_PARSER_VERSION,
-					hasMore: true,
-				}
-			: {
-					startDate: subtractDays(new Date().toISOString(), 7),
-					skip: 0,
-					openFdaEnforcementParserVersion: OPEN_FDA_ENFORCEMENT_PARSER_VERSION,
-					hasMore: false,
-				},
+		alerts: [...alerts, ...endedRecalls],
+		nextCursor: {
+			skip: hasMore ? skip + limit : 0,
+			openFdaEnforcementParserVersion: OPEN_FDA_ENFORCEMENT_PARSER_VERSION,
+			openFdaEnforcementDatasetDate: datasetDate,
+			openFdaEnforcementRecordCount: recordCount,
+			openFdaEnforcementComparedAt: hasMore
+				? comparedAt
+				: new Date().toISOString(),
+			hasMore,
+		},
 		sourceUpdatedAt:
 			alerts
 				.map(({ normalizedAlert }) => normalizedAlert.sourceUpdatedAt)
@@ -1281,6 +1468,26 @@ const fetchOpenFdaEnforcementAlertPage = async (
 				.sort()
 				.at(-1) ?? null,
 	};
+};
+
+// An enforcement record whose stored copy already says the same is not written again,
+// so a comparison leaves unchanged recalls, their matches and their reviews alone.
+const keepChangedEnforcementAlerts = async (
+	alerts: SafetyAlertPage["alerts"],
+	readStoredContentHashes: StoredFdaRecallReaders["readEnforcementContentHashes"],
+) => {
+	if (!readStoredContentHashes || alerts.length === 0) return alerts;
+	const storedContentHashes = new Map(
+		(
+			await readStoredContentHashes(
+				alerts.map(({ normalizedAlert }) => normalizedAlert.externalAlertId),
+			)
+		).map((stored) => [stored.external_alert_id, stored.current_content_hash]),
+	);
+	return alerts.filter(
+		({ normalizedAlert, contentHash }) =>
+			storedContentHashes.get(normalizedAlert.externalAlertId) !== contentHash,
+	);
 };
 
 const fdaAnnouncementPageLimit = (pageSize: number) =>
@@ -1613,21 +1820,25 @@ export const fetchOpenFdaAlertPage = async (
 	pageSize: number,
 	apiKey?: string,
 	proxy: OfficialFoodSafetySourceProxyConfiguration = {},
-	readStoredAnnouncements?: StoredFdaRecallAnnouncementReader,
+	storedRecalls: StoredFdaRecallReaders = {},
 ): Promise<SafetyAlertPage> => {
-	// Stored announcements are read before any request, so a database failure fails the
-	// run before FDA is asked for anything.
+	// Stored recalls are read outside the two feed requests, so a database failure fails
+	// the run instead of being blamed on a feed. These two are read before any request.
 	const storedAnnouncements = await readStoredFdaAnnouncementBatch(
 		cursor,
 		pageSize,
-		readStoredAnnouncements,
+		storedRecalls.readAnnouncements,
 	);
+	const unnumberedRecalls =
+		(await storedRecalls.readUnnumberedRecalls?.(
+			OPEN_FDA_UNNUMBERED_RECALL_LIMIT,
+		)) ?? [];
 	const [enforcementResult, announcementResult] = await Promise.allSettled([
 		fetchOpenFdaEnforcementAlertPage(
-			lastSuccessfulAt,
 			cursor,
 			pageSize,
 			apiKey,
+			unnumberedRecalls,
 		),
 		fetchFdaRecallAnnouncementPage(
 			lastSuccessfulAt,
@@ -1676,19 +1887,18 @@ export const fetchOpenFdaAlertPage = async (
 			.filter((value): value is string => Boolean(value))
 			.sort()
 			.at(-1) ?? null;
+	const enforcementAlerts = enforcementPage?.alerts ?? [];
+	const changedEnforcementAlerts = await keepChangedEnforcementAlerts(
+		enforcementAlerts,
+		storedRecalls.readEnforcementContentHashes,
+	);
 
 	return {
 		providerKey: "open-fda-food-enforcement",
-		alerts: [
-			...(enforcementPage?.alerts ?? []),
-			...(announcementPage?.alerts ?? []),
-		],
+		alerts: [...changedEnforcementAlerts, ...(announcementPage?.alerts ?? [])],
+		unchangedAlerts: enforcementAlerts.length - changedEnforcementAlerts.length,
 		nextCursor: {
-			...(enforcementPage?.nextCursor ?? {
-				startDate: cursor.startDate,
-				skip: cursor.skip,
-				openFdaEnforcementParserVersion: cursor.openFdaEnforcementParserVersion,
-			}),
+			...(enforcementPage?.nextCursor ?? openFdaEnforcementCursor(cursor)),
 			...(announcementPage?.nextCursor ?? {
 				fdaAnnouncementOffset: cursor.fdaAnnouncementOffset,
 				fdaAnnouncementCutoffDate: cursor.fdaAnnouncementCutoffDate,

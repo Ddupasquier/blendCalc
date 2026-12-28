@@ -112,6 +112,37 @@ export type StoredFdaRecallAnnouncementReader = (
 	limit: number,
 ) => Promise<StoredFdaRecallAnnouncement[]>;
 
+/** The content hash blendCalc holds for one stored openFDA enforcement record. */
+export type StoredOpenFdaEnforcementRecord = {
+	external_alert_id: string;
+	current_content_hash: string;
+};
+
+/**
+ * A stored, still-open openFDA recall that FDA published before giving it a recall
+ * number, so it is stored under FDA's event number. `normalizedAlert` is what the
+ * stored recall currently says.
+ */
+export type StoredUnnumberedOpenFdaRecall = {
+	externalAlertId: string;
+	eventId: string;
+	normalizedAlert: NormalizedOfficialSafetyAlert;
+};
+
+/** What a run reads back from blendCalc's stored FDA recalls. Each reader is optional. */
+export type StoredFdaRecallReaders = {
+	/** Stored announcements, read again after the announcement reader changes. */
+	readAnnouncements?: StoredFdaRecallAnnouncementReader;
+	/** The stored content hash of each named enforcement record that is stored. */
+	readEnforcementContentHashes?: (
+		externalAlertIds: string[],
+	) => Promise<StoredOpenFdaEnforcementRecord[]>;
+	/** Up to `limit` of the newest stored open recalls that still have no recall number. */
+	readUnnumberedRecalls?: (
+		limit: number,
+	) => Promise<StoredUnnumberedOpenFdaRecall[]>;
+};
+
 export type CatalogSafetyMatchCandidate = {
 	id: string;
 	barcode: string;
@@ -152,6 +183,11 @@ export type SafetyAlertPage = {
 		normalizedAlert: NormalizedOfficialSafetyAlert;
 		contentHash: string;
 	}>;
+	/**
+	 * Records the source returned whose stored copy already says the same. They are
+	 * observed but never written again, so they are not among `alerts`.
+	 */
+	unchangedAlerts?: number;
 	nextCursor: JsonObject;
 	sourceUpdatedAt: string | null;
 	sourceErrors?: Array<

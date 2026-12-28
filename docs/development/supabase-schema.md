@@ -2499,6 +2499,13 @@ Important behavior:
   answers records the check time in `cursor_value.feedLastSuccessfulAt`, and a failed
   feed keeps its earlier time. The source cursor itself counts as successful when
   either feed answers.
+- The FDA cursor records the openFDA enforcement data its stored records were last
+  compared with: `cursor_value.openFdaEnforcementDatasetDate` (the date openFDA
+  published it), `openFdaEnforcementRecordCount` (how many records it held) and
+  `openFdaEnforcementComparedAt` (when that comparison finished). While a comparison is
+  under way, `skip` is its next page and `hasMore` keeps the source due for the next
+  run. A compared record whose stored copy already says the same adds to the run's
+  `safety_alerts_observed` and writes nothing.
 - Closing an official alert supersedes active and pending matches. Exact or confirmed
   active matches enqueue one notification per affected user and remain visible on the
   user's current catalog-backed food.
