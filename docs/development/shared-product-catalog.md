@@ -880,6 +880,20 @@ is deliberately conservative:
   the current package instead of claiming every package is affected; and
 - a closed official notice supersedes current matches without deleting its history.
 
+An exact match does not depend on which was stored first. The monitor matches a notice
+against the catalog when it stores or changes the notice, and the database matches a
+product against the active notices when the product joins the catalog, becomes active
+again, or changes its barcode. An exact match ends when its product is retired or no
+longer carries a barcode the notice lists, and returns if it applies again. A strong
+identity match is still proposed only when the monitor stores or changes a notice, so a
+product added later is not checked that way until the notice next changes.
+
+One in-app notification is queued for each person who holds a matched product in the
+Fridge or Shopping List, once for each notice: when the match becomes visible, or when
+they save a product that is already matched. It is never queued again, including after
+it was read or after the product was removed and saved again. No screen, email or push
+reads these queued records; a person sees a recall as the notice on the food itself.
+
 An official notice does not modify the product record or imply that products without a
 match are safe. Active exact identifiers are checked independently during barcode lookup,
 so a user can receive an attributed official warning even when no catalog or provider

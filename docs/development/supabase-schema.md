@@ -2506,9 +2506,20 @@ Important behavior:
   under way, `skip` is its next page and `hasMore` keeps the source due for the next
   run. A compared record whose stored copy already says the same adds to the run's
   `safety_alerts_observed` and writes nothing.
+- A shared product is also matched when it is added, when its status changes and when
+  its barcode changes: the `match_changed_shared_product_food_safety_alerts` trigger
+  writes the exact match that `record_official_food_safety_alert` writes for the
+  products present when an alert is recorded, so the order in which an alert and a
+  product are stored does not matter. An exact match is superseded when its product is
+  retired or no longer carries a barcode the alert lists, and becomes active again when
+  it applies again. Probable matches are still proposed only while an alert is recorded.
 - Closing an official alert supersedes active and pending matches. Exact or confirmed
   active matches enqueue one notification per affected user and remain visible on the
-  user's current catalog-backed food.
+  user's current catalog-backed food. The notification is queued when the match becomes
+  visible, for the people whose list items are linked to the product, and when a list
+  item is linked to a product that already has a visible match
+  (`enqueue_linked_product_safety_alert_notifications`). The unique user, match and
+  channel key keeps it to one, read or not.
 - Direct browser reads of monitor, raw alert, identifier, match, revision, and snapshot
   tables are denied. Users may read only their own notification rows and may mark one
   as read through the owner-scoped function. Worker writes remain service-role-only;
@@ -2949,6 +2960,8 @@ category, or serving fields.
 | `claim_safety_alert_ingestion_sources`                 | Service-only bounded claim of due official recall feeds                                                                                                                                                                                                                                                        |
 | `complete_safety_alert_ingestion_source`               | Service-only success or retry scheduling for one recall source, timed from the minute its run claimed it so the next check falls due as a later hourly run starts                                                                                                                                              |
 | `record_official_food_safety_alert`                    | Service-only versioned alert upsert, identifier refresh, and conservative product matching                                                                                                                                                                                                                     |
+| `match_changed_shared_product_food_safety_alerts`      | Trigger helper that matches a shared product against active recalls by exact barcode when it is added or its status or barcode changes, through `match_shared_product_food_safety_alerts`, and supersedes exact matches that no longer hold                                                                    |
+| `enqueue_linked_product_safety_alert_notifications`    | Trigger helper that queues one recall notification per visible match, through `enqueue_product_safety_alert_notifications_for_user`, when a person's list item is linked to a shared product                                                                                                                   |
 | `request_catalog_monitor_run`                          | Requests the secret-authenticated monitor Edge Function through the configured Vault values                                                                                                                                                                                                                    |
 | `get_catalog_monitor_moderation_summary`               | Temporary compatibility wrapper for the previous combined monitor/review interface                                                                                                                                                                                                                             |
 | `review_official_food_safety_alert_match`              | Confirms or dismisses one probable recall match after an AAL2 permission check                                                                                                                                                                                                                                 |
