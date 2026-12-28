@@ -10,6 +10,6 @@ export const MODERNCRAFT_CONTACT_EMAIL = "contact@moderncraft.build";
 export const APP_LINKEDIN_URL = "https://www.linkedin.com/company/blendcalc/";
 export const APP_DESCRIPTION =
 	"Calculate recipe nutrition without an account: search for foods or type in a label and see the whole recipe and each serving. Sign in to save recipes.";
-export const APP_SOCIAL_PREVIEW_URL = `${APP_PRODUCTION_ORIGIN}/social-preview.png?v=20260831`;
+export const APP_SOCIAL_PREVIEW_URL = `${APP_PRODUCTION_ORIGIN}/social-preview.png?v=20261227`;
 export const APP_SOCIAL_PREVIEW_ALT = `${APP_NAME} preview for food organization, nutrition, recalls, allergens, dietary details, and recipes`;
 export const APP_USER_AGENT = `${APP_NAME}/${APP_VERSION} (${APP_CONTACT_EMAIL})`;

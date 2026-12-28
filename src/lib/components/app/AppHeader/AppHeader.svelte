@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
-	import BrandCup from "$lib/assets/icons/BrandCup/BrandCup.svelte";
+	import BrandMark from "$lib/assets/icons/BrandMark/BrandMark.svelte";
 	import Info from "$lib/assets/icons/Info/Info.svelte";
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import RoundedActionLink from "$lib/components/common/buttons/RoundedActionLink/RoundedActionLink.svelte";
@@ -93,10 +93,11 @@
 				? `Open ${APP_NAME} home`
 				: `Open ${APP_NAME} ingredients`}
 		>
-			<span class="app-header__mark" aria-hidden="true">
-				<BrandCup size={22} />
-			</span>
-			<span class="app-header__title">{APP_NAME}</span>
+			<!-- The logo is the wordmark's first letter; the link's label gives the full name. -->
+			<span class="app-header__title" aria-hidden="true"
+				><span class="app-header__mark"><BrandMark size={22} /></span
+				>{APP_NAME.slice(1)}</span
+			>
 		</a>
 
 		{#if guest}

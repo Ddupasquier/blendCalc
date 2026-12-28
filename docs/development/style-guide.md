@@ -736,7 +736,7 @@ palette from the social preview and light theme (`#1a1a2e` ink, `#626779` muted 
 `#2d7143` accent text on an `#e8f5ee` accent surface, a white panel over the
 `#f8f8fb` to `#eef6f1` gradient) and the display, interface and data font stacks from
 the typography tokens, so it reads the same from every theme and keeps WCAG AA contrast
-on its panel. Branding stays subtle: one cup and wordmark at the top, attribution and
+on its panel. Branding stays subtle: one logo and wordmark at the top, attribution and
 the readable link in the footer. Overflow is always visible as an ellipsis or a
 `+ N more` row, never silently dropped content. `recipeStoryImageLayout.ts` owns the
 geometry and text fitting; change the image there, not in the canvas renderer.
