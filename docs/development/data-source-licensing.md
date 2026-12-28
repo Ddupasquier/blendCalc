@@ -254,9 +254,14 @@ catalog or public blendCalcAPI source.
 - `product_data_sources.open-fda-food-enforcement` records both official FDA channels,
   FDA attribution, terms, the policy review date, and the medical-decision disclaimer
   requirement.
-- The scheduled server worker retrieves bounded enforcement pages with an optional
-  `OPENFDA_API_KEY`, and reads the recall pages that FDA's food safety recall RSS feed
-  links in bounded recent batches. FDA's recall table refuses hosted servers, so it is
+- The scheduled server worker asks openFDA which enforcement data it holds with one
+  single-record request a run. When that data is new, and at least weekly, it compares
+  every record since January 1, 2020 with its stored copy, one page of at most 1,000
+  records a run, and writes only the records that changed. A comparison is about 25
+  requests, against openFDA's limit of 1,000 a day without a key; `OPENFDA_API_KEY` is
+  optional. [Official Recall Matching](shared-product-catalog.md#official-recall-matching)
+  owns the comparison. The worker also reads the recall pages that FDA's food safety
+  recall RSS feed links in bounded recent batches. FDA's recall table refuses hosted servers, so it is
   not used. Conditional ETag and last-modified requests avoid downloading an unchanged
   feed. When FDA.gov denies Supabase Edge network traffic, the worker uses a protected
   blendCalc app-server relay that is restricted to the fixed FDA recall feed and FDA
