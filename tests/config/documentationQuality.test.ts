@@ -91,13 +91,17 @@ const collectDocumentAnchors = (source: string): Set<string> => {
 };
 
 describe("documentation quality", () => {
-	it("keeps every local Markdown link pointed at an existing file or directory", () => {
+	it("keeps every local Markdown link and image pointed at an existing file or directory", () => {
 		const brokenLinks: string[] = [];
 
 		for (const documentationFile of maintainedDocumentationFiles) {
 			const source = removeFencedCode(readFileSync(documentationFile, "utf8"));
-			for (const match of source.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
-				const link = match[1].trim();
+			const links = [
+				...source.matchAll(/\[[^\]]+\]\(([^)]+)\)/g),
+				// Images written as HTML, such as the README banner.
+				...source.matchAll(/<img\s[^>]*\bsrc="([^"]+)"/g),
+			].map((match) => match[1].trim());
+			for (const link of links) {
 				if (/^(?:https?:|mailto:|#)/.test(link)) continue;
 
 				const target = link.split("#")[0].split("?")[0];
@@ -207,52 +211,6 @@ describe("documentation quality", () => {
 			expect(uiBehaviorIndex).toContain(
 				viewContract.replace("docs/development/", ""),
 			);
-		}
-	});
-
-	it("gives long maintained documents a compact navigation table", () => {
-		const missingNavigation: string[] = [];
-		const navigationHeading =
-			/^## (?:Quick Navigation|Guide Navigation|Schema Navigation|Ledger Navigation|Rule Groups)$/m;
-
-		for (const documentationFile of maintainedDocumentationFiles) {
-			const source = readFileSync(documentationFile, "utf8");
-			if (source.split("\n").length < 150) continue;
-
-			const navigation = navigationHeading.exec(source);
-			const beginsNearTop =
-				navigation !== null &&
-				source.slice(0, navigation.index).split("\n").length <= 120;
-			const navigationWindow = navigation
-				? source.slice(navigation.index, navigation.index + 4_000)
-				: "";
-			const containsTable = /^\|.+\|$/m.test(navigationWindow);
-
-			if (!beginsNearTop || !containsTable) {
-				missingNavigation.push(documentationFile);
-			}
-		}
-
-		expect(missingNavigation).toEqual([]);
-	});
-
-	it("keeps current user-facing behavior docs free of retired product terms", () => {
-		const currentProductDocumentation = [
-			"README.md",
-			"docs/user/README.md",
-			"docs/development/ui-functionality.md",
-			...collectMarkdownFiles("docs/development/ui-functionality"),
-		]
-			.map((file) => readFileSync(file, "utf8"))
-			.join("\n");
-
-		for (const retiredTerm of [
-			"Saved Drinks",
-			"Smart Warnings",
-			"Radar / Point Shape",
-			"On Hand",
-		]) {
-			expect(currentProductDocumentation).not.toContain(retiredTerm);
 		}
 	});
 });

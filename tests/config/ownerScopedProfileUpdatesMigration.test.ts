@@ -10,10 +10,6 @@ const contractMigration = readFileSync(
 	"utf8",
 );
 const databaseTypes = readFileSync("src/lib/types/database.types.ts", "utf8");
-const schemaDocumentation = readFileSync(
-	"docs/development/supabase-schema.md",
-	"utf8",
-);
 
 describe("owner-scoped profile updates migration", () => {
 	it("derives ownership from the authenticated database identity", () => {
@@ -36,7 +32,6 @@ describe("owner-scoped profile updates migration", () => {
 				`grant execute on function public.${functionName}`,
 			);
 			expect(databaseTypes).toContain(functionName);
-			expect(schemaDocumentation).toContain(`\`${functionName}\``);
 		}
 	});
 

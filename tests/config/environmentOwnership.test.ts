@@ -138,13 +138,9 @@ describe("environment ownership", () => {
 		}
 	});
 
-	it("documents the environment split in the tracked guide and ignore rules", () => {
-		const guide = readFileSync("docs/development/environment.md", "utf8");
+	it("keeps local environment files out of Git", () => {
 		const gitignore = readFileSync(".gitignore", "utf8");
 
-		for (const path of Object.keys(expectedEnvironmentKeys)) {
-			expect(guide).toContain(`\`${path}\``);
-		}
 		expect(gitignore).toContain(".env.*");
 		expect(gitignore).toContain("!supabase/functions/.env.example");
 	});

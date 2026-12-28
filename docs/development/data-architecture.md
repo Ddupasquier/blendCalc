@@ -94,6 +94,15 @@ but blendCalcAPI v1 omits held output. No hold path deletes revision or evidence
 
 Fridge, Mix, and Saved follow this flow. They must not start their first durable-data
 read from `onMount` or display a browser-storage mirror while Supabase is unavailable.
+Server rendering never schedules browser or provider fetches: route data comes from
+`load` functions or server actions, and client-only lookups run from `onMount`, user
+events or `browser`-guarded code.
+
+Repositories select named columns, batch related reads and storage signing instead of
+making N+1 requests, and run variable-size batches with bounded concurrency. Request
+identity comes from `getClaims()` in `verifiedAuthUser.server.ts`; account-block checks
+stay immediate and database-backed, and no authorization or security decision is cached
+in a way that delays enforcement.
 
 The same server-loaded application reference catalog owns fallback food symbols and
 their reviewed resolution rules. Category rules select a broad symbol family; name
@@ -411,6 +420,16 @@ Three external-source records serve different purposes:
 
 Coverage never becomes evidence. Provider errors do not create coverage, expired
 coverage cannot suppress a lookup, and a later provider update remains discoverable.
+
+Barcode providers go through `barcodeCandidateLookup.ts`: the normal package code comes
+before padded GTIN forms, candidates are requested one at a time, and probing stops at
+the first exact usable match, provider error or rate limit. Equivalent forms are never
+requested in parallel, and a detail record is fetched only after an exact search match.
+Identical in-flight requests share one call. Metrics count logical lookups separately
+from actual calls and cache hits; a controlled benchmark above 2.5 calls per lookup
+needs investigation before that source expands. Seed and audit scripts back off on
+server errors, wait or stop on repeated 429 and 503 responses, and report partial
+coverage instead of claiming a complete run.
 
 ### Current Cache Layers
 
@@ -923,6 +942,14 @@ live outside the public schema so database helpers do not silently expand the Da
 
 ## Module Boundaries
 
+- `src/lib/server/http/externalRequest.server.ts`: the one outbound request boundary.
+  Every request has a finite timeout. Only `GET`, `HEAD`, a request its caller marks
+  safe to repeat (such as a `POST` that only reads) or a write carrying an idempotency
+  key retries, a bounded number of times, honoring `Retry-After`; an interactive request
+  never waits out a long rate-limit window.
+- `src/lib/server/runtime/backgroundTask.server.ts`: hands noncritical metrics and cache
+  writes to the platform's `waitUntil` so they do not extend the response, with an
+  awaited fallback where the runtime lacks it.
 - `src/lib/server/ocr/createOwnedTesseractWorker.server.ts`: owns the server and
   image-backfill OCR engine lifetime. Tesseract runs inside a terminable host thread
   so language/startup failures cannot throw into the application or leave an
