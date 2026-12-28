@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+	hasModalDialogInFront,
 	manageDialogFocus,
 	trapDialogFocus,
 } from "$lib/utils/accessibility/dialogFocus";
@@ -260,6 +261,19 @@ describe("dialog focus management", () => {
 		renameDialog.dialog.remove();
 		await settleFocusRestoration();
 		expect(launcher).toHaveFocus();
+	});
+
+	it("puts a modal dialog opened inside another in front until it starts closing", () => {
+		const panel = createModalDialog("dialog", "Close panel");
+		const share = createModalDialog("dialog", "Close share");
+		panel.dialog.append(share.dialog);
+		document.body.append(panel.dialog);
+		expect(hasModalDialogInFront(panel.dialog)).toBe(true);
+		expect(hasModalDialogInFront(share.dialog)).toBe(false);
+
+		const stopShareFocus = manageDialogFocus(share.dialog);
+		stopShareFocus();
+		expect(hasModalDialogInFront(panel.dialog)).toBe(false);
 	});
 
 	it("moves focus into the open modal dialog instead of a return target behind it", async () => {

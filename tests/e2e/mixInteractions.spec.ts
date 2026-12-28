@@ -91,7 +91,7 @@ const openMixSection = async (
 	return section;
 };
 
-const openSavedRecipeCard = async (
+const findSavedRecipeCard = async (
 	page: import("@playwright/test").Page,
 	recipeName: string,
 ) => {
@@ -99,18 +99,6 @@ const openSavedRecipeCard = async (
 		.locator(".saved-recipe-card")
 		.filter({ has: page.getByText(recipeName, { exact: true }) });
 	await expect(card).toHaveCount(1);
-	const details = card.locator(":scope > details");
-	if ((await details.getAttribute("open")) === null) {
-		await details.locator(":scope > summary").click();
-	}
-	await expect(details).toHaveAttribute("open", "");
-	await details.evaluate(async (element) => {
-		await Promise.all(
-			element
-				.getAnimations({ subtree: true })
-				.map((animation) => animation.finished.catch(() => undefined)),
-		);
-	});
 	return card;
 };
 
@@ -186,7 +174,7 @@ const loadSavedRecipe = async (
 ) => {
 	await page.goto("/saved");
 	await waitForAppReady(page);
-	await openSavedRecipeCard(page, recipeName);
+	await findSavedRecipeCard(page, recipeName);
 	await openSavedRecipeInMix(page, recipeName);
 	await expect(page).toHaveURL(/\/mix$/);
 	await expect(page.locator(".mix-header")).toContainText(recipeName);
@@ -3905,7 +3893,7 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 
 		await page.goto("/saved");
 		await waitForAppReady(page);
-		let savedCard = await openSavedRecipeCard(page, recipePrefix);
+		let savedCard = await findSavedRecipeCard(page, recipePrefix);
 		await openSavedRecipeInMix(page, recipePrefix);
 		await expect(page).toHaveURL(/\/mix$/);
 		await expect(page.locator(".mix-header")).toContainText(recipePrefix);
@@ -3961,10 +3949,10 @@ test("Mix recipes save once, reject duplicate names, and preserve overwrite and 
 		).toHaveValue("60");
 		await page.goto("/saved");
 		await waitForAppReady(page);
-		savedCard = await openSavedRecipeCard(page, recipePrefix);
+		savedCard = await findSavedRecipeCard(page, recipePrefix);
 		await expect(savedCard).toBeVisible();
 		await expect(
-			await openSavedRecipeCard(page, copiedRecipeName),
+			await findSavedRecipeCard(page, copiedRecipeName),
 		).toBeVisible();
 	} finally {
 		await deleteLocalQaSavedRecipesByNamePrefix(

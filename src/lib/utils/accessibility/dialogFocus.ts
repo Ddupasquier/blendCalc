@@ -57,6 +57,13 @@ const getFrontModalDialog = (ownerDocument: Document) =>
 		.filter((dialog) => !closingDialogs.has(dialog))
 		.at(-1) ?? null;
 
+/** Whether another open modal dialog sits in front of this one, such as a sheet
+ * opened from inside it. */
+export const hasModalDialogInFront = (dialog: HTMLElement) => {
+	const frontModalDialog = getFrontModalDialog(dialog.ownerDocument);
+	return frontModalDialog !== null && frontModalDialog !== dialog;
+};
+
 export const manageDialogFocus = (
 	dialog: HTMLElement,
 	returnTargetOverride?: DialogReturnFocusTarget,

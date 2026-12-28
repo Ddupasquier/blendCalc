@@ -579,7 +579,8 @@ Overlay rules:
 - Leaving and returning to the browser window does not close the overlay or clear form
   state.
 - Backdrop dismissal requires an intentional press that begins and ends on the backdrop;
-  Escape is supported where a keyboard exists.
+  Escape is supported where a keyboard exists. When sheets are stacked, Escape closes
+  only the one in front, even when focus has left every sheet.
 - Modal focus moves inside, remains trapped, and returns to the opening control. When
   that control is gone, focus returns to the nearest remaining control in the same flow.
   A dialog opened from inside another sheet, such as Rename from an ingredient's
@@ -588,7 +589,11 @@ Overlay rules:
   or moves to, that modal. `ConfirmationDialog` requires an explicit return target
   because Safari and WebKit focus a clicked button's container rather than the button.
 - Bottom sheets use `BottomSheet`; right-side full-content views use `RightSheet`;
-  focused modal questions use the dialog primitives.
+  focused modal questions use the dialog primitives. A details panel for one item of a
+  list stays beside that list on desktop: `BottomSheet` with `desktopSidePanel` docks it
+  at the right edge as a full-height panel from the desktop breakpoint up, without its
+  handle, and keeps the ordinary bottom sheet below it. A bottom sheet opened from
+  inside that panel docks in the same place and covers it until it closes.
 - A bottom sheet has one visible title. Do not repeat that title as a body heading,
   fieldset legend, or action-group heading. Keep the semantic label available to
   assistive technology through a visually hidden label when the enclosed control still
@@ -650,7 +655,7 @@ Overlay rules:
 The shared `FavoriteButton` owns Favorite/Remove favorite labels, `aria-pressed`, and
 the existing bounded mutation, rollback, and retry behavior. Food cards place its
 labeled action inside the meaningful `…` menu; Food check details keep the compact
-outlined/filled star, and expanded Saved recipe cards use the labelled Favorite
+outlined/filled star, and the Saved recipe Details panel uses the labelled Favorite
 action. Favorite actions remain independent
 of preview, selection, list movement, sharing, and publication. A bright gold media ring
 supplements confirmed food-favorite state; it never replaces an accessible action or
@@ -717,15 +722,23 @@ there; keep task-specific grid tracks and action arrangement with the owning car
 
 ### Recipe Library Cards
 
-`SavedRecipeCard` uses the shared disclosure and controls rather than the ingredient
-media frame. Its title can wrap. The disclosure summary leads the card whether it is
-open or closed: ingredient/serving counts, status pills and a labeled Goal match when
-supported. A compact soft Open recipe action stays visible below the disclosure at the
-card's end edge. The expanded body holds the saved date, ingredient/goal details and
-labelled Favorite, Share and Delete actions with their icons; Delete's confirming step
-uses the danger role. Goal pills stay neutral unless the goal is met. Share opens the
-shared bottom sheet with the text and Story image actions rather than a feature-local
-menu. Do not place its primary action inside the disclosure summary.
+`SavedRecipeCard` is a fixed-size summary on the panel surface rather than the
+ingredient media frame, and it never expands. Its title can wrap beside the calorie
+pill. Below sit the muted `meta-line` counts, the status pills, a decorative row of
+category symbols with a `+N` count, and a footer separated by a subtle rule that holds
+a quiet `Details` action and a soft `Open recipe` action. Cards stretch to the tallest
+card in their grid row, with the footer pinned to the bottom edge.
+
+`SavedRecipeDetailsSheet` is a `BottomSheet` with `desktopSidePanel`, so it docks at
+the right edge on desktop and stays a bottom sheet with its handle below the desktop
+breakpoint. It holds the saved date, the status pills, the recall notice, the full
+ingredient list with category symbols, eyebrow-labelled Ingredients and Goals sections
+and a sticky footer: the primary `Open recipe` action at full width above labelled
+Favorite, Share and Delete actions with their icons in equal columns. Delete's
+confirming step uses the danger role. Goal pills stay neutral unless the goal is met.
+Share opens the shared bottom sheet with the text and Story image actions rather than
+a feature-local menu; like the recall notice, it docks in the panel's place on
+desktop.
 [Saved Recipes](ui-functionality/saved-recipes.md#recipe-cards) owns the loading,
 confirmation and recipe-state behavior.
 
@@ -1115,8 +1128,8 @@ Only create the SCSS or type file when the component needs it.
 - [`src/styles/_patterns.scss`](../../src/styles/_patterns.scss) owns looks shared by
   independent components, as named mixins: `help-text`, `eyebrow`, `truncate`,
   `empty-note`, `fact-value`, `visually-hidden`, `quantity-input`, `split-row`,
-  `wrap-row`, `stack`, `plain-list` and `soft-card`. A sheet states what an element is with
-  `@include patterns.<name>` and adds only what is particular to it.
+  `wrap-row`, `meta-line`, `stack`, `plain-list` and `soft-card`. A sheet states what
+  an element is with `@include patterns.<name>` and adds only what is particular to it.
 - Quiet supporting text has one look, `help-text`: muted, `$app-font-size-sm`, medium
   weight, `$app-line-height-ui`. Small uppercase labels have one look, `eyebrow`: muted,
   `$app-font-size-xs`, bold, `$app-letter-spacing-label`. Do not write either out by

@@ -41,20 +41,23 @@ describe("Saved view architecture", () => {
 			"src/lib/components/saved/SavedRecipeCard/SavedRecipeCard.svelte",
 			"utf8",
 		);
+		const details = readFileSync(
+			"src/lib/components/saved/SavedRecipeDetailsSheet/SavedRecipeDetailsSheet.svelte",
+			"utf8",
+		);
 		const goals = readFileSync(
 			"src/lib/components/saved/SavedRecipeGoalPills/SavedRecipeGoalPills.svelte",
 			"utf8",
 		);
-		const ingredients = readFileSync(
-			"src/lib/components/saved/SavedRecipeIngredientPills/SavedRecipeIngredientPills.svelte",
-			"utf8",
-		);
 
 		expect(card).toContain("<MetadataPill");
-		expect(card).toContain("<SavedRecipeExportAction");
-		expect(card).toContain('presentation="labelled"');
+		expect(card).toContain("<SavedRecipeIngredients");
+		expect(details).toContain("<BottomSheet");
+		expect(details).toContain("desktopSidePanel");
+		expect(details).toContain("<SavedRecipeExportAction");
+		expect(details).toContain('presentation="labelled"');
+		expect(details).toContain("<SavedRecipeIngredients");
 		expect(goals).toContain("<MetadataPill");
-		expect(ingredients).toContain("<MetadataPill");
 	});
 
 	it("keeps the compact filter trigger from shrinking the search field", () => {

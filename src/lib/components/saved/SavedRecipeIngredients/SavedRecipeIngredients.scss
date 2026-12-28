@@ -1,0 +1,48 @@
+@use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
+
+/* The card preview and the panel list show the same symbol at one size.*/
+$saved-ingredient-symbol-size: 1.5rem;
+
+.saved-recipe-ingredients__symbol {
+	display: grid;
+	flex: 0 0 $saved-ingredient-symbol-size;
+	width: $saved-ingredient-symbol-size;
+	height: $saved-ingredient-symbol-size;
+	place-items: center;
+	overflow: hidden;
+}
+
+.saved-recipe-ingredients__preview {
+	@include patterns.wrap-row($gap: $app-gap-xs);
+	margin: 0;
+}
+
+.saved-recipe-ingredients__remaining {
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-xs;
+	font-weight: $app-font-weight-bold;
+}
+
+.saved-recipe-ingredients__list {
+	@include patterns.plain-list($gap: $app-gap-sm);
+}
+
+.saved-recipe-ingredients__list li {
+	display: flex;
+	align-items: flex-start;
+	gap: $app-gap-sm;
+	min-width: 0;
+}
+
+/* A one-line name centers on its symbol; a longer one wraps below its first line.*/
+.saved-recipe-ingredients__name {
+	@include patterns.wrap-row($gap: $app-gap-xs);
+	min-width: 0;
+	min-height: $saved-ingredient-symbol-size;
+	color: $app-shell-text-primary;
+	font-size: $app-font-size-sm;
+	font-weight: $app-font-weight-semibold;
+	line-height: $app-line-height-ui;
+	overflow-wrap: anywhere;
+}

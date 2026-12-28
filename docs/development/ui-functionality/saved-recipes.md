@@ -1,6 +1,7 @@
 # Saved Recipes
 
-Routes: `/saved`, `/saved/sort` and `/saved/recipes/{recipeId}/recall-notice`
+Routes: `/saved`, `/saved/sort`, `/saved/recipes/{recipeId}` and
+`/saved/recipes/{recipeId}/recall-notice`
 
 Saved Recipes lets users find, inspect, load, share, and remove reusable food
 combinations.
@@ -10,7 +11,7 @@ combinations.
 | Flow                | Sections                                                                          |
 | ------------------- | --------------------------------------------------------------------------------- |
 | Find recipes        | [Collection Controls](#collection-controls)                                       |
-| Inspect and open    | [Recipe Cards](#recipe-cards)                                                     |
+| Inspect and open    | [Recipe Cards](#recipe-cards) and [Recipe Details](#recipe-details)               |
 | Share a recipe      | [Sharing And Copying](#sharing-and-copying)                                       |
 | Empty and favorites | [Empty And Loading States](#empty-and-loading-states) and [Favorites](#favorites) |
 
@@ -29,9 +30,12 @@ combinations.
 
 ## Recipe Cards
 
-Each recipe uses the shared animated collapse and starts closed.
+Recipes form an even grid of cards that never change size when used: one column below
+the desktop breakpoint, and on desktop as many equal columns as fit the shared desktop
+card width. Cards in a row share one height, and a short last row keeps the same card
+width.
 
-The summary leads the card whether it is open or closed. It shows:
+Each card shows:
 
 - recipe name;
 - total calories when supported by the saved data. Calories and goal percentages use the
@@ -44,35 +48,50 @@ The summary leads the card whether it is open or closed. It shows:
   `Recipes with active recalls` filter matches;
 - a warning pill naming each saved food setting the recipe's ingredients conflict with,
   whose accessible name lists the foods for each setting;
-- one explicitly labelled overall Goal match percentage built from every goal with nutrient evidence; deficits and overages both lower the result.
+- one explicitly labelled overall Goal match percentage built from every goal with nutrient evidence; deficits and overages both lower the result;
+- a preview of up to six ingredient category symbols, never product photos, followed by
+  `+N` for the rest. The preview is hidden from assistive technology because the
+  Details panel lists every ingredient by name.
 
-Below the disclosure, a compact soft Open recipe action stays visible at the card's end
-edge, separate from the detail disclosure.
+The card's footer holds a quiet `Details` action and a soft `Open recipe` action.
+Favorite, Share and Delete live in the Details panel.
 
-The expanded body shows:
+## Recipe Details
 
-- the saved date;
+`Details` opens the recipe's panel at `/saved/recipes/{recipeId}` over the dimmed list:
+a full-height side panel at the right edge on desktop and the shared bottom sheet below
+the desktop breakpoint. A sheet opened from the panel, such as Share or the recall
+notice, takes the panel's place on desktop and rises over it on phones; closing it
+returns to the panel. It shows:
+
+- the ingredient and serving counts and the saved date;
+- the calorie and Goal match pills;
 - when any ingredient is in a current official recall, the same recall notice
   Ingredients shows (identical title and `View recall details` action, with the
   summary written for a recipe's ingredient) followed by the recalled ingredient
   names, before any food-settings summary. Its details action opens the shared
   official-notice sheet, listing every notice once, at
-  `/saved/recipes/{recipeId}/recall-notice`; dismissal and browser Back return to
-  `/saved` without resetting search, filter or sort, and the sheet closes when the
-  recipe is no longer listed with a recall;
+  `/saved/recipes/{recipeId}/recall-notice`; dismissal and browser Back return to the
+  panel, and the sheet closes when the recipe is no longer listed with a recall;
 - when ingredients conflict with saved food settings, the same
   `Conflicts with your food settings` summary Mix shows, grouped by setting with each
   food listed once;
-- up to eight compact ingredient pills using category symbols rather than product
-  photos;
-- pills packed into bounded rows so no label leaves the card;
-- a disclosure for the remaining ingredients instead of an inner scrolling list;
+- every ingredient by its full name beside its category symbol, with the Custom badge
+  on a private custom food;
 - every supported goal percentage in neutral pills, omitting nutrients with no
   reported or derived evidence rather than displaying zero; only a met goal keeps the
   success tone, because progress is not a warning;
-- labelled Favorite, Share and Delete actions with their icons. Favorite keeps its
-  visible word and shows its state through the filled star and pressed state. Delete
-  becomes a red Confirm step through the shared two-step confirmation.
+- a footer with the full-width `Open recipe` action above labelled Favorite, Share and
+  Delete actions with their icons. Favorite keeps its visible word and shows its state
+  through the filled star and pressed state. Delete becomes a red Confirm step through
+  the shared two-step confirmation.
+
+The close control, Escape and browser Back return to `/saved` without resetting search,
+filter or sort, and focus returns to the card's `Details` action. After a delete from
+the panel, focus moves to the next card's `Details` action, or the previous card's when
+the last card was removed. An address naming a recipe that is no longer listed closes
+the panel. Opening a recipe from the panel keeps it open behind the replacement
+decision, and an open failure appears in the panel as well as in the list.
 
 Recall state is the server's current evaluation of each saved ingredient's shared
 product or barcode against the synchronized official-alert data at load time, shared
@@ -103,7 +122,7 @@ two-step confirmation.
 
 ## Sharing And Copying
 
-The card's Share control opens the `Share recipe` bottom sheet, which names the
+The Details panel's Share control opens the `Share recipe` sheet, which names the
 recipe and offers two user-initiated deliveries:
 
 - **Share recipe text**, labelled **Copy recipe text** when the device has no share
@@ -151,7 +170,7 @@ bordered card. A filtered empty state clears the search; an empty library routes
 
 ## Favorites
 
-The expanded card's labelled Favorite action uses the shared outlined/filled star and
+The Details panel's labelled Favorite action uses the shared outlined/filled star and
 accessible pressed state. Favoriting is private and does not load, share or modify the
 recipe. The filter sheet's Show group offers Favorites right after All recipes, beside
 the warning/recall filters; one Show choice is active at a time. The server owns

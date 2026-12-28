@@ -26,6 +26,23 @@
 	text-transform: uppercase;
 }
 
+// A muted row of short facts, such as counts and a date, with a dot between them.
+@mixin meta-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: $app-gap-xs;
+	margin: 0;
+	color: $app-shell-text-muted;
+	font-size: $app-font-size-xs;
+	font-weight: $app-font-weight-semibold;
+
+	> * + *::before {
+		margin-right: $app-gap-xs;
+		content: "•";
+	}
+}
+
 // One line of text that ends in an ellipsis instead of wrapping.
 @mixin truncate {
 	min-width: 0;

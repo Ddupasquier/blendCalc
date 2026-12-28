@@ -15,6 +15,7 @@
 		comfortable = false,
 		desktopDialog = false,
 		compactDesktopDialog = false,
+		desktopSidePanel = false,
 		returnFocusTarget,
 		titleAccessory,
 		children,
@@ -33,6 +34,7 @@
 	{comfortable}
 	{desktopDialog}
 	{compactDesktopDialog}
+	{desktopSidePanel}
 	{returnFocusTarget}
 	{onClose}
 >
