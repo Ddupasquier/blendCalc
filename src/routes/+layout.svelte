@@ -15,6 +15,7 @@
 	import TutorialOverlay from "$lib/components/app/TutorialOverlay/TutorialOverlay.svelte";
 	import ThemeSynchronizer from "$lib/components/app/ThemeSynchronizer/ThemeSynchronizer.svelte";
 	import {
+		APP_FAVICON_URL,
 		APP_SOCIAL_PREVIEW_ALT,
 		APP_SOCIAL_PREVIEW_URL,
 	} from "$lib/config/brand";
@@ -278,8 +279,8 @@
 	<meta name="application-version" content={APP_VERSION} />
 	<meta name="application-build" content={APP_BUILD_VERSION} />
 	<meta name="robots" content={searchRobotsDirective} />
-	<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.ico" />
-	<link rel="shortcut icon" href="/favicon.ico" />
+	<link rel="icon" type="image/svg+xml" sizes="any" href={APP_FAVICON_URL} />
+	<link rel="shortcut icon" href={APP_FAVICON_URL} />
 	{#if canonicalUrl}
 		<link rel="canonical" href={canonicalUrl} />
 	{/if}

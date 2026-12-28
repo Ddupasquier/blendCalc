@@ -17,6 +17,8 @@ on:
       - "tests/config/documentation*.test.ts"
       - "tests/e2e/documentation/**"
       - "src/lib/assets/favicon.svg"
+      - "docs/assets/brand-kit/1-logo/tile/blendCalc-tile-green.svg"
+      - "docs/assets/brand-kit/2-small-sizes/blendCalc-small-mark-on-*.svg"
       - "package*.json"
       - ".nvmrc"
   pull_request:
@@ -29,6 +31,8 @@ on:
       - "tests/config/documentation*.test.ts"
       - "tests/e2e/documentation/**"
       - "src/lib/assets/favicon.svg"
+      - "docs/assets/brand-kit/1-logo/tile/blendCalc-tile-green.svg"
+      - "docs/assets/brand-kit/2-small-sizes/blendCalc-small-mark-on-*.svg"
       - "package*.json"
       - ".nvmrc"
   workflow_dispatch:

@@ -5,6 +5,7 @@
  * Never reads environment values, private workspace content or application data.
  */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
 	copyFileSync,
 	existsSync,
@@ -93,6 +94,11 @@ export function buildDocumentation({
 		cwd: repositoryRoot,
 		encoding: "utf8",
 	}).trim();
+	// A changed icon gets a new address, so browsers replace their cached favicon.
+	const faviconVersion = createHash("sha256")
+		.update(readFileSync(resolve(repositoryRoot, "src/lib/assets/favicon.svg")))
+		.digest("hex")
+		.slice(0, 8);
 	/** @type {Map<string, Set<string>>} */
 	const omittedFragments = new Map();
 	const documents = documentationPages.map((page) => {
@@ -159,6 +165,7 @@ export function buildDocumentation({
 			sections: documentationSections,
 			version,
 			base,
+			faviconVersion,
 			content: rendered.html,
 			headings: rendered.headings,
 		});
@@ -349,15 +356,15 @@ export function buildDocumentation({
 			["config/documentation/theme.js", "theme.js"],
 			["src/lib/assets/favicon.svg", "favicon.svg"],
 			[
-				"config/documentation/brand/blendCalc-small-mark-on-light.svg",
+				"docs/assets/brand-kit/2-small-sizes/blendCalc-small-mark-on-light.svg",
 				"blendCalc-small-mark-on-light.svg",
 			],
 			[
-				"config/documentation/brand/blendCalc-small-mark-on-dark.svg",
+				"docs/assets/brand-kit/2-small-sizes/blendCalc-small-mark-on-dark.svg",
 				"blendCalc-small-mark-on-dark.svg",
 			],
 			[
-				"config/documentation/brand/blendCalc-tile-green.svg",
+				"docs/assets/brand-kit/1-logo/tile/blendCalc-tile-green.svg",
 				"blendCalc-tile-green.svg",
 			],
 			["static/api/v1/openapi.json", "openapi.json"],

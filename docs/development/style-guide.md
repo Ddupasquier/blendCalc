@@ -94,10 +94,18 @@ letter of the name, so the wordmark reads as one word: the logo, then `lendCalc`
   "b") on dark ones. `BrandMark` takes the surrounding text color for its "b"; the leaf
   keeps its own colors and navy outline in both themes.
 - Brand colors are green `#56AD7B`, navy `#1A1A2E`, cream `#F5F2EB` and pink `#F7A6A1`.
-- Copy kit files unchanged. Do not redraw, recolor or regenerate the logo, and do not add
-  shadows to the splat artwork. `src/lib/assets/favicon.svg` is the kit's web favicon
-  (`3-app-icons/web/favicon.svg`) byte for byte, and the native app icons come from
-  the kit's `3-app-icons` files.
+- The whole kit is stored unchanged in `docs/assets/brand-kit/`, including files nothing
+  uses yet. Take kit files from there and copy them unchanged. Do not redraw, recolor or
+  regenerate the logo, and do not add shadows to the splat artwork.
+- The README banner and the documentation site read their files from the stored kit.
+  Files that must live elsewhere are byte-for-byte copies: `src/lib/assets/favicon.svg`
+  is the kit's web favicon (`3-app-icons/web/favicon.svg`), and the native app icons
+  come from the kit's `3-app-icons` files. `tests/config/brandKit.test.ts` keeps each
+  copy equal to its kit file.
+- The favicon's address, `APP_FAVICON_URL`, ends in a version: the first eight
+  characters of the icon's SHA-256. A changed icon therefore gets a new address, and
+  browsers fetch it instead of keeping their cached copy. The favicon test fails until
+  the version matches the icon.
 - The tagline is "Know your food." and the site is blendcalc.food. The site's own link
   preview is `static/social-preview.png`; the kit's link-preview image is for links to
   other places.
