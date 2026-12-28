@@ -198,6 +198,34 @@ describe("public static documentation", () => {
 				suggestion,
 			).toBe(true);
 	}, 30_000);
+	it("shows the logo as the name's first letter, from unchanged brand-kit files", () => {
+		buildDocumentation({ base: "/blendCalc/", output: temporaryOutput });
+		const home = new JSDOM(
+			readFileSync(join(temporaryOutput, "index.html"), "utf8"),
+		).window.document;
+		const brand = home.querySelector(".site-header .brand");
+		// The logo stands in for the "b", so the full word never sits beside it.
+		expect(brand?.querySelector(".brand-name")?.textContent).toBe("lendCalc");
+		expect(
+			[...(brand?.querySelectorAll("img.brand-mark") ?? [])].map((image) =>
+				image.getAttribute("src"),
+			),
+		).toEqual([
+			"/blendCalc/assets/blendCalc-small-mark-on-light.svg",
+			"/blendCalc/assets/blendCalc-small-mark-on-dark.svg",
+		]);
+		expect(home.querySelector(".logo-tile img")?.getAttribute("src")).toBe(
+			"/blendCalc/assets/blendCalc-tile-green.svg",
+		);
+		for (const name of [
+			"blendCalc-small-mark-on-light.svg",
+			"blendCalc-small-mark-on-dark.svg",
+			"blendCalc-tile-green.svg",
+		])
+			expect(readFileSync(join(temporaryOutput, "assets", name))).toEqual(
+				readFileSync(join("config/documentation/brand", name)),
+			);
+	}, 30_000);
 	it("builds every page, local link, source alias and section index beneath a Pages base", () => {
 		const result = buildDocumentation({
 			base: "/blendCalc/",

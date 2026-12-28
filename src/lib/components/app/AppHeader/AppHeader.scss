@@ -37,13 +37,14 @@
 	text-decoration: none;
 }
 
-.app-header__mark {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	flex: 0 0 auto;
-	font-size: $app-font-size-xl;
-	line-height: $app-line-height-tight;
+/* The logo stands in for the "b": its em sizes match the letters' height,
+   baseline and spacing, and the leaf lies over the "l".*/
+.app-header__mark :global(svg) {
+	position: relative;
+	width: 0.823em;
+	height: 0.823em;
+	margin-inline: -0.097em -0.165em;
+	vertical-align: -0.05em;
 }
 
 .app-header__title {
@@ -161,11 +162,6 @@
 
 	.app-header__brand {
 		gap: $app-gap-xs;
-	}
-
-	.app-header__mark :global(svg) {
-		width: $app-font-size-lg;
-		height: $app-font-size-lg;
 	}
 
 	.app-header__title {

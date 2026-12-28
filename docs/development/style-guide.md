@@ -40,7 +40,7 @@ changes; do not preserve competing generations of the same visual system.
 
 | Area                  | Sections                                                                                                                                                                     |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Foundations           | [Visual direction](#visual-direction), [color](#color-system), and [typography](#typography)                                                                                 |
+| Foundations           | [Visual direction](#visual-direction), [brand](#brand), [color](#color-system), and [typography](#typography)                                                                |
 | Layout                | [Spacing and layout](#spacing-and-layout), [borders and focus](#borders-focus-and-depth), and responsive rules                                                               |
 | Reusable UI           | [Component selection](#component-selection), [feedback](#feedback-and-user-facing-messages), [badges](#badges-and-privileged-actions), and [motion](#motion-and-interaction) |
 | Ingredients reference | [Ingredients page patterns](#ingredients-page-patterns), including cards, media, search, manual entry, and nutrition details                                                 |
@@ -78,6 +78,30 @@ token already owns the decision.
   wording, or internal validation terminology.
 - Preserve complete focus outlines and useful touch targets even when the visual control
   is compact.
+
+## Brand
+
+The blendCalc logo is the brand kit's stained-glass leaf "b". It replaces the first
+letter of the name, so the wordmark reads as one word: the logo, then `lendCalc`.
+
+- In app pages, draw the logo with `BrandMark` followed by `APP_NAME.slice(1)`, as the
+  header and the Story image do, never with an image file. Never place the logo beside
+  the full word `blendCalc`.
+- Keep the letter spacing even; the leaf may overlap the "l".
+- At 48 px and under, use the simplified leaf, which `BrandMark` and the favicon draw.
+  Larger artwork uses the kit's detailed leaf.
+- Kit files marked on-light (navy "b") go on light backgrounds and on-dark files (cream
+  "b") on dark ones. `BrandMark` takes the surrounding text color for its "b"; the leaf
+  keeps its own colors and navy outline in both themes.
+- Brand colors are green `#56AD7B`, navy `#1A1A2E`, cream `#F5F2EB` and pink `#F7A6A1`.
+- Copy kit files unchanged. Do not redraw, recolor or regenerate the logo, and do not add
+  shadows to the splat artwork. `src/lib/assets/favicon.svg` is the kit's web favicon
+  (`3-app-icons/web/favicon.svg`) byte for byte, and the native app icons come from
+  the kit's `3-app-icons` files.
+- The tagline is "Know your food." and the site is blendcalc.food. The site's own link
+  preview is `static/social-preview.png`; the kit's link-preview image is for links to
+  other places.
+- The smoothie cup is retired and does not return as the brand.
 
 ## Color System
 
@@ -749,9 +773,9 @@ palette from the social preview and light theme (`#1a1a2e` ink, `#626779` muted 
 `#2d7143` accent text on an `#e8f5ee` accent surface, a white panel over the
 `#f8f8fb` to `#eef6f1` gradient) and the display, interface and data font stacks from
 the typography tokens, so it reads the same from every theme and keeps WCAG AA contrast
-on its panel. Branding stays subtle: one cup and wordmark at the top, attribution and
-the readable link in the footer. Overflow is always visible as an ellipsis or a
-`+ N more` row, never silently dropped content. `recipeStoryImageLayout.ts` owns the
+on its panel. Branding stays subtle: the wordmark at the top, with the logo as its "b"
+(see [Brand](#brand)), then attribution and the readable link in the footer. Overflow
+is always visible as an ellipsis or a `+ N more` row, never silently dropped content. `recipeStoryImageLayout.ts` owns the
 geometry and text fitting; change the image there, not in the canvas renderer.
 
 ### Ingredient Card Media

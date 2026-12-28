@@ -1,5 +1,5 @@
 <script lang="ts">
-	import BrandCup from "$lib/assets/icons/BrandCup/BrandCup.svelte";
+	import BrandMark from "$lib/assets/icons/BrandMark/BrandMark.svelte";
 	import ShieldCheck from "$lib/assets/icons/ShieldCheck/ShieldCheck.svelte";
 	import Sliders from "$lib/assets/icons/Sliders/Sliders.svelte";
 	import User from "$lib/assets/icons/User/User.svelte";
@@ -193,7 +193,7 @@
 							actionRequiredCount={summary.pendingProductSubmissions ?? 0}
 							actionRequiredLabel="product submissions requiring review"
 						>
-							{#snippet icon()}<BrandCup />{/snippet}
+							{#snippet icon()}<BrandMark />{/snippet}
 						</ProfilePrivilegedToolLink>
 					{/if}
 					{#if canManageAccounts && hasActions(summary.pendingProfileImageReviews)}
@@ -259,7 +259,7 @@
 						label="Product submissions"
 						description={describeQueue(summary.pendingProductSubmissions)}
 					>
-						{#snippet icon()}<BrandCup />{/snippet}
+						{#snippet icon()}<BrandMark />{/snippet}
 					</ProfilePrivilegedToolLink>
 				{/if}
 				{#if canReviewProducts && !hasActions(summary.pendingCatalogReviewItems)}

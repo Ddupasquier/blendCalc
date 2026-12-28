@@ -91,8 +91,14 @@ branch does not send readers to a different version of a guide on `main`.
 - `scripts/generators/documentation/` owns the public build; the preview lives under
   `scripts/operations/documentation/`.
 
-The smoothie-cup favicon is reused directly. DM Sans and Plus Jakarta Sans are
-self-hosted from pinned font packages, including their license files. Every page
+The app's favicon is reused directly. `config/documentation/brand/` holds unchanged
+copies of brand-kit files: the header shows the small leaf mark as the "b" of
+"lendCalc", using the on-light or on-dark file to match the theme, and the home page
+shows the green logo tile. Follow the [brand rules](style-guide.md#brand) when changing
+either.
+
+DM Sans and Plus Jakarta Sans are self-hosted from pinned font packages, including
+their license files. Every page
 preloads both fonts, and they use `font-display: optional`: a font that arrives after
 the page has opened is not swapped in, because the reflowed text would move a linked
 section's heading out of view. On a slow first visit that page keeps the device's

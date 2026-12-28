@@ -121,9 +121,9 @@ function renderHero(base, guideRoute) {
 			</div>
 			<div class="hero-art" aria-hidden="true">
 				<div class="art-orbit"></div>
-				<div class="cup-tile">
+				<div class="logo-tile">
 					<img
-						src="${base}assets/favicon.svg"
+						src="${base}assets/blendCalc-tile-green.svg"
 						alt=""
 						width="160"
 						height="160"
@@ -333,12 +333,21 @@ export function renderSite({
 						class="brand"
 						href="${base}"
 						aria-label="BlendCalc documentation home"
-						><img
-							src="${base}assets/favicon.svg"
-							alt=""
-							width="32"
-							height="32"
-						/><span>blendCalc</span><span class="brand-docs">docs</span></a
+						><span class="brand-name"
+							><img
+								class="brand-mark brand-mark--on-light"
+								src="${base}assets/blendCalc-small-mark-on-light.svg"
+								alt=""
+								width="50"
+								height="50"
+							/><img
+								class="brand-mark brand-mark--on-dark"
+								src="${base}assets/blendCalc-small-mark-on-dark.svg"
+								alt=""
+								width="50"
+								height="50"
+							/>lendCalc</span
+						><span class="brand-docs">docs</span></a
 					>
 					<span
 						class="version"
