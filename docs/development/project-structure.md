@@ -393,6 +393,10 @@ the document that owns the subject and link to it from supporting documents; do 
 create a second rule set, schema map, provider ledger, API field map, command guide, or
 QA checklist.
 
+`docs/assets/` holds files that the README and documentation show.
+`docs/assets/brand-kit/` is the complete brand kit, stored unchanged; the
+[brand rules](style-guide.md#brand) say how to use it and which copies live elsewhere.
+
 Repository setup and the stable developer command surface remain in the root
 [`README.md`](../../README.md). Script execution and organization remain in
 [`scripts/README.md`](../../scripts/README.md). The audit method remains under

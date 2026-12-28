@@ -91,11 +91,11 @@ branch does not send readers to a different version of a guide on `main`.
 - `scripts/generators/documentation/` owns the public build; the preview lives under
   `scripts/operations/documentation/`.
 
-The app's favicon is reused directly. `config/documentation/brand/` holds unchanged
-copies of brand-kit files: the header shows the small leaf mark as the "b" of
-"lendCalc", using the on-light or on-dark file to match the theme, and the home page
-shows the green logo tile. Follow the [brand rules](style-guide.md#brand) when changing
-either.
+The app's favicon is reused directly. The build copies its other brand files straight
+from the stored kit in `docs/assets/brand-kit/`: the header shows the small leaf mark as
+the "b" of "lendCalc", using the on-light or on-dark file to match the theme, and the
+home page shows the green logo tile. Follow the [brand rules](style-guide.md#brand) when
+changing either.
 
 DM Sans and Plus Jakarta Sans are self-hosted from pinned font packages, including
 their license files. Every page
