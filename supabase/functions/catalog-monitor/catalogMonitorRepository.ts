@@ -14,7 +14,11 @@ import type {
 	SourcePolicyDocumentClaim,
 	SourcePolicyDocumentObservation,
 	StoredFdaRecallAnnouncement,
+	StoredOpenFdaEnforcementRecord,
+	StoredUnnumberedOpenFdaRecall,
 } from "./types.ts";
+
+const STORED_RECALL_LOOKUP_SIZE = 200;
 
 const requireData = <Value>(
 	response: { data: Value | null; error: { message: string } | null },
@@ -274,6 +278,88 @@ export class CatalogMonitorRepository {
 			response,
 			"Read stored FDA recall announcements",
 		) as StoredFdaRecallAnnouncement[];
+	}
+
+	async readStoredOpenFdaEnforcementContentHashes(externalAlertIds: string[]) {
+		const storedRecords: StoredOpenFdaEnforcementRecord[] = [];
+		// Short lists keep each request's address well inside the API gateway's limit.
+		for (
+			let start = 0;
+			start < externalAlertIds.length;
+			start += STORED_RECALL_LOOKUP_SIZE
+		) {
+			const response = await this.supabase
+				.from("official_food_safety_alerts")
+				.select("external_alert_id, current_content_hash")
+				.eq("provider_key", "open-fda-food-enforcement")
+				.in(
+					"external_alert_id",
+					externalAlertIds.slice(start, start + STORED_RECALL_LOOKUP_SIZE),
+				);
+			storedRecords.push(
+				...(requireData(
+					response,
+					"Read stored FDA enforcement records",
+				) as StoredOpenFdaEnforcementRecord[]),
+			);
+		}
+		return storedRecords;
+	}
+
+	// Newest first: a recall FDA is about to number is among the latest it published.
+	async readStoredUnnumberedOpenFdaRecalls(
+		limit: number,
+	): Promise<StoredUnnumberedOpenFdaRecall[]> {
+		const alertsResponse = await this.supabase
+			.from("official_food_safety_alerts")
+			.select("id, external_alert_id, event_id, current_content_hash")
+			.eq("provider_key", "open-fda-food-enforcement")
+			.eq("is_active", true)
+			.like("external_alert_id", "event-%")
+			.order("report_date", { ascending: false, nullsFirst: false })
+			.order("external_alert_id")
+			.limit(limit);
+		const alerts = requireData(
+			alertsResponse,
+			"Read stored FDA recalls without a recall number",
+		) as Array<{
+			id: string;
+			external_alert_id: string;
+			event_id: string | null;
+			current_content_hash: string;
+		}>;
+		if (alerts.length === 0) return [];
+		const revisionsResponse = await this.supabase
+			.from("official_food_safety_alert_revisions")
+			.select("alert_id, content_hash, normalized_payload")
+			.in(
+				"alert_id",
+				alerts.map((alert) => alert.id),
+			);
+		const revisions = requireData(
+			revisionsResponse,
+			"Read what stored FDA recalls without a recall number say",
+		) as Array<{
+			alert_id: string;
+			content_hash: string;
+			normalized_payload: NormalizedOfficialSafetyAlert;
+		}>;
+		return alerts.flatMap((alert) => {
+			const currentRevision = revisions.find(
+				(revision) =>
+					revision.alert_id === alert.id &&
+					revision.content_hash === alert.current_content_hash,
+			);
+			return alert.event_id && currentRevision
+				? [
+						{
+							externalAlertId: alert.external_alert_id,
+							eventId: alert.event_id,
+							normalizedAlert: currentRevision.normalized_payload,
+						},
+					]
+				: [];
+		});
 	}
 
 	async readSafetyMatchCandidates() {

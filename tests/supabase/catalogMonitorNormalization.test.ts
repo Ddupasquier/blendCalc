@@ -14,6 +14,8 @@ import {
 	normalizeOpenFdaAlert,
 	SafetyAlertRequestError,
 } from "../../supabase/functions/catalog-monitor/officialSafetyAlerts.ts";
+import type { CatalogMonitorRepository } from "../../supabase/functions/catalog-monitor/catalogMonitorRepository.ts";
+import { runCatalogMonitor } from "../../supabase/functions/catalog-monitor/runCatalogMonitor.ts";
 
 describe("catalog provider change monitoring", () => {
 	it("normalizes Open Food Facts fields without inventing missing values", () => {
@@ -1302,103 +1304,597 @@ describe("official food safety alert normalization and matching", () => {
 		}
 	});
 
-	it("reads every enforcement record again once after the enforcement parser changes", async () => {
-		const enforcementRequests: URL[] = [];
-		let enforcementAvailable = true;
-		const enforcementRecord = (index: number) => ({
-			recall_number: `F-02${index}-2021`,
-			status: "Terminated",
-			product_description: `Example snack ${index}, UPC 0 12345 67890 5`,
-			report_date: "20210105",
+	describe("openFDA enforcement records compared with their stored copies", () => {
+		const ALL_RECORDS = "report_date:[20200101 TO 99991231]";
+		const enforcementRecord = (
+			recallNumber: string,
+			changes: Record<string, string> = {},
+		) => ({
+			recall_number: recallNumber,
+			event_id: "97001",
+			status: "Ongoing",
+			product_description: `Example snack ${recallNumber}, UPC 0 12345 67890 5`,
+			report_date: "20260305",
+			...changes,
 		});
-		const fetchMock = vi.fn(async (input: string | URL | Request) => {
-			const url = String(input);
-			if (url.startsWith("https://api.fda.gov/food/enforcement.json")) {
-				if (!enforcementAvailable) throw new TypeError("network unavailable");
-				const request = new URL(url);
-				enforcementRequests.push(request);
-				const results =
-					request.searchParams.get("skip") === "0"
-						? [enforcementRecord(1), enforcementRecord(2)]
-						: [];
-				return new Response(JSON.stringify({ results }), { status: 200 });
-			}
-			if (url === FDA_RECALL_FEED_URL) {
-				return new Response(recallFeed([]), { status: 200 });
-			}
-			throw new TypeError("unexpected request");
-		});
-		vi.stubGlobal("fetch", fetchMock);
-		vi.useFakeTimers({ toFake: ["Date"] });
-		vi.setSystemTime(new Date("2026-12-27T08:00:00.000Z"));
-
-		try {
-			// A cursor saved before the enforcement parser had a version.
-			const first = await fetchOpenFdaAlertPage(
-				"2026-12-27T06:00:00.000Z",
-				{ startDate: "20261220", skip: 0 },
-				2,
-			);
-			expect(enforcementRequests[0].searchParams.get("search")).toBe(
-				"report_date:[20200101 TO 99991231]",
-			);
-			expect(enforcementRequests[0].searchParams.get("skip")).toBe("0");
-			expect(first.alerts[0].normalizedAlert.identifiers).toContainEqual(
-				expect.objectContaining({
-					type: "upc",
-					normalizedValue: "00012345678905",
+		// openFDA's answer to a request over `records`, listed newest first: the page asked
+		// for, the date it last published its data and how many records match. A page
+		// with no record is its 404, which names neither.
+		const openFdaData =
+			(records: unknown[], dataDate: string) => (request: URL) => {
+				const skip = Number(request.searchParams.get("skip"));
+				const limit = Number(request.searchParams.get("limit"));
+				const page = records.slice(skip, skip + limit);
+				return page.length === 0
+					? new Response(
+							JSON.stringify({
+								error: { code: "NOT_FOUND", message: "No matches found!" },
+							}),
+							{ status: 404 },
+						)
+					: new Response(
+							JSON.stringify({
+								meta: {
+									last_updated: dataDate,
+									results: { skip, limit, total: records.length },
+								},
+								results: page,
+							}),
+							{ status: 200 },
+						);
+			};
+		// Answers every enforcement request and lists what was asked; the FDA feed is empty.
+		const stubOpenFda = (answer: (request: URL) => Response) => {
+			const requests: URL[] = [];
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async (input: string | URL | Request) => {
+					const url = String(input);
+					if (url.startsWith("https://api.fda.gov/food/enforcement.json")) {
+						const request = new URL(url);
+						requests.push(request);
+						return answer(request);
+					}
+					if (url === FDA_RECALL_FEED_URL) {
+						return new Response(recallFeed([]), { status: 200 });
+					}
+					throw new TypeError("unexpected request");
 				}),
 			);
-			expect(first.nextCursor).toMatchObject({
-				startDate: "20200101",
-				skip: 2,
-				openFdaEnforcementParserVersion: 2,
-				hasMore: true,
-			});
+			return requests;
+		};
+		const asked = (request: URL) => [
+			request.searchParams.get("search"),
+			request.searchParams.get("limit"),
+			request.searchParams.get("skip"),
+		];
+		const alertIds = (
+			page: Awaited<ReturnType<typeof fetchOpenFdaAlertPage>>,
+		) =>
+			page.alerts.map(({ normalizedAlert }) => normalizedAlert.externalAlertId);
+		const storedCopy = async (record: Record<string, unknown>) => {
+			const normalizedAlert = normalizeOpenFdaAlert(record)!;
+			return {
+				external_alert_id: normalizedAlert.externalAlertId,
+				current_content_hash: await hashJson(normalizedAlert),
+			};
+		};
+		// The stored records were last compared with the data openFDA published on
+		// December 16, which held three records.
+		const comparedCursor = {
+			skip: 0,
+			openFdaEnforcementParserVersion: 2,
+			openFdaEnforcementDatasetDate: "2026-12-16",
+			openFdaEnforcementRecordCount: 3,
+			openFdaEnforcementComparedAt: "2026-12-17T09:00:00.000Z",
+		};
 
-			// A failed enforcement read keeps the replay's place.
-			enforcementAvailable = false;
-			const failed = await fetchOpenFdaAlertPage(
-				"2026-12-27T06:00:00.000Z",
-				first.nextCursor,
-				2,
-			);
-			expect(failed.nextCursor).toMatchObject({
-				startDate: "20200101",
-				skip: 2,
-				openFdaEnforcementParserVersion: 2,
+		it("ends a recall FDA ended months after its report date and writes only what changed", async () => {
+			const terminated = enforcementRecord("F-0412-2026", {
+				status: "Terminated",
+				termination_date: "20261218",
 			});
-
-			enforcementAvailable = true;
-			const last = await fetchOpenFdaAlertPage(
-				"2026-12-27T06:00:00.000Z",
-				failed.nextCursor,
-				2,
-			);
-			expect(enforcementRequests[1].searchParams.get("search")).toBe(
-				"report_date:[20200101 TO 99991231]",
-			);
-			expect(enforcementRequests[1].searchParams.get("skip")).toBe("2");
-			expect(last.nextCursor).toMatchObject({
-				startDate: "20261220",
-				skip: 0,
-				openFdaEnforcementParserVersion: 2,
-				hasMore: false,
+			const completed = enforcementRecord("F-0414-2026", {
+				status: "Completed",
 			});
+			const unchanged = enforcementRecord("F-0413-2026");
+			// FDA published this record three weeks after its report date.
+			const publishedLate = enforcementRecord("F-0301-2027", {
+				report_date: "20261125",
+			});
+			const records = [publishedLate, terminated, unchanged, completed];
+			const requests = stubOpenFda(openFdaData(records, "2026-12-23"));
+			const stored = [
+				await storedCopy(enforcementRecord("F-0412-2026")),
+				await storedCopy(unchanged),
+				await storedCopy(enforcementRecord("F-0414-2026")),
+			];
+			const readEnforcementContentHashes = vi.fn(
+				async (externalAlertIds: string[]) =>
+					stored.filter((record) =>
+						externalAlertIds.includes(record.external_alert_id),
+					),
+			);
+			vi.useFakeTimers({ toFake: ["Date"] });
+			vi.setSystemTime(new Date("2026-12-24T10:00:00.000Z"));
 
-			// With the current version, the next run reads only the recent week.
-			await fetchOpenFdaAlertPage(
-				"2026-12-27T08:00:00.000Z",
-				last.nextCursor,
-				2,
+			try {
+				const page = await fetchOpenFdaAlertPage(
+					"2026-12-24T08:00:00.000Z",
+					comparedCursor,
+					100,
+					undefined,
+					{},
+					{ readEnforcementContentHashes },
+				);
+
+				// One request for the data's date, then the newest page of every record.
+				expect(requests.map(asked)).toEqual([
+					[ALL_RECORDS, "1", "0"],
+					[ALL_RECORDS, "100", "0"],
+				]);
+				expect(requests[1].searchParams.get("sort")).toBe("report_date:desc");
+				expect(readEnforcementContentHashes).toHaveBeenCalledWith([
+					"F-0301-2027",
+					"F-0412-2026",
+					"F-0413-2026",
+					"F-0414-2026",
+				]);
+				expect(alertIds(page)).toEqual([
+					"F-0301-2027",
+					"F-0412-2026",
+					"F-0414-2026",
+				]);
+				expect(page.alerts[1].normalizedAlert).toMatchObject({
+					reportDate: "2026-03-05",
+					status: "Terminated",
+					terminatedAt: "2026-12-18",
+					isActive: false,
+				});
+				expect(page.alerts[2].normalizedAlert).toMatchObject({
+					reportDate: "2026-03-05",
+					status: "Completed",
+					isActive: false,
+				});
+				expect(page.unchangedAlerts).toBe(1);
+				expect(page.nextCursor).toMatchObject({
+					skip: 0,
+					openFdaEnforcementParserVersion: 2,
+					openFdaEnforcementDatasetDate: "2026-12-23",
+					openFdaEnforcementRecordCount: 4,
+					openFdaEnforcementComparedAt: "2026-12-24T10:00:00.000Z",
+					hasMore: false,
+				});
+				expect(page.nextCursor).not.toHaveProperty("startDate");
+			} finally {
+				vi.unstubAllGlobals();
+				vi.useRealTimers();
+			}
+		});
+
+		it("asks only which data openFDA holds until that changes or a week passes", async () => {
+			const records = [
+				enforcementRecord("F-0003-2026"),
+				enforcementRecord("F-0002-2026"),
+				enforcementRecord("F-0001-2026"),
+			];
+			const requests = stubOpenFda((request) =>
+				openFdaData(records, "2026-12-16")(request),
 			);
-			expect(enforcementRequests[2].searchParams.get("search")).toBe(
-				"report_date:[20261220 TO 99991231]",
+			const readEnforcementContentHashes = vi.fn(async () => []);
+			const compare = (cursor: Record<string, unknown>) =>
+				fetchOpenFdaAlertPage(
+					null,
+					cursor,
+					100,
+					undefined,
+					{},
+					{ readEnforcementContentHashes },
+				);
+			vi.useFakeTimers({ toFake: ["Date"] });
+			vi.setSystemTime(new Date("2026-12-20T10:00:00.000Z"));
+
+			try {
+				const unchanged = await compare(comparedCursor);
+				expect(requests.map(asked)).toEqual([[ALL_RECORDS, "1", "0"]]);
+				expect(unchanged.alerts).toEqual([]);
+				expect(readEnforcementContentHashes).not.toHaveBeenCalled();
+				expect(unchanged.nextCursor).toMatchObject({
+					...comparedCursor,
+					hasMore: false,
+				});
+
+				// One record more starts a comparison although openFDA's date has not moved.
+				records.unshift(
+					enforcementRecord("F-0301-2027", { report_date: "20261125" }),
+				);
+				const grown = await compare(unchanged.nextCursor);
+				expect(requests.slice(1).map(asked)).toEqual([
+					[ALL_RECORDS, "1", "0"],
+					[ALL_RECORDS, "100", "0"],
+				]);
+				expect(alertIds(grown)).toContain("F-0301-2027");
+				expect(grown.nextCursor).toMatchObject({
+					openFdaEnforcementDatasetDate: "2026-12-16",
+					openFdaEnforcementRecordCount: 4,
+					openFdaEnforcementComparedAt: "2026-12-20T10:00:00.000Z",
+					hasMore: false,
+				});
+
+				// Six days later openFDA still holds the data that was compared.
+				vi.setSystemTime(new Date("2026-12-26T10:00:00.000Z"));
+				const idle = await compare(grown.nextCursor);
+				expect(requests.slice(3).map(asked)).toEqual([[ALL_RECORDS, "1", "0"]]);
+				expect(idle.alerts).toEqual([]);
+
+				// Eight days after the last comparison, the same data is compared again.
+				vi.setSystemTime(new Date("2026-12-28T11:00:00.000Z"));
+				const weekly = await compare(idle.nextCursor);
+				expect(requests.slice(4).map(asked)).toEqual([
+					[ALL_RECORDS, "1", "0"],
+					[ALL_RECORDS, "100", "0"],
+				]);
+				expect(alertIds(weekly)).toHaveLength(4);
+				expect(weekly.nextCursor).toMatchObject({
+					skip: 0,
+					openFdaEnforcementDatasetDate: "2026-12-16",
+					openFdaEnforcementRecordCount: 4,
+					openFdaEnforcementComparedAt: "2026-12-28T11:00:00.000Z",
+					hasMore: false,
+				});
+			} finally {
+				vi.unstubAllGlobals();
+				vi.useRealTimers();
+			}
+		});
+
+		it("compares one page a run after the parser changes and keeps its place when a read fails", async () => {
+			const records = [
+				enforcementRecord("F-0003-2026"),
+				enforcementRecord("F-0002-2026"),
+				enforcementRecord("F-0001-2026"),
+			];
+			let enforcementAvailable = true;
+			const requests = stubOpenFda((request) => {
+				if (!enforcementAvailable) throw new TypeError("network unavailable");
+				return openFdaData(records, "2026-12-16")(request);
+			});
+			vi.useFakeTimers({ toFake: ["Date"] });
+			vi.setSystemTime(new Date("2026-12-18T08:00:00.000Z"));
+
+			try {
+				// Compared a day ago with this data, but by the earlier parser.
+				const first = await fetchOpenFdaAlertPage(
+					"2026-12-18T06:00:00.000Z",
+					{ ...comparedCursor, openFdaEnforcementParserVersion: 1 },
+					2,
+				);
+				expect(requests.map(asked)).toEqual([
+					[ALL_RECORDS, "1", "0"],
+					[ALL_RECORDS, "2", "0"],
+				]);
+				expect(alertIds(first)).toEqual(["F-0003-2026", "F-0002-2026"]);
+				expect(first.alerts[0].normalizedAlert.identifiers).toContainEqual(
+					expect.objectContaining({
+						type: "upc",
+						normalizedValue: "00012345678905",
+					}),
+				);
+				expect(first.nextCursor).toMatchObject({
+					skip: 2,
+					openFdaEnforcementParserVersion: 2,
+					openFdaEnforcementDatasetDate: "2026-12-16",
+					openFdaEnforcementRecordCount: 3,
+					hasMore: true,
+				});
+
+				// A failed read keeps the comparison's place.
+				enforcementAvailable = false;
+				const failed = await fetchOpenFdaAlertPage(
+					"2026-12-18T06:00:00.000Z",
+					first.nextCursor,
+					2,
+				);
+				expect(failed.sourceErrors).toEqual([
+					{ source: "open-fda-enforcement", code: "provider_unavailable" },
+				]);
+				expect(failed.nextCursor).toMatchObject({
+					skip: 2,
+					openFdaEnforcementParserVersion: 2,
+					openFdaEnforcementDatasetDate: "2026-12-16",
+					openFdaEnforcementRecordCount: 3,
+				});
+
+				enforcementAvailable = true;
+				const last = await fetchOpenFdaAlertPage(
+					"2026-12-18T06:00:00.000Z",
+					failed.nextCursor,
+					2,
+				);
+				expect(asked(requests.at(-1)!)).toEqual([ALL_RECORDS, "2", "2"]);
+				expect(alertIds(last)).toEqual(["F-0001-2026"]);
+				expect(last.nextCursor).toMatchObject({
+					skip: 0,
+					openFdaEnforcementParserVersion: 2,
+					openFdaEnforcementDatasetDate: "2026-12-16",
+					openFdaEnforcementComparedAt: "2026-12-18T08:00:00.000Z",
+					hasMore: false,
+				});
+			} finally {
+				vi.unstubAllGlobals();
+				vi.useRealTimers();
+			}
+		});
+
+		it("starts over when openFDA publishes new data during a comparison", async () => {
+			const records = [
+				enforcementRecord("F-0004-2026"),
+				enforcementRecord("F-0003-2026"),
+				enforcementRecord("F-0002-2026"),
+				enforcementRecord("F-0001-2026"),
+			];
+			const requests = stubOpenFda(openFdaData(records, "2026-12-23"));
+
+			try {
+				const page = await fetchOpenFdaAlertPage(
+					null,
+					{ ...comparedCursor, skip: 2 },
+					2,
+				);
+
+				expect(requests.map(asked)).toEqual([
+					[ALL_RECORDS, "2", "2"],
+					[ALL_RECORDS, "2", "0"],
+				]);
+				expect(alertIds(page)).toEqual(["F-0004-2026", "F-0003-2026"]);
+				expect(page.nextCursor).toMatchObject({
+					skip: 2,
+					openFdaEnforcementDatasetDate: "2026-12-23",
+					openFdaEnforcementRecordCount: 4,
+					hasMore: true,
+				});
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+		it("finishes a comparison whose last page was full", async () => {
+			const records = [
+				enforcementRecord("F-0002-2026"),
+				enforcementRecord("F-0001-2026"),
+			];
+			const requests = stubOpenFda(openFdaData(records, "2026-12-16"));
+			vi.useFakeTimers({ toFake: ["Date"] });
+			vi.setSystemTime(new Date("2026-12-18T08:00:00.000Z"));
+
+			try {
+				const page = await fetchOpenFdaAlertPage(
+					null,
+					{ ...comparedCursor, openFdaEnforcementRecordCount: 2, skip: 2 },
+					2,
+				);
+
+				// The page past the last record is openFDA's 404, which carries no date.
+				expect(requests.map(asked)).toEqual([[ALL_RECORDS, "2", "2"]]);
+				expect(page.alerts).toEqual([]);
+				expect(page.sourceErrors).toEqual([]);
+				expect(page.nextCursor).toMatchObject({
+					skip: 0,
+					openFdaEnforcementDatasetDate: "2026-12-16",
+					openFdaEnforcementRecordCount: 2,
+					openFdaEnforcementComparedAt: "2026-12-18T08:00:00.000Z",
+					hasMore: false,
+				});
+			} finally {
+				vi.unstubAllGlobals();
+				vi.useRealTimers();
+			}
+		});
+
+		it("ends a recall stored under its event number once FDA numbers every record of the event", async () => {
+			const storedUnnumberedRecall = (eventId: string) => {
+				const normalizedAlert = normalizeOpenFdaAlert({
+					event_id: eventId,
+					status: "Ongoing",
+					product_description: `Example dip from event ${eventId}, UPC 0 12345 67890 5`,
+					report_date: "20261111",
+				})!;
+				return {
+					externalAlertId: normalizedAlert.externalAlertId,
+					eventId,
+					normalizedAlert,
+				};
+			};
+			const eventRecords = [
+				enforcementRecord("F-0102-2027", { event_id: "100248" }),
+				enforcementRecord("F-0101-2027", { event_id: "100248" }),
+				// FDA has numbered one record of this event and not yet the other.
+				enforcementRecord("F-0103-2027", { event_id: "100384" }),
+				enforcementRecord("", { event_id: "100384" }),
+			];
+			let eventDataDate = "2026-12-23";
+			const requests = stubOpenFda((request) =>
+				request.searchParams.get("search")?.startsWith("event_id:")
+					? openFdaData(eventRecords, eventDataDate)(request)
+					: openFdaData(
+							[
+								enforcementRecord("F-0413-2026"),
+								enforcementRecord("F-0412-2026"),
+							],
+							"2026-12-23",
+						)(request),
 			);
-		} finally {
-			vi.unstubAllGlobals();
-			vi.useRealTimers();
-		}
+			const readUnnumberedRecalls = vi.fn(async () => [
+				storedUnnumberedRecall("100248"),
+				storedUnnumberedRecall("100384"),
+				storedUnnumberedRecall("99833"),
+			]);
+			const comparePage = (cursor: Record<string, unknown>) =>
+				fetchOpenFdaAlertPage(
+					null,
+					cursor,
+					1,
+					undefined,
+					{},
+					{ readUnnumberedRecalls },
+				);
+
+			try {
+				// Until its last page, a comparison leaves them alone: the numbered records
+				// that replace a recall may be on a page it has not stored yet.
+				const first = await comparePage(comparedCursor);
+				expect(readUnnumberedRecalls).toHaveBeenCalledWith(25);
+				expect(requests.map(asked)).toEqual([
+					[ALL_RECORDS, "1", "0"],
+					[ALL_RECORDS, "1", "0"],
+				]);
+				expect(alertIds(first)).toEqual(["F-0413-2026"]);
+				const second = await comparePage(first.nextCursor);
+				expect(alertIds(second)).toEqual(["F-0412-2026"]);
+				expect(second.nextCursor).toMatchObject({ skip: 2, hasMore: true });
+
+				const last = await comparePage(second.nextCursor);
+				expect(requests.slice(3).map(asked)).toEqual([
+					[ALL_RECORDS, "1", "2"],
+					['event_id:("100248" OR "100384" OR "99833")', "1000", "0"],
+				]);
+				// Event 100384 still has a record without a recall number and openFDA no
+				// longer lists event 99833, so both of those stored recalls stay open.
+				expect(alertIds(last)).toEqual(["event-100248"]);
+				expect(last.alerts[0]).toMatchObject({
+					rawPayload: {
+						eventId: "100248",
+						replacedByRecallNumbers: ["F-0101-2027", "F-0102-2027"],
+					},
+					normalizedAlert: {
+						...storedUnnumberedRecall("100248").normalizedAlert,
+						status: "Replaced by numbered recall",
+						isActive: false,
+					},
+				});
+				expect(last.nextCursor).toMatchObject({ skip: 0, hasMore: false });
+
+				// An answer from newer data names records this comparison never stored.
+				eventDataDate = "2026-12-30";
+				const beforeNewData = await comparePage(second.nextCursor);
+				expect(beforeNewData.alerts).toEqual([]);
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+		it("fails the run, not the enforcement feed, when stored records can't be read", async () => {
+			stubOpenFda(
+				openFdaData([enforcementRecord("F-0413-2026")], "2026-12-23"),
+			);
+
+			try {
+				await expect(
+					fetchOpenFdaAlertPage(
+						null,
+						comparedCursor,
+						100,
+						undefined,
+						{},
+						{
+							readEnforcementContentHashes: async () => {
+								throw new Error(
+									"Read stored FDA enforcement records: unavailable",
+								);
+							},
+						},
+					),
+				).rejects.toThrow("Read stored FDA enforcement records");
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+		it("counts every compared record as observed and writes only the changed ones", async () => {
+			const terminated = enforcementRecord("F-0412-2026", {
+				status: "Terminated",
+				termination_date: "20261218",
+			});
+			const unchanged = enforcementRecord("F-0413-2026");
+			stubOpenFda(openFdaData([terminated, unchanged], "2026-12-23"));
+			const stored = [
+				await storedCopy(enforcementRecord("F-0412-2026")),
+				await storedCopy(unchanged),
+			];
+			const written: string[] = [];
+			const savedCursors: unknown[] = [];
+			const repository = {
+				readSettings: async () => ({
+					enabled: true,
+					product_batch_size: 5,
+					safety_alert_page_size: 100,
+				}),
+				startRun: async () => "run-1",
+				claimSafetyAlertSources: async () => [
+					{
+						provider_key: "open-fda-food-enforcement",
+						cursor_value: comparedCursor,
+						last_successful_at: "2026-12-24T08:00:00.000Z",
+						claim_token: "claim-1",
+					},
+				],
+				readStoredFdaRecallAnnouncements: async () => [],
+				readStoredUnnumberedOpenFdaRecalls: async () => [],
+				readStoredOpenFdaEnforcementContentHashes: async (
+					externalAlertIds: string[],
+				) =>
+					stored.filter((record) =>
+						externalAlertIds.includes(record.external_alert_id),
+					),
+				readSafetyMatchCandidates: async () => [],
+				recordOfficialSafetyAlert: async (
+					_providerKey: string,
+					_rawPayload: unknown,
+					normalizedAlert: { externalAlertId: string },
+				) => {
+					written.push(normalizedAlert.externalAlertId);
+					return {
+						content_changed: true,
+						exact_matches_activated: 0,
+						probable_matches_queued: 0,
+					};
+				},
+				completeSafetyAlertSource: async (
+					_claim: unknown,
+					_success: boolean,
+					cursor: unknown,
+				) => {
+					savedCursors.push(cursor);
+				},
+				claimProductJobs: async () => [],
+				claimSourcePolicyDocuments: async () => [],
+				finishRun: async () => {},
+			};
+
+			try {
+				const result = await runCatalogMonitor(
+					repository as unknown as CatalogMonitorRepository,
+					"cron",
+					{},
+				);
+
+				expect(written).toEqual(["F-0412-2026"]);
+				expect(result.summary).toMatchObject({
+					safetyAlertsObserved: 2,
+					safetyAlertsChanged: 1,
+					errors: [],
+				});
+				expect(savedCursors).toEqual([
+					expect.objectContaining({
+						skip: 0,
+						openFdaEnforcementDatasetDate: "2026-12-23",
+						hasMore: false,
+					}),
+				]);
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
 	});
 
 	it("keeps FDA announcement coverage when the enforcement endpoint is unavailable", async () => {
@@ -1686,7 +2182,7 @@ describe("official food safety alert normalization and matching", () => {
 					2,
 					undefined,
 					{},
-					readStoredAnnouncements,
+					{ readAnnouncements: readStoredAnnouncements },
 				);
 				expect(readIds(first)).toEqual([
 					"announcement:a-old-food-recall",
@@ -1712,7 +2208,7 @@ describe("official food safety alert normalization and matching", () => {
 					2,
 					undefined,
 					{},
-					readStoredAnnouncements,
+					{ readAnnouncements: readStoredAnnouncements },
 				);
 				expect(readIds(second)).toEqual(["announcement:c-old-food-recall"]);
 				expect(second.nextCursor).toMatchObject({
@@ -1729,7 +2225,7 @@ describe("official food safety alert normalization and matching", () => {
 					2,
 					undefined,
 					{},
-					readStoredAnnouncements,
+					{ readAnnouncements: readStoredAnnouncements },
 				);
 				expect(readStoredAnnouncements).not.toHaveBeenCalled();
 				expect(finished.alerts).toEqual([]);
@@ -1742,7 +2238,7 @@ describe("official food safety alert normalization and matching", () => {
 					2,
 					undefined,
 					{},
-					readStoredAnnouncements,
+					{ readAnnouncements: readStoredAnnouncements },
 				);
 				expect(readStoredAnnouncements).toHaveBeenCalledWith(null, 2);
 				expect(readIds(replay)).toEqual([
@@ -1768,7 +2264,12 @@ describe("official food safety alert normalization and matching", () => {
 					10,
 					undefined,
 					{},
-					storedAnnouncementReader(["a-old-food-recall", "b-old-food-recall"]),
+					{
+						readAnnouncements: storedAnnouncementReader([
+							"a-old-food-recall",
+							"b-old-food-recall",
+						]),
+					},
 				);
 
 				// Nothing is recorded for the unread page, so its announcement stays as stored.
@@ -1804,11 +2305,13 @@ describe("official food safety alert normalization and matching", () => {
 					10,
 					undefined,
 					{},
-					storedAnnouncementReader([
-						"a-old-food-recall",
-						"b-old-food-recall",
-						"c-old-food-recall",
-					]),
+					{
+						readAnnouncements: storedAnnouncementReader([
+							"a-old-food-recall",
+							"b-old-food-recall",
+							"c-old-food-recall",
+						]),
+					},
 				);
 
 				expect(page.alerts).toEqual([]);
@@ -1852,7 +2355,12 @@ describe("official food safety alert normalization and matching", () => {
 					10,
 					undefined,
 					{},
-					storedAnnouncementReader(["a-old-food-recall", "b-old-food-recall"]),
+					{
+						readAnnouncements: storedAnnouncementReader([
+							"a-old-food-recall",
+							"b-old-food-recall",
+						]),
+					},
 				);
 
 				expect(pageRequests).toEqual([]);
@@ -1886,11 +2394,13 @@ describe("official food safety alert normalization and matching", () => {
 					3,
 					undefined,
 					{},
-					storedAnnouncementReader([
-						"a-old-food-recall",
-						"b-old-food-recall",
-						"c-old-food-recall",
-					]),
+					{
+						readAnnouncements: storedAnnouncementReader([
+							"a-old-food-recall",
+							"b-old-food-recall",
+							"c-old-food-recall",
+						]),
+					},
 				);
 
 				expect(pageRequests).toEqual([

@@ -125,8 +125,16 @@ const processSafetyAlertSource = async (
 							secret: fdaRecallProxySecret,
 							protectionBypassSecret: fdaRecallProxyProtectionBypassSecret,
 						},
-						(after, limit) =>
-							repository.readStoredFdaRecallAnnouncements(after, limit),
+						{
+							readAnnouncements: (after, limit) =>
+								repository.readStoredFdaRecallAnnouncements(after, limit),
+							readEnforcementContentHashes: (externalAlertIds) =>
+								repository.readStoredOpenFdaEnforcementContentHashes(
+									externalAlertIds,
+								),
+							readUnnumberedRecalls: (limit) =>
+								repository.readStoredUnnumberedOpenFdaRecalls(limit),
+						},
 					)
 				: await fetchFsisAlertPage(
 						claim.last_successful_at,
@@ -145,6 +153,7 @@ const processSafetyAlertSource = async (
 				...details,
 			});
 		}
+		summary.safetyAlertsObserved += page.unchangedAlerts ?? 0;
 		const candidates = await repository.readSafetyMatchCandidates();
 		for (const alert of page.alerts) {
 			const probableMatches = buildProbableSafetyAlertMatches(

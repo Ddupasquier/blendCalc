@@ -319,7 +319,11 @@ The scheduled monitoring layer has a separate pgTAP and TypeScript corpus:
   hashing, reported-zero versus missing values, exact official identifiers, strong
   probable identity, package mismatch rejection, title-only rejection, both FDA
   and FSIS payload adapters, what a failed recall request records, and each FDA feed's
-  own success time.
+  own success time. It also proves the openFDA enforcement comparison: a recall FDA
+  ended months after its report date stops being active, a record published late is
+  stored, an unchanged record is counted and not written, a comparison keeps its place
+  after a failed read and starts over on new data, and a recall stored under an event
+  number ends only once every record of the event is numbered.
 - `supabase/tests/database/catalog_monitor_recall_feed_health.test.sql` proves the
   administrator summary's recall feeds: their fixed order, failed checks counted per
   feed and for a whole-source failure within seven days, the newest failure's code and
