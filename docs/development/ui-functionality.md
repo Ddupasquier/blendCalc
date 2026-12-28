@@ -51,6 +51,14 @@ draft or device state described in [Data Architecture](data-architecture.md).
   safe viewport and preserve focus correctly.
 - Ordinary links inside a sheet reach the page router without a forced full reload;
   other contained controls must not activate the page underneath.
+- Meaningful overlays keep their identity in a readable path under the active list, such
+  as `/ingredients/fridge/nutrition/123`; queries carry only small modifiers. A shallow
+  overlay stores its href in `page.state` through `shallowRouteNavigation.ts` and never
+  depends on `page.url` or a local boolean alone, because SvelteKit can keep the
+  underlying page's URL during shallow navigation.
+- Browser titles come from `formatDocumentTitle`, which puts the view name first and the
+  app name last, such as `Shopping List · blendCalc`. Canonical and social URLs use the
+  readable path without query parameters or hashes.
 - Important actions and warnings remain easy to find without overcrowding the resting
   view.
 - Health-related preferences are optional, private, and never presented as a safety
@@ -64,6 +72,6 @@ draft or device state described in [Data Architecture](data-architecture.md).
 
 ## Verification Boundary
 
-These files define intended behavior. The local QA queues own current manual acceptance
-steps, while [Testing Strategy](testing.md) decides whether Vitest, the local database,
-Playwright, or manual QA proves each contract.
+These files define intended behavior. The owning tracker item holds current manual
+acceptance steps, while [Testing Strategy](testing.md) decides whether Vitest, the local
+database, Playwright, or manual QA proves each contract.

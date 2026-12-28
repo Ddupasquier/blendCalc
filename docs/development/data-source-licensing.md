@@ -539,6 +539,14 @@ never appear in public API responses.
 
 ## Retired Or Inactive Sources
 
+Before building or rerunning a benchmark, confirm the provider is active, documented,
+legally usable and operational, and recheck its status, terms and API version before any
+major integration expansion. The source registry records evaluations, retirement dates,
+replacements and decisions; a disabled or retired provider receives no production
+traffic. Benchmark active barcode sources with the same representative sample, about
+200 products where practical, before changing priority, and record
+`not benchmarked because retired/unavailable` separately from poor coverage.
+
 ### FoodRepo
 
 FoodRepo is recorded as retired and disabled. Production code must not call it. Its

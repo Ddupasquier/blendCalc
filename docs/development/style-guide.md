@@ -523,7 +523,7 @@ Check the existing primitive before writing markup or SCSS.
 | Main rectangular CTA                  | `RoundedActionButton`              | Current Ingredients action shape; supports primary, outline, quiet, soft, neutral, and dashed roles, plus danger only for the confirming step of a destructive action                                                                                                |
 | Existing compact/general CTA contract | `ActionButton`                     | Reuse where already established; do not create a third rectangular button family                                                                                                                                                                                     |
 | Circular icon action                  | `CircleIconButton`                 | Default for every icon-only action; owns size, loading, pressed/disabled state, and centering                                                                                                                                                                        |
-| Clustered icon control                | `IconControlButton`                | Squarish exception for dense horizontal toolbar/input rows such as Search, Barcode, and Filters                                                                                                                                                                      |
+| Clustered icon control                | `IconControlButton`                | Squarish exception for dense horizontal toolbar/input rows such as Search, Barcode, and Filters; a lone, floating, or inline icon action stays circular                                                                                                              |
 | Compact chip/filter action            | `PillButton`                       | Selected state must also be exposed through `aria-pressed`                                                                                                                                                                                                           |
 | Tabs                                  | `SegmentedControl`                 | Pill tabs for Fridge/Shopping; compact tabs inside dense panels                                                                                                                                                                                                      |
 | Back or close                         | `BackButton` / `CloseButton`       | Do not recreate chevrons, circles, or hit areas                                                                                                                                                                                                                      |
@@ -546,7 +546,9 @@ Check the existing primitive before writing markup or SCSS.
 | Privileged group marker               | `PrivilegedActionBadge`            | One crown in the owning group header, not every child action                                                                                                                                                                                                         |
 | Centered icon wrapper                 | `CenteredIcon`                     | Required inner alignment layer for icon controls                                                                                                                                                                                                                     |
 | Noninteractive circular icon          | `CircularIconFrame`                | Compose through a focused component such as `StatusIconBadge`                                                                                                                                                                                                        |
-| Progressive list footer               | `PaginatedListControls`            | Explicit Load more and Return to top; never numbered page navigation                                                                                                                                                                                                 |
+| Circular image or avatar              | `CircularMediaFrame`               | Avatars, circular food symbols, and circular image previews; owns clipping and centering                                                                                                                                                                             |
+| UI icon                               | `src/lib/assets/icons`             | No raw emoji, one-off inline SVG, or CSS-drawn glyph unless the symbol is text content; directional arrows use `Chevron` with a direction                                                                                                                            |
+| Progressive list footer               | `PaginatedListControls`            | Load more appears only while another page exists and Return to top only when the list overflows; never numbered pages or scroll-triggered loading                                                                                                                    |
 | List filter/sort sheet                | `ListSortSheet`                    | Route-backed bottom sheet; may combine optional `Show` filters with sorting                                                                                                                                                                                          |
 | Confirmation modal                    | `ConfirmationDialog`               | Destructive or consequential decisions requiring explicit confirmation                                                                                                                                                                                               |
 | Text-entry modal                      | `TextInputDialog`                  | Focused rename/edit prompt with shared validation and action layout                                                                                                                                                                                                  |
@@ -556,7 +558,7 @@ Check the existing primitive before writing markup or SCSS.
 | Public long-form reading              | `PublicArticle`                    | Guides index, guides and About: heading, lead, prose sections, worked-example formula and the guide list                                                                                                                                                             |
 | Public policy reading                 | `LegalNoticeShell`                 | Shared readable privacy/terms content inside the public page shell; token-based heading, link, focus and section spacing                                                                                                                                             |
 | Authenticated security surface        | `AccountSecurityPageShell`         | Shared responsive card and heading hierarchy for MFA, recovery, and password-security routes                                                                                                                                                                         |
-| Repeated-tap safety                   | `TwoStepConfirmation`              | In-place double activation such as ingredient deletion                                                                                                                                                                                                               |
+| Repeated-tap safety                   | `TwoStepConfirmation`              | In-place deletion: the first activation only arms the control and updates its label; a distinct second one runs it; the guard expires, ignores a repeated event, and prevents double-tap zoom                                                                        |
 | Privileged action container           | `PrivilegedActionGroup`            | Groups privileged moderator, admin, or developer actions and owns one crown                                                                                                                                                                                          |
 | Moderator review list                 | `ModeratorReviewList`              | Shared queue count, record spacing, and calm empty state for privileged review work                                                                                                                                                                                  |
 | Moderator review card                 | `ModeratorReviewCard`              | Identity/status header followed by evidence and decision content in one consistent card shell                                                                                                                                                                        |
@@ -570,7 +572,7 @@ Check the existing primitive before writing markup or SCSS.
 | Text, credential, or multiline entry  | `TextField`                        | Shared label, helper, focus, disabled, text, search, email, password, and textarea presentation; `dialogInitialFocus` starts a search-first sheet in its field instead of on the title                                                                               |
 | Single checkbox                       | `CheckboxField`                    | Full-row checkbox target with shared focus, disabled, and responsive behavior                                                                                                                                                                                        |
 | Draggable numeric range               | `RangeInput`                       | Native range semantics with shared track, fill, thumb, focus, disabled, and semantic-tone states                                                                                                                                                                     |
-| Accelerating amount control           | `AcceleratingStepButton`           | Tap-by-one and progressive hold behavior                                                                                                                                                                                                                             |
+| Accelerating amount control           | `AcceleratingStepButton`           | Tap-by-one and progressive hold for touch, mouse, and keyboard; stops on release or cancel and suppresses the click a browser fires after a hold                                                                                                                     |
 | Full product image                    | `ProductImageFrame`                | Contained, non-stretched detailed image using any saved moderator orientation correction                                                                                                                                                                             |
 | Image placement                       | `ImagePlacementEditor`             | Shared preview, presets, drag/zoom, and restore flow                                                                                                                                                                                                                 |
 
@@ -611,8 +613,9 @@ Overlay rules:
 - Leaving and returning to the browser window does not close the overlay or clear form
   state.
 - Backdrop dismissal requires an intentional press that begins and ends on the backdrop;
-  Escape is supported where a keyboard exists. When sheets are stacked, Escape closes
-  only the one in front, even when focus has left every sheet.
+  Escape is supported where a keyboard exists. Leaving the window disarms backdrop
+  dismissal, so the click that returns focus cannot close the sheet. When sheets are
+  stacked, Escape closes only the one in front, even when focus has left every sheet.
 - Modal focus moves inside, remains trapped, and returns to the opening control. When
   that control is gone, focus returns to the nearest remaining control in the same flow.
   A dialog opened from inside another sheet, such as Rename from an ingredient's
@@ -670,6 +673,9 @@ Overlay rules:
   Filtered-empty views say No matching ingredients and suggest changing the search or
   clearing filters, without claiming the underlying list is empty.
 - Disabled controls remain readable and expose the actual disabled state.
+- Text, search, number, and textarea inputs carry a helpful placeholder that is never
+  submitted. Required and numeric inputs start blank unless a real saved value exists, so
+  typing never appends to a fake default.
 - Loading must not replace valid existing content with a blank surface unless the
   content is no longer usable.
 - A failed optional source lookup shows friendly reusable feedback and preserves any
@@ -797,6 +803,16 @@ The shared placement editor offers full-image and fill-card presets, clockwise
 90-degree rotation, direct manipulation, range controls, and restore. Rotation is part
 of the saved placement and the preview must use the same rotated geometry as the
 rendered card.
+`Restore default` sets a draft back to the version 2 full image at centered `1×` and
+`0°`; nothing persists until the surrounding save or approval completes. Any drag,
+pinch, wheel, slider, zoom or rotation makes the placement version 2 custom. Positions
+run from `0` (far left or top) through `50` (centered) to `100`, an axis without
+measured overflow is disabled, and the range controls stay available for keyboard and
+assistive technology. Smart placement for a newly chosen image is a non-blocking,
+reversible draft applied only above the reviewed confidence threshold. It never
+replaces a manual, moderator-approved or accepted placement, leaves the manual controls
+and an explicit retry available, and stores its method, algorithm version and
+confidence but never raw OCR text.
 
 New unplaced images use a centered product fallback without stretching. Confident
 product-label placement is reusable crop metadata; uncertain detection keeps the
@@ -1182,7 +1198,8 @@ Only create the SCSS or type file when the component needs it.
 - A repeated value inside one component may be a clearly named local SCSS variable.
 - Promote a local value only when multiple independent components should change
   together.
-- Use direct token values; do not build alias chains.
+- Global tokens use stable semantic names and direct values; do not build alias chains
+  or keep implementation-era names such as `figma` or `rebuild`.
 - Use BEM-style selectors: `.component`, `.component__part`,
   `.component--state`.
 - Load the paired stylesheet from the component's scoped `<style lang="scss">` block.

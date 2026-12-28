@@ -29,16 +29,24 @@ model, including:
 - approved, deterministic visual snapshots.
 
 Do not keep a source-string or jsdom interaction assertion after Playwright covers the
-same rendered behavior unless the source boundary is itself a contract. Keep
-non-browser behavior in the layer assigned by the [Testing Strategy](testing.md).
+same rendered behavior unless the source boundary is itself a contract. When a
+Playwright flow expands, keep only the isolated calculation, callback,
+failure-injection and data-policy tests the route cannot create deterministically.
+Keep non-browser behavior in the layer assigned by the [Testing Strategy](testing.md).
+
+Supported environments are the current and previous two stable desktop browser
+releases, iOS Safari, Android Chrome, portrait and landscape, and assistive technology.
+Check the ones the changed behavior depends on; they are not a full matrix for every
+handoff. Name the environments not directly verified instead of claiming
+certification.
 
 For navigation that preserves focus and scroll, SvelteKit 3 uses `reset: false`
 with `goto` and `data-sveltekit-reset="false"` on links. The old
 `data-sveltekit-keepfocus` and `data-sveltekit-noscroll` attributes no longer apply.
 
 Playwright does not replace physical-device camera and permission checks, VoiceOver,
-TalkBack, named installed-browser sign-off, or subjective visual approval. Those remain
-in the manual QA queue until directly observed in the required environment.
+TalkBack, named installed-browser sign-off, or subjective visual approval. Those stay
+open on the owning tracker item until directly observed in the required environment.
 
 The ingredient corner corpus emulates 200% layout and painting in an ordinary tracked
 page fixture: a 195×450 CSS viewport and 2× pixel density represent a 390×900 display.
