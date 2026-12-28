@@ -1,5 +1,9 @@
 # blendCalc
 
+<p align="center">
+  <img src="docs/assets/github-banner.gif" width="1200" alt="The blendCalc logo: a lowercase b with a stained-glass leaf, which lands in a splash of the brand colors." />
+</p>
+
 Calculate nutrition for homemade recipes, per serving or for the whole batch.
 Search for foods or enter label values, then change the amounts to see how the
 calories, protein, fiber and other nutrients add up.
