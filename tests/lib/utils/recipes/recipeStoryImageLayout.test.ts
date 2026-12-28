@@ -128,7 +128,9 @@ describe("saved recipe Story image layout", () => {
 		expect(layout.omittedIngredientCount).toBe(0);
 		expect(layout.omittedNutrientCount).toBe(0);
 		const drawn = texts(layout);
-		expect(drawn).toContain("blendCalc");
+		expect(layout.blocks.some((block) => block.kind === "brandMark")).toBe(
+			true,
+		);
 		expect(drawn).toContain("2 ingredients · 1 serving");
 		expect(drawn).toContain("Ingredients");
 		expect(drawn).toContain("0.5 cup");
