@@ -2032,15 +2032,15 @@ test.describe("administrator data operations", () => {
 			const nutrientSearch = nutrientPicker.getByRole("searchbox", {
 				name: "Find a compatible nutrient",
 			});
-			await nutrientSearch.fill("arachidonic");
+			await nutrientSearch.fill("PUFA 20:4 n-6");
 			await expect(
 				nutrientPicker.getByText(/1 of \d+ compatible nutrients match/u),
 			).toBeVisible();
 			await nutrientPicker
-				.getByRole("button", { name: /arachidonic.*855.*G/iu })
+				.getByRole("button", { name: /PUFA 20:4 n-6.*855.*G/iu })
 				.click();
 			await expect(
-				nutrientPicker.getByText(/arachidonic · G$/iu),
+				nutrientPicker.getByText(/PUFA 20:4 n-6 · G$/iu),
 			).toBeVisible();
 			await nutrientSearch.fill("not-a-real-nutrient");
 			await expect(
@@ -2049,7 +2049,7 @@ test.describe("administrator data operations", () => {
 					.filter({ hasText: "No compatible nutrient matches" }),
 			).toContainText("Your current selection is unchanged");
 			await expect(
-				nutrientPicker.getByText(/arachidonic · G$/iu),
+				nutrientPicker.getByText(/PUFA 20:4 n-6 · G$/iu),
 			).toBeVisible();
 			await nutrientPicker
 				.getByRole("button", { name: "Clear find a compatible nutrient" })
