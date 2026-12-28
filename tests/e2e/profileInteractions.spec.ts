@@ -2032,7 +2032,7 @@ test.describe("administrator data operations", () => {
 			const nutrientSearch = nutrientPicker.getByRole("searchbox", {
 				name: "Find a compatible nutrient",
 			});
-			await nutrientSearch.fill("PUFA 20:4 n-6");
+			await nutrientSearch.fill("855");
 			await expect(
 				nutrientPicker.getByText(/1 of \d+ compatible nutrients match/u),
 			).toBeVisible();
