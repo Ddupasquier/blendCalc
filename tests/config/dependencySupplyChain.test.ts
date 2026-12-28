@@ -145,7 +145,7 @@ describe("dependency supply-chain configuration", () => {
 
 	it("installs the exact public Rehearsal release from npm", () => {
 		const packageName = "@rehearsal-db/core";
-		const version = "2.19.0";
+		const version = "2.20.0";
 		const installedPackage =
 			packageLock.packages[`node_modules/${packageName}`];
 
@@ -155,7 +155,7 @@ describe("dependency supply-chain configuration", () => {
 			`https://registry.npmjs.org/@rehearsal-db/core/-/core-${version}.tgz`,
 		);
 		expect(installedPackage?.integrity).toBe(
-			"sha512-FIvPyvzA1uSN/6TNNBgeazPUY1jDSF1VOHalD6Miq8/VhiDBNKHypgsy9NW0qDotVDvLAUNgMN3frM+eEd2ieA==",
+			"sha512-BjKPcTitjZZNWyiAzjF8y17FjhhMzuhLCroBJ+gxf4nxfURR7VxH+2q67z9tkC3+wFWDpJEGTyKaoDOH/UsBNQ==",
 		);
 	});
 
