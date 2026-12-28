@@ -1,3 +1,4 @@
+import { APP_NAME } from "$lib/config/brand";
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
 import { getSavedRecipeShareSnapshot } from "./recipeExport";
 import {
@@ -55,34 +56,52 @@ const traceRoundedRect = (
 	context.closePath();
 };
 
-/** The same cup as `BrandCup.svelte`, drawn from its 24-unit paths. */
+/** The wordmark: `BrandMark.svelte`'s paths as the "b", then the rest of the name. */
 const drawBrandMark = (
 	context: CanvasRenderingContext2D,
-	{ x, y, size }: StoryImageBrandMarkBlock,
+	{ x, y, size, style }: StoryImageBrandMarkBlock,
 ) => {
 	context.save();
+	context.font = toCanvasFont(style);
+	context.fillStyle = STORY_IMAGE_COLORS[style.color];
+	context.textAlign = "left";
+	context.textBaseline = "alphabetic";
+	context.fillText(APP_NAME.slice(1), x + style.sizePx * 0.571, y + size);
+	context.restore();
+
+	// The leaf lies over the "l", so the logo is drawn last.
+	context.save();
 	context.translate(x, y);
-	context.scale(size / 24, size / 24);
-	context.lineCap = "round";
-	context.lineJoin = "round";
+	// The letter spans 46 units, from its stem at 16.5, 9 down to the baseline.
+	context.scale(size / 46, size / 46);
+	context.translate(-16.5, -9);
+
+	context.fillStyle = STORY_IMAGE_COLORS.ink;
+	context.fill(
+		new Path2D(
+			"M16.5 11.5A2.5 2.5 0 0 1 19 9H24A2.5 2.5 0 0 1 26.5 11.5V22.34A17 17 0 1 1 16.5 38Z",
+		),
+	);
+
+	context.translate(28.4, 45.6);
+	context.rotate(Math.PI / 4);
+	context.scale(1.06, 1.06);
+	context.fillStyle = STORY_IMAGE_COLORS.leafAccent;
+	context.fill(
+		new Path2D("M0 0C-2.5 -1 -8.5 -4.5 -10 -12C-11.2 -19 -6 -27.5 .6 -35Z"),
+	);
+	context.fillStyle = STORY_IMAGE_COLORS.leafLight;
+	context.fill(
+		new Path2D("M0 0C3 -1 8.6 -5 9.6 -12.4C10.6 -20 5.5 -28.5 .6 -35Z"),
+	);
 	context.strokeStyle = STORY_IMAGE_COLORS.ink;
-
-	const body = new Path2D("M7 8h10l-1.1 12H8.1L7 8Z");
-	context.fillStyle = STORY_IMAGE_COLORS.cupBody;
-	context.fill(body);
-	context.lineWidth = 1.5;
-	context.stroke(body);
-
-	context.fillStyle = STORY_IMAGE_COLORS.cupFill;
-	context.fill(new Path2D("M8 11h8l-.75 7.5h-6.5L8 11Z"));
-
-	context.lineWidth = 1.6;
-	for (const path of ["M9 3h8", "M14 8 16 3", "M6 8h12"])
-		context.stroke(new Path2D(path));
-
-	context.globalAlpha = 0.28;
-	context.lineWidth = 1.2;
-	context.stroke(new Path2D("M9 14h6"));
+	context.lineJoin = "round";
+	context.lineWidth = 2.6;
+	context.stroke(
+		new Path2D(
+			"M0 0C-2.5 -1 -8.5 -4.5 -10 -12C-11.2 -19 -6 -27.5 .6 -35C5.5 -28.5 10.6 -20 9.6 -12.4C8.6 -5 3 -1 0 0ZM0 0L.6 -35",
+		),
+	);
 	context.restore();
 };
 

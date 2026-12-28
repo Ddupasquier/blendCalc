@@ -43,8 +43,8 @@ export const STORY_IMAGE_COLORS = {
 	accentInk: "#2d7143",
 	accentSoft: "#e8f5ee",
 	border: "rgba(26, 26, 46, 0.1)",
-	cupBody: "#f5f2eb",
-	cupFill: "#f7a6a1",
+	leafLight: "#f5f2eb",
+	leafAccent: "#f7a6a1",
 } as const;
 
 type StoryImageColorRole = keyof typeof STORY_IMAGE_COLORS;
@@ -89,10 +89,13 @@ type StoryImageRuleBlock = {
 };
 
 export type StoryImageBrandMarkBlock = {
+	/** The wordmark, with the logo as its first letter. */
 	kind: "brandMark";
 	x: number;
 	y: number;
+	/** Height of the logo's letter; its bottom edge is the text baseline. */
 	size: number;
+	style: StoryImageTextStyle;
 };
 
 type StoryImageBlock =
@@ -133,7 +136,8 @@ const CONTENT_X = PANEL_X + PANEL_PADDING;
 const CONTENT_RIGHT = PANEL_X + PANEL_WIDTH - PANEL_PADDING;
 const CONTENT_WIDTH = CONTENT_RIGHT - CONTENT_X;
 
-const BRAND_MARK_SIZE = 52;
+const BRAND_ROW_HEIGHT = 52;
+const BRAND_MARK_SIZE = 35;
 const TITLE_LINE_HEIGHT = 84;
 const TITLE_MAX_LINES = 3;
 const ROW_HEIGHT = 44;
@@ -155,7 +159,7 @@ const NUTRIENT_ROW_CAP = 4;
 const MIN_INGREDIENT_ROWS = 3;
 
 const STYLES = {
-	brandWordmark: { role: "display", weight: 800, sizePx: 34, color: "ink" },
+	brandWordmark: { role: "display", weight: 800, sizePx: 46, color: "ink" },
 	title: { role: "display", weight: 800, sizePx: 72, color: "ink" },
 	meta: { role: "interface", weight: 600, sizePx: 32, color: "muted" },
 	sectionHeading: {
@@ -346,17 +350,15 @@ export const layoutSavedRecipeStoryImage = (
 	const blocks: StoryImageBlock[] = [panel];
 	let y = PANEL_MAX_TOP + PANEL_PADDING;
 
-	// Brand row: a small cup and wordmark keep the branding subtle.
-	blocks.push({ kind: "brandMark", x: CONTENT_X, y, size: BRAND_MARK_SIZE });
-	blocks.push(
-		text(
-			APP_NAME,
-			CONTENT_X + BRAND_MARK_SIZE + 18,
-			y + Math.round((BRAND_MARK_SIZE - lineBox(STYLES.brandWordmark)) / 2),
-			STYLES.brandWordmark,
-		),
-	);
-	y += BRAND_MARK_SIZE + 36;
+	// Brand row: a small wordmark, with the logo as its "b", keeps the branding subtle.
+	blocks.push({
+		kind: "brandMark",
+		x: CONTENT_X,
+		y: y + Math.round((BRAND_ROW_HEIGHT - BRAND_MARK_SIZE) / 2),
+		size: BRAND_MARK_SIZE,
+		style: STYLES.brandWordmark,
+	});
+	y += BRAND_ROW_HEIGHT + 36;
 
 	// Title: wraps to three lines at most; a longer name ends visibly with an ellipsis.
 	const titleLines = wrapStoryImageText(
