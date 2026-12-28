@@ -217,13 +217,19 @@ describe("public static documentation", () => {
 		expect(home.querySelector(".logo-tile img")?.getAttribute("src")).toBe(
 			"/blendCalc/assets/blendCalc-tile-green.svg",
 		);
-		for (const name of [
-			"blendCalc-small-mark-on-light.svg",
-			"blendCalc-small-mark-on-dark.svg",
-			"blendCalc-tile-green.svg",
+		for (const [name, kitFile] of [
+			[
+				"blendCalc-small-mark-on-light.svg",
+				"2-small-sizes/blendCalc-small-mark-on-light.svg",
+			],
+			[
+				"blendCalc-small-mark-on-dark.svg",
+				"2-small-sizes/blendCalc-small-mark-on-dark.svg",
+			],
+			["blendCalc-tile-green.svg", "1-logo/tile/blendCalc-tile-green.svg"],
 		])
 			expect(readFileSync(join(temporaryOutput, "assets", name))).toEqual(
-				readFileSync(join("config/documentation/brand", name)),
+				readFileSync(join("docs/assets/brand-kit", kitFile)),
 			);
 	}, 30_000);
 	it("builds every page, local link, source alias and section index beneath a Pages base", () => {
