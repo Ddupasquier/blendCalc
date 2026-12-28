@@ -29,11 +29,12 @@ where any file belongs:
    migration, dependency, script, and maintenance branches.
 2. Keep the local branch inspectable during implementation and review. An unchanged
    upstream branch is unnecessary before editing; publish approved content only under
-   Rule 20 and verify the origin branch at delivery.
+   the [delivery authority](dev-rules/dev-rules.md#rule-delivery-authority) and verify
+   the origin branch at delivery.
 3. Give the branch one plain-English responsibility and a matching prefix such as
-   `feat/`, `fix/`, `refactor/`, `docs/`, `test/`, or `chore/`. When a private Project
-   ticket owns the work, use `<type>/<TICKET-ID>-<short-description>`, such as
-   `fix/QA-032-012-browser-title`. Do not invent an ID for unticketed maintenance.
+   `feat/`, `fix/`, `refactor/`, `docs/`, `test/`, or `chore/`. When a tracker item
+   owns the work, use `<type>/<ID>-<short-description>`, such as
+   `fix/42-browser-title`. Do not invent an ID for unticketed maintenance.
 4. Use the primary repository checkout for normal development and review. When it is
    clean, switch it to the focused branch and run localhost from that same directory.
 5. Before acting on another prompt, verify that its outcome belongs to the active
@@ -136,6 +137,11 @@ Rules:
 - Repeated presentation becomes a reusable component; it does not become a
   feature-global stylesheet.
 - Components render focused UI. They do not own database access or server policy.
+- Large multi-step flows follow the manual-entry model. `CustomIngredientForm.svelte`
+  wires state; focused controllers beside it own reference data, barcode lookup,
+  validation, outcomes and submission; and `ManualEntryFormShell.svelte` owns the shared
+  flow chrome. Controllers expose typed state and actions and cancel stale asynchronous
+  work. Never trade a large component for one catch-all controller.
 
 ## Routes
 

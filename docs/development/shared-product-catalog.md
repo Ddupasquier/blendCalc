@@ -1085,7 +1085,8 @@ Packaged products and generic foods use different evidence paths:
 5. Optional label recognition may suggest missing packaged-label values, but the user
    must review and confirm them. A private background job receives only a bounded
    temporary crop and retains only structured suggestions; it does not create catalog
-   evidence. Confirmed values remain user-label observations and follow normal
+   evidence. A `% Daily Value` is never read as a nutrient amount, and unreadable text
+   never becomes zero. Confirmed values remain user-label observations and follow normal
    moderation rules if shared, while any required moderation photo is selected and
    retained through the separate evidence flow.
 

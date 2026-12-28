@@ -235,7 +235,11 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   explain that users may enter only values the package actually reports; do not present
   every barcode-backed nutrient group as optional or imply that identity supplies
   nutrients the source omitted;
-- use the searchable DB-backed category picker when no canonical category is known;
+- use the searchable DB-backed category picker when no canonical category is known. Its
+  server-ranked `Suggested` group still needs the person's choice, `Common categories`
+  stays bounded and typing searches the database. Save the canonical id and label with
+  the raw source categories kept separately; a one-time choice never creates or promotes
+  a global source mapping;
 - show the shared spinner inside the barcode input as soon as a complete valid barcode
   queues a lookup and keep it visible through the request. Leaving the field starts the
   lookup at once, and a save waits for it. The lookup's result and any safety alert
@@ -411,6 +415,9 @@ imported generic-food sources through the server-owned search flow.
 - Require every query word for the first result set. If that set is empty, use a wider
   partial-word fallback and keep those weaker matches below complete matches; never
   maintain hardcoded company or spelling correction lists.
+- Names that start with the query rank first, then names whose first three words hold
+  every query term, then later matches. Preference conflicts, nutrition completeness and
+  alphabetical order break ties only after textual relevance.
 - Keep saved/private results available when an external provider fails.
 - Support keyboard result navigation and a separate Add action whose priority is higher
   than the card's nutrition/details action.
@@ -464,7 +471,8 @@ Serving behavior:
   `2 cups (100g)`, while 100g alone never creates an invented cup conversion. Offer a
   100g basis only when exact mass data or a measured conversion supports it.
 - When a serving has a household label and weight, display the household label first
-  and grams in trailing parentheses. Preserve native volume and count labels such as
+  and grams in trailing parentheses, as in `Serving Size 1/2 cup (125g)` above
+  `Amount per serving`; an arbitrary viewing amount gets no serving statement. Preserve native volume and count labels such as
   `30mL`, `1 cookie`, `2 crackers`, or `1 bottle` when no gram weight is reported.
 - When the selected serving has an exact gram weight, show an explicit `Weight` /
   `Servings` viewing mode. Default to `Weight`: minus and plus adjust by one gram and
@@ -632,8 +640,19 @@ Both lists share the same card and list behavior:
 - Long-press, or Select item in a card's menu, enters selection mode and selects that
   card; there is no separate selection entry above the list. Selection remains visible
   without permanent checkboxes in ordinary mode.
+- The 500 ms hold in `longPress.ts` starts only on the card's main content, cancels when
+  movement means scrolling and suppresses the follow-up click. In selection mode the
+  card's native button toggles with `aria-pressed` and a `Select` or `Unselect` name;
+  the selected border's width is always reserved, a shared check mark accompanies the
+  color, and a polite status announces the mode and count. `Select all`, `Move` and
+  `Cancel` replace unrelated actions; canceling, switching lists or moving clears the
+  selection.
 - Bulk moves are atomic. Selected cards leave together with the established staggered
   direction animation, then remaining cards close the gaps smoothly.
+- Each moving card nudges away from its destination before exiting through a temporary
+  noninteractive animation layer that the list's scroll container cannot clip; the real
+  cards stay hidden until the one atomic write resolves. Reduced motion skips the nudge,
+  slide and stagger without delaying the write. Never loop single-item writes.
 - Fridge and Shopping List membership is exclusive; a move cannot leave duplicate
   copies in both lists.
 - Cards show the accepted image or centered category symbol in the shared left circle,
