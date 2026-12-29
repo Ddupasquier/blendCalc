@@ -2506,20 +2506,31 @@ Important behavior:
   under way, `skip` is its next page and `hasMore` keeps the source due for the next
   run. A compared record whose stored copy already says the same adds to the run's
   `safety_alerts_observed` and writes nothing.
-- A shared product is also matched when it is added, when its status changes and when
-  its barcode changes: the `match_changed_shared_product_food_safety_alerts` trigger
-  writes the exact match that `record_official_food_safety_alert` writes for the
-  products present when an alert is recorded, so the order in which an alert and a
-  product are stored does not matter. An exact match is superseded when its product is
-  retired or no longer carries a barcode the alert lists, and becomes active again when
-  it applies again. Probable matches are still proposed only while an alert is recorded.
-- Closing an official alert supersedes active and pending matches. Exact or confirmed
-  active matches enqueue one notification per affected user and remain visible on the
-  user's current catalog-backed food. The notification is queued when the match becomes
-  visible, for the people whose list items are linked to the product, and when a list
-  item is linked to a product that already has a visible match
-  (`enqueue_linked_product_safety_alert_notifications`). The unique user, match and
-  channel key keeps it to one, read or not.
+- Exact matches have one owner, `private.sync_exact_food_safety_alert_matches`.
+  `record_official_food_safety_alert` calls it for the alert it records, and the
+  `match_changed_shared_product_food_safety_alerts` trigger calls it for a shared
+  product that is added or whose status or barcode changes, so the order in which an
+  alert and a product are stored does not matter. An exact match is superseded when its
+  alert closes, when its product is retired, or when the alert no longer lists a barcode
+  the product carries, and becomes active again when it applies again. Probable matches
+  are still proposed only while an alert is recorded.
+- A recorded alert treats a moderator's two decisions on a probable match differently.
+  A `confirmed` match is never returned to review while the alert stays active; its
+  `requires_package_check` follows the alert's current package and code text. A
+  `dismissed` match is superseded when the alert's `product_description`,
+  `package_description` or `code_information` changes, and returns to `needs_review`
+  with its review fields cleared when the monitor proposes the product with different
+  `match_evidence`. A proposal also returns a superseded match to `needs_review`,
+  including a superseded exact match, and never replaces an active exact match. A
+  `needs_review` match keeps its `detected_at` and takes the newer evidence and
+  package check.
+- Closing an official alert supersedes its active, confirmed and pending matches and
+  keeps its dismissals. Exact or confirmed active matches enqueue one notification per
+  affected user and remain visible on the user's current catalog-backed food. The
+  notification is queued when the match becomes visible, for the people whose list items
+  are linked to the product, and when a list item is linked to a product that already
+  has a visible match (`enqueue_linked_product_safety_alert_notifications`). The unique
+  user, match and channel key keeps it to one, read or not.
 - Direct browser reads of monitor, raw alert, identifier, match, revision, and snapshot
   tables are denied. Users may read only their own notification rows and may mark one
   as read through the owner-scoped function. Worker writes remain service-role-only;
@@ -2959,8 +2970,8 @@ category, or serving fields.
 | `confirm_catalog_provider_metadata_unchanged`          | Service-only metadata short-circuit that reschedules an unchanged provider record without downloading its full payload                                                                                                                                                                                         |
 | `claim_safety_alert_ingestion_sources`                 | Service-only bounded claim of due official recall feeds                                                                                                                                                                                                                                                        |
 | `complete_safety_alert_ingestion_source`               | Service-only success or retry scheduling for one recall source, timed from the minute its run claimed it so the next check falls due as a later hourly run starts                                                                                                                                              |
-| `record_official_food_safety_alert`                    | Service-only versioned alert upsert, identifier refresh, and conservative product matching                                                                                                                                                                                                                     |
-| `match_changed_shared_product_food_safety_alerts`      | Trigger helper that matches a shared product against active recalls by exact barcode when it is added or its status or barcode changes, through `match_shared_product_food_safety_alerts`, and supersedes exact matches that no longer hold                                                                    |
+| `record_official_food_safety_alert`                    | Service-only versioned alert upsert, identifier refresh, and conservative product matching; returns how many exact matches became active and how many probable matches entered review                                                                                                                          |
+| `match_changed_shared_product_food_safety_alerts`      | Trigger helper that matches a shared product against active recalls by exact barcode when it is added or its status or barcode changes, through `sync_exact_food_safety_alert_matches`, and supersedes exact matches that no longer hold                                                                       |
 | `enqueue_linked_product_safety_alert_notifications`    | Trigger helper that queues one recall notification per visible match, through `enqueue_product_safety_alert_notifications_for_user`, when a person's list item is linked to a shared product                                                                                                                   |
 | `request_catalog_monitor_run`                          | Requests the secret-authenticated monitor Edge Function through the configured Vault values                                                                                                                                                                                                                    |
 | `get_catalog_monitor_moderation_summary`               | Temporary compatibility wrapper for the previous combined monitor/review interface                                                                                                                                                                                                                             |

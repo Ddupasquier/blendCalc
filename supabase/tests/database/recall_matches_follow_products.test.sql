@@ -3,9 +3,9 @@ begin;
 select plan(21);
 
 select ok(
-	not has_function_privilege('anon', 'private.match_shared_product_food_safety_alerts(uuid)', 'execute')
-		and not has_function_privilege('authenticated', 'private.match_shared_product_food_safety_alerts(uuid)', 'execute')
-		and not has_function_privilege('service_role', 'private.match_shared_product_food_safety_alerts(uuid)', 'execute')
+	not has_function_privilege('anon', 'private.sync_exact_food_safety_alert_matches(uuid,uuid)', 'execute')
+		and not has_function_privilege('authenticated', 'private.sync_exact_food_safety_alert_matches(uuid,uuid)', 'execute')
+		and not has_function_privilege('service_role', 'private.sync_exact_food_safety_alert_matches(uuid,uuid)', 'execute')
 		and not has_function_privilege('anon', 'private.enqueue_product_safety_alert_notifications_for_user(uuid,uuid)', 'execute')
 		and not has_function_privilege('authenticated', 'private.enqueue_product_safety_alert_notifications_for_user(uuid,uuid)', 'execute')
 		and not has_function_privilege('service_role', 'private.enqueue_product_safety_alert_notifications_for_user(uuid,uuid)', 'execute'),
@@ -307,7 +307,7 @@ update public.product_safety_alert_notifications
 set status = 'read', read_at = now()
 where user_id = '25000000-0000-4000-8000-000000000001';
 
-select private.match_shared_product_food_safety_alerts('25000000-0000-4000-8000-000000000010');
+select private.sync_exact_food_safety_alert_matches(null, '25000000-0000-4000-8000-000000000010');
 update public.shared_products
 set status = 'active'
 where id = '25000000-0000-4000-8000-000000000010';
@@ -613,7 +613,7 @@ where alert.external_alert_id = 'QA-250-PASS';
 delete from public.product_safety_alert_notifications
 where user_id = '25000000-0000-4000-8000-000000000002';
 
-select private.match_shared_product_food_safety_alerts(product.id)
+select private.sync_exact_food_safety_alert_matches(null, product.id)
 from public.shared_products product;
 
 select results_eq(
