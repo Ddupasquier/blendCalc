@@ -24,6 +24,7 @@
 		getMixGoalTemplates,
 		getNutrientCatalog,
 	} from "$lib/utils/food/reference/appReferenceCatalog";
+	import { writeGuestRecipeInProgressCookie } from "$lib/utils/mix/guest/guestRecipeInProgressCookie";
 	import {
 		readGuestRecipeStarted,
 		writeGuestRecipeStarted,
@@ -88,7 +89,8 @@
 	let showGoalSetup = $state(false);
 	let mixStateReady = $state(false);
 	// A guest sees the start screen until they pick a starter or start from scratch.
-	let guestStarted = $state(false);
+	// Until the browser restores its own state, the server's hint stands in.
+	let guestStarted = $state(Boolean(page.data.guestRecipeInProgress));
 	const setGuestStarted = (started: boolean) => {
 		guestStarted = started;
 		writeGuestRecipeStarted(started);
@@ -355,6 +357,13 @@
 		};
 	});
 
+	// The server reads this hint to choose a returning guest's first screen.
+	$effect(() => {
+		if (isGuest && mixStateReady)
+			writeGuestRecipeInProgressCookie(
+				guestStarted || composition.selectedFoods.length > 0,
+			);
+	});
 	$effect(() => headerVisibility.observe(mixScrollContainer));
 	// Close a detail overlay once its warning, conversion or recall notice is gone.
 	$effect(() => {

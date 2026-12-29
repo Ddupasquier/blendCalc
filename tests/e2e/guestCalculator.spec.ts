@@ -22,6 +22,8 @@ import {
 	restoreLocalQaMixSectionPreferences,
 	saveLocalQaMixState,
 } from "./support/localQaDatabase";
+import { PUBLIC_GUIDES } from "$lib/utils/guides/guideRoutes";
+import { GUEST_RECIPE_IN_PROGRESS_COOKIE_NAME } from "$lib/utils/mix/guest/guestRecipeInProgressCookie";
 import {
 	GUEST_MIX_DRAFT_LIFETIME_MS,
 	GUEST_MIX_DRAFT_STORAGE_KEY,
@@ -49,6 +51,65 @@ const startScreen = (page: Page) =>
 
 const addFoodSheet = (page: Page) =>
 	page.getByRole("dialog", { name: "Add a food", exact: true });
+
+const explanation = (page: Page) =>
+	page.getByRole("region", { name: "How this calculator works", exact: true });
+
+const guideList = (page: Page) =>
+	page.getByRole("navigation", { name: "Guides", exact: true });
+
+const recipePlaceholder = (page: Page) =>
+	page.getByRole("status", { name: "Loading your recipe", exact: true });
+
+const methodLink = (page: Page) =>
+	explanation(page).getByRole("link", {
+		name: "See the method step by step",
+		exact: true,
+	});
+
+/** Where a link leads from the page it is on, however its address is written. */
+const methodGuideAddress = (baseURL: string | undefined) =>
+	new URL(
+		"/guides/homemade-recipe-nutrition",
+		baseURL ?? "http://localhost:5174",
+	).href;
+
+/** The browser's hint to the server that a signed-out recipe is in progress. */
+const recipeHint = async (page: Page) =>
+	(await page.context().cookies()).find(
+		(cookie) => cookie.name === GUEST_RECIPE_IN_PROGRESS_COOKIE_NAME,
+	);
+
+const setRecipeHint = (page: Page, baseURL: string | undefined) =>
+	page.context().addCookies([
+		{
+			name: GUEST_RECIPE_IN_PROGRESS_COOKIE_NAME,
+			value: "1",
+			domain: new URL(baseURL ?? "http://localhost:5174").hostname,
+			path: "/mix",
+		},
+	]);
+
+type StartScreenWatch = { guestStartScreenSeen?: boolean };
+
+/** From the first parsed node of every load, records whether the start screen appeared. */
+const watchForStartScreen = (page: Page) =>
+	page.addInitScript(() => {
+		const watch = window as unknown as StartScreenWatch;
+		watch.guestStartScreenSeen = false;
+		new MutationObserver(() => {
+			if (document.getElementById("guest-recipe-start-title"))
+				watch.guestStartScreenSeen = true;
+		}).observe(document, { childList: true, subtree: true });
+	});
+
+const startScreenSeen = (page: Page) =>
+	page.evaluate(
+		() => (window as unknown as StartScreenWatch).guestStartScreenSeen,
+	);
+
+const hasNoSidewaysScroll = (page: Page) =>
+	page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
 const numbers = (page: Page) =>
 	page.getByRole("region", { name: "Your numbers", exact: true });
@@ -299,6 +360,247 @@ test("a first visit asks what the guest is making and counts nothing until a cho
 		await expect(saveBar).toContainText("1 food");
 		await expect(saveBar).toContainText("Not saved yet");
 	} else await expect(saveBar).toBeHidden();
+});
+
+test.describe("the calculator page before any script runs", () => {
+	test.use({ javaScriptEnabled: false });
+
+	test("the server sends a first visit the start screen, how the calculator works and the guides @mobile", async ({
+		page,
+		baseURL,
+	}) => {
+		const response = await page.goto("/mix");
+		expect(response?.status()).toBe(200);
+		const start = startScreen(page);
+		await expect(
+			start.getByRole("heading", {
+				level: 1,
+				name: "What are you making?",
+				exact: true,
+			}),
+		).toBeVisible();
+		await expect(start.getByRole("listitem")).toHaveCount(6);
+		await expect(
+			start.getByRole("button", { name: "Start from scratch", exact: true }),
+		).toBeVisible();
+		await expect(recipePlaceholder(page)).toHaveCount(0);
+		const how = explanation(page);
+		await expect(how.getByRole("listitem")).toHaveCount(3);
+		for (const step of [
+			"Add your foods",
+			"Set the amounts",
+			"Read the numbers",
+		])
+			await expect(how.getByText(step, { exact: true })).toBeVisible();
+		await expect(how).toContainText(
+			"A missing value is shown as missing, never counted as zero.",
+		);
+		await expect(methodLink(page)).toHaveJSProperty(
+			"href",
+			methodGuideAddress(baseURL),
+		);
+		const guides = guideList(page);
+		await expect(guides.getByRole("link")).toHaveCount(PUBLIC_GUIDES.length);
+		for (const guide of PUBLIC_GUIDES) {
+			await expect(
+				guides.getByRole("link", { name: guide.title, exact: true }),
+			).toHaveAttribute("href", guide.path);
+			await expect(
+				guides.getByText(guide.summary, { exact: true }),
+			).toBeVisible();
+		}
+		// A crawler that runs no script reads real text, not only the top bar.
+		const words = (await page.locator("main").innerText())
+			.split(/\s+/)
+			.filter(Boolean);
+		expect(words.length).toBeGreaterThan(250);
+		expect(await hasNoSidewaysScroll(page)).toBe(true);
+	});
+
+	test("the server holds the recipe's place, not the start screen, for a recipe in progress @mobile", async ({
+		page,
+		baseURL,
+	}) => {
+		await setRecipeHint(page, baseURL);
+		await page.goto("/mix");
+		await expect(startScreen(page)).toHaveCount(0);
+		await expect(recipePlaceholder(page)).toBeVisible();
+		// The explanation is still in the response, below the held place.
+		await expect(explanation(page)).toBeAttached();
+		await expect(explanation(page)).not.toBeInViewport();
+		await expect(guideList(page).getByRole("link")).toHaveCount(
+			PUBLIC_GUIDES.length,
+		);
+	});
+
+	test("the server sends no start screen to a direct add-food address", async ({
+		page,
+		baseURL,
+	}) => {
+		await page.goto("/mix/ingredients/add");
+		await expect(startScreen(page)).toHaveCount(0);
+		await expect(recipePlaceholder(page)).toBeVisible();
+		// From a deeper address the explanation still leads to the same guide.
+		await expect(methodLink(page)).toHaveJSProperty(
+			"href",
+			methodGuideAddress(baseURL),
+		);
+	});
+});
+
+test("a returning guest never sees the start screen while the page loads @mobile @compatibility", async ({
+	page,
+	context,
+}) => {
+	await watchForStartScreen(page);
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	// A first visit gets the start screen with the page, and has no hint yet.
+	await expect(startScreen(page)).toBeVisible();
+	expect(await startScreenSeen(page)).toBe(true);
+	expect(await recipeHint(page)).toBeUndefined();
+	await startScreen(page)
+		.getByRole("button", { name: "Start from scratch", exact: true })
+		.click();
+	const emptyRecipe = page.getByRole("heading", {
+		level: 1,
+		name: "New recipe",
+		exact: true,
+	});
+	await expect(emptyRecipe).toBeVisible();
+	await expect.poll(async () => (await recipeHint(page))?.value).toBe("1");
+	const hint = (await recipeHint(page))!;
+	expect(hint).toMatchObject({
+		path: "/mix",
+		sameSite: "Lax",
+		httpOnly: false,
+	});
+	// The hint outlasts the 24-hour recovery by weeks.
+	expect(hint.expires).toBeGreaterThan(Date.now() / 1000 + 29 * 24 * 60 * 60);
+	// An empty recipe the guest chose to start comes back as that recipe.
+	await page.reload();
+	await waitForAppReady(page);
+	await expect(emptyRecipe).toBeVisible();
+	expect(await startScreenSeen(page)).toBe(false);
+	// A recipe with a food, opened again in a new tab with no session of its own.
+	const name = await addCatalogFood(page);
+	expect(await startScreenSeen(page)).toBe(false);
+	const secondTab = await context.newPage();
+	try {
+		await watchForStartScreen(secondTab);
+		await secondTab.goto("/mix");
+		await waitForAppReady(secondTab);
+		await expect(foodRow(secondTab, name)).toBeVisible();
+		expect(await startScreenSeen(secondTab)).toBe(false);
+	} finally {
+		await secondTab.close();
+	}
+	// Start over removes the hint, so the server sends the start screen again.
+	await page.getByRole("button", { name: "Start over", exact: true }).click();
+	await page
+		.getByRole("alertdialog", { name: "Start a new recipe?", exact: true })
+		.getByRole("button", { name: "Start new recipe", exact: true })
+		.click();
+	await expect(startScreen(page)).toBeVisible();
+	await expect.poll(() => recipeHint(page)).toBeUndefined();
+	await page.reload();
+	await waitForAppReady(page);
+	await expect(startScreen(page)).toBeVisible();
+	expect(await startScreenSeen(page)).toBe(true);
+});
+
+test("a stale in-progress hint gives way to the start screen and is removed", async ({
+	page,
+	baseURL,
+}) => {
+	await setRecipeHint(page, baseURL);
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	await expect(startScreen(page)).toBeVisible();
+	await expect(recipePlaceholder(page)).toHaveCount(0);
+	await expect.poll(() => recipeHint(page)).toBeUndefined();
+});
+
+test("how the calculator works sits under the start screen and under the recipe @mobile @compatibility", async ({
+	page,
+}, info) => {
+	const phone = info.project.name.startsWith("mobile");
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	const how = explanation(page);
+	const guides = guideList(page);
+	// Start screen: the choices, the explanation and the guides share one column.
+	const [startBox, startHowBox, startGuidesBox] = await Promise.all([
+		startScreen(page).boundingBox(),
+		how.boundingBox(),
+		guides.boundingBox(),
+	]);
+	expect(startHowBox!.y).toBeGreaterThanOrEqual(
+		startBox!.y + startBox!.height - 1,
+	);
+	expect(startGuidesBox!.y).toBeGreaterThanOrEqual(
+		startHowBox!.y + startHowBox!.height - 1,
+	);
+	expect(Math.abs(startHowBox!.x - startBox!.x)).toBeLessThanOrEqual(1);
+	expect(Math.abs(startHowBox!.width - startBox!.width)).toBeLessThanOrEqual(1);
+	expect(startBox!.width).toBeLessThanOrEqual(601);
+	expect(await hasNoSidewaysScroll(page)).toBe(true);
+
+	await startScreen(page)
+		.getByRole("button", { name: /^Salad/ })
+		.click();
+	await expect(foodRows(page)).toHaveCount(10);
+	const lastGuide = guides.getByRole("link").last();
+	await lastGuide.scrollIntoViewIfNeeded();
+	const [foodsBox, howBox, guidesBox, lastGuideBox] = await Promise.all([
+		page.locator(".guest-calculator__foods").boundingBox(),
+		how.boundingBox(),
+		guides.boundingBox(),
+		lastGuide.boundingBox(),
+	]);
+	// The explanation comes after the whole recipe.
+	expect(howBox!.y).toBeGreaterThanOrEqual(foodsBox!.y + foodsBox!.height - 1);
+	if (phone) {
+		expect(guidesBox!.y).toBeGreaterThanOrEqual(howBox!.y + howBox!.height - 1);
+		// The pinned numbers let go at the end of the recipe, and the Save bar
+		// leaves the last guide readable.
+		await expect(
+			page.locator(".guest-calculator__numbers"),
+		).not.toBeInViewport();
+		const barBox = await page
+			.locator(".guest-calculator__save-bar")
+			.boundingBox();
+		expect(lastGuideBox!.y + lastGuideBox!.height).toBeLessThanOrEqual(
+			barBox!.y + 1,
+		);
+	} else {
+		// From the desktop width the explanation and the guides sit side by side.
+		expect(guidesBox!.x).toBeGreaterThanOrEqual(howBox!.x + howBox!.width - 1);
+		expect(guidesBox!.y).toBeLessThan(howBox!.y + howBox!.height);
+	}
+	expect(await hasNoSidewaysScroll(page)).toBe(true);
+});
+
+test("the start screen and the explanation fit a 320px phone without sideways scrolling", async ({
+	page,
+}, info) => {
+	test.skip(
+		info.project.name !== "desktop-chromium",
+		"One Chromium scenario owns the narrowest supported width.",
+	);
+	await page.setViewportSize({ width: 320, height: 740 });
+	await page.goto("/mix");
+	await waitForAppReady(page);
+	await expect(startScreen(page)).toBeVisible();
+	await guideList(page).getByRole("link").last().scrollIntoViewIfNeeded();
+	expect(await hasNoSidewaysScroll(page)).toBe(true);
+	await startScreen(page)
+		.getByRole("button", { name: "Start from scratch", exact: true })
+		.click();
+	await expect(numbers(page)).toBeVisible();
+	await guideList(page).getByRole("link").last().scrollIntoViewIfNeeded();
+	await expect(explanation(page)).toBeVisible();
+	expect(await hasNoSidewaysScroll(page)).toBe(true);
 });
 
 test("phone guests keep pinned numbers and a Save bar while the page scrolls as one list @mobile", async ({

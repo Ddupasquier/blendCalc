@@ -80,6 +80,19 @@ navigation and no guided tutorial. On-screen wording says recipe; the routes sta
   editable vegan chopped salad. The choice is remembered for the browser session; a
   recovered recipe or a direct add-food link counts as having started. Start over
   confirms, clears the recipe and returns here.
+- **First response.** The server sends the start screen with a signed-out visit of
+  `/mix`, so its heading, starters and the section below are readable before any script
+  runs. A browser with a recipe in progress says so with a cookie hint (see
+  [Browser State](../data-architecture.md#browser-state)); the server then sends a
+  `Loading your recipe` placeholder that holds the recipe's place, as it does for a
+  direct overlay address such as `/mix/ingredients/add`. A returning guest never sees
+  the start screen before their recipe. A stale hint shows the placeholder once, then
+  the start screen, and is removed.
+- **How this calculator works.** A plain section follows the start screen and the
+  recipe in every signed-out state: three numbered steps (Add your foods, Set the
+  amounts, Read the numbers), where the numbers come from with a link to the homemade
+  recipe guide, and the list of public guides. It has no controls of its own and
+  counts nothing.
 - **Starters and popular foods.** A starter template owns search terms, name patterns
   and amounts only. Every food is resolved from a canonical generic national-dataset
   record, preferring one whose common nutrients can be calculated; never invent
@@ -116,7 +129,11 @@ navigation and no guided tutorial. On-screen wording says recipe; the routes sta
   The pinned card keeps to four short rows so the list keeps most of the screen: the
   view switch with a Full label link, calories beside protein, carbs and fat, the macro
   bar, and servings. Fiber, sugar and sodium are in the full label there. Nothing
-  scrolls sideways down to `320px`.
+  scrolls sideways down to `320px`. The start screen and the section under it share one
+  centered `600px` column. Under a recipe the section spans the page, and from `64rem`
+  its explanation and guide list sit side by side. On phones the pinned numbers card
+  lets go at the end of the food list, before the section, and the Save bar stays clear
+  of the last guide.
 
 ## Desktop Workspace
 

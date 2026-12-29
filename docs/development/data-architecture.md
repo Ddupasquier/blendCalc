@@ -221,6 +221,18 @@ temporary account-scoped preview. It must not replace the account's unfinished c
 draft, inventory, goals or preferences before the user explicitly saves. Account changes
 remount scoped UI and cancel queued writes from the previous owner.
 
+A `blendcalc-guest-recipe-in-progress-v1` cookie tells the server one thing: this
+signed-out browser has a recipe in progress. The `/mix` layout load reads it so the
+first response to a returning guest holds the recipe's place instead of the start
+screen that the server otherwise sends. The cookie is a hint, not a competing source of
+truth: once the page runs, the session's start choice and the recovered draft decide
+what the calculator shows, and the page rewrites the cookie or removes it. It carries
+no recipe data and is sent only to `/mix` addresses. It lasts 30 days, longer than the
+24-hour recovery, because a tab left open keeps its start choice for the whole session;
+a stale hint costs one placeholder before the start screen, while a missing one would
+flash the start screen before the recipe. `utils/mix/guest/guestRecipeInProgressCookie.ts`
+owns its name, attributes, reading and writing.
+
 Browser Mix and Saved operations capture the server-selected account before awaiting
 authentication. One ephemeral `CloudDataContext` verifies the exact captured token's
 subject and pins that token across each logical read/write operation. Check the

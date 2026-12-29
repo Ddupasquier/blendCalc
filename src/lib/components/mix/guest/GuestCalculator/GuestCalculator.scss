@@ -21,8 +21,26 @@ $guest-save-bar-height: calc(#{$app-shell-control-height} + #{$app-gap-md} * 2);
 		max($app-shell-padding-x, env(safe-area-inset-left));
 }
 
+/* The start screen and the section under it read as one centered column. */
 .guest-calculator--start {
+	grid-template-columns: minmax(0, $app-max-width);
+	justify-content: center;
 	padding-bottom: $app-gap-lg;
+}
+
+.guest-calculator__recipe {
+	@include patterns.stack($gap: $app-gap-lg);
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* A screenful, so the section under the recipe stays below the fold meanwhile. */
+.guest-calculator__loading {
+	display: grid;
+	place-items: center;
+	min-height: calc(
+		100dvh - var(--app-header-height, #{$app-shell-header-height})
+	);
+	color: $app-shell-text-muted;
 }
 
 .guest-calculator__top {
@@ -58,7 +76,8 @@ $guest-save-bar-height: calc(#{$app-shell-control-height} + #{$app-gap-md} * 2);
 	justify-content: space-between;
 }
 
-/* Phones keep the numbers in view while the food list scrolls under them. */
+/* Phones keep the numbers in view while the food list scrolls under them; the card */
+/* lets go at the end of the recipe, before the section under it. */
 .guest-calculator__numbers {
 	position: sticky;
 	top: var(--app-header-height, #{$app-shell-header-height});
@@ -216,11 +235,14 @@ $guest-save-bar-height: calc(#{$app-shell-control-height} + #{$app-gap-md} * 2);
 
 @media (min-width: $app-breakpoint-desktop) {
 	.guest-calculator:not(.guest-calculator--start) {
+		padding-inline: $app-gap-lg;
+	}
+
+	.guest-calculator__recipe {
 		grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
 		grid-template-areas:
 			"top top"
 			"foods numbers";
-		padding-inline: $app-gap-lg;
 	}
 
 	.guest-calculator__top {

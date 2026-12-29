@@ -211,8 +211,10 @@ Public information pages share `components/public/PublicPageShell`, which owns t
 public header, footer and their navigation; its landing variant owns the cream canvas
 and its default the plain page canvas, with no moving background.
 `components/public/PublicArticle` owns
-the shared reading layout of `/guides`, each guide and `/about`, including the guide
-list, and `components/public/PublicErrorPage` owns missing or failed pages for
+the shared reading layout of `/guides`, each guide and `/about`.
+`components/public/PublicGuideList` owns the titled list of guide links shown under
+those articles and under the guest calculator, and
+`components/public/PublicErrorPage` owns missing or failed pages for
 signed-out visitors outside the calculator. `components/public/BreakfastBowlIllustration`
 owns decorative landing artwork. `components/public/RecipeNutritionWorkedExample` owns
 the homemade guide's worked-example ingredient cards and totals.
@@ -451,11 +453,15 @@ contributions and selected ingredient details consume that same calculation boun
 presentation never changes canonical source data or invents conversions.
 `components/mix/guest/` owns the signed-out calculator page: `GuestCalculator` composes
 the start screen, three-step strip, food rows, numbers card and Add a food sheet over the
-same recipe controllers the account workspace uses. `utils/mix/guest/` owns its pure
+same recipe controllers the account workspace uses, and places
+`GuestCalculatorExplanation`, the How this calculator works section, under them.
+`utils/mix/guest/` owns its pure
 rules: `recipePortions.ts` reads source-reported portions and never estimates a weight,
 `recipeFoodAmounts.ts` chooses how a recipe food is measured, `recipeNumbers.ts` rounds
 the shown numbers, `recipeStarters.ts` owns starter and popular-food search terms and
-amounts without nutrient literals, and `guestRecipeStart.ts` the session's start choice.
+amounts without nutrient literals, `guestRecipeStart.ts` the session's start choice, and
+`guestRecipeInProgressCookie.ts` the cookie hint that lets the `/mix` layout load choose
+a returning guest's first screen.
 `utils/mix/state/recipeStarterController.svelte.ts` resolves eligible catalog records and
 applies a starter atomically.
 `utils/mix/state/mixIngredientSelection.ts` and `mixRecipeFoods.ts` own independent recipe

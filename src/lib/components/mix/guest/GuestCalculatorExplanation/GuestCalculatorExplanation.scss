@@ -1,0 +1,49 @@
+@use "../../../../../styles/variables" as *;
+@use "../../../../../styles/patterns" as patterns;
+
+.guest-calculator-explanation {
+	@include patterns.stack($gap: $app-gap-lg);
+}
+
+.guest-calculator-explanation__block {
+	@include patterns.stack;
+	padding-block-start: $app-gap-lg;
+	border-top: $app-border;
+	h2 {
+		@include patterns.section-heading;
+	}
+	p {
+		@include patterns.help-text;
+	}
+	a {
+		@include patterns.text-link;
+	}
+}
+
+.guest-calculator-explanation__steps {
+	@include patterns.plain-list;
+	li {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start;
+		gap: $app-gap-sm;
+	}
+	strong {
+		display: block;
+		font-size: $app-font-size-md;
+		font-weight: $app-font-weight-semibold;
+		line-height: $app-line-height-ui;
+	}
+}
+
+.guest-calculator-explanation__mark {
+	@include patterns.step-mark;
+	margin-top: $app-gap-micro;
+	color: $app-shell-text-muted;
+}
+
+@media (min-width: $app-breakpoint-desktop) {
+	.guest-calculator-explanation--split {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

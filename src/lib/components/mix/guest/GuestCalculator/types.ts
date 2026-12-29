@@ -9,7 +9,10 @@ import type { MixSummaryRow } from "$lib/utils/mix/ui/mixSummary";
 export type GuestCalculatorProps = {
 	/** The stored recipe, if any, has been restored. */
 	ready: boolean;
-	/** The guest chose a starter or to start from scratch. */
+	/**
+	 * The guest chose a starter or to start from scratch. Before `ready`, the server's
+	 * hint that a recipe is in progress stands in for that choice.
+	 */
 	started: boolean;
 	onStartedChange: (started: boolean) => void;
 	composition: MixRecipeCompositionController;
