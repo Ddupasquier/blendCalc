@@ -883,10 +883,24 @@ is deliberately conservative:
 An exact match does not depend on which was stored first. The monitor matches a notice
 against the catalog when it stores or changes the notice, and the database matches a
 product against the active notices when the product joins the catalog, becomes active
-again, or changes its barcode. An exact match ends when its product is retired or no
-longer carries a barcode the notice lists, and returns if it applies again. A strong
-identity match is still proposed only when the monitor stores or changes a notice, so a
-product added later is not checked that way until the notice next changes.
+again, or changes its barcode. One database rule decides both. An exact match ends when
+its product is retired, when the product no longer carries a barcode the notice lists,
+or when a changed notice stops listing that barcode, and returns if it applies again. A
+strong identity match is still proposed only when the monitor stores or changes a
+notice, so a product added later is not checked that way until the notice next changes.
+A product whose exact match ended can be proposed that way for the same notice.
+
+A moderator's two decisions on a strong identity match last differently when the notice
+changes. A confirmation stands until the notice closes, whatever changes in between, so
+a recall a moderator confirmed never stops showing because the notice was reworded; its
+package check follows what the notice says now. A dismissal stands only while the notice
+gives the same product description, package description and code information and the
+monitor offers the same evidence for that product. When the notice changes that text,
+its dismissals end, and each of those products is reviewed again the next time the
+monitor proposes it. When the monitor proposes a dismissed product with different
+evidence, the product returns to review. A match still waiting for review keeps its
+place in the queue and takes the newer evidence. A closed notice that opens again sends
+the matches it ended back to review when the monitor proposes them.
 
 One in-app notification is queued for each person who holds a matched product in the
 Fridge or Shopping List, once for each notice: when the match becomes visible, or when

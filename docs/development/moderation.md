@@ -657,7 +657,10 @@ same form; publication readiness is recalculated from the resulting reviewed rev
 Probable recall matches can be confirmed or dismissed only by an elevated AAL2 session.
 The review card explains the recorded match basis and any required package-code check.
 Exact GTIN matches are visible immediately, while title-only similarity never enters the
-queue.
+queue. A confirmed match keeps showing until the official notice closes. A dismissed
+match returns to the queue when the monitor proposes the product again after the notice
+changed its product, package or code text or after the monitor's evidence for the
+product changed.
 
 `resolve_food_warning_policy_review_case` is the AAL2 browser-session boundary for
 confirmed warning-rule and source-correction follow-ups. It requires an evidence note;

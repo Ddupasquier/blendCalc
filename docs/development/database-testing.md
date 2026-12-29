@@ -330,6 +330,14 @@ The scheduled monitoring layer has a separate pgTAP and TypeScript corpus:
   each holder is notified once whichever came first, the match or the saved food, and
   never again, and that probable matches stay as a moderator left them unless the
   product's own barcode is one the recall lists.
+- `supabase/tests/database/recall_matches_follow_changed_recalls.test.sql` proves that
+  a recall recorded again keeps a confirmed probable match whatever changed, with the
+  recall's current package check, that a dismissal stands only while the recall's
+  product, package and code text and the monitor's evidence are unchanged, that a
+  waiting match keeps its place in the queue, that an ended and reopened recall sends
+  the matches it ended back to review, that an exact match ends when the recall stops
+  listing the product's barcode, that the product can then be proposed as a probable
+  match, and that the migration's pass over stored matches follows the same rule.
 - `supabase/tests/database/catalog_monitor_recall_feed_health.test.sql` proves the
   administrator summary's recall feeds: their fixed order, failed checks counted per
   feed and for a whole-source failure within seven days, the newest failure's code and
