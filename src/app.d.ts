@@ -42,6 +42,8 @@ declare global {
 			themePreference: ThemePreference;
 			ingredientData?: IngredientPageInitialData;
 			mixData?: MixPageInitialData;
+			/** A signed-out browser's hint that it has a recipe in progress. */
+			guestRecipeInProgress?: boolean;
 			savedData?: SavedRecipesPageInitialData;
 		}
 		interface PageState {

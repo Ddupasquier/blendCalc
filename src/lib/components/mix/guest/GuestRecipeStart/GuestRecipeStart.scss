@@ -3,8 +3,6 @@
 
 .guest-recipe-start {
 	@include patterns.stack($gap: $app-gap-lg);
-	width: min(100%, $app-max-width);
-	margin: 0 auto;
 }
 
 .guest-recipe-start__heading {

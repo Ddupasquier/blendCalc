@@ -7,10 +7,12 @@
 	import CircleIconButton from "$lib/components/common/buttons/CircleIconButton/CircleIconButton.svelte";
 	import PillButton from "$lib/components/common/buttons/PillButton/PillButton.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
+	import LoadingSpinner from "$lib/components/common/feedback/LoadingSpinner/LoadingSpinner.svelte";
 	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import TextField from "$lib/components/common/forms/TextField/TextField.svelte";
 	import BottomSheet from "$lib/components/common/sheets/BottomSheet/BottomSheet.svelte";
 	import GuestAddFoodSheet from "$lib/components/mix/guest/GuestAddFoodSheet/GuestAddFoodSheet.svelte";
+	import GuestCalculatorExplanation from "$lib/components/mix/guest/GuestCalculatorExplanation/GuestCalculatorExplanation.svelte";
 	import GuestRecipeFoodRow from "$lib/components/mix/guest/GuestRecipeFoodRow/GuestRecipeFoodRow.svelte";
 	import GuestRecipeNumbers from "$lib/components/mix/guest/GuestRecipeNumbers/GuestRecipeNumbers.svelte";
 	import GuestRecipeStart from "$lib/components/mix/guest/GuestRecipeStart/GuestRecipeStart.svelte";
@@ -63,7 +65,11 @@
 	let nameDraft = $state("");
 
 	const foods = $derived(composition.selectedFoods);
-	const showStart = $derived(ready && !started && foods.length === 0);
+	// Before the browser restores its own recipe, the page shows what the server
+	// sent: the start screen at the plain calculator address, otherwise a placeholder.
+	const showStart = $derived(
+		!started && foods.length === 0 && (ready || routes.state.overlay === null),
+	);
 	const perServing = $derived(
 		composition.state.nutritionView === "per_serving",
 	);
@@ -184,8 +190,8 @@
 	};
 </script>
 
-{#if showStart}
-	<div class="guest-calculator guest-calculator--start">
+<div class="guest-calculator" class:guest-calculator--start={showStart}>
+	{#if showStart}
 		<GuestRecipeStart
 			starters={getRecipeStarters()}
 			busyKey={starter.state.busyKey}
@@ -193,165 +199,172 @@
 			onStart={(starterId) => void start(starterId)}
 			onStartFromScratch={startFromScratch}
 		/>
-	</div>
-{:else if ready}
-	<div class="guest-calculator">
-		<header class="guest-calculator__top">
-			{#if renaming}
-				<form class="guest-calculator__rename" onsubmit={finishRename}>
-					<TextField
-						id="guest-calculator-name"
-						label="Recipe name"
-						labelVisibility="sr-only"
-						placeholder="Name your recipe"
-						maxlength={RECIPE_NAME_MAX_LENGTH}
-						autocomplete="off"
-						value={nameDraft}
-						oninput={(event) => (nameDraft = event.currentTarget.value)}
+	{:else if ready}
+		<div class="guest-calculator__recipe">
+			<header class="guest-calculator__top">
+				{#if renaming}
+					<form class="guest-calculator__rename" onsubmit={finishRename}>
+						<TextField
+							id="guest-calculator-name"
+							label="Recipe name"
+							labelVisibility="sr-only"
+							placeholder="Name your recipe"
+							maxlength={RECIPE_NAME_MAX_LENGTH}
+							autocomplete="off"
+							value={nameDraft}
+							oninput={(event) => (nameDraft = event.currentTarget.value)}
+						/>
+						<RoundedActionButton type="submit" variant="outline"
+							>Done</RoundedActionButton
+						>
+					</form>
+				{:else}
+					<div class="guest-calculator__title">
+						<h1>{recipeName}</h1>
+						<CircleIconButton
+							label="Rename recipe"
+							variant="ghost"
+							size="small"
+							onclick={beginRename}><Pencil size={16} /></CircleIconButton
+						>
+					</div>
+				{/if}
+				<p class="guest-calculator__status">
+					Not saved yet · kept on this device for 24 hours
+				</p>
+				<div class="guest-calculator__progress">
+					<GuestRecipeSteps
+						completed={foods.length === 0 ? 0 : amountsChanged ? 2 : 1}
 					/>
-					<RoundedActionButton type="submit" variant="outline"
-						>Done</RoundedActionButton
-					>
-				</form>
-			{:else}
-				<div class="guest-calculator__title">
-					<h1>{recipeName}</h1>
-					<CircleIconButton
-						label="Rename recipe"
-						variant="ghost"
-						size="small"
-						onclick={beginRename}><Pencil size={16} /></CircleIconButton
+					<RoundedActionButton variant="quiet" onclick={onStartOver}
+						>Start over</RoundedActionButton
 					>
 				</div>
-			{/if}
-			<p class="guest-calculator__status">
-				Not saved yet · kept on this device for 24 hours
-			</p>
-			<div class="guest-calculator__progress">
-				<GuestRecipeSteps
-					completed={foods.length === 0 ? 0 : amountsChanged ? 2 : 1}
-				/>
-				<RoundedActionButton variant="quiet" onclick={onStartOver}
-					>Start over</RoundedActionButton
-				>
-			</div>
-			{#each notices as notice (notice)}
-				<StatusMessage tone="warning">{notice}</StatusMessage>
-			{/each}
-		</header>
-
-		<div class="guest-calculator__numbers">
-			<GuestRecipeNumbers
-				{numbers}
-				foodCount={foods.length}
-				nutritionView={composition.state.nutritionView}
-				servingCount={composition.state.servingCount}
-				{canSave}
-				onNutritionViewChange={edits.setNutritionView}
-				onServingCountChange={edits.setServingCount}
-				onOpenLabel={() => (labelOpen = true)}
-				{onSave}
-			/>
-		</div>
-
-		<section
-			class="guest-calculator__foods"
-			aria-labelledby="guest-calculator-foods-title"
-		>
-			<header class="guest-calculator__foods-heading">
-				<h2 id="guest-calculator-foods-title">What’s in it</h2>
-				<p>Tap a food to change its amount</p>
+				{#each notices as notice (notice)}
+					<StatusMessage tone="warning">{notice}</StatusMessage>
+				{/each}
 			</header>
-			<div class="guest-calculator__add">
-				<button
-					type="button"
-					class="guest-calculator__add-bar"
-					onclick={picker.open}
-				>
-					<Search size={18} /><span>Add a food — try “oats”</span>
-				</button>
-				<RoundedActionButton
-					variant="soft"
-					onclick={() => picker.changeMode("barcode")}
-					><Barcode />Scan</RoundedActionButton
-				>
-			</div>
-			<div class="guest-calculator__popular">
-				<h3>Popular — tap to add</h3>
-				<ul>
-					{#each getPopularRecipeFoods() as popular (popular.food.key)}
-						{@const added = hasPopular(popular)}
-						<li>
-							<PillButton
-								pressed={added}
-								busy={starter.state.busyKey === `food:${popular.food.key}`}
-								disabled={added ||
-									starter.state.busyKey !== null ||
-									picker.state.busy}
-								ariaLabel={added
-									? `${popular.label} is in your recipe`
-									: `Add ${popular.label}`}
-								onclick={() => void addPopular(popular)}
-								>{popular.label}{#if added}<Check size={13} />{:else}<Plus
-										size={13}
-									/>{/if}</PillButton
-							>
-						</li>
-					{/each}
-					<li>
-						<PillButton onclick={picker.open}>More foods</PillButton>
-					</li>
-				</ul>
-				{#if starter.state.error}
-					<StatusMessage tone="danger">{starter.state.error}</StatusMessage>
-				{/if}
-			</div>
-			{#if rows.length}
-				<ul class="guest-calculator__list" aria-label="Foods in this recipe">
-					{#each rows as row (row.food.fdcId)}
-						<GuestRecipeFoodRow
-							food={row.food}
-							units={row.units}
-							portion={row.portion}
-							calories={row.calories}
-							calorieShare={largestCalories > 0
-								? (row.calories ?? 0) / largestCalories
-								: 0}
-							open={openFoodId === row.food.fdcId}
-							onToggle={() =>
-								(openFoodId =
-									openFoodId === row.food.fdcId ? null : row.food.fdcId)}
-							onPortionChange={(quantity, unitKey) =>
-								changePortion(row, quantity, unitKey)}
-							onRemove={() => edits.toggleFood(row.food.fdcId)}
-							onOpenRecallNotice={row.food.safetyAlerts?.length
-								? () =>
-										routes.navigate({
-											overlay: MIX_ROUTE_OVERLAYS.recallNotice,
-											foodId: row.food.fdcId,
-										})
-								: undefined}
-						/>
-					{/each}
-				</ul>
-				<p class="guest-calculator__total">
-					<span>{foodCountLabel}</span>
-					<span
-						>Whole recipe <strong
-							>{wholeCalories
-								? `${formatRecipeAmount(wholeCalories.amount, "kcal")} cal`
-								: "—"}</strong
-						></span
-					>
-				</p>
-			{:else}
-				<p class="guest-calculator__empty">
-					No foods yet. Add your first one above and your numbers appear.
-				</p>
-			{/if}
-		</section>
-	</div>
 
+			<div class="guest-calculator__numbers">
+				<GuestRecipeNumbers
+					{numbers}
+					foodCount={foods.length}
+					nutritionView={composition.state.nutritionView}
+					servingCount={composition.state.servingCount}
+					{canSave}
+					onNutritionViewChange={edits.setNutritionView}
+					onServingCountChange={edits.setServingCount}
+					onOpenLabel={() => (labelOpen = true)}
+					{onSave}
+				/>
+			</div>
+
+			<section
+				class="guest-calculator__foods"
+				aria-labelledby="guest-calculator-foods-title"
+			>
+				<header class="guest-calculator__foods-heading">
+					<h2 id="guest-calculator-foods-title">What’s in it</h2>
+					<p>Tap a food to change its amount</p>
+				</header>
+				<div class="guest-calculator__add">
+					<button
+						type="button"
+						class="guest-calculator__add-bar"
+						onclick={picker.open}
+					>
+						<Search size={18} /><span>Add a food — try “oats”</span>
+					</button>
+					<RoundedActionButton
+						variant="soft"
+						onclick={() => picker.changeMode("barcode")}
+						><Barcode />Scan</RoundedActionButton
+					>
+				</div>
+				<div class="guest-calculator__popular">
+					<h3>Popular — tap to add</h3>
+					<ul>
+						{#each getPopularRecipeFoods() as popular (popular.food.key)}
+							{@const added = hasPopular(popular)}
+							<li>
+								<PillButton
+									pressed={added}
+									busy={starter.state.busyKey === `food:${popular.food.key}`}
+									disabled={added ||
+										starter.state.busyKey !== null ||
+										picker.state.busy}
+									ariaLabel={added
+										? `${popular.label} is in your recipe`
+										: `Add ${popular.label}`}
+									onclick={() => void addPopular(popular)}
+									>{popular.label}{#if added}<Check size={13} />{:else}<Plus
+											size={13}
+										/>{/if}</PillButton
+								>
+							</li>
+						{/each}
+						<li>
+							<PillButton onclick={picker.open}>More foods</PillButton>
+						</li>
+					</ul>
+					{#if starter.state.error}
+						<StatusMessage tone="danger">{starter.state.error}</StatusMessage>
+					{/if}
+				</div>
+				{#if rows.length}
+					<ul class="guest-calculator__list" aria-label="Foods in this recipe">
+						{#each rows as row (row.food.fdcId)}
+							<GuestRecipeFoodRow
+								food={row.food}
+								units={row.units}
+								portion={row.portion}
+								calories={row.calories}
+								calorieShare={largestCalories > 0
+									? (row.calories ?? 0) / largestCalories
+									: 0}
+								open={openFoodId === row.food.fdcId}
+								onToggle={() =>
+									(openFoodId =
+										openFoodId === row.food.fdcId ? null : row.food.fdcId)}
+								onPortionChange={(quantity, unitKey) =>
+									changePortion(row, quantity, unitKey)}
+								onRemove={() => edits.toggleFood(row.food.fdcId)}
+								onOpenRecallNotice={row.food.safetyAlerts?.length
+									? () =>
+											routes.navigate({
+												overlay: MIX_ROUTE_OVERLAYS.recallNotice,
+												foodId: row.food.fdcId,
+											})
+									: undefined}
+							/>
+						{/each}
+					</ul>
+					<p class="guest-calculator__total">
+						<span>{foodCountLabel}</span>
+						<span
+							>Whole recipe <strong
+								>{wholeCalories
+									? `${formatRecipeAmount(wholeCalories.amount, "kcal")} cal`
+									: "—"}</strong
+							></span
+						>
+					</p>
+				{:else}
+					<p class="guest-calculator__empty">
+						No foods yet. Add your first one above and your numbers appear.
+					</p>
+				{/if}
+			</section>
+		</div>
+	{:else}
+		<div class="guest-calculator__loading">
+			<LoadingSpinner size="large" label="Loading your recipe" />
+		</div>
+	{/if}
+	<GuestCalculatorExplanation split={!showStart} />
+</div>
+
+{#if ready && !showStart}
 	<div class="guest-calculator__save-bar">
 		<p>
 			<strong>{foodCountLabel}</strong>

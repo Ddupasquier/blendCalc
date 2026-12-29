@@ -8,7 +8,7 @@
 <LegalNoticeShell>
 	<header>
 		<h1>Privacy &amp; advertising</h1>
-		<p>Last updated December 20, 2026</p>
+		<p>Last updated December 29, 2026</p>
 	</header>
 	<p>
 		{APP_NAME} is operated by ModernCraft LLC, Oregon. Contact
@@ -109,10 +109,12 @@
 			refresh or through sign-in. Recovery expires after 24 hours; an expired
 			draft is removed the next time the calculator checks it. Clear all
 			ingredients removes that recovery draft. Permanent recipe saving requires
-			an account. A browser identifier and limited server-side usage record
-			enforce the one-use guest barcode trial. Clearing site data can reset
-			browser-level state; it does not remove product evidence already submitted
-			for review.
+			an account. A cookie that only says a signed-out recipe is in progress
+			lets the calculator open on the right screen; it holds none of the recipe
+			and expires after 30 days. A browser identifier and limited server-side
+			usage record enforce the one-use guest barcode trial. Clearing site data
+			can reset browser-level state; it does not remove product evidence already
+			submitted for review.
 		</p>
 		<p>
 			The advertising-block preference below stores only your browser's choice;
