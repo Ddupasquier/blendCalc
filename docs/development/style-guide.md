@@ -555,7 +555,8 @@ Check the existing primitive before writing markup or SCSS.
 | Guided feature tour                   | `TutorialOverlay`                  | Compact checklist and recoverable contextual Help using real Mix controls; see [First-Mix Guidance](#first-mix-guidance)                                                                                                                                             |
 | Sign-in entry surface                 | `GuestAccessPageShell`             | Shared floating-food background, responsive guest card, safe-area spacing, and light/dark surfaces                                                                                                                                                                   |
 | Public page chrome                    | `PublicPageShell`                  | Public header with current-section navigation, footer links, and the landing cream or default plain canvas                                                                                                                                                           |
-| Public long-form reading              | `PublicArticle`                    | Guides index, guides and About: heading, lead, prose sections, worked-example formula and the guide list                                                                                                                                                             |
+| Public long-form reading              | `PublicArticle`                    | Guides index, guides and About: heading, lead, prose sections, worked-example formula and the guide list under them                                                                                                                                                  |
+| Public guide list                     | `PublicGuideList`                  | Titled list of guide links with one-line summaries, under a public article and under the guest calculator                                                                                                                                                            |
 | Public policy reading                 | `LegalNoticeShell`                 | Shared readable privacy/terms content inside the public page shell; token-based heading, link, focus and section spacing                                                                                                                                             |
 | Authenticated security surface        | `AccountSecurityPageShell`         | Shared responsive card and heading hierarchy for MFA, recovery, and password-security routes                                                                                                                                                                         |
 | Repeated-tap safety                   | `TwoStepConfirmation`              | In-place deletion: the first activation only arms the control and updates its label; a distinct second one runs it; the guard expires, ignores a repeated event, and prevents double-tap zoom                                                                        |
@@ -1174,10 +1175,11 @@ Only create the SCSS or type file when the component needs it.
 
 - `_variables.scss` owns values shared by independent components.
 - [`src/styles/_patterns.scss`](../../src/styles/_patterns.scss) owns looks shared by
-  independent components, as named mixins: `help-text`, `eyebrow`, `truncate`,
-  `empty-note`, `fact-value`, `visually-hidden`, `quantity-input`, `split-row`,
-  `wrap-row`, `meta-line`, `stack`, `plain-list` and `soft-card`. A sheet states what
-  an element is with `@include patterns.<name>` and adds only what is particular to it.
+  independent components, as named mixins: `help-text`, `section-heading`, `text-link`,
+  `eyebrow`, `truncate`, `empty-note`, `fact-value`, `step-mark`, `visually-hidden`,
+  `quantity-input`, `split-row`, `wrap-row`, `meta-line`, `stack`, `plain-list` and
+  `soft-card`. A sheet states what an element is with `@include patterns.<name>` and
+  adds only what is particular to it.
 - Quiet supporting text has one look, `help-text`: muted, `$app-font-size-sm`, medium
   weight, `$app-line-height-ui`. Small uppercase labels have one look, `eyebrow`: muted,
   `$app-font-size-xs`, bold, `$app-letter-spacing-label`. Do not write either out by

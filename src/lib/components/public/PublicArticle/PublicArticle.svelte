@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import PublicGuideList from "$lib/components/public/PublicGuideList/PublicGuideList.svelte";
 	import PublicPageShell from "$lib/components/public/PublicPageShell/PublicPageShell.svelte";
 	import {
 		GUIDES_INDEX_PAGE,
@@ -32,17 +33,9 @@
 			{@render lead()}
 		</header>
 		{@render children?.()}
-		<nav class="public-article__guides" aria-labelledby="guide-list-title">
-			<h2 id="guide-list-title">{guideListTitle}</h2>
-			<ul>
-				{#each listedGuides as listed (listed.path)}
-					<li>
-						<a href={listed.path}>{listed.title}</a>
-						<span>{listed.summary}</span>
-					</li>
-				{/each}
-			</ul>
-		</nav>
+		<div class="public-article__guides">
+			<PublicGuideList title={guideListTitle} guides={listedGuides} />
+		</div>
 	</article>
 </PublicPageShell>
 
