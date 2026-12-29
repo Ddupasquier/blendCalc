@@ -1,0 +1,28 @@
+@use "../../../../styles/variables" as *;
+@use "../../../../styles/patterns" as patterns;
+
+.public-guide-list {
+	@include patterns.stack;
+}
+
+h2 {
+	@include patterns.section-heading;
+}
+
+ul {
+	@include patterns.plain-list;
+}
+
+li {
+	display: grid;
+	gap: $app-gap-xs;
+}
+
+a {
+	@include patterns.text-link;
+	justify-self: start;
+}
+
+span {
+	@include patterns.help-text($margin: null);
+}

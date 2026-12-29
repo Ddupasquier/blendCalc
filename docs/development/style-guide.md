@@ -1174,10 +1174,11 @@ Only create the SCSS or type file when the component needs it.
 
 - `_variables.scss` owns values shared by independent components.
 - [`src/styles/_patterns.scss`](../../src/styles/_patterns.scss) owns looks shared by
-  independent components, as named mixins: `help-text`, `eyebrow`, `truncate`,
-  `empty-note`, `fact-value`, `visually-hidden`, `quantity-input`, `split-row`,
-  `wrap-row`, `meta-line`, `stack`, `plain-list` and `soft-card`. A sheet states what
-  an element is with `@include patterns.<name>` and adds only what is particular to it.
+  independent components, as named mixins: `help-text`, `section-heading`, `text-link`,
+  `eyebrow`, `truncate`, `empty-note`, `fact-value`, `step-mark`, `visually-hidden`,
+  `quantity-input`, `split-row`, `wrap-row`, `meta-line`, `stack`, `plain-list` and
+  `soft-card`. A sheet states what an element is with `@include patterns.<name>` and
+  adds only what is particular to it.
 - Quiet supporting text has one look, `help-text`: muted, `$app-font-size-sm`, medium
   weight, `$app-line-height-ui`. Small uppercase labels have one look, `eyebrow`: muted,
   `$app-font-size-xs`, bold, `$app-letter-spacing-label`. Do not write either out by

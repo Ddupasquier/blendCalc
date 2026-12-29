@@ -1,5 +1,4 @@
 @use "../../../../styles/variables" as *;
-@use "../../../../styles/patterns" as patterns;
 
 $public-article-reading-width: 48rem;
 
@@ -137,39 +136,9 @@ h1 {
 }
 
 .public-article__guides {
-	display: grid;
-	gap: $app-gap-md;
 	max-width: $public-article-reading-width;
 	padding-block: $app-gap-lg;
 	border-top: $app-border;
-}
-
-.public-article__guides h2 {
-	color: $app-shell-text-primary;
-	font-family: $app-font-family-display;
-	font-size: $app-font-size-lg;
-	font-weight: $app-font-weight-bold;
-	line-height: $app-line-height-heading;
-}
-
-.public-article__guides ul {
-	@include patterns.plain-list;
-}
-
-.public-article__guides li {
-	display: grid;
-	gap: $app-gap-xs;
-}
-
-.public-article__guides a {
-	justify-self: start;
-	color: $app-shell-text-primary;
-	font-weight: $app-font-weight-semibold;
-	text-underline-offset: $app-text-underline-offset;
-}
-
-.public-article__guides span {
-	@include patterns.help-text($margin: null);
 }
 
 a:focus-visible {
