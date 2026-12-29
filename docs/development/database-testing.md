@@ -324,6 +324,12 @@ The scheduled monitoring layer has a separate pgTAP and TypeScript corpus:
   stored, an unchanged record is counted and not written, a comparison keeps its place
   after a failed read and starts over on new data, and a recall stored under an event
   number ends only once every record of the event is numbered.
+- `supabase/tests/database/recall_matches_follow_products.test.sql` proves that a
+  product stored after a recall gets the same exact match as one stored before it, that
+  a changed barcode, a retired product and an ended recall leave no stale match, that
+  each holder is notified once whichever came first, the match or the saved food, and
+  never again, and that probable matches stay as a moderator left them unless the
+  product's own barcode is one the recall lists.
 - `supabase/tests/database/catalog_monitor_recall_feed_health.test.sql` proves the
   administrator summary's recall feeds: their fixed order, failed checks counted per
   feed and for a whole-source failure within seven days, the newest failure's code and
