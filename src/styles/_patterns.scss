@@ -17,6 +17,25 @@
 	line-height: $app-line-height-ui;
 }
 
+// The heading of one section of a page, in the display face.
+@mixin section-heading {
+	color: $app-shell-text-primary;
+	font-family: $app-font-family-display;
+	font-size: $app-font-size-lg;
+	font-weight: $app-font-weight-bold;
+}
+
+// An underlined link in running text or in a list of links.
+@mixin text-link {
+	color: $app-shell-text-primary;
+	font-weight: $app-font-weight-semibold;
+	text-underline-offset: $app-text-underline-offset;
+	&:focus-visible {
+		outline: $app-focus-outline;
+		outline-offset: $app-focus-outline-offset;
+	}
+}
+
 // Small uppercase label above a value, group or section.
 @mixin eyebrow {
 	color: $app-shell-text-muted;
@@ -66,6 +85,18 @@
 	margin: 0;
 	overflow-wrap: anywhere;
 	text-align: end;
+}
+
+// The small circled number in front of one step of a short sequence.
+@mixin step-mark {
+	display: inline-grid;
+	place-items: center;
+	width: $app-shell-control-icon-size;
+	height: $app-shell-control-icon-size;
+	font-size: $app-font-size-xs;
+	font-weight: $app-font-weight-bold;
+	border: 1px solid currentColor;
+	border-radius: $app-radius-circle;
 }
 
 // Present for screen readers, absent from the screen.

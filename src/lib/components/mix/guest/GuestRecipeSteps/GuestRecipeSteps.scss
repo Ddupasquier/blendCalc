@@ -19,14 +19,7 @@
 }
 
 .guest-recipe-steps__mark {
-	display: inline-grid;
-	place-items: center;
-	width: $app-shell-control-icon-size;
-	height: $app-shell-control-icon-size;
-	font-size: $app-font-size-xs;
-	font-weight: $app-font-weight-bold;
-	border: 1px solid currentColor;
-	border-radius: $app-radius-circle;
+	@include patterns.step-mark;
 }
 
 .guest-recipe-steps__step--done .guest-recipe-steps__mark {
