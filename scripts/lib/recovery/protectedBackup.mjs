@@ -14,12 +14,29 @@ const MIGRATION_VERSION_PATTERN = /^\d{14}$/;
 const COPY_HEADER_PATTERN =
 	/^COPY (?:(?:"public"\."([^"]+)")|(?:public\.(?:"([^"]+)"|([a-zA-Z0-9_]+)))) \(.+\) FROM stdin;$/;
 
+const UNAVAILABLE_VOLUME_MESSAGE =
+	"Protected backups require an available external development volume.";
+
+/**
+ * The external Development directory that holds BlendCalc's backups, reached through
+ * the `~/Development` link so it does not depend on where the checkout lives.
+ * Callers resolve it and refuse it when the drive is unavailable.
+ */
+export const getExternalDevelopmentRoot = (home = homedir()) =>
+	join(home, "Development");
+
 /** Select external protected storage without creating directories or reading credentials. */
 export const resolveProtectedBackupRoot = ({
-	developmentRoot,
+	developmentRoot = getExternalDevelopmentRoot(),
 	outputDirectory,
-}) => {
-	const root = fs.realpathSync(developmentRoot);
+} = {}) => {
+	let root;
+	try {
+		root = fs.realpathSync(developmentRoot);
+	} catch (error) {
+		// An unplugged drive leaves the link dangling.
+		throw new Error(UNAVAILABLE_VOLUME_MESSAGE, { cause: error });
+	}
 	const rootStat = fs.statSync(root);
 	// macOS's writable startup Data volume can differ from its sealed '/' volume.
 	const internalDevices = new Set([
@@ -27,9 +44,7 @@ export const resolveProtectedBackupRoot = ({
 		fs.statSync(homedir()).dev,
 	]);
 	if (!rootStat.isDirectory() || internalDevices.has(rootStat.dev)) {
-		throw new Error(
-			"Protected backups require an available external development volume.",
-		);
+		throw new Error(UNAVAILABLE_VOLUME_MESSAGE);
 	}
 	const approved = join(root, ".local-data", "blendCalc", "backups");
 	if (outputDirectory !== undefined && !isAbsolute(outputDirectory)) {

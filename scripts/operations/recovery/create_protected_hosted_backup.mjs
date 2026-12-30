@@ -2,7 +2,7 @@
  * Purpose: Create a private logical backup of the linked production public schema,
  * public data, and every Storage object, then write SHA-256 checksums outside the repo.
  * Run: `node scripts/operations/recovery/create_protected_hosted_backup.mjs`
- * Custom destination: --output-dir must stay within Development/.local-data/blendCalc/backups.
+ * Custom destination: --output-dir must stay within ~/Development/.local-data/blendCalc/backups.
  * This reads production and writes local backup files; it never changes hosted data.
  */
 
@@ -15,7 +15,6 @@ import {
 	statSync,
 	writeFileSync,
 } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
@@ -30,7 +29,6 @@ import {
 	readKeychainPassword,
 	resolveDatabasePassword,
 } from "../../lib/environment/database_password.mjs";
-import { getCanonicalLocalRepositoryRoot } from "../../lib/environment/local_supabase_workdir.mjs";
 
 config({ path: ".env.moderation.local", quiet: true });
 
@@ -122,9 +120,7 @@ const listFiles = (directory) =>
 		return entry.isDirectory() ? listFiles(entryPath) : [entryPath];
 	});
 
-const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const outputRoot = resolveProtectedBackupRoot({
-	developmentRoot: dirname(getCanonicalLocalRepositoryRoot(repositoryRoot)),
 	outputDirectory: getArgumentValue("--output-dir"),
 });
 const backupDirectory = join(outputRoot, getTimestampDirectoryName());

@@ -546,9 +546,10 @@ The dry run never prints message bodies or protected values.
 Create and verify a protected backup outside the repository:
 
 Future output belongs under the external Development directory's
-`.local-data/blendCalc/backups/`. The canonical checkout determines that directory;
-unavailable/internal storage and redirected paths fail closed. `--output-dir` must
-stay within that backup root. Existing backups are preserved in place. See
+`.local-data/blendCalc/backups/`, reached through the `~/Development` link wherever the
+checkout lives; a missing link, an unplugged drive, internal storage and redirected
+paths fail closed. `--output-dir` must stay within that backup root. Existing backups
+are preserved in place. See
 [Protected Backups](../docs/development/hosted-security.md#protected-backups).
 
 ```bash
