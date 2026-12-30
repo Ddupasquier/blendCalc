@@ -500,6 +500,15 @@ Current status: no GS1 product database is ingested or redistributed.
   new image. Server text recognition stands in when the model is unavailable, using the
   same English data (the `4.0.0_best_int` model) cached on the server. The browser loads
   no reader files, and the production Content Security Policy names none.
+- A nightly server pass reads the Open Food Facts front, nutrition-label and ingredients
+  photos of products people have already looked up, at most 150 photos a day. A hosted
+  model receives a bounded, re-encoded copy of each photo and returns only the printed
+  facts; the photo is not kept. The facts are stored in `package_photo_readings` under
+  the internal `package-photo-reading` source, which allows neither canonical storage
+  nor redistribution, and its attribution names Open Food Facts and the photos' CC BY-SA
+  terms. A reading is a suggestion: on a scan it fills empty fields only when the person
+  chooses to, as `user-label` values, and for a catalog product it only opens moderator
+  conflicts.
 
 Current status: the data boundary is appropriate. Before public distribution, confirm
 that the built application's third-party software notices preserve Apache-2.0 notices.

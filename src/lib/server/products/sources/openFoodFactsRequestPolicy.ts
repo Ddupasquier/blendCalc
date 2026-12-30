@@ -9,6 +9,17 @@ export const OPEN_FOOD_FACTS_PRODUCT_API_VERSION = "2";
 export const OPEN_FOOD_FACTS_PRODUCT_API_BASE_URL =
 	"https://world.openfoodfacts.org/api/v2/product";
 
+/** The host Open Food Facts serves its product photos from. */
+export const OPEN_FOOD_FACTS_IMAGE_HOST = "images.openfoodfacts.org";
+
+/** One request budget for every Open Food Facts product read the app makes. */
+export const OPEN_FOOD_FACTS_REQUEST_COORDINATION = {
+	maxRequestsPerWindow: 12,
+	windowMilliseconds: 60_000,
+	leaseMilliseconds: 12_000,
+	waitForRefreshMilliseconds: 9_000,
+} as const;
+
 const IDENTITY_FIELDS = ["code", "product_name", "generic_name"] as const;
 
 const OPEN_FOOD_FACTS_FIELDS_BY_PATH: Record<

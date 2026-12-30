@@ -2012,6 +2012,16 @@ Notes:
 - Only the service role reads or writes the table. Readings are filed under the
   `package-photo-reading` source, which requires a person's confirmation and allows
   neither canonical storage nor API redistribution.
+- The nightly pass in `src/lib/server/products/packagePhotoReadingPass.server.ts`
+  writes the rows and removes those of photos Open Food Facts no longer keeps. The
+  barcode route reads them back through
+  `src/lib/server/products/packagePhotoReadings.server.ts`, parses them again, and sends
+  them only with a provider product, never with a catalog product.
+- A catalog product's nutrition reading is never offered to fill in. Where it clearly
+  disagrees with the product's `food_nutrients`, the pass opens a
+  `shared_product_conflicts` row whose `observed_values` entry names the
+  `package-photo-reading` source and the photo address, and it never opens one again
+  for the same photo and nutrient.
 
 ## Compatibility, Allergens, And Dietary Restrictions
 
