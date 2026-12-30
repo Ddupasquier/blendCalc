@@ -26,6 +26,11 @@ const PUBLIC_FOOD_IMAGE_BUCKET = "food-image-assets";
 const PUBLIC_FOOD_IMAGE_MAX_DIMENSION = 4096;
 const AUTOMATIC_PLACEMENT_MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const AUTOMATIC_PLACEMENT_TIMEOUT_MILLISECONDS = 20_000;
+/**
+ * The request timeout ends when the headers arrive, and Open Food Facts can send a
+ * photo very slowly, so the whole download has its own limit.
+ */
+const AUTOMATIC_PLACEMENT_DOWNLOAD_MILLISECONDS = 60_000;
 /** Covers the model's one or two looks; the text recognition stand-in has no deadline. */
 const MODEL_PLACEMENT_TIMEOUT_MILLISECONDS = 45_000;
 const FOOD_IMAGE_PLACEMENT_STATE_COLUMNS =
@@ -103,12 +108,56 @@ const getOpenFoodFactsFullImageUrl = (imageUrl: string) => {
 	return parsedUrl.toString();
 };
 
-const fetchAutomaticPlacementImage = async (imageUrl: string) => {
+/** Reads the photo until it ends, passes the size limit or `signal` aborts. */
+const readAutomaticPlacementImageBody = async (
+	response: Response,
+	signal: AbortSignal,
+) => {
+	if (!response.body) throw new Error("Image response had no body.");
+	const reader = response.body.getReader();
+	const stopReading = () => void reader.cancel().catch(() => undefined);
+	signal.addEventListener("abort", stopReading, { once: true });
+	const chunks: Uint8Array[] = [];
+	let byteLength = 0;
+	let finished = false;
+	try {
+		while (!signal.aborted) {
+			const { done, value } = await reader.read();
+			if (done) {
+				finished = true;
+				break;
+			}
+			byteLength += value.byteLength;
+			if (byteLength > AUTOMATIC_PLACEMENT_MAX_IMAGE_BYTES) {
+				throw new Error("Image exceeds the automatic-placement size limit.");
+			}
+			chunks.push(value);
+		}
+		// A cancelled read ends like a finished one, so the signal decides.
+		signal.throwIfAborted();
+	} finally {
+		signal.removeEventListener("abort", stopReading);
+		if (!finished || signal.aborted) stopReading();
+	}
+	const imageBytes = new Uint8Array(byteLength);
+	let offset = 0;
+	for (const chunk of chunks) {
+		imageBytes.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return imageBytes;
+};
+
+const fetchAutomaticPlacementImage = async (
+	imageUrl: string,
+	signal: AbortSignal,
+) => {
 	const response = await fetchWithExternalRequestPolicy(
 		getOpenFoodFactsFullImageUrl(imageUrl),
 		{
 			redirect: "follow",
 			timeoutMilliseconds: AUTOMATIC_PLACEMENT_TIMEOUT_MILLISECONDS,
+			signal,
 		},
 	);
 	if (!response.ok) {
@@ -125,11 +174,7 @@ const fetchAutomaticPlacementImage = async (imageUrl: string) => {
 	) {
 		throw new Error("Image exceeds the automatic-placement size limit.");
 	}
-	const imageBytes = new Uint8Array(await response.arrayBuffer());
-	if (imageBytes.byteLength > AUTOMATIC_PLACEMENT_MAX_IMAGE_BYTES) {
-		throw new Error("Image exceeds the automatic-placement size limit.");
-	}
-	return imageBytes;
+	return readAutomaticPlacementImageBody(response, signal);
 };
 
 /** Nobody placed or approved the photo, so the server may choose how it is shown. */
@@ -168,6 +213,7 @@ export type StoredFoodImagePlacementOutcome =
 	| "left-as-is"
 	| "reader-unavailable"
 	| "changed-meanwhile"
+	| "stopped-at-time-limit"
 	| "failed";
 
 /**
@@ -179,23 +225,38 @@ export const placeStoredFoodImage = async ({
 	productName,
 	brandName,
 	textRecognitionStandIn,
+	signal,
 }: {
 	row: FoodImagePlacementState;
 	productName: string;
 	brandName?: string;
 	textRecognitionStandIn: boolean;
+	/**
+	 * The caller's time limit, such as the daily pass's. It stops the download and the
+	 * model's looks; a placement already chosen is still written.
+	 */
+	signal?: AbortSignal;
 }): Promise<StoredFoodImagePlacementOutcome> => {
 	try {
-		const imageBytes = await fetchAutomaticPlacementImage(row.image_url);
+		const downloadLimit = AbortSignal.timeout(
+			AUTOMATIC_PLACEMENT_DOWNLOAD_MILLISECONDS,
+		);
+		const imageBytes = await fetchAutomaticPlacementImage(
+			row.image_url,
+			signal ? AbortSignal.any([signal, downloadLimit]) : downloadLimit,
+		);
 		const { reader, placement } = await placeProductImageAutomatically({
 			imageBytes,
 			productName,
 			brandName,
 			textRecognitionStandIn,
 			timeoutMilliseconds: MODEL_PLACEMENT_TIMEOUT_MILLISECONDS,
+			signal,
 		});
-		if (!placement)
+		if (!placement) {
+			if (signal?.aborted) return "stopped-at-time-limit";
 			return reader === "none" ? "reader-unavailable" : "left-as-is";
+		}
 		const { data, error } = await getSupabaseAdminClient()
 			.from("food_image_assets")
 			.update(normalizePlacement({ ...placement, cropSource: "auto" }))
@@ -214,6 +275,7 @@ export const placeStoredFoodImage = async ({
 			? "placed-by-model"
 			: "placed-by-text-recognition";
 	} catch (error) {
+		if (signal?.aborted) return "stopped-at-time-limit";
 		console.warn("[product image placement] Placement could not be completed", {
 			reason: "placement-failed",
 			errorType: error instanceof Error ? error.name : typeof error,

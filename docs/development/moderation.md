@@ -149,7 +149,11 @@ text recognition standing in when the model is unavailable. A front photo sent w
 catalog submission is placed by the model while the submission is received, with no
 stand-in; the reviewing moderator sees that placement with the photo. A daily pass at
 06:00 UTC revisits up to 30 photos that still show their arrival framing or were framed
-by text recognition or an older model version. All model placement shares a ceiling of
+by text recognition or an older model version. It works on four at a time and starts
+none after three minutes. Open Food Facts can send a photo very slowly, so a download
+ends after a minute and the pass stops any photo still running at four and a half
+minutes, inside the route's five; a stopped photo is tried again the next day. All model
+placement shares a ceiling of
 200 photos a day and stops when that count cannot be read. A result is written only while the
 photo's placement revision still matches the one read and the photo stays
 source-automatic and unapproved, so a moderator's change made meanwhile always wins.

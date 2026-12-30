@@ -20,7 +20,10 @@ vi.mock("$lib/server/products/catalogImagePlacementPass.server", () => ({
 	runCatalogImagePlacementPass: mocks.runPass,
 }));
 
-import { GET } from "../../src/routes/api/internal/food-images/placement/+server";
+import {
+	config,
+	GET,
+} from "../../src/routes/api/internal/food-images/placement/+server";
 
 const request = (authorization?: string) =>
 	new Request("http://localhost/api/internal/food-images/placement", {
@@ -33,6 +36,15 @@ describe("daily product photo placement route", () => {
 		vi.spyOn(console, "info").mockImplementation(() => undefined);
 		vi.spyOn(console, "error").mockImplementation(() => undefined);
 		mocks.runPass.mockResolvedValue({ candidates: 2, "placed-by-model": 2 });
+	});
+
+	it("gives the pass five minutes, past its own four-and-a-half-minute time limit", () => {
+		expect(config).toMatchObject({
+			runtime: "nodejs24.x",
+			regions: ["pdx1"],
+			maxDuration: 300,
+			memory: 1024,
+		});
 	});
 
 	it.each([undefined, "Bearer wrong-secret", "placement-secret"])(

@@ -103,6 +103,7 @@ describe("daily catalog photo placement pass", () => {
 				productName: "Gochu Jang",
 				brandName: "Sempio",
 				textRecognitionStandIn: false,
+				signal: expect.any(AbortSignal),
 			}),
 		);
 		expect(mocks.placeStored).toHaveBeenCalledWith(
@@ -131,27 +132,70 @@ describe("daily catalog photo placement pass", () => {
 
 		const summary = await runCatalogImagePlacementPass();
 
-		// Three run at once, so the two that finish first may each start one more
+		// Four run at once, so the two that finish first may each start one more
 		// before the third answer arrives.
 		const started = mocks.placeStored.mock.calls.length;
-		expect(started).toBeGreaterThanOrEqual(3);
-		expect(started).toBeLessThanOrEqual(5);
+		expect(started).toBeGreaterThanOrEqual(4);
+		expect(started).toBeLessThanOrEqual(6);
 		expect(summary["reader-unavailable"]).toBe(started);
 		expect(summary["not-started"]).toBe(10 - started);
 	});
 
-	it("starts no new photo after its time budget", async () => {
+	it("starts no new photo after its start budget", async () => {
 		mocks.listReplaceable.mockResolvedValue([
 			photo({ source_reference: "1/front", barcode: "1" }),
 			photo({ source_reference: "2/front", barcode: "2" }),
 		]);
 		mocks.lookupOpenFoodFacts.mockResolvedValue({ name: "Product" });
-		const clock = [0, 36_000, 36_000, 36_000, 36_000];
-		const now = () => clock.shift() ?? 36_000;
+		const clock = [0, 181_000, 181_000, 181_000, 181_000];
+		const now = () => clock.shift() ?? 181_000;
 
 		const summary = await runCatalogImagePlacementPass({ now });
 
 		expect(mocks.placeStored).not.toHaveBeenCalled();
 		expect(summary["not-started"]).toBe(2);
+	});
+
+	it("stops the photos still running at its time limit and reports them", async () => {
+		vi.useFakeTimers();
+		try {
+			mocks.listReplaceable.mockResolvedValue(
+				Array.from({ length: 6 }, (_, index) =>
+					photo({ source_reference: `${index}/front`, barcode: `${index}` }),
+				),
+			);
+			mocks.lookupOpenFoodFacts.mockResolvedValue({ name: "Product" });
+			// A download that never ends, as when the provider sends a photo very slowly.
+			mocks.placeStored.mockImplementation(
+				({ signal }: { signal: AbortSignal }) =>
+					new Promise((resolve) =>
+						signal.addEventListener(
+							"abort",
+							() => resolve("stopped-at-time-limit"),
+							{ once: true },
+						),
+					),
+			);
+			let finished = false;
+			const pass = runCatalogImagePlacementPass({ now: () => 0 }).then(
+				(summary) => {
+					finished = true;
+					return summary;
+				},
+			);
+
+			await vi.advanceTimersByTimeAsync(269_999);
+			expect(finished).toBe(false);
+			expect(mocks.placeStored).toHaveBeenCalledTimes(4);
+
+			await vi.advanceTimersByTimeAsync(1);
+			await expect(pass).resolves.toMatchObject({
+				candidates: 6,
+				"stopped-at-time-limit": 4,
+				"not-started": 2,
+			});
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
