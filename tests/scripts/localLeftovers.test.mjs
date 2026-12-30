@@ -122,6 +122,7 @@ const find = (root, runner, options = {}) =>
 		checkoutRoot: root,
 		canonicalRoot: root,
 		worktreeRoots: [root],
+		developmentRoot: path.dirname(root),
 		runCommand: runner.run,
 		now: NOW,
 		...options,
@@ -299,6 +300,41 @@ describe("task backups", () => {
 		expect(
 			report.items.find((item) => item.target.endsWith("DEV-157-qa")).reason,
 		).toBe("task backup older than 7 days");
+	});
+
+	it("reads task backups from the external drive, not beside the checkout", () => {
+		const { development, root } = makeFixture();
+		const external = fs.mkdtempSync(
+			path.join(os.tmpdir(), "blendcalc-leftovers-external-"),
+		);
+		temporaryDirectories.push(external);
+		const link = path.join(development, "Development");
+		fs.symlinkSync(external, link);
+		for (const base of [backups(external), backups(development)]) {
+			write(path.join(base, "2026-11-26", "manifest.json"));
+			age(base, 30 * DAY);
+		}
+		const report = find(root, dockerRunner(), { developmentRoot: link });
+		expect(report.items.map((item) => item.target)).toEqual([
+			path.join(fs.realpathSync(backups(external)), "2026-11-26"),
+		]);
+		expect(removeLocalLeftovers(report.items)[0]).toMatchObject({
+			removed: true,
+		});
+		expect(fs.existsSync(path.join(backups(external), "2026-11-26"))).toBe(
+			false,
+		);
+	});
+
+	it("notes an unplugged drive instead of skipping its backups silently", () => {
+		const { development, root } = makeFixture();
+		const link = path.join(development, "Development");
+		fs.symlinkSync(path.join(development, "unplugged"), link);
+		const report = find(root, dockerRunner(), { developmentRoot: link });
+		expect(report.items).toEqual([]);
+		expect(report.notes).toContain(
+			`Skipped task backups: ${link} is unavailable; connect the external drive to include them.`,
+		);
 	});
 });
 

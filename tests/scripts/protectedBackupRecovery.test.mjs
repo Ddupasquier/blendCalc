@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	buildMigrationManifest,
+	getExternalDevelopmentRoot,
 	parseLinkedMigrationList,
 	readCopyRowCounts,
 	readMigrationCutoff,
@@ -66,12 +67,49 @@ describe("external protected backup placement", () => {
 		);
 	});
 
+	it("finds the external drive through ~/Development wherever the checkout lives", async () => {
+		const external = await makeRoot();
+		const home = await mkdtemp(
+			path.join(os.tmpdir(), "blendcalc-backup-home-"),
+		);
+		temporaryDirectories.push(home);
+		// No checkout path is involved: only the link decides.
+		fs.symlinkSync(external, path.join(home, "Development"));
+		expect(getExternalDevelopmentRoot()).toBe(
+			path.join(os.homedir(), "Development"),
+		);
+		expect(
+			resolveProtectedBackupRoot({
+				developmentRoot: getExternalDevelopmentRoot(home),
+			}),
+		).toBe(
+			path.join(fs.realpathSync(external), ".local-data/blendCalc/backups"),
+		);
+	});
+
+	it("refuses an unplugged drive and writes nothing", async () => {
+		const external = await makeRoot();
+		const home = await mkdtemp(
+			path.join(os.tmpdir(), "blendcalc-backup-home-"),
+		);
+		temporaryDirectories.push(home);
+		const unplugged = path.join(external, "Volumes/Unplugged/Development");
+		fs.symlinkSync(unplugged, path.join(home, "Development"));
+		expect(() =>
+			resolveProtectedBackupRoot({
+				developmentRoot: getExternalDevelopmentRoot(home),
+			}),
+		).toThrow("external development volume");
+		expect(fs.readdirSync(home)).toEqual(["Development"]);
+		expect(fs.existsSync(path.join(external, "Volumes"))).toBe(false);
+	});
+
 	it("refuses unavailable and internal storage without a fallback", async () => {
 		const root = await makeRoot();
 		const missing = path.join(root, "unavailable");
 		expect(() =>
 			resolveProtectedBackupRoot({ developmentRoot: missing }),
-		).toThrow();
+		).toThrow("external development volume");
 		expect(fs.existsSync(missing)).toBe(false);
 		const actual = fs.statSync(root);
 		fs.statSync.mockImplementation(() => actual);
