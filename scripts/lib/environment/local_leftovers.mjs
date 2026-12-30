@@ -19,6 +19,7 @@ import {
 	rmSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { getExternalDevelopmentRoot } from "../recovery/protectedBackup.mjs";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OUTPUT_MAX_AGE_MS = DAY_MS;
@@ -398,7 +399,15 @@ const findStaleWorkdirs = ({
 
 const findFinishedBackups = ({ developmentRoot, now, measureSize, notes }) => {
 	const parts = [".local-data", "blendCalc", "backups"];
-	let parent = developmentRoot;
+	let parent;
+	try {
+		parent = realpathSync(developmentRoot);
+	} catch {
+		notes.push(
+			`Skipped task backups: ${developmentRoot} is unavailable; connect the external drive to include them.`,
+		);
+		return [];
+	}
 	for (const part of parts) {
 		parent = join(parent, part);
 		if (!existsSync(parent)) return [];
@@ -435,12 +444,14 @@ const findFinishedBackups = ({ developmentRoot, now, measureSize, notes }) => {
 
 /**
  * Find BlendCalc's local leftovers.
- * `checkoutRoot` owns per-checkout output; `canonicalRoot` owns shared local state.
+ * `checkoutRoot` owns per-checkout output; `canonicalRoot` owns shared local state;
+ * `developmentRoot` is the external Development directory that holds task backups.
  */
 export const findLocalLeftovers = ({
 	checkoutRoot,
 	canonicalRoot,
 	worktreeRoots = [canonicalRoot],
+	developmentRoot = getExternalDevelopmentRoot(),
 	runCommand = runBoundedCommand,
 	now = Date.now(),
 	measureSize = true,
@@ -518,7 +529,7 @@ export const findLocalLeftovers = ({
 			reason: "temporary file older than 7 days",
 		}),
 		...findFinishedBackups({
-			developmentRoot: dirname(canonicalRoot),
+			developmentRoot,
 			now,
 			measureSize,
 			notes,

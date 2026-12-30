@@ -196,15 +196,17 @@ check blocks delivery until they are cleaned. A leftover is:
   and slow-test tooling read;
 - `.vercel/output`, `.vercel/node` or `.vercel/static-build` older than one day;
 - a `.cache/tmp` entry older than seven days;
-- a task backup under `.local-data/blendCalc/backups/` whose named tickets are all
-  `Done` in the Project mirror, or one that names no ticket and is older than seven
-  days. Protected hosted-database backups keep their own retention rule.
+- a task backup older than seven days in the external Development directory's
+  `.local-data/blendCalc/backups/`, which the command reaches through the
+  `~/Development` link wherever the checkout lives. Protected hosted-database backups
+  keep their own retention rule.
 
 Removal uses exact volume names and resolved paths and refuses symlinks. Docker is
-optional: when it is unavailable, volumes are skipped with a note. The command does
-not cover Git worktrees, branches, Docker images or anonymous volumes, which the
-global handoff check owns, or Rehearsal-managed runtimes and snapshots, which
-`npx rehearsal cleanup` owns. Environment links, keys and accepted baselines still
+optional: when it is unavailable, volumes are skipped with a note, and an unplugged
+external drive skips task backups with a note. The command does not cover Git
+worktrees, branches, Docker images or anonymous volumes, which the global handoff
+check owns, or Rehearsal-managed runtimes and snapshots, which `npx rehearsal cleanup`
+owns. Environment links, keys and accepted baselines still
 need their owning retention decision. Synthetic test directories must be registered
 for cleanup immediately after creation, including when their assertions fail.
 
