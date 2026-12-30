@@ -858,6 +858,9 @@ Notes:
 - `cola-cloud` is an enabled server-key trial for exact U.S. alcohol-label lookup, but
   both canonical storage and API redistribution remain disabled pending a separate
   rights review and representative benchmark.
+- `package-photo-reading` names the nightly reading of Open Food Facts package photos
+  (see `package_photo_readings`). It is internal evidence for people and moderators to
+  confirm, so canonical storage and API redistribution stay disabled.
 - Source rows are maintained by the reference-data seed script, with API-observed
   provenance.
 - `api_redistribution_allowed` is the separate API-publication decision. blendCalcAPI v1 never
@@ -1984,6 +1987,31 @@ Notes:
 | ----------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
 | `product-submission-evidence` | Private    | Product evidence images scoped under the submitting user id                                                |
 | `food-image-assets`           | Public     | Approved/source-backed product image files; private evidence must not move here before moderation approval |
+
+### `package_photo_readings`
+
+Holds what the nightly reading found printed on the package photos Open Food Facts
+keeps for products people have looked up. A reading is evidence only: it never changes
+a person's product or the shared catalog by itself.
+
+| Table                    | Documented columns                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `package_photo_readings` | `barcode`, `photo_role`, `image_url`, `reader_version`, `status`, `facts`, and `read_at` |
+
+Notes:
+
+- One row per barcode and `photo_role` (`front`, `nutrition` or `ingredient`) holds the
+  latest reading. `image_url` is the exact photo read and `reader_version` the reading
+  instructions, so the nightly pass reads a photo again only when Open Food Facts
+  replaces it or the instructions change.
+- `status = 'unreadable'` records a photo that does not show what its role names, such
+  as a front photo filed as the nutrition label; its `facts` stay empty. The bounded
+  `facts` object holds the front's name, brand, package size and claims, the nutrition
+  label's basis, serving and nutrients, or the ingredient statement with its Contains
+  and May contain lists.
+- Only the service role reads or writes the table. Readings are filed under the
+  `package-photo-reading` source, which requires a person's confirmation and allows
+  neither canonical storage nor API redistribution.
 
 ## Compatibility, Allergens, And Dietary Restrictions
 
