@@ -3070,8 +3070,9 @@ When schema changes:
    new foreign key under the rule in Schema Rules.
 4. Verify the complete migration chain against the resettable local database.
 5. Prove the currently deployed `main` application remains compatible with the expanded
-   schema, then promote the exact additive migration source, this schema map, generated
-   types, and database tests to remote `main` without dependent application code.
+   schema, then merge the exact additive migration source, this schema map, generated
+   types, and database tests into `staging` without dependent application code;
+   `main` fast-forwards to that commit once its checks pass.
 6. Inspect `npm run db:push:dry`, apply the promoted migration with the guarded
    `npm run db:push` or `npm run db:push:auto`, and confirm the local/linked migration
    lists match. Never bypass the promotion guard with a direct linked CLI push.
