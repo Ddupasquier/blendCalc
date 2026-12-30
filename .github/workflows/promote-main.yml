@@ -1,0 +1,54 @@
+name: Promote Main
+
+run-name: Promote Main (${{ github.event.workflow_run.name }} on staging)
+
+# Each staging check that finishes asks whether its commit may now reach main. The
+# script fast-forwards main only when all five checks protecting main passed on that
+# exact staging commit; GitHub's branch protection enforces the same checks again.
+on:
+  workflow_run:
+    workflows:
+      - Verify
+      - Database Verification
+      - Hosted Authentication Verification
+    types: [completed]
+    branches: [staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-main
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Promote Verified Staging
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'staging' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: write
+    steps:
+      - name: Check out main's promotion script
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Use Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Promote the verified staging commit
+        env:
+          CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          node scripts/operations/releases/promote_staging_to_main.mjs
+          --candidate "$CANDIDATE_SHA" --dispatch-documentation

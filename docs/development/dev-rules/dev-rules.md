@@ -350,10 +350,10 @@ documentation, generated files and lockfile together, and a specific
 work. Stage by path or hunk and never sweep in unrelated changes.
 
 **43. Promotion through staging.** Merge an approved branch into `staging` only after its
-checks pass, then promote `staging` to `main` for an approved release; never skip
-staging. Run at most one complete hosted browser matrix per unique release tree and
-reuse it only for an identical tree. A schema-first migration and its dependent
-application are separate releases.
+checks pass; merging ships it, because `main` then fast-forwards to that exact commit
+once every required check passes on it. Never skip staging. Run at most one complete
+hosted browser matrix per unique tree and reuse it only for an identical tree. Merge a
+schema-first migration and, after it is applied, its dependent application separately.
 
 **44. Clean up after merge.** Once a branch is proven merged and its target's checks
 pass, delete it and any clean auxiliary worktree; never delete `main`, `staging`, dirty,

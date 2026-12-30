@@ -123,7 +123,7 @@ documentation browser runner. Use the npm family command instead of adding alias
 | `operations/documentation/` | Loopback-only documentation preview; no app or database startup         |
 | `operations/quality/`       | Repository linting and formatting verification helpers                  |
 | `operations/recovery/`      | Protected hosted backups and offline verification                       |
-| `operations/releases/`      | Application and API version consistency                                 |
+| `operations/releases/`      | Version consistency and promotion of verified staging commits to `main` |
 | `operations/users/`         | Privileged role and account operations                                  |
 | `operations/catalog/`       | Privileged catalog inspection and destructive product operations        |
 | `qa/catalog/`               | Disposable catalog and image-moderation fixtures                        |
@@ -601,6 +601,15 @@ without retaining the deleted product identity.
 | `npm run version:check`                                             | Verify Node, app, build, API, OpenAPI, tests, and documentation version consistency |
 | `npm run verify:vercel-routes`                                      | Reject root-function collisions and missing generated dynamic API functions         |
 | `npm run version:bump -- patch\|minor\|major`                       | Update application release files without committing or tagging                      |
+| `npm run release:promote`                                           | Fast-forward `main` to the verified staging head; `-- --dry-run` only reports       |
+
+`operations/releases/promote_staging_to_main.mjs` ships a staging merge. The Promote Main
+workflow runs it after each staging check, and it pushes the exact staging commit to
+`main` only when all five checks that protect `main` passed on that commit, the commit
+is still on `staging` and `main` fast-forwards to it. Waiting or already-promoted
+commits succeed without changes; a failed check, a diverged `main` or a refused push
+fails. Run it by hand when GitHub refuses the automatic token, for example for a
+commit that changes workflow files.
 
 The API generator may call providers and read stored query terms but never mutates
 Supabase. Generated references are not runtime types. See
