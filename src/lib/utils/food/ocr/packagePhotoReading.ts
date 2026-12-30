@@ -210,16 +210,56 @@ ingredients is the list exactly as printed, in its printed order, without the "I
 Set isComplete to false when any part of the list is cut off, covered or unreadable.
 contains lists the allergens named in a "Contains" statement, and mayContain those named in a "May contain", "Made on shared equipment with" or similar statement. Leave either empty when the package prints no such statement.`;
 
+/**
+ * What a package can print that holds no amount the app keeps: a percent of the daily
+ * value, energy in kilojoules only, and salt, which is not sodium. The model can name
+ * them, so it never files them as a nutrient's amount, and the reading leaves them out.
+ */
+const PERCENT_UNIT = "%";
+const KILOJOULE_UNIT = "kJ";
+const SALT_NUTRIENT = "Salt";
+
+const readNutrientNames = (mappings: NutritionLabelOcrMapping[]) =>
+	buildNutritionLabelReadingSchema(mappings).properties.nutrients.items
+		.properties.nutrient.enum;
+
+/** True when the reviewed label mappings themselves name salt. */
+const mapsSalt = (names: string[]) =>
+	names.some((name) => name.toLowerCase() === SALT_NUTRIENT.toLowerCase());
+
 /** The label reader's answer format with the column it read. */
 export const buildPackageNutritionReadingSchema = (
 	mappings: NutritionLabelOcrMapping[],
 ) => {
 	const schema = buildNutritionLabelReadingSchema(mappings);
+	const item = schema.properties.nutrients.items;
+	const names = item.properties.nutrient.enum;
 	return {
 		...schema,
 		required: [...schema.required, "basis"],
 		properties: {
 			...schema.properties,
+			nutrients: {
+				...schema.properties.nutrients,
+				items: {
+					...item,
+					properties: {
+						...item.properties,
+						nutrient: {
+							type: "string",
+							enum: mapsSalt(names) ? names : [...names, SALT_NUTRIENT],
+						},
+						unit: {
+							type: "string",
+							enum: [
+								...item.properties.unit.enum,
+								PERCENT_UNIT,
+								KILOJOULE_UNIT,
+							],
+						},
+					},
+				},
+			},
 			basis: { type: "string", enum: [...PACKAGE_NUTRITION_BASES] },
 		},
 	};
@@ -227,8 +267,10 @@ export const buildPackageNutritionReadingSchema = (
 
 export const PACKAGE_NUTRITION_READING_INSTRUCTIONS = `Read the nutrition table in this photo, such as a Nutrition Facts panel or a nutrition information table.
 Set isNutritionFactsPanel to false, and return no nutrients, when the photo shows no nutrition table, for example the front of a package, a barcode or an ingredient list.
-Report only amounts printed in the table. Never assume, estimate or fill in an amount that is not printed or that you cannot read, and ignore any other package in the background. Salt is not sodium: never report a salt amount as sodium.
-Report one column. When the table has a per 100 g or per 100 ml column, report that column and set basis to "100g" or "100ml". Otherwise report the per-serving column, never a per-container column, and set basis to "serving". Ignore percent daily values and reference intakes.
+Report only amounts printed in the table. Never assume, estimate or fill in an amount that is not printed or that you cannot read, and ignore any other package in the background.
+Report one column. When the table has a per 100 g or per 100 ml column, report that column and set basis to "100g" or "100ml". Otherwise report the per-serving column, never a per-container column, and set basis to "serving".
+Give each amount with the unit printed beside it. When a nutrient is printed with only a percent, such as "Calcium 15%" or "Iron 2%", report that number with the unit "%"; never turn a percent into an amount. When a nutrient is printed with an amount and a percent, such as "Sodium 60mg 3%", report the amount.
+Report salt as Salt, never as sodium. Report energy in kcal when the table prints kcal, otherwise with the unit kJ.
 servingSizeText is the serving size exactly as printed, and servingGrams is its gram weight when the table prints one.
 notSignificantSourceOf lists the nutrients the panel names in a "Not a significant source of" statement.`;
 
@@ -317,18 +359,42 @@ export const resolvePackageIngredientReading = (
 	};
 };
 
+/** The answer without the lines that hold no amount the app keeps. */
+const withoutUnkeptLines = (
+	record: JsonRecord,
+	mappings: NutritionLabelOcrMapping[],
+): JsonRecord => {
+	const keepsSalt = mapsSalt(readNutrientNames(mappings));
+	if (!Array.isArray(record.nutrients)) return record;
+	return {
+		...record,
+		nutrients: record.nutrients.filter((entry) => {
+			const line = readRecord(entry);
+			if (!line) return false;
+			if (line.unit === PERCENT_UNIT || line.unit === KILOJOULE_UNIT) {
+				return false;
+			}
+			return keepsSalt || line.nutrient !== SALT_NUTRIENT;
+		}),
+	};
+};
+
 /**
  * Turns the model's answer about a nutrition photo into facts, with nutrient names and
- * units from the approved label mappings only. A photo with no readable amount is
- * unreadable.
+ * units from the approved label mappings only. A percent, energy given only in
+ * kilojoules and salt are left out. A photo with no readable amount is unreadable.
  */
 export const resolvePackageNutritionReading = (
 	answer: unknown,
 	mappings: NutritionLabelOcrMapping[],
 ): PackagePhotoReading<"nutrition"> | null => {
 	const record = readRecord(answer);
-	const reading = resolveNutritionLabelReading(answer, mappings);
-	if (!record || !reading) return null;
+	if (!record) return null;
+	const reading = resolveNutritionLabelReading(
+		withoutUnkeptLines(record, mappings),
+		mappings,
+	);
+	if (!reading) return null;
 	if (reading.candidates.length === 0) return UNREADABLE;
 	if (!isNutritionBasis(record.basis)) return null;
 	return {

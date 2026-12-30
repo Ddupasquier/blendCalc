@@ -179,6 +179,63 @@ describe("package photo reading", () => {
 		});
 	});
 
+	it("leaves out percents, kilojoules and salt, which hold no amount the app keeps", () => {
+		const item =
+			buildPackageNutritionReadingSchema(mappings).properties.nutrients.items;
+		expect(item.properties.unit.enum).toEqual(
+			expect.arrayContaining(["%", "kJ"]),
+		);
+		expect(item.properties.nutrient.enum).toContain("Salt");
+		expect(
+			resolvePackageNutritionReading(
+				panel({
+					basis: "100g",
+					nutrients: [
+						{ nutrient: "calories", amount: 1886, unit: "kJ" },
+						{ nutrient: "calories", amount: 449, unit: "kcal" },
+						{ nutrient: "total fat", amount: 16.6, unit: "g" },
+						{ nutrient: "protein", amount: 8, unit: "%" },
+						{ nutrient: "Salt", amount: 0.42, unit: "g" },
+					],
+				}),
+				mappings,
+			),
+		).toMatchObject({
+			status: "read",
+			facts: {
+				nutrients: [
+					{ nutrientId: 1008, value: 449 },
+					{ nutrientId: 1004, value: 16.6 },
+				],
+			},
+		});
+		// A panel that prints only percents gives nothing to keep.
+		expect(
+			resolvePackageNutritionReading(
+				panel({ nutrients: [{ nutrient: "sodium", amount: 3, unit: "%" }] }),
+				mappings,
+			),
+		).toEqual({ status: "unreadable" });
+	});
+
+	it("keeps salt when the reviewed label mappings name it", () => {
+		const withSalt = [...mappings, mapping("salt", 9001, "Salt", "G")];
+		const names =
+			buildPackageNutritionReadingSchema(withSalt).properties.nutrients.items
+				.properties.nutrient.enum;
+		expect(names.filter((name) => name.toLowerCase() === "salt")).toEqual([
+			"salt",
+		]);
+		expect(
+			resolvePackageNutritionReading(
+				panel({ nutrients: [{ nutrient: "salt", amount: 0.42, unit: "g" }] }),
+				withSalt,
+			),
+		).toMatchObject({
+			facts: { nutrients: [{ nutrientId: 9001, value: 0.42 }] },
+		});
+	});
+
 	it("treats a panel with no readable amount as unreadable and an unknown column as untrusted", () => {
 		expect(
 			resolvePackageNutritionReading(panel({ nutrients: [] }), mappings),
