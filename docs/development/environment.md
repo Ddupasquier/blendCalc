@@ -566,6 +566,12 @@ The daily `/api/internal/food-images/placement` cron uses the same `CRON_SECRET`
 places up to 30 catalog photos that nobody placed or approved. Without
 `ANTHROPIC_API_KEY` it makes no hosted-model call and changes nothing.
 
+The nightly `/api/internal/food-images/readings` cron (06:15 UTC) uses the same
+`CRON_SECRET` and reads the Open Food Facts front, nutrition-label and ingredients
+photos of products people have looked up, at most 150 photos a day for the whole app.
+It shares the Open Food Facts request budget with people's scans and waits 10 seconds
+after each lookup that needed a request. Without `ANTHROPIC_API_KEY` it reads nothing.
+
 ## Supabase Edge Functions
 
 `supabase/functions/.env.example` lists custom secrets consumed by deployed Edge

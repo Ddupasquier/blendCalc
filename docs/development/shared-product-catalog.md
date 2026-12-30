@@ -471,6 +471,14 @@ client-supplied hint. The system never averages conflicting values or silently c
 The first approved correction advances the revision; every other pending correction
 must then be re-compared before it can change the catalog.
 
+Readings of Open Food Facts package photos (`package_photo_readings`) are evidence only.
+For a catalog product, a nutrition reading that disagrees with the active revision
+opens a field conflict for moderators; it never edits the product, is never offered on
+the scan card and cannot satisfy a correction's evidence requirement, because the
+`package-photo-reading` source does not allow redistribution. For a provider draft, the
+scan card offers the readings for empty fields only, and values the person fills in from
+them are their own label entries, which ask for label photos before sharing.
+
 Provider changes, open field conflicts, and confirmed warning reports retain separate
 `catalog_correction_origins`. Each origin preserves the exact product, base revision,
 affected field families, and a prefilled current snapshot. A later evidence-backed

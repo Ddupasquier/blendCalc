@@ -89,7 +89,10 @@ const formatSource = (
 	sourceNames: Map<string, string>,
 ) => {
 	const sourceName = sourceNames.get(source) ?? source;
-	return typeof sourceReference === "string" && sourceReference.trim()
+	// A reference that is an address, such as a package photo, is linked, not printed.
+	return typeof sourceReference === "string" &&
+		sourceReference.trim() &&
+		!/^https:\/\//iu.test(sourceReference.trim())
 		? `${sourceName} · record ${sourceReference}`
 		: sourceName;
 };

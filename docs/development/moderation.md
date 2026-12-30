@@ -491,6 +491,15 @@ newest provider evidence first, and
 `resolve_catalog_conflict_queue_admission` checks the evidence, product and provider
 records again before it closes anything and dismisses waiting correction origins.
 
+A nutrient conflict can also come from the nightly reading of a catalog product's
+Open Food Facts nutrition-label photo. The reading is evidence under the
+`package-photo-reading` source, labelled Package photo reading, and links the photo it
+came from. The admission pass cannot re-read it, so such a conflict always waits for a
+reviewer. Its source does not allow redistribution, so a reviewer cannot adopt the
+reading as the new value and a correction still needs its own label evidence. The
+reading pass opens a conflict for a photo once, never closes one, and never changes the
+catalog itself.
+
 Profile layout owns the review-summary snapshot for its request. The tools landing
 still independently requires the current role, permission and MFA, then reuses that
 snapshot only for the same verified user and matching role/permission set. Missing,

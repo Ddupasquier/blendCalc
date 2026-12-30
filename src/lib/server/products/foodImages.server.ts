@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "$lib/types/database.types";
-import { fetchWithExternalRequestPolicy } from "$lib/server/http/externalRequest.server";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
+import { downloadOpenFoodFactsPhoto } from "$lib/server/products/sources/openFoodFactsPackagePhotos.server";
 import { completeServerBackgroundTask } from "$lib/server/runtime/backgroundTask.server";
 import { normalizeImageUpload } from "$lib/server/uploads/normalizeImageUpload.server";
 import {
@@ -24,8 +24,6 @@ import { MODEL_IMAGE_PLACEMENT_VERSION } from "$lib/utils/food/images/modelImage
 
 const PUBLIC_FOOD_IMAGE_BUCKET = "food-image-assets";
 const PUBLIC_FOOD_IMAGE_MAX_DIMENSION = 4096;
-const AUTOMATIC_PLACEMENT_MAX_IMAGE_BYTES = 12 * 1024 * 1024;
-const AUTOMATIC_PLACEMENT_TIMEOUT_MILLISECONDS = 20_000;
 /**
  * The request timeout ends when the headers arrive, and Open Food Facts can send a
  * photo very slowly, so the whole download has its own limit.
@@ -96,87 +94,6 @@ const normalizePlacement = (
 	};
 };
 
-const getOpenFoodFactsFullImageUrl = (imageUrl: string) => {
-	const parsedUrl = new URL(imageUrl);
-	if (parsedUrl.hostname !== "images.openfoodfacts.org") {
-		throw new Error("Open Food Facts image host was not recognized.");
-	}
-	parsedUrl.pathname = parsedUrl.pathname.replace(
-		/\.(?:100|200|400)\.jpg$/i,
-		".full.jpg",
-	);
-	return parsedUrl.toString();
-};
-
-/** Reads the photo until it ends, passes the size limit or `signal` aborts. */
-const readAutomaticPlacementImageBody = async (
-	response: Response,
-	signal: AbortSignal,
-) => {
-	if (!response.body) throw new Error("Image response had no body.");
-	const reader = response.body.getReader();
-	const stopReading = () => void reader.cancel().catch(() => undefined);
-	signal.addEventListener("abort", stopReading, { once: true });
-	const chunks: Uint8Array[] = [];
-	let byteLength = 0;
-	let finished = false;
-	try {
-		while (!signal.aborted) {
-			const { done, value } = await reader.read();
-			if (done) {
-				finished = true;
-				break;
-			}
-			byteLength += value.byteLength;
-			if (byteLength > AUTOMATIC_PLACEMENT_MAX_IMAGE_BYTES) {
-				throw new Error("Image exceeds the automatic-placement size limit.");
-			}
-			chunks.push(value);
-		}
-		// A cancelled read ends like a finished one, so the signal decides.
-		signal.throwIfAborted();
-	} finally {
-		signal.removeEventListener("abort", stopReading);
-		if (!finished || signal.aborted) stopReading();
-	}
-	const imageBytes = new Uint8Array(byteLength);
-	let offset = 0;
-	for (const chunk of chunks) {
-		imageBytes.set(chunk, offset);
-		offset += chunk.byteLength;
-	}
-	return imageBytes;
-};
-
-const fetchAutomaticPlacementImage = async (
-	imageUrl: string,
-	signal: AbortSignal,
-) => {
-	const response = await fetchWithExternalRequestPolicy(
-		getOpenFoodFactsFullImageUrl(imageUrl),
-		{
-			redirect: "follow",
-			timeoutMilliseconds: AUTOMATIC_PLACEMENT_TIMEOUT_MILLISECONDS,
-			signal,
-		},
-	);
-	if (!response.ok) {
-		throw new Error(`Image request failed with ${response.status}.`);
-	}
-	const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-	if (!contentType.startsWith("image/")) {
-		throw new Error("Image URL did not return an image.");
-	}
-	const contentLength = Number(response.headers.get("content-length"));
-	if (
-		Number.isFinite(contentLength) &&
-		contentLength > AUTOMATIC_PLACEMENT_MAX_IMAGE_BYTES
-	) {
-		throw new Error("Image exceeds the automatic-placement size limit.");
-	}
-	return readAutomaticPlacementImageBody(response, signal);
-};
-
 /** Nobody placed or approved the photo, so the server may choose how it is shown. */
 const isServerPlacementCandidate = (row: FoodImagePlacementState) =>
 	row.source === "open-food-facts" &&
@@ -241,7 +158,7 @@ export const placeStoredFoodImage = async ({
 		const downloadLimit = AbortSignal.timeout(
 			AUTOMATIC_PLACEMENT_DOWNLOAD_MILLISECONDS,
 		);
-		const imageBytes = await fetchAutomaticPlacementImage(
+		const imageBytes = await downloadOpenFoodFactsPhoto(
 			row.image_url,
 			signal ? AbortSignal.any([signal, downloadLimit]) : downloadLimit,
 		);

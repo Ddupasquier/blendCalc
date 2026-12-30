@@ -981,6 +981,23 @@ live outside the public schema so database helpers do not silently expand the Da
   behind `/api/internal/food-images/placement`, bounded by photo count, concurrency, a
   start deadline and a time limit that stops photos still running inside the route's
   five minutes.
+- `src/lib/server/products/packagePhotoReadingPass.server.ts`: the nightly pass behind
+  `/api/internal/food-images/readings`. For products people have looked up (active
+  catalog products and products whose Open Food Facts front photo the app keeps) it
+  reads the front, nutrition-label and ingredients photos with
+  `src/lib/server/ocr/packagePhotoModelReader.server.ts` and stores the facts in
+  `package_photo_readings` through `packagePhotoReadings.server.ts`. A photo is read
+  again only when its address or the reader version changes. It is bounded by the
+  shared daily ceiling, one Open Food Facts lookup at a time with a 10-second wait after
+  each one that needed a request, concurrency, a start deadline and a time limit.
+  Nothing is read during a scan: the barcode route only adds the stored facts of a
+  provider product to its answer, and the scan card offers them for the person to fill
+  in (see `docs/development/ui-functionality/ingredients.md`).
+- `src/lib/server/products/packagePhotoReadingConflicts.server.ts`: compares a catalog
+  product's nutrition reading with its stored nutrients after allowing for label
+  rounding (`src/lib/utils/products/packagePhotoNutrientComparison.ts`) and opens a
+  moderator conflict for each clear disagreement. It never changes catalog values and
+  never closes a conflict.
 - `src/routes/**/+page.server.ts`: route authentication handoff and thin load wiring.
 - `src/lib/server/moderation`: shared moderator role enforcement and bounded privileged
   read repositories. Catalog health uses the caller's authenticated client so the RPC

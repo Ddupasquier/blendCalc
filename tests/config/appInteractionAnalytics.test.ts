@@ -65,6 +65,10 @@ describe("app interaction analytics", () => {
 				path: "/api/internal/food-images/placement",
 				schedule: "0 6 * * *",
 			},
+			{
+				path: "/api/internal/food-images/readings",
+				schedule: "15 6 * * *",
+			},
 		]);
 		expect(publicationSyncWorkflow).toContain('cron: "*/15 * * * *"');
 		expect(publicationSyncWorkflow).toContain(

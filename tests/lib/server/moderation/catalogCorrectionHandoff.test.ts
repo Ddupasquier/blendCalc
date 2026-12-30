@@ -10,6 +10,9 @@ vi.mock("$lib/supabase/admin.server", () => ({
 
 import { readCatalogCorrectionHandoff } from "$lib/server/moderation/catalogCorrectionHandoff.server";
 
+const PACKAGE_PHOTO =
+	"https://images.openfoodfacts.org/images/products/000/000/077/2914/nutrition_en.3.full.jpg";
+
 const createQuery = (result: { data: unknown; error: unknown }) => {
 	const query: Record<string, unknown> = {};
 	for (const method of ["select", "eq", "in", "or", "order", "limit"]) {
@@ -89,6 +92,13 @@ describe("catalog correction handoff", () => {
 										source: "open-food-facts",
 										sourceReference: "00000000772914",
 										value: 40,
+										unitName: "MG",
+										basis: "per 100 g",
+									},
+									{
+										source: "package-photo-reading",
+										sourceReference: PACKAGE_PHOTO,
+										value: 120,
 										unitName: "MG",
 										basis: "per 100 g",
 									},
@@ -172,6 +182,13 @@ describe("catalog correction handoff", () => {
 								homepage_url: "https://world.openfoodfacts.org/",
 								api_redistribution_allowed: true,
 							},
+							{
+								key: "package-photo-reading",
+								display_name: "Package photo reading",
+								source_type: "internal_catalog",
+								homepage_url: "https://world.openfoodfacts.org/",
+								api_redistribution_allowed: false,
+							},
 						],
 						error: null,
 					},
@@ -207,6 +224,13 @@ describe("catalog correction handoff", () => {
 						source: "Open Food Facts · record 00000000772914",
 						value: "40 mg · per 100 g",
 						amountPer100g: 40,
+					}),
+					// A photo is linked, not printed as a record number.
+					expect.objectContaining({
+						source: "Package photo reading",
+						value: "120 mg · per 100 g",
+						recordUrl: PACKAGE_PHOTO,
+						redistributionAllowed: false,
 					}),
 				],
 			}),

@@ -26,6 +26,27 @@ describe("provider record pages", () => {
 		);
 	});
 
+	it("links the Open Food Facts photo a package photo reading read, and no other address", () => {
+		const photo =
+			"https://images.openfoodfacts.org/images/products/400/638/133/3931/nutrition_en.14.full.jpg";
+		expect(getProviderRecordUrl("package-photo-reading", photo)).toBe(photo);
+		expect(
+			getProviderRecordUrl(
+				"package-photo-reading",
+				photo.replace("https://", "http://"),
+			),
+		).toBeNull();
+		expect(
+			getProviderRecordUrl(
+				"package-photo-reading",
+				"https://example.test/nutrition.full.jpg",
+			),
+		).toBeNull();
+		expect(
+			getProviderRecordUrl("package-photo-reading", "4006381333931"),
+		).toBeNull();
+	});
+
 	it("offers no link for a reference that is not a record or a provider with no record page", () => {
 		expect(getProviderRecordUrl("usda", "apple")).toBeNull();
 		expect(getProviderRecordUrl("usda", "12345678901")).toBeNull();

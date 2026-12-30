@@ -1,6 +1,22 @@
-import { getOpenFoodFactsRequestBarcode } from "$lib/server/products/sources/openFoodFactsRequestPolicy";
+import {
+	getOpenFoodFactsRequestBarcode,
+	OPEN_FOOD_FACTS_IMAGE_HOST,
+} from "$lib/server/products/sources/openFoodFactsRequestPolicy";
 
 const FDC_ID_PATTERN = /^\d{1,10}$/;
+
+/** A package photo reading names the Open Food Facts photo it read. */
+const readOpenFoodFactsPhotoUrl = (reference: string) => {
+	try {
+		const url = new URL(reference);
+		return url.protocol === "https:" &&
+			url.hostname === OPEN_FOOD_FACTS_IMAGE_HOST
+			? url.toString()
+			: null;
+	} catch {
+		return null;
+	}
+};
 
 /** Open Food Facts serves records under its own request form of the barcode. */
 export const getOpenFoodFactsRecordUrl = (barcode: string) =>
@@ -27,6 +43,9 @@ export const getProviderRecordUrl = (
 		return getOpenFoodFactsRequestBarcode(reference)
 			? getOpenFoodFactsRecordUrl(reference)
 			: null;
+	}
+	if (sourceKey === "package-photo-reading") {
+		return readOpenFoodFactsPhotoUrl(reference);
 	}
 	return null;
 };
