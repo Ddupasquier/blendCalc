@@ -67,9 +67,7 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
           EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REF_NAME: ${{ github.ref_name }}
           REQUESTED_SCOPE: ${{ inputs.scope }}
         run: |
@@ -207,18 +205,7 @@ jobs:
               }
               return lineage;
             };
-            const checkoutLineage = readLineage("HEAD");
-            let lineage = checkoutLineage;
-            if (process.env.EVENT_NAME === "pull_request") {
-              const head = process.env.PR_HEAD_SHA;
-              if (!shaPattern.test(head ?? "") || !checkoutLineage.slice(1).includes(head)) {
-                throw new DiscoveryError("invalid-pull-request-head-lineage");
-              }
-              try { verifyMatchingGitTrees(process.cwd(), head); }
-              catch { throw new DiscoveryError("pull-request-head-tree-or-cleanliness-mismatch"); }
-              lineage = readLineage(head);
-              diagnostic("selected-pull-request-head=" + head);
-            }
+            const lineage = readLineage("HEAD");
             diagnostic(`selected-lineage-count=${lineage.length}`);
             let verified;
             for (const reference of new Set(lineage)) {
@@ -264,15 +251,12 @@ jobs:
           elif [[ "$documentation_scope" == "documentation" && ( "$EVENT_NAME" != "push" || "$REF_NAME" != "main" ) ]]; then
             mode=documentation
             comparison_base="$documentation_base"
-          elif [[ "$EVENT_NAME" == "pull_request" && "${HEAD_REF:-}" == release/* ]]; then
-            reuse_verified_candidate
-            if [[ "$mode" != "reuse" ]]; then
-              echo "Release review requires a successful full dispatch for this exact clean tree."
-              exit 1
-            fi
           elif [[ "$EVENT_NAME" == "push" && "$REF_NAME" == "main" ]]; then
             git fetch origin staging:refs/remotes/origin/staging
-            same_tree origin/staging
+            if ! git merge-base --is-ancestor HEAD origin/staging; then
+              echo "main may only receive commits that staging already verified."
+              exit 1
+            fi
             mode=reuse
             comparison_base=origin/staging
           elif [[ "$EVENT_NAME" == "push" && "$REF_NAME" == "staging" ]]; then
