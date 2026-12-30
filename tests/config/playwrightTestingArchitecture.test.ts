@@ -248,7 +248,16 @@ describe("Playwright browser-testing architecture", () => {
 		);
 		expect(verificationWorkflow).toContain('REF_NAME" == "mock-staging"');
 		expect(verificationWorkflow).toContain("same_tree origin/mock-staging");
-		expect(verificationWorkflow).toContain("same_tree origin/staging");
+		// main only receives commits that staging already verified.
+		for (const workflow of [
+			verificationWorkflow,
+			databaseWorkflow,
+			hostedAuthWorkflow,
+		]) {
+			expect(workflow).toContain(
+				"git merge-base --is-ancestor HEAD origin/staging",
+			);
+		}
 		expect(verificationWorkflow).toContain(
 			"No identical fully verified candidate; running the full staging checks.",
 		);
@@ -271,18 +280,12 @@ describe("Playwright browser-testing architecture", () => {
 		expect(databaseWorkflow).toContain(
 			"verifyMatchingGitTrees(process.cwd(), process.argv[1]);' origin/mock-staging",
 		);
-		expect(databaseWorkflow).toContain(
-			"verifyMatchingGitTrees(process.cwd(), process.argv[1]);' origin/staging",
-		);
 		expect(databaseWorkflow).not.toMatch(/pull_request:\s*\n\s+paths:/);
 		expect(hostedAuthWorkflow).toContain("name: Hosted Auth Health");
 		expect(hostedAuthWorkflow).toContain("name: Detect Authentication Changes");
 		expect(hostedAuthWorkflow).toContain("npm run check:auth");
 		expect(hostedAuthWorkflow).toContain('cron: "30 10 * * *"');
 		expect(hostedAuthWorkflow).toContain("src/lib/server/auth");
-		expect(hostedAuthWorkflow).toContain(
-			"verifyMatchingGitTrees(process.cwd(), process.argv[1]);' origin/staging",
-		);
 		expect(hostedAuthWorkflow).toContain(
 			"verifyMatchingGitTrees(process.cwd(), process.argv[1]);' origin/mock-staging",
 		);

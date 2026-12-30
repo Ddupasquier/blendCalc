@@ -51,7 +51,8 @@ jobs:
           fi
           if [[ "$EVENT_NAME" == "push" && "$REF_NAME" == "main" ]]; then
             git fetch origin staging:refs/remotes/origin/staging
-            node --input-type=module -e 'import { verifyMatchingGitTrees } from "./scripts/lib/quality/release_verification_receipt.mjs"; verifyMatchingGitTrees(process.cwd(), process.argv[1]);' origin/staging
+            # main only receives commits that staging already verified.
+            git merge-base --is-ancestor HEAD origin/staging
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi

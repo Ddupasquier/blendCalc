@@ -203,20 +203,14 @@ feature push and PR runs. Shared browser ownership expands the affected Chromium
 selection without triggering the release matrix. Narrow domain changes retain their
 routed specs. Planning never installs browsers, prepares databases or runs tests.
 
-Release integration branches (`release/**`) use one explicit `Verify` dispatch with
-`scope=full`, rather than duplicate push and PR matrices. Keep their PRs draft until
-that exact clean tree passes. Marking the PR ready then runs eligible PR checks that
-verify and reuse the successful full proof; a missing, changed or dirty proof refuses
-review. For PR checks, reuse anchors to the actual PR head after proving that it is an
-immediate parent of GitHub's synthetic merge checkout and has the same clean tree.
-It examines that head and its immediate parents; other events use the checked-out
-commit and its immediate parents. Reuse then examines the source heads of their
-associated merged PRs when those commits share the promoted tree. This retains
-the candidate link after a protected squash merge changes its commit ID, without
-searching unrelated recent runs or walking arbitrary history. Each source head must
-have a successful exact-SHA full dispatch and the same clean tree. Discovery is bounded;
-missing objects, unavailable or invalid API evidence and mismatches are reported and
-cannot qualify reuse. Fresh dependency audits remain mandatory during reuse.
+A staging push reuses an earlier full proof only for an identical clean tree. Discovery
+examines the pushed commit and its immediate parents, then the source heads of their
+associated merged PRs when those commits share the tree. This retains the candidate
+link after a rebase merge changes its commit ID, without searching unrelated recent
+runs or walking arbitrary history. Each source head must have a successful exact-SHA
+full dispatch and the same clean tree. Discovery is bounded; missing objects,
+unavailable or invalid API evidence and mismatches are reported and cannot qualify
+reuse. Fresh dependency audits remain mandatory during reuse.
 
 If the filtered Actions run list has no qualifying proof, discovery may use the exact
 commit's successful GitHub Actions `Browser Matrix` checks as index hints: one page of
