@@ -194,7 +194,10 @@ describe("server photo placement", () => {
 
 		expect(mocks.fetchImage).toHaveBeenCalledWith(
 			"https://images.openfoodfacts.org/images/products/000/000/000/0001/front_en.1.full.jpg",
-			expect.objectContaining({ redirect: "follow" }),
+			expect.objectContaining({
+				redirect: "follow",
+				signal: expect.any(AbortSignal),
+			}),
 		);
 		expect(mocks.placeAutomatically).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -272,6 +275,94 @@ describe("server photo placement", () => {
 		).resolves.toBe("failed");
 		expect(mocks.placeAutomatically).not.toHaveBeenCalled();
 		expect(mocks.queries).toHaveLength(0);
+	});
+
+	const streamedImageResponse = (body: ReadableStream<Uint8Array>) =>
+		new Response(body, {
+			status: 200,
+			headers: { "content-type": "image/jpeg" },
+		});
+
+	it("stops a slow download at the caller's time limit, without a warning or a write", async () => {
+		let downloadCancelled = false;
+		mocks.fetchImage.mockResolvedValue(
+			streamedImageResponse(
+				new ReadableStream({
+					// The first bytes arrive and the rest never do.
+					start: (controller) => controller.enqueue(new Uint8Array([255, 216])),
+					cancel: () => {
+						downloadCancelled = true;
+					},
+				}),
+			),
+		);
+		const timeLimit = new AbortController();
+		const placing = placeStoredFoodImage({
+			row: arrival,
+			productName: "Gochu Jang",
+			textRecognitionStandIn: false,
+			signal: timeLimit.signal,
+		});
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		timeLimit.abort();
+
+		await expect(placing).resolves.toBe("stopped-at-time-limit");
+		expect(downloadCancelled).toBe(true);
+		expect(mocks.placeAutomatically).not.toHaveBeenCalled();
+		expect(mocks.queries).toHaveLength(0);
+		expect(console.warn).not.toHaveBeenCalled();
+	});
+
+	it("stops downloading a photo once it passes the size limit", async () => {
+		let downloadCancelled = false;
+		mocks.fetchImage.mockResolvedValue(
+			streamedImageResponse(
+				new ReadableStream({
+					// No content length is sent, so only the bytes received tell.
+					pull: (controller) =>
+						controller.enqueue(new Uint8Array(7 * 1024 * 1024)),
+					cancel: () => {
+						downloadCancelled = true;
+					},
+				}),
+			),
+		);
+
+		await expect(
+			placeStoredFoodImage({
+				row: arrival,
+				productName: "Gochu Jang",
+				textRecognitionStandIn: false,
+			}),
+		).resolves.toBe("failed");
+		expect(downloadCancelled).toBe(true);
+		expect(mocks.placeAutomatically).not.toHaveBeenCalled();
+		expect(mocks.queries).toHaveLength(0);
+	});
+
+	it("still writes a placement the model chose before the caller's time limit ended", async () => {
+		const timeLimit = new AbortController();
+		mocks.placeAutomatically.mockImplementation(async () => {
+			timeLimit.abort();
+			return { reader: "model", placement: modelPlacement };
+		});
+		mocks.results.push({
+			data: [{ source_reference: SOURCE_REFERENCE }],
+			error: null,
+		});
+
+		await expect(
+			placeStoredFoodImage({
+				row: arrival,
+				productName: "Gochu Jang",
+				textRecognitionStandIn: false,
+				signal: timeLimit.signal,
+			}),
+		).resolves.toBe("placed-by-model");
+		expect(mocks.placeAutomatically).toHaveBeenCalledWith(
+			expect.objectContaining({ signal: timeLimit.signal }),
+		);
+		expect(mocks.queries).toHaveLength(1);
 	});
 
 	it("lists only photos the server may still place, newest first", async () => {
