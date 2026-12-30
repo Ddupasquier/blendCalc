@@ -266,9 +266,8 @@ export const runMainPromotion = ({
 		runGit(["push", "--quiet", "origin", `${candidate}:refs/heads/main`]);
 	} catch (error) {
 		log(
-			"GitHub refused the push to main. The automatic Actions token may not " +
-				"publish workflow-file changes; promote those from a checkout with " +
-				"`npm run release:promote`.",
+			"GitHub refused the push to main. Promote this commit from a checkout " +
+				"with `npm run release:promote`; GitHub's reason follows.",
 		);
 		log(errorText(error));
 		return { action: "refuse", reason: "GitHub refused the push", exitCode: 1 };

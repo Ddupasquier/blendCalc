@@ -608,8 +608,7 @@ workflow runs it after each staging check, and it pushes the exact staging commi
 `main` only when all five checks that protect `main` passed on that commit, the commit
 is still on `staging` and `main` fast-forwards to it. Waiting or already-promoted
 commits succeed without changes; a failed check, a diverged `main` or a refused push
-fails. Run it by hand when GitHub refuses the automatic token, for example for a
-commit that changes workflow files.
+fails. Run it by hand from a checkout when GitHub refuses the automatic push.
 
 The API generator may call providers and read stored query terms but never mutates
 Supabase. Generated references are not runtime types. See

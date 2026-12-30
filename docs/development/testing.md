@@ -229,8 +229,8 @@ a staging commit, it fast-forwards `main` to that exact commit, so production re
 the tree staging verified and `main` runs no checks of its own. A failed, cancelled or
 missing check leaves `main` unchanged. GitHub starts no push workflows for that push,
 so the job starts the documentation publish itself when documentation paths changed.
-GitHub may refuse the automatic token a commit that changes workflow files; promote
-that commit with `npm run release:promote` from a checkout.
+If GitHub refuses the automatic push, promote the commit with `npm run release:promote`
+from a checkout.
 
 Database verification runs only when database-owned files changed. Hosted Auth health
 runs only when Auth-owned files changed, plus its daily drift check and manual runs.

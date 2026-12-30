@@ -1,8 +1,7 @@
 /**
  * Purpose: Fast-forward `main` to a verified `staging` commit once every check that
  * protects `main` passed on that exact commit. The Promote Main workflow runs this
- * after each staging check; run it from a checkout when GitHub refuses the automatic
- * token, for example for a commit that changes workflow files.
+ * after each staging check; run it from a checkout when GitHub refuses its push.
  * Run: `npm run release:promote`
  * Preview: `npm run release:promote -- --dry-run`
  * Options: `--candidate <commit>` promotes that staging commit instead of the head;
