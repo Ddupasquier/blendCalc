@@ -180,10 +180,10 @@ describe("dependency supply-chain configuration", () => {
 			["cross-spawn", [7, 1, 0]],
 			["domutils", [4, 1, 0]],
 			["glob", [14, 0, 6]],
-			["minimatch", [11, 0, 8]],
+			["minimatch", [11, 0, 25]],
 			["parse5", [8, 1, 1]],
 			["plist", [5, 0, 1]],
-			["tar", [8, 0, 2]],
+			["tar", [8, 2, 2]],
 			["ws", [8, 23, 0]],
 		] as const) {
 			const packages = Object.entries(packageLock.packages).filter(([path]) =>
@@ -235,8 +235,8 @@ describe("scoped glob and minimatch security compatibility", () => {
 			if (name === "rimraf" || name === "@vercel/nft") {
 				expect(consumer("glob/package.json").version).toBe("14.0.7");
 				const globRequire = createRequire(consumer.resolve("glob"));
-				expect(globRequire("minimatch/package.json").version).toBe("11.0.10");
-			} else expect(consumer("minimatch/package.json").version).toBe("11.0.10");
+				expect(globRequire("minimatch/package.json").version).toBe("11.0.31");
+			} else expect(consumer("minimatch/package.json").version).toBe("11.0.31");
 		}
 	});
 
@@ -455,7 +455,7 @@ describe("archive, process and WebSocket consumer compatibility", () => {
 				join(capacitorRoot, "dist/util/template.js"),
 			);
 			expect(fromConsumer("@capacitor/cli")("tar/package.json").version).toBe(
-				"8.0.5",
+				"8.2.2",
 			);
 			const output = join(root, "extracted");
 			await extractTemplate(join(capacitorRoot, "assets", archive), output);
@@ -546,7 +546,7 @@ describe("archive, process and WebSocket consumer compatibility", () => {
 			);
 			expect(
 				fromConsumer("@mapbox/node-pre-gyp")("tar/package.json").version,
-			).toBe("8.0.5");
+			).toBe("8.2.2");
 			const { nodeFileTrace } = projectRequire("@vercel/nft");
 			const result = await nodeFileTrace([join(root, "entry.cjs")], {
 				base: root,
