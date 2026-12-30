@@ -9,6 +9,11 @@ const mocks = vi.hoisted(() => ({
 	readActiveProductSafetyAlertsByBarcode: vi.fn(),
 	persistFoodImageAsset: vi.fn(),
 	completeServerBackgroundTask: vi.fn(),
+	readPackagePhotoReadingsForScan: vi.fn(),
+}));
+
+vi.mock("$lib/server/products/packagePhotoReadings.server", () => ({
+	readPackagePhotoReadingsForScan: mocks.readPackagePhotoReadingsForScan,
 }));
 
 vi.mock("$lib/server/products/guestProductActor.server", () => ({
@@ -55,6 +60,68 @@ describe("barcode product route", () => {
 			status: "checked",
 			alerts: [],
 		});
+		mocks.readPackagePhotoReadingsForScan.mockResolvedValue(null);
+	});
+
+	const packagePhotoReadings = {
+		front: {
+			productName: "Strawberry Jelly",
+			brand: "Example Brand",
+			packageQuantity: { label: "NET WT 18 OZ (510g)", amount: 510, unit: "g" },
+			frontClaims: [],
+		},
+	};
+
+	it("adds what the package photos were read to show to a provider product", async () => {
+		mocks.lookupBarcodeProductDraft.mockResolvedValue({
+			image: undefined,
+			name: "Strawberry Jelly",
+			brandOwner: "",
+			source: "open-food-facts",
+			sourceReference: "0021130493609",
+		});
+		mocks.readPackagePhotoReadingsForScan.mockResolvedValue(
+			packagePhotoReadings,
+		);
+
+		const response = await GET({
+			locals: {
+				getVerifiedUser: vi.fn().mockResolvedValue({ id: "user-id" }),
+			},
+			params: { barcode: "00021130493609" },
+		} as never);
+
+		expect(mocks.readPackagePhotoReadingsForScan).toHaveBeenCalledWith(
+			"00021130493609",
+		);
+		await expect(response.json()).resolves.toMatchObject({
+			status: "found",
+			packagePhotoReadings,
+		});
+	});
+
+	it("never sends package photo readings with a catalog product", async () => {
+		mocks.lookupBarcodeProductDraft.mockResolvedValue({
+			image: undefined,
+			name: "Strawberry Jelly",
+			brandOwner: "Example Brand",
+			source: "shared-catalog",
+			sourceReference: "shared-product-id",
+		});
+		mocks.readPackagePhotoReadingsForScan.mockResolvedValue(
+			packagePhotoReadings,
+		);
+
+		const response = await GET({
+			locals: {
+				getVerifiedUser: vi.fn().mockResolvedValue({ id: "user-id" }),
+			},
+			params: { barcode: "00021130493609" },
+		} as never);
+
+		const body = await response.json();
+		expect(body.status).toBe("found");
+		expect(body).not.toHaveProperty("packagePhotoReadings");
 	});
 
 	it("reads protected catalog data through the trusted server boundary", async () => {

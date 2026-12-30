@@ -6,6 +6,7 @@ import {
 import type { FoodSafetyAlert } from "$lib/utils/food/types";
 import { getBarcodeImportMessage } from "$lib/components/ingredients/manual-entry/utils/barcodeFlow";
 import type { ManualEntryNutrientDefinition } from "$lib/utils/food/nutrients/nutrientDefinitions";
+import type { PackagePhotoReadings } from "$lib/utils/food/ocr/packagePhotoReading";
 
 type ManualEntryBarcodeScanOutcome =
 	| {
@@ -14,6 +15,8 @@ type ManualEntryBarcodeScanOutcome =
 			message: string;
 			focusTarget: "destination";
 			safetyAlerts: FoodSafetyAlert[];
+			/** What the package photos were read to show, unchecked. */
+			packagePhotoReadings: PackagePhotoReadings | null;
 	  }
 	| {
 			status: "not-found" | "error";
@@ -42,6 +45,7 @@ export const resolveManualEntryBarcodeScan = async ({
 			),
 			focusTarget: "destination",
 			safetyAlerts: lookup.safetyCheck?.alerts ?? [],
+			packagePhotoReadings: lookup.packagePhotoReadings ?? null,
 		};
 	}
 

@@ -1018,6 +1018,149 @@ describe("CustomIngredientForm", () => {
 		).not.toBeInTheDocument();
 	});
 
+	const packagePhotoReadings = {
+		front: {
+			productName: "Photo tomato product",
+			brand: "Photo brand",
+			packageQuantity: {
+				label: "NET WT 14.5 OZ (411g)",
+				amount: 411,
+				unit: "g" as const,
+			},
+			frontClaims: ["Organic"],
+		},
+		nutrition: {
+			basis: "100g" as const,
+			serving: null,
+			nutrients: [
+				{
+					nutrientId: 1079,
+					nutrientName: "Dietary Fiber",
+					value: 1.5,
+					unitName: "G",
+				},
+			],
+			notSignificantSourceOf: [],
+		},
+		ingredient: {
+			ingredients: "Tomatoes, salt",
+			contains: [],
+			mayContain: ["Celery"],
+		},
+	};
+	const providerDraftWithGaps = {
+		...scannedProductDraft,
+		brandOwner: "",
+		source: "open-food-facts" as const,
+		sourceLabel: "Open Food Facts",
+		sourceReference: scannedProductDraft.barcode,
+		nutrients: scannedProductDraft.nutrients.filter(
+			(nutrient) => nutrient.nutrientId !== 1079,
+		),
+		reportedNutrientIds: scannedProductDraft.reportedNutrientIds.filter(
+			(nutrientId) => nutrientId !== 1079,
+		),
+	};
+
+	it("offers what the package photos add on the card and fills it in only on request", async () => {
+		const { onCreate } = await scanBarcodeInForm({
+			status: "found",
+			draft: providerDraftWithGaps,
+			packagePhotoReadings,
+		});
+
+		const region = await screen.findByRole("region", {
+			name: "Is this your product?",
+		});
+		const card = within(region);
+		const offer = within(
+			card.getByRole("group", { name: "Also on the package photos" }),
+		);
+		expect(offer.getByText("Photo brand")).toBeInTheDocument();
+		expect(offer.getByText("NET WT 14.5 OZ (411g)")).toBeInTheDocument();
+		expect(offer.getByText("Tomatoes, salt")).toBeInTheDocument();
+		expect(offer.getByText("Celery")).toBeInTheDocument();
+		expect(offer.getByText("1.5 g")).toBeInTheDocument();
+		// The provider named the product, and front claims are never offered.
+		expect(offer.queryByText("Photo tomato product")).not.toBeInTheDocument();
+		expect(offer.queryByText("Organic")).not.toBeInTheDocument();
+		// Nothing changes until the person asks.
+		expect(card.queryByText("Photo brand · Other")).not.toBeInTheDocument();
+		const sourceLineBeforeFill = card.getByText(/^Filled in from /).textContent;
+
+		await fireEvent.click(offer.getByRole("button", { name: "Fill these in" }));
+
+		expect(
+			await card.findByText(
+				"Filled in 5 details from the package photos. Compare them with the package.",
+			),
+		).toBeVisible();
+		expect(
+			card.queryByRole("group", { name: "Also on the package photos" }),
+		).not.toBeInTheDocument();
+		expect(card.getByText("Photo brand · Other")).toBeInTheDocument();
+		// The provider is not credited with what the photos filled in.
+		expect(card.getByText(/^Filled in from /).textContent).toBe(
+			sourceLineBeforeFill,
+		);
+
+		// Details read from photos need label photos to be shared, as typed ones
+		// do; saving privately needs nothing more.
+		await fireEvent.click(card.getByRole("button", { name: /add to fridge/i }));
+		await fireEvent.click(
+			await screen.findByRole("button", { name: /save just for me/i }),
+		);
+		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+		const saved = onCreate.mock.calls[0][0] as {
+			brandOwner?: string;
+			ingredients?: string;
+			traces?: string[];
+			packageQuantity?: unknown;
+			fieldProvenance?: Record<string, { source: string }>;
+			foodNutrients: { nutrientId: number; value: number }[];
+		};
+		expect(saved).toMatchObject({
+			brandOwner: "Photo brand",
+			ingredients: "Tomatoes, salt",
+			traces: ["Celery"],
+			packageQuantity: {
+				label: "NET WT 14.5 OZ (411g)",
+				amount: 411,
+				unit: "g",
+			},
+		});
+		expect(saved.fieldProvenance?.brandOwner?.source).toBe("user-label");
+		expect(saved.fieldProvenance?.ingredients?.source).toBe("user-label");
+		expect(
+			saved.foodNutrients.find((item) => item.nutrientId === 1079)?.value,
+		).toBeCloseTo(1.5, 3);
+	});
+
+	it("never offers package photo details for a catalog product", async () => {
+		await scanBarcodeInForm({
+			status: "found",
+			draft: {
+				...providerDraftWithGaps,
+				source: "shared-catalog" as const,
+				sourceLabel: "blendCalc",
+				sourceReference: "shared-product-id",
+			},
+			packagePhotoReadings,
+		});
+
+		const region = await screen.findByRole("region", {
+			name: "Is this your product?",
+		});
+		expect(
+			within(region).queryByRole("group", {
+				name: "Also on the package photos",
+			}),
+		).not.toBeInTheDocument();
+		expect(
+			within(region).queryByRole("button", { name: "Fill these in" }),
+		).not.toBeInTheDocument();
+	});
+
 	it("shows one card with Type it in when a scanned barcode is not found", async () => {
 		await scanBarcodeInForm({
 			status: "not-found",

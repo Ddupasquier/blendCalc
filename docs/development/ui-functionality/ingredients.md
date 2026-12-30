@@ -86,6 +86,15 @@ the baseline for other views.
   returns to its one-tap save once nothing required is missing. A missing name or
   category never offers the label photo. A barcode with no match, or a failed lookup, keeps the barcode and offers
   `Type it in` and `Scan again`.
+- When the nightly reading of the provider's package photos found details the provider
+  left empty, the card lists them under `Also on the package photos` (name, brand,
+  package size, ingredients, Contains, May contain and missing nutrients at the card's
+  basis) with `Fill these in` (owner decision, December 30, 2026). Nothing changes until
+  the person taps it. Filled details count as the person's own entries, so a filled
+  product asks for label photos before it is shared, as any edited scan does, and the
+  card says how many details it filled in. Claims printed on the front are never offered,
+  a catalog product is never offered photo details, and the card never names the
+  reading method.
 - `Fix something` opens the filled-in form with focus on the food name. Product
   corrections skip the card and keep the form in view with its own lookup status.
 - When the camera cannot start or stops with an error, the scanner offers Enter barcode
