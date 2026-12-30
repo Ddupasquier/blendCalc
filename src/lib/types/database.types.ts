@@ -6985,6 +6985,37 @@ export type Database = {
 					},
 				];
 			};
+			package_photo_readings: {
+				Row: {
+					barcode: string;
+					facts: NonNullable<Json>;
+					image_url: string;
+					photo_role: string;
+					read_at: string;
+					reader_version: string;
+					status: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					barcode: string;
+					facts?: NonNullable<Json>;
+					image_url: string;
+					photo_role: string;
+					read_at?: string;
+					reader_version: string;
+					status: string;
+				};
+				Update: {
+					barcode?: string;
+					facts?: NonNullable<Json>;
+					image_url?: string;
+					photo_role?: string;
+					read_at?: string;
+					reader_version?: string;
+					status?: string;
+				};
+				Relationships: [];
+			};
 			privileged_queue_admission_decisions: {
 				Row: {
 					created_at: string;
