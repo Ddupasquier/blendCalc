@@ -40,7 +40,7 @@ check. Generated `.cache/` artifacts are excluded from source linting. `npx esli
 older unkeyed Svelte collections, route resolution, and legacy reactive collections.
 
 Prettier is adopted without a repository-wide churn-only rewrite. New supported files
-must pass `npm run format:check` locally and in CI. Use
+must pass `npm run format:check`, which CI enforces; a local run is optional. Use
 `npm run format -- <paths...>` when deliberately normalizing an existing file, and use
 `npx prettier --check .` only to measure the remaining historical formatting debt.
 Once an existing file is intentionally normalized, keep it formatted in later changes.
@@ -162,12 +162,11 @@ manual physical-device verification.
 
 ### Feature Confidence
 
-Use changed-file ownership for normal feature work:
-
-```bash
-npm run test:affected
-npm run test:e2e:affected
-```
+Locally, run only the affected unit tests with `npm run test:affected`. CI owns lint,
+formatting, the full type check, the build and the browser gate: the pull request's
+Verify run tests the affected browser specs. Run browser specs locally only for
+approved screenshot comparisons, whose baselines are macOS-only, or for behavior CI
+cannot run; then use `npm run test:e2e:affected`.
 
 The selector maps Mix, Ingredients, Profile, Saved, and Auth ownership to their routed
 browser specs. Shared unit-test configuration expands Quick Check to every Vitest
@@ -179,7 +178,7 @@ browser tests after documentation, comments, or unrelated source-only edits.
 
 ### Release Confidence
 
-Run `npm run verify:feature` on child branches. After approved children are merged into
+Run the affected unit tests on child branches. After approved children are merged into
 their parent feature branch, run the combined affected checks and complete the feature's
 visual or manual review there. Promote the approved parent directly to `staging` as the
 normal release candidate and let GitHub run source/build, affected unit tests and
@@ -229,9 +228,18 @@ reuse. Planning receives read-only Checks access for this bounded lookup.
 `Ship` may dispatch `Verify` with `scope=full` on the exact assembled candidate before staging;
 when the later staging tree is identical and that dispatched run succeeded, staging
 reuses it. Otherwise staging runs affected Vitest and the release smoke suite once.
-An unchanged main promotion reuses staging. Database verification runs only
-when database-owned files changed. Hosted Auth health runs only when Auth-owned files
-changed, plus its daily drift check and manual runs.
+
+Each staging check that finishes starts the Promote Main workflow
+(`.github/workflows/promote-main.yml`). Once all five checks that protect `main` pass on
+a staging commit, it fast-forwards `main` to that exact commit, so production receives
+the tree staging verified and `main` runs no checks of its own. A failed, cancelled or
+missing check leaves `main` unchanged. GitHub starts no push workflows for that push,
+so the job starts the documentation publish itself when documentation paths changed.
+GitHub may refuse the automatic token a commit that changes workflow files; promote
+that commit with `npm run release:promote` from a checkout.
+
+Database verification runs only when database-owned files changed. Hosted Auth health
+runs only when Auth-owned files changed, plus its daily drift check and manual runs.
 
 The scheduled Dependency Audit checks the lockfile daily through
 `node scripts/operations/quality/audit_dependencies.mjs`. The same gate runs in release
@@ -247,11 +255,11 @@ public advisory evidence rather than contacting live registries.
 
 An explicit work-queue quota is one review batch, not permission to combine unrelated
 source responsibilities. For a large feature, use one parent ticket and parent feature
-branch, with focused child branches for independently reviewable work. Run Feature Check
-on each child. After the user approves a child, merge it into the parent branch and
-rerun only checks affected by the combined change. Complete visual and manual feature
-review on the assembled parent, then promote its exact tree directly to `staging` for
-one hosted release smoke run. Use `mock-staging` first only for a genuinely
+branch, with focused child branches for independently reviewable work. Run the affected
+unit tests on each child. After the user approves a child, merge it into the parent
+branch and rerun only checks affected by the combined change. Complete visual and
+manual feature review on the assembled parent, then promote its exact tree directly to
+`staging` for one hosted release smoke run. Use `mock-staging` first only for a genuinely
 dangerous, unusual, or conflict-prone integration that should remain disposable until
 proven. If that run fails, reopen or repair the child that owns the failure and create
 a new candidate result.
@@ -263,11 +271,9 @@ A green candidate does not authorize commits, changed-content pushes, merges, da
 deployment, or promotion. `npm run verify:nightly` remains a separate scheduled or
 explicitly requested matrix.
 
-During browser-facing feature work, run:
-
-```bash
-npm run verify:feature
-```
+During browser-facing feature work, the pull request's Verify run supplies the affected
+browser coverage; run browser specs locally only for screenshot comparisons or behavior
+CI cannot run.
 
 The exact candidate's hosted `scope=full` run supplies release proof: source/build,
 affected unit coverage and browser smoke. The name `full` identifies the release

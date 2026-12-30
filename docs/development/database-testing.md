@@ -137,8 +137,10 @@ approved Storage bytes. Failed preparation leaves the prior baseline active.
 
 `npm run rehearsal -- candidates` prints the exact candidate receipt. Use `run` with
 `--confirm-candidates=<full-digest>` when candidates exist; otherwise it restores and
-verifies the baseline without proving a new migration. The package owns two-target
-restoration, sequence handling, synthetic Auth placeholders and physical assets.
+verifies the baseline without proving a new migration. Prove all pending migrations in
+one command-line `run` per migration change; use the Rehearsal VS Code extension only
+when the owner asks to watch a run. The package owns two-target restoration, sequence
+handling, synthetic Auth placeholders and physical assets.
 Runtime prerequisites, local role/scheduler rows and account association remain
 project-specific declarations, not adapters or callback hooks.
 
@@ -160,13 +162,15 @@ Use this release order:
    database tests, and recovery reasoning.
 2. Rebuild the disposable local database and prove the current production application
    contract still works against the expanded schema.
-3. Promote that migration-only compatibility slice to `main`. Do not include application
-   code that requires the new structure.
+3. Merge that migration-only compatibility slice into `staging`; `main` fast-forwards to
+   it once its checks pass. Do not include application code that requires the new
+   structure.
 4. Run `npm run db:push:dry`, then `npm run db:push` or `npm run db:push:auto`. The real
    push refreshes `origin/main` and fails before reading credentials when a local
    migration is absent from or differs from remote `main`.
 5. Verify linked migration history, database lint, generated linked types, and the
-   production application before promoting dependent application code.
+   production application before merging dependent application code into `staging`,
+   because that merge ships it.
 6. Remove or tighten the old contract only in a later contract migration after the
    compatible application is live and no supported instance uses the old structure.
 

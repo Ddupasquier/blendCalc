@@ -40,6 +40,7 @@
 		"version:check": "node scripts/operations/releases/check_versions.mjs",
 		"verify:vercel-routes": "node scripts/operations/releases/verify_vercel_routes.mjs",
 		"version:bump": "node scripts/operations/releases/bump_app_version.mjs",
+		"release:promote": "node scripts/operations/releases/promote_staging_to_main.mjs",
 		"resources:check": "node scripts/operations/quality/check_resource_safety.mjs",
 		"cleanup": "node scripts/operations/environment/clean_local_state.mjs",
 		"cleanup:check": "node scripts/operations/environment/clean_local_state.mjs --check",

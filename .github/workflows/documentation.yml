@@ -60,19 +60,21 @@ jobs:
           cache: npm
       - name: Install without lifecycle scripts
         run: npm ci --ignore-scripts
+      # Pull requests and docs branches run these checks; on main, a push or the
+      # Promote Main workflow's dispatch only builds and publishes the site.
       - name: Check documentation styling
-        if: github.event_name != 'push' || github.ref_name != 'main'
+        if: github.ref_name != 'main'
         run: npx stylelint config/documentation/site.css
       - name: Check documentation sources and rendering
-        if: github.event_name != 'push' || github.ref_name != 'main'
+        if: github.ref_name != 'main'
         run: |
           node scripts/operations/environment/run_test_command.mjs -- node node_modules/@sveltejs/kit/svelte-kit.js sync
           npm run test:focused -- tests/config/documentationQuality.test.ts tests/config/documentationSite.test.ts
       - name: Install documentation browsers
-        if: github.event_name != 'push' || github.ref_name != 'main'
+        if: github.ref_name != 'main'
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Test themes, navigation and browser layouts
-        if: github.event_name != 'push' || github.ref_name != 'main'
+        if: github.ref_name != 'main'
         run: npm run docs -- test
       - name: Build the project-path site
         env:
