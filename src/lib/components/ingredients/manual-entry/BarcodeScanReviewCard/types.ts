@@ -11,6 +11,9 @@ export type BarcodeScanReviewValue = {
 	unit: string;
 };
 
+/** A detail the package photos add, as the card lists it. */
+export type BarcodeScanReviewDetail = { label: string; value: string };
+
 export type BarcodeScanReviewCardProps = {
 	status: BarcodeScanReviewStatus;
 	name: string;
@@ -33,6 +36,13 @@ export type BarcodeScanReviewCardProps = {
 	canScanAgain: boolean;
 	/** Reads a nutrition label photo to fill what the scan left out. */
 	labelReader?: Snippet;
+	/** What the package photos show that the scan left empty, offered to fill in. */
+	photoDetails?: BarcodeScanReviewDetail[];
+	/** Says what the package photos filled in, once they have. */
+	photoFillMessage?: string;
+	/** Labels of the values filled in from the photos, not credited to the source. */
+	photoFilledValueLabels?: string[];
+	onFillFromPhotos?: () => void;
 	onAdd: () => void;
 	onFix: () => void;
 	onScanAgain: () => void;

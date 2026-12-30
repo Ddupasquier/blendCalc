@@ -6,6 +6,7 @@ import { lookupBarcodeProductDraft } from "$lib/server/products/barcodeProduct.s
 import { toPublicCalculatorImage } from "$lib/server/products/publicCalculatorImage.server";
 import { persistFoodImageAsset } from "$lib/server/products/foodImages.server";
 import { readActiveProductSafetyAlertsByBarcode } from "$lib/server/products/productSafetyAlerts.server";
+import { readPackagePhotoReadingsForScan } from "$lib/server/products/packagePhotoReadings.server";
 import {
 	requireAppValue,
 	throwAppError,
@@ -46,7 +47,7 @@ export const GET: RequestHandler = async ({
 	let trialFinished = false;
 	try {
 		const adminClient = getSupabaseAdminClient();
-		const [draft, safetyCheck] = await Promise.all([
+		const [draft, safetyCheck, packagePhotoReadings] = await Promise.all([
 			lookupBarcodeProductDraft(adminClient, barcode),
 			readActiveProductSafetyAlertsByBarcode(barcode, adminClient).catch(
 				(error) => {
@@ -57,6 +58,8 @@ export const GET: RequestHandler = async ({
 					return { status: "unavailable" as const, alerts: [] };
 				},
 			),
+			// Read the night after a product's first lookup; never read during a scan.
+			readPackagePhotoReadingsForScan(barcode),
 		]);
 		if (!draft) {
 			if (trial) {
@@ -103,6 +106,10 @@ export const GET: RequestHandler = async ({
 					? { ...draft, image: toPublicCalculatorImage(draft.image) }
 					: draft,
 				safetyCheck,
+				// Catalog products are never filled in from photos.
+				...(packagePhotoReadings && draft.source !== "shared-catalog"
+					? { packagePhotoReadings }
+					: {}),
 				...(trial ? { guestBarcodeTrialAvailable: false } : {}),
 			},
 			{ headers: { "cache-control": "private, no-store" } },

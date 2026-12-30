@@ -32,6 +32,10 @@
 		saving,
 		canScanAgain,
 		labelReader,
+		photoDetails = [],
+		photoFillMessage = "",
+		photoFilledValueLabels = [],
+		onFillFromPhotos,
 		onAdd,
 		onFix,
 		onScanAgain,
@@ -62,13 +66,19 @@
 		allValues.filter((item) => item.value !== null),
 	);
 	const hasCoreValue = $derived(coreValues.some((item) => item.value !== null));
-	const moreValues = $derived(
+	// Values filled in from the package photos are the person's, not the source's.
+	const sourceValues = $derived(
 		reportedValues.filter(
+			(item) => !photoFilledValueLabels.includes(item.label),
+		),
+	);
+	const moreValues = $derived(
+		sourceValues.filter(
 			(item) => !coreValues.some((core) => core.label === item.label),
 		),
 	);
 	const sourceLine = $derived.by(() => {
-		if (reportedValues.length === 0) {
+		if (sourceValues.length === 0) {
 			return `${sourceLabel} lists this product without nutrition values. Add them from your package.`;
 		}
 		const examples = moreValues
@@ -200,6 +210,34 @@
 						</dl>
 					{/if}
 				</div>
+			{/if}
+
+			{#if photoDetails.length > 0 && onFillFromPhotos}
+				<div
+					class="scan-review__photo-details"
+					role="group"
+					aria-labelledby="scan-review-photo-details-title"
+				>
+					<p id="scan-review-photo-details-title" class="scan-review__label">
+						Also on the package photos
+					</p>
+					<dl class="scan-review__value-list scan-review__value-list--text">
+						{#each photoDetails as item (item.label)}
+							<div>
+								<dt>{item.label}</dt>
+								<dd>{item.value}</dd>
+							</div>
+						{/each}
+					</dl>
+					<div class="scan-review__photo-fill">
+						<p>Check them against your package first.</p>
+						<RoundedActionButton variant="outline" onclick={onFillFromPhotos}
+							>Fill these in</RoundedActionButton
+						>
+					</div>
+				</div>
+			{:else if photoFillMessage}
+				<StatusMessage tone="success" message={photoFillMessage} />
 			{/if}
 		{:else}
 			<p class="scan-review__barcode">Barcode {barcode}</p>

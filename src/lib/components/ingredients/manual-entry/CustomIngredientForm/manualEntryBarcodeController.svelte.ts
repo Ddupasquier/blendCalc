@@ -21,7 +21,9 @@ import {
 	lookupManualBarcodeReference,
 } from "$lib/components/ingredients/manual-entry/utils/barcodeFlow";
 import { resolveManualEntryBarcodeScan } from "$lib/components/ingredients/manual-entry/utils/barcodeScanFlow";
+import { planPackagePhotoReadingOffer } from "$lib/components/ingredients/manual-entry/utils/packagePhotoReadingOffer";
 import { pickFoodFullImageUrl } from "$lib/utils/food/images/foodImages";
+import type { PackagePhotoReadings } from "$lib/utils/food/ocr/packagePhotoReading";
 import { validateBarcodeProductForSharing } from "$lib/utils/products/catalog";
 import { getUserFacingErrorMessage } from "$lib/utils/errors/userFacingErrors";
 import type { ManualEntryBarcodeShareMismatch } from "$lib/components/ingredients/manual-entry/formTypes";
@@ -73,6 +75,10 @@ export const createManualEntryBarcodeController = ({
 	// clears the answer clears it too.
 	let defaultShareAttemptKey = $state("");
 	let defaultShareCheck: Promise<void> = Promise.resolve();
+	// What the package photos of a scanned provider product show. The scan card
+	// offers it until it is used or the product changes. Catalog products are
+	// never filled from photos; moderators compare those readings instead.
+	let packagePhotoReadings = $state<PackagePhotoReadings | null>(null);
 
 	const normalizedBarcode = $derived(normalizeBarcode(form.data.barcode));
 	const barcodeReferenceLookupPending = $derived(
@@ -250,6 +256,16 @@ export const createManualEntryBarcodeController = ({
 						form.data.barcodeShareValidation.message ??
 						"Use the verified information to share this product, or remove the barcode and save your current entry only to your account.",
 				}
+			: null,
+	);
+	const packagePhotoOffer = $derived(
+		packagePhotoReadings
+			? planPackagePhotoReadingOffer({
+					readings: packagePhotoReadings,
+					form: form.data,
+					nutrientFields: validation.nutrientFields,
+					getValue: form.getNutrientValue,
+				})
 			: null,
 	);
 	const barcodeSuggestion = $derived(
@@ -443,6 +459,7 @@ export const createManualEntryBarcodeController = ({
 		if (detachedAcceptedSource) detachAcceptedSourceState();
 
 		invalidateBarcodeLookup();
+		packagePhotoReadings = null;
 		form.data.keptUnmatchedPrivate = detachedAcceptedSource && !nextBarcode;
 		form.data.submissionIntent = "catalog_share";
 		form.data.barcode = value;
@@ -679,6 +696,7 @@ export const createManualEntryBarcodeController = ({
 		form.data.barcodeReferenceDraft = null;
 		form.data.barcodeReferenceAcceptedBarcode = "";
 		form.data.barcodeSafetyAlerts = [];
+		packagePhotoReadings = null;
 		validation.revealSection("share");
 
 		let focusTarget: BarcodeScanCompletion["focusTarget"] = "name";
@@ -697,6 +715,10 @@ export const createManualEntryBarcodeController = ({
 			if (outcome.status === "found") {
 				form.data.barcodeReferenceDraft = outcome.draft;
 				applyBarcodeProductDraft(outcome.draft);
+				packagePhotoReadings =
+					outcome.draft.source === "shared-catalog"
+						? null
+						: outcome.packagePhotoReadings;
 				return { focusTarget, status: "found" };
 			}
 
@@ -746,9 +768,51 @@ export const createManualEntryBarcodeController = ({
 		}),
 	];
 
+	/**
+	 * Fills in what the package photos add, as values the person entered, so
+	 * sharing the product asks for label photos as any edited scan does. Returns
+	 * how many details were filled in.
+	 */
+	const applyPackagePhotoOffer = () => {
+		const offer = packagePhotoOffer;
+		packagePhotoReadings = null;
+		if (!offer) return 0;
+		if (offer.productName) setManualName(offer.productName);
+		if (offer.brand) {
+			form.data.brandOwner = offer.brand;
+			form.markFieldAsUserEntered("brandOwner");
+		}
+		if (offer.packageQuantity) {
+			form.data.packageQuantity = { ...offer.packageQuantity };
+			form.markFieldAsUserEntered("package");
+		}
+		if (offer.ingredients) {
+			form.data.ingredients = offer.ingredients.text;
+			form.data.ingredientList = [...offer.ingredients.list];
+			form.markFieldAsUserEntered("ingredients");
+		}
+		if (offer.allergens.length > 0) {
+			form.data.allergens = [...offer.allergens];
+			form.markFieldAsUserEntered("allergens");
+		}
+		if (offer.traces.length > 0) {
+			form.data.traces = [...offer.traces];
+			form.markFieldAsUserEntered("traces");
+		}
+		if (offer.nutrients.length > 0) {
+			form.applyNutritionLabelOcr(
+				{ candidates: offer.nutrients, qualitativeFacts: [], serving: null },
+				validation.nutrientFields,
+			);
+		}
+		clearSharingAnswerForProductChange();
+		return offer.lines.length;
+	};
+
 	const reset = () => {
 		invalidateBarcodeLookup();
 		clearSharingAnswerForProductChange();
+		packagePhotoReadings = null;
 		state.lookingUpBarcode = false;
 		state.scannerOpen = false;
 	};
@@ -846,6 +910,9 @@ export const createManualEntryBarcodeController = ({
 		get barcodeSuggestion() {
 			return barcodeSuggestion;
 		},
+		get packagePhotoOffer() {
+			return packagePhotoOffer;
+		},
 		checkManualBarcodeReference,
 		setManualName,
 		setManualBarcode,
@@ -860,6 +927,7 @@ export const createManualEntryBarcodeController = ({
 		getReferenceReviewFlags,
 		beginBarcodeCorrection,
 		beginBarcodeCorrectionForSharing,
+		applyPackagePhotoOffer,
 		reset,
 		destroy,
 	};

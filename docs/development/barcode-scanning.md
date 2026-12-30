@@ -72,6 +72,11 @@ removes the overlay, and restores focus through the shared dialog lifecycle.
   less nutrition information than an ordinary Nutrition Facts panel. Store only the
   exact facts and evidence the package or permitted source reports; leave every omitted
   field unknown.
+- A scan never reads package photos. The lookup returns the stored nightly readings of
+  a provider product's Open Food Facts photos with the draft, and the result card offers
+  only what the provider left empty; a catalog product gets none. The offer is defined in
+  [Ingredients](ui-functionality/ingredients.md#barcode-scanning); the readings are kept
+  in the `package_photo_readings` table.
 
 Missing-value, nutrient-mapping, serving, source-review, caching, and evidence rules are
 defined by the catalog and data-architecture documents linked above.

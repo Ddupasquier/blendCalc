@@ -1,4 +1,5 @@
 import { normalizeBarcode } from "$lib/utils/barcode/barcode";
+import type { PackagePhotoReadings } from "$lib/utils/food/ocr/packagePhotoReading";
 import type { FoodSafetyAlertCheck } from "$lib/utils/food/types";
 import type { BarcodeProductDraft } from "./barcodeProductMappers";
 import { announceGuestBarcodeTrialAvailability } from "./guestBarcodeTrial";
@@ -9,6 +10,8 @@ export type BarcodeLookupResult = (
 			status: "found";
 			draft: BarcodeProductDraft;
 			safetyCheck?: FoodSafetyAlertCheck;
+			/** What the package photos were read to show; checked again before use. */
+			packagePhotoReadings?: PackagePhotoReadings;
 	  }
 	| {
 			status: "not-found";

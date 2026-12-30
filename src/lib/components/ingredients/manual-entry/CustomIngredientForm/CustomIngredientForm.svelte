@@ -457,6 +457,30 @@
 	$effect(() => {
 		if (scanReview !== "found") scanLabelReaderUsed = false;
 	});
+	// What the package photos add is offered on the card; nothing changes until
+	// the person fills it in.
+	let scanPhotoFillMessage = $state("");
+	let scanPhotoFilledValueLabels = $state<string[]>([]);
+	$effect(() => {
+		if (scanReview !== "found") {
+			scanPhotoFillMessage = "";
+			scanPhotoFilledValueLabels = [];
+		}
+	});
+	const fillFromPackagePhotos = () => {
+		const offer = barcode.packagePhotoOffer;
+		const filled = barcode.applyPackagePhotoOffer();
+		if (filled === 0) return;
+		scanPhotoFilledValueLabels = (offer?.nutrients ?? []).flatMap(
+			(nutrient) => {
+				const field = validation.nutrientFields.find(
+					(item) => item.nutrientId === nutrient.nutrientId,
+				);
+				return field ? [toScanReviewLabel(field)] : [];
+			},
+		);
+		scanPhotoFillMessage = `Filled in ${filled} ${filled === 1 ? "detail" : "details"} from the package photos. Compare them with the package.`;
+	};
 	// A label photo can supply a serving and nutrition values, nothing else.
 	const scanNeedsLabelValues = $derived(
 		validation.validationItems.some(
@@ -484,11 +508,13 @@
 		);
 	});
 
+	// The card shows the unit beside the amount, so a label never repeats it.
+	const toScanReviewLabel = (field: ManualEntryNutrientDefinition) =>
+		field.label.replace(/\s*\([^)]*\)\s*$/, "");
 	const toScanReviewValue = (
 		field: ManualEntryNutrientDefinition,
 	): BarcodeScanReviewValue => ({
-		// The card shows the unit beside the amount, so a label never repeats it.
-		label: field.label.replace(/\s*\([^)]*\)\s*$/, ""),
+		label: toScanReviewLabel(field),
 		value: form.getNutrientValue(field),
 		unit:
 			field.nutrientId === NUTRIENT_IDS.CALORIES
@@ -1107,6 +1133,10 @@
 			saving={submission.state.saving || form.data.validatingBarcodeShare}
 			canScanAgain={canScan}
 			labelReader={showsScanLabelReader ? scanLabelReader : undefined}
+			photoDetails={barcode.packagePhotoOffer?.lines}
+			photoFillMessage={scanPhotoFillMessage}
+			photoFilledValueLabels={scanPhotoFilledValueLabels}
+			onFillFromPhotos={fillFromPackagePhotos}
 			onAdd={() => void addScannedProduct()}
 			onFix={() => void fixScannedProduct()}
 			onScanAgain={scanAgain}
