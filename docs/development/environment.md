@@ -519,10 +519,12 @@ Vercel-owned operations. Configure each value in the narrowest required environm
 - Nutrition-label OCR uses Vercel's request-scoped `waitUntil` background boundary so
   the job route returns without waiting for recognition. Local development schedules
   the same durable job processor asynchronously in the local Node process. The optional
-  server-only `ANTHROPIC_API_KEY` turns on the hosted label reader in a deployment;
-  without it label reading uses text recognition and needs no secret. Preview and
-  local test stacks leave it unset. Do not add a top-level Vercel `api/` function for
-  this work because that deployment shape shadows parameterized SvelteKit API routes.
+  server-only `ANTHROPIC_API_KEY` turns on the hosted label reader and hosted photo
+  placement in a deployment; without it label reading and newly stored provider photos
+  use text recognition, uploaded photos keep the framing they arrived with, and nothing
+  needs a secret. Preview and local test stacks leave it unset. Do not add a top-level
+  Vercel `api/` function for this work because that deployment shape shadows
+  parameterized SvelteKit API routes.
 - Pulls into `.env.vercel.*.local` are snapshots for local verification, not a mechanism
   for changing Vercel.
 - Vercel does not return the values of variables stored as Secret. Its pull command
@@ -557,6 +559,10 @@ The daily `/api/internal/nutrition-label-ocr/cleanup` cron uses the existing
 `CRON_SECRET` and removes expired temporary OCR objects and job rows. Background
 recognition starts only from the authenticated job-creation route and receives only the
 server-owned job identifier.
+
+The daily `/api/internal/food-images/placement` cron uses the same `CRON_SECRET` and
+places up to 30 catalog photos that nobody placed or approved. Without
+`ANTHROPIC_API_KEY` it makes no hosted-model call and changes nothing.
 
 ## Supabase Edge Functions
 

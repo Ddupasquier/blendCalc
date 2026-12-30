@@ -254,6 +254,18 @@ describe("Profile privileged tool action summary", () => {
 		);
 	});
 
+	it("leaves the retired photo suggestion queue out of the moderator total", async () => {
+		const { supabase } = createSupabase({
+			...completeCounts,
+			pendingImagePlacementReviews: 2,
+			totalActionableItems: 14,
+		});
+
+		const summary = await readPrivilegedToolReviewSummary(supabase);
+		expect(summary).not.toHaveProperty("pendingImagePlacementReviews");
+		expect(summary.totalActionableItems).toBe(12);
+	});
+
 	it("rejects malformed issue facts instead of rendering unsafe fallback copy", async () => {
 		const subject = completeCounts.catalogDataOperationSubjects[0];
 		const { supabase } = createSupabase({
@@ -273,7 +285,6 @@ describe("Profile privileged tool action summary", () => {
 
 	it("represents unavailable counts without pretending they are zero", () => {
 		expect(getUnavailablePrivilegedToolReviewSummary()).toEqual({
-			pendingImagePlacementReviews: null,
 			pendingProductSubmissions: null,
 			pendingCatalogReviewItems: null,
 			pendingFoodWarningReports: null,
@@ -292,7 +303,6 @@ describe("Profile privileged tool action summary", () => {
 		expect(
 			getIdentityVerificationRequiredPrivilegedToolReviewSummary(),
 		).toEqual({
-			pendingImagePlacementReviews: null,
 			pendingProductSubmissions: null,
 			pendingCatalogReviewItems: null,
 			pendingFoodWarningReports: null,

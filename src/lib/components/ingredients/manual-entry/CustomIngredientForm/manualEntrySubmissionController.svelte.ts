@@ -13,15 +13,9 @@ import type { ManualEntryReferenceDataController } from "./manualEntryReferenceD
 import type { ManualEntryValidationController } from "./manualEntryValidationController.svelte";
 import type { ManualEntryBarcodeController } from "./manualEntryBarcodeController.svelte";
 import type { ManualEntryOutcomeController } from "./manualEntryOutcomeController.svelte";
-import { applyCardImagePlacementToFoodImage } from "$lib/utils/food/images/foodImages";
 import type { ManualEntryDestinationAction } from "$lib/components/ingredients/manual-entry/utils/listMembership";
 import type { SharedProductSubmissionProgress } from "$lib/utils/products/catalog";
 import type { ProductEvidenceRole } from "$lib/utils/products/productEvidenceRequirements";
-import {
-	EMPTY_IMAGE_PLACEMENT_GEOMETRY,
-	materializeCardImagePlacementForSave,
-} from "$lib/utils/food/images/imagePlacement";
-import type { ImagePlacementGeometry } from "$lib/utils/food/images/types";
 
 type ManualEntrySubmissionControllerOptions = {
 	form: ManualEntryFormState;
@@ -34,7 +28,6 @@ type ManualEntrySubmissionControllerOptions = {
 	getCatalogCorrectionEvidenceRoles?: () => ProductEvidenceRole[] | undefined;
 	getDestinationAction?: () => ManualEntryDestinationAction;
 	getTemporaryUse?: () => boolean;
-	getImagePlacementGeometry?: () => ImagePlacementGeometry;
 };
 
 export const createManualEntrySubmissionController = ({
@@ -47,7 +40,6 @@ export const createManualEntrySubmissionController = ({
 	getCatalogSubmissionOnly = () => false,
 	getCatalogCorrectionEvidenceRoles = () => undefined,
 	getTemporaryUse = () => false,
-	getImagePlacementGeometry = () => EMPTY_IMAGE_PLACEMENT_GEOMETRY,
 	getDestinationAction = () => ({
 		kind: "add",
 		label: "Add Ingredient",
@@ -164,10 +156,6 @@ export const createManualEntrySubmissionController = ({
 				await barcode.checkManualBarcodeReference();
 			}
 
-			const imagePlacement = materializeCardImagePlacementForSave(
-				form.data.imagePlacement,
-				getImagePlacementGeometry(),
-			);
 			const food = createManualEntryCustomFood({
 				name: form.data.name,
 				nameProvenance: form.data.nameProvenance,
@@ -219,13 +207,7 @@ export const createManualEntrySubmissionController = ({
 				categoryOptionId: form.data.categoryOptionId,
 				categorySymbolKey: form.data.categorySymbolKey,
 				categories: form.data.categories,
-				image:
-					form.data.image && !form.data.frontPhoto
-						? applyCardImagePlacementToFoodImage(
-								form.data.image,
-								imagePlacement,
-							)
-						: form.data.image,
+				image: form.data.image,
 				fieldProvenance: form.data.fieldProvenance,
 				reportedNutrientIds: form.data.reportedNutrientIds,
 				nutrientQualitativeFacts: form.data.nutrientQualitativeFacts,
@@ -251,8 +233,6 @@ export const createManualEntrySubmissionController = ({
 				shareWithCatalog: form.data.shareWithCatalog,
 				photos: {
 					frontPhoto: form.data.frontPhoto,
-					frontImageCrop:
-						form.data.frontPhoto || form.data.image ? imagePlacement : null,
 					nutritionPhoto: form.data.nutritionPhoto,
 					barcodePhoto: form.data.barcodePhoto,
 				},

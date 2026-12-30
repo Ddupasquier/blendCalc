@@ -671,7 +671,6 @@ describe("card placement provenance and explicit saves", () => {
 	it.each([
 		{ cropSource: "user" as const },
 		{ cropSource: "moderator" as const },
-		{ personalPlacement: true },
 	])(
 		"preserves an authoritative saved default+cover instead of recentering it",
 		(provenance) => {
@@ -705,7 +704,7 @@ describe("card placement provenance and explicit saves", () => {
 		const saved = materializeCardImagePlacementForSave(value, geometry)!;
 		const reloaded = getCardImagePlacement({
 			...saved,
-			personalPlacement: true,
+			cropSource: "moderator",
 		});
 
 		expect(value).toEqual(before);
@@ -733,7 +732,7 @@ describe("card placement provenance and explicit saves", () => {
 		const saved = materializeCardImagePlacementForSave(value, geometry);
 		const reloaded = getCardImagePlacement({
 			...saved,
-			personalPlacement: true,
+			cropSource: "moderator",
 		});
 		const rendered = getImagePlacementGeometry({
 			...dimensions,
@@ -835,7 +834,7 @@ describe("bounded extreme card-image defaults", () => {
 			const saved = materializeCardImagePlacementForSave(value, initial)!;
 			const reloaded = getCardImagePlacement({
 				...saved,
-				personalPlacement: true,
+				cropSource: "moderator",
 			});
 
 			expect(initial.effectiveZoom).toBeLessThanOrEqual(8);
@@ -857,7 +856,7 @@ describe("bounded extreme card-image defaults", () => {
 		const saved = materializeCardImagePlacementForSave(value, initial);
 		const reloaded = getCardImagePlacement({
 			...saved,
-			personalPlacement: true,
+			cropSource: "moderator",
 		});
 
 		expect(initial.effectiveZoom).toBe(8);
@@ -892,7 +891,7 @@ describe("bounded extreme card-image defaults", () => {
 			);
 			const reloaded = getCardImagePlacement({
 				...saved,
-				personalPlacement: true,
+				cropSource: "moderator",
 			});
 			expect(render(reloaded, dimensions).offsetX).toBeCloseTo(deltaX, 3);
 			expect(saved.cropZoom).toBe(8);
@@ -913,7 +912,7 @@ describe("bounded extreme card-image defaults", () => {
 		)!;
 		const reloaded = getCardImagePlacement({
 			...saved,
-			personalPlacement: true,
+			cropSource: "moderator",
 		});
 
 		expect(shiftedGeometry.offsetX).toBe(-16);

@@ -955,12 +955,15 @@ placement beside the current nutrition-label and barcode evidence.
   product does not already have an eligible canonical front image.
 - **Trusted source image placement:** when an exact-barcode provider supplies a new
   licensed front image, the server caches it with the honest Full image default and
-  schedules bounded OCR placement. A confident product-label match produces reusable
+  schedules bounded automatic placement: a hosted model locates the printed product
+  name, with server text recognition standing in when the model is unavailable, and a
+  daily pass revisits photos still unplaced or placed by an older reader
+  ([Moderation](moderation.md#image-placement)). A confident result produces reusable
   crop metadata for the shared circular card viewport; uncertain detection leaves the
-  centered product fallback available, with padding for unusually narrow images and
-  manual adjustment at any time. A confident result may update only untouched,
-  unapproved placement metadata; it does not verify the product, approve a community
-  image, or overwrite any user-adjusted or moderator-approved crop.
+  centered product fallback, with padding for unusually narrow images, for a moderator
+  to adjust. A result may update only unapproved placement metadata nobody changed
+  meanwhile; it does not verify the product, approve a community image, or overwrite a
+  moderator-approved crop.
 - **Canonical image admission:** every shared product may have one selected canonical
   front image. An eligible selected image remains stable; later imports stay available
   as candidates instead of silently replacing it. If the selected image is retired, the

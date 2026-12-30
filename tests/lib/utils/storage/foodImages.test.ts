@@ -78,90 +78,42 @@ const makeImageQueryClient = (rows: ReturnType<typeof makeImageRow>[]) => ({
 });
 
 describe("food image selection", () => {
-	it.each(["manual", "default"] as const)(
-		"applies only durable account and shared placement after image selection (%s)",
-		async (placementMethod) => {
-			const image = makeImage({
-				assetId: "image-id",
-				cropZoom: 1,
-				placementMethod,
-			});
-			const rpc = vi.fn().mockResolvedValue({
-				data: [
-					{
-						image_id: "image-id",
-						image_url: image.imageUrl,
-						placement: {
-							cropX: 60,
-							cropY: 70,
-							cropZoom: 2,
-							fitMode: "custom",
-							rotationDegrees: 90,
-							placementVersion: 2,
-							placementMethod: "manual",
-							displayHorizontalMovement: "symmetric",
-							unexpectedDraftField: true,
-						},
-					},
-				],
-				error: null,
-			});
-			const client = { ...makeImageQueryClient([makeImageRow(image)]), rpc };
-			const foods = [
-				{
-					fdcId: 1,
-					barcode: "00021130493609",
-					description: "Test",
-					foodNutrients: [],
-				},
-			] as FoodItem[];
-			const result = await hydrateFoodsWithCachedImages(client, foods);
-			expect(result[0].image).toMatchObject({
-				assetId: "image-id",
-				personalPlacement: true,
-				cropZoom: 2,
-				sharedPlacement: expect.objectContaining({ cropZoom: 1 }),
-			});
-			expect(result[0].image).not.toHaveProperty("displayHorizontalMovement");
-			expect(result[0].image).not.toHaveProperty("unexpectedDraftField");
-			expect(result[0].image?.sharedPlacement).not.toHaveProperty(
-				"displayHorizontalMovement",
-			);
-			expect(rpc).toHaveBeenCalledWith(
-				"read_food_image_placement_preferences",
-				{
-					p_image_ids: ["image-id"],
-				},
-			);
-			expect(foods[0].image).toBeUndefined();
-		},
-	);
-	it("does not reuse an old personal crop for a replacement image URL", async () => {
-		const image = makeImage({ assetId: "image-id", cropZoom: 1 });
-		const rpc = vi.fn().mockResolvedValue({
-			data: [
-				{
-					image_id: "image-id",
-					image_url: "https://example.com/old.png",
-					placement: { cropZoom: 8 },
-				},
-			],
-			error: null,
+	it("shows the shared placement to every account without reading personal adjustments", async () => {
+		const image = makeImage({
+			assetId: "image-id",
+			cropX: 62,
+			cropY: 44,
+			cropZoom: 2.4,
+			fitMode: "custom",
+			placementMethod: "automatic-ocr",
+			suggestionVersion: "product-name-model-v1",
+			suggestionConfidence: 100,
 		});
+		const rpc = vi.fn();
+		const foods = [
+			{
+				fdcId: 1,
+				barcode: "00021130493609",
+				description: "Test",
+				foodNutrients: [],
+			},
+		] as FoodItem[];
 		const result = await hydrateFoodsWithCachedImages(
 			{ ...makeImageQueryClient([makeImageRow(image)]), rpc },
-			[
-				{
-					fdcId: 1,
-					barcode: "00021130493609",
-					description: "Test",
-					foodNutrients: [],
-				},
-			] as FoodItem[],
+			foods,
 		);
-		expect(result[0].image?.personalPlacement).toBeUndefined();
-		expect(result[0].image?.cropZoom).toBe(1);
+		expect(result[0].image).toMatchObject({
+			assetId: "image-id",
+			cropX: 62,
+			cropY: 44,
+			cropZoom: 2.4,
+			fitMode: "custom",
+			placementMethod: "automatic-ocr",
+		});
+		expect(rpc).not.toHaveBeenCalled();
+		expect(foods[0].image).toBeUndefined();
 	});
+
 	it("keeps the canonical image ahead of a newer higher-confidence candidate", () => {
 		const canonical = makeImage({
 			canonicalStatus: "selected",

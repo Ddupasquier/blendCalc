@@ -7,7 +7,6 @@ import {
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProductImageEvidenceInput from "$lib/components/ingredients/manual-entry/ProductImageEvidenceInput/ProductImageEvidenceInput.svelte";
-import { createFullImagePlacement } from "$lib/utils/food/images/imagePlacement";
 
 const selectedPreview = vi.hoisted(() => ({
 	prepare: vi.fn(),
@@ -15,14 +14,6 @@ const selectedPreview = vi.hoisted(() => ({
 
 vi.mock("$lib/utils/food/images/selectedImagePreview.client", () => ({
 	prepareSelectedImagePreview: selectedPreview.prepare,
-}));
-
-const smartPlacement = vi.hoisted(() => ({
-	suggestImagePlacement: vi.fn(),
-}));
-
-vi.mock("$lib/utils/food/images/smartImagePlacement.client", () => ({
-	suggestImagePlacement: smartPlacement.suggestImagePlacement,
 }));
 
 describe("ProductImageEvidenceInput", () => {
@@ -46,9 +37,7 @@ describe("ProductImageEvidenceInput", () => {
 		revokeObjectUrlSpy.mockRestore();
 	});
 
-	it("attributes and exposes placement for a stored trusted image without duplicate upload", async () => {
-		const onPlacementChange = vi.fn();
-		const onGeometryChange = vi.fn();
+	it("shows a stored trusted image with its attribution and no placement step", () => {
 		render(ProductImageEvidenceInput, {
 			props: {
 				trustedImage: {
@@ -62,20 +51,13 @@ describe("ProductImageEvidenceInput", () => {
 					confidence: "source-verified",
 				},
 				frontPhoto: null,
-				placement: createFullImagePlacement(),
-				foodName: "Blue Diamond Almond Milk",
-				category: "Dairy Alternatives",
 				onFrontPhotoChange: vi.fn(),
-				onPlacementChange,
-				onGeometryChange,
 			},
 		});
 
-		await waitFor(() =>
-			expect(onGeometryChange).toHaveBeenCalledWith(
-				expect.objectContaining({ ready: false }),
-			),
-		);
+		expect(
+			screen.getByRole("img", { name: "Full product package preview" }),
+		).toHaveAttribute("src", "https://example.com/package.jpg");
 		expect(
 			screen.getByText("Image: Example image contributors"),
 		).toBeInTheDocument();
@@ -86,22 +68,16 @@ describe("ProductImageEvidenceInput", () => {
 		expect(
 			screen.getByRole("button", { name: "Replace product image" }),
 		).toBeEnabled();
-		expect(screen.getByText("Blue Diamond Almond Milk")).toBeInTheDocument();
-		expect(screen.getByText("Dairy Alternatives")).toBeInTheDocument();
 		expect(
-			screen.getByText(/drag the trusted image in the card preview/i),
-		).toBeInTheDocument();
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Rotate 90° clockwise" }),
-		);
-		expect(onPlacementChange).toHaveBeenCalledWith(
-			expect.objectContaining({ rotationDegrees: 90 }),
-		);
+			screen.queryByRole("button", { name: "Rotate 90° clockwise" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Place automatically" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("lets a user replace a trusted image or return to it", async () => {
 		const onFrontPhotoChange = vi.fn();
-		const onPlacementChange = vi.fn();
 		render(ProductImageEvidenceInput, {
 			props: {
 				trustedImage: {
@@ -115,9 +91,7 @@ describe("ProductImageEvidenceInput", () => {
 					cropX: 12,
 				},
 				frontPhoto: null,
-				placement: createFullImagePlacement(),
 				onFrontPhotoChange,
-				onPlacementChange,
 			},
 		});
 
@@ -131,15 +105,12 @@ describe("ProductImageEvidenceInput", () => {
 			screen.getByRole("button", { name: "Use existing product image" }),
 		);
 		expect(onFrontPhotoChange).toHaveBeenCalledWith(null);
-		expect(onPlacementChange).toHaveBeenCalledWith(
-			expect.objectContaining({ cropX: 12 }),
-		);
 		expect(
 			screen.queryByLabelText("Choose existing front of package"),
 		).not.toBeInTheDocument();
 	});
 
-	it("requests an adjustable current package photo for a correction", () => {
+	it("requests a current package photo for a correction", () => {
 		render(ProductImageEvidenceInput, {
 			props: {
 				trustedImage: {
@@ -153,12 +124,8 @@ describe("ProductImageEvidenceInput", () => {
 					confidence: "source-verified",
 				},
 				frontPhoto: null,
-				placement: createFullImagePlacement(),
-				foodName: "Jalapeno Sauce, Jalapeno",
-				category: "Dips and Salsa",
 				requireFreshPhoto: true,
 				onFrontPhotoChange: vi.fn(),
-				onPlacementChange: vi.fn(),
 			},
 		});
 
@@ -183,12 +150,7 @@ describe("ProductImageEvidenceInput", () => {
 		render(ProductImageEvidenceInput, {
 			props: {
 				frontPhoto,
-				placement: createFullImagePlacement(),
-				foodName: "Sempio Gochu Jang",
-				brandName: "Sempio",
-				category: "Dips and Salsa",
 				onFrontPhotoChange: vi.fn(),
-				onPlacementChange: vi.fn(),
 			},
 		});
 
@@ -211,79 +173,12 @@ describe("ProductImageEvidenceInput", () => {
 		});
 		await waitFor(() =>
 			expect(
-				screen.getByRole("button", { name: "Place automatically" }),
-			).toBeInTheDocument(),
+				screen.getByRole("img", { name: "Full product package preview" }),
+			).toHaveAttribute("src", "blob:bounded-preview"),
 		);
 		expect(
-			screen.queryByRole("button", { name: "Stop automatic placement" }),
+			screen.queryByRole("button", { name: "Rotate 90° clockwise" }),
 		).not.toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: "Rotate 90° clockwise" }),
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: "Restore default" }),
-		).toBeInTheDocument();
-	});
-
-	it("gives automatic placement the prepared preview itself, not its blob address", async () => {
-		const preparedPreview = new Blob(["bounded-preview"], {
-			type: "image/webp",
-		});
-		selectedPreview.prepare.mockResolvedValueOnce(preparedPreview);
-		smartPlacement.suggestImagePlacement.mockResolvedValue(null);
-		const frameSize = vi
-			.spyOn(HTMLElement.prototype, "getBoundingClientRect")
-			.mockReturnValue({
-				width: 80,
-				height: 68,
-				x: 0,
-				y: 0,
-				top: 0,
-				right: 80,
-				bottom: 68,
-				left: 0,
-				toJSON: () => ({}),
-			});
-		try {
-			render(ProductImageEvidenceInput, {
-				props: {
-					frontPhoto: new File(["photo"], "package.jpg", {
-						type: "image/jpeg",
-					}),
-					placement: createFullImagePlacement(),
-					foodName: "Sempio Gochu Jang",
-					brandName: "Sempio",
-					onFrontPhotoChange: vi.fn(),
-					onPlacementChange: vi.fn(),
-				},
-			});
-			const cardImage = await screen.findByRole("img", {
-				name: "Product package preview",
-			});
-			Object.defineProperties(cardImage, {
-				naturalWidth: { configurable: true, value: 1200 },
-				naturalHeight: { configurable: true, value: 800 },
-			});
-			await fireEvent.load(cardImage);
-			const placeAutomatically = screen.getByRole("button", {
-				name: "Place automatically",
-			});
-			await waitFor(() => expect(placeAutomatically).toBeEnabled());
-
-			await fireEvent.click(placeAutomatically);
-
-			await waitFor(() =>
-				expect(smartPlacement.suggestImagePlacement).toHaveBeenCalledTimes(1),
-			);
-			const request = smartPlacement.suggestImagePlacement.mock.calls[0]?.[0];
-			expect(request?.image).toBe(preparedPreview);
-			expect(request).toMatchObject({
-				productName: "Sempio Gochu Jang",
-				brandName: "Sempio",
-			});
-		} finally {
-			frameSize.mockRestore();
-		}
 	});
 
 	it("keeps controls usable while a large preview is still preparing", () => {
@@ -293,9 +188,7 @@ describe("ProductImageEvidenceInput", () => {
 				frontPhoto: new File(["large-photo"], "phone-photo.jpg", {
 					type: "image/jpeg",
 				}),
-				placement: createFullImagePlacement(),
 				onFrontPhotoChange: vi.fn(),
-				onPlacementChange: vi.fn(),
 			},
 		});
 
@@ -321,9 +214,7 @@ describe("ProductImageEvidenceInput", () => {
 				frontPhoto: new File(["photo"], "phone-photo.jpg", {
 					type: "image/jpeg",
 				}),
-				placement: createFullImagePlacement(),
 				onFrontPhotoChange: vi.fn(),
-				onPlacementChange: vi.fn(),
 			},
 		});
 

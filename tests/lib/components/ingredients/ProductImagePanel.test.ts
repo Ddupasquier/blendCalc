@@ -3,10 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProductImagePanel from "$lib/components/ingredients/nutrition/ProductImagePanel/ProductImagePanel.svelte";
 import type { FoodItem } from "$lib/utils/food/types";
 
-const placementSave = vi.hoisted(() => ({ save: vi.fn() }));
-vi.mock("$lib/utils/food/images/personalImagePlacement", () => ({
-	savePersonalImagePlacement: placementSave.save,
+const placementSave = vi.hoisted(() => ({ publish: vi.fn() }));
+vi.mock("$lib/utils/food/images/sharedImagePlacement", () => ({
+	publishImagePlacement: placementSave.publish,
 }));
+
+const publishedAsModerator = async (
+	image: NonNullable<FoodItem["image"]>,
+	placement: Record<string, unknown>,
+) => ({
+	...image,
+	...placement,
+	cropSource: "moderator" as const,
+	placementRevision: 1,
+});
 
 const foodWithImage: FoodItem = {
 	fdcId: 1,
@@ -28,7 +38,7 @@ const foodWithImage: FoodItem = {
 
 describe("ProductImagePanel", () => {
 	beforeEach(() => {
-		placementSave.save.mockReset();
+		placementSave.publish.mockReset();
 	});
 	afterEach(() => {
 		vi.unstubAllGlobals();
@@ -62,8 +72,14 @@ describe("ProductImagePanel", () => {
 				name: "Blue Diamond almond milk package image",
 			}),
 		).toHaveStyle("--image-placement-viewport-rotation: 90deg");
+		expect(
+			screen.queryByRole("button", { name: "Save" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("region", { name: "Shared image adjustment" }),
+		).not.toBeInTheDocument();
 	});
-	it("saves an untouched narrow centered preview and keeps its position after the save response", async () => {
+	it("publishes an untouched narrow centered preview for everyone and keeps its position", async () => {
 		vi.stubGlobal("ResizeObserver", undefined);
 		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
 			x: 0,
@@ -76,15 +92,7 @@ describe("ProductImagePanel", () => {
 			bottom: 80,
 			toJSON: () => ({}),
 		});
-		placementSave.save.mockImplementation(
-			async (_image, _action, placement) => ({
-				status: "personal_saved",
-				placement,
-				sharedPlacement: placement,
-				revision: 1,
-				locked: false,
-			}),
-		);
+		placementSave.publish.mockImplementation(publishedAsModerator);
 		const onImagePlacementSave = vi.fn();
 		render(ProductImagePanel, {
 			props: {
@@ -98,6 +106,9 @@ describe("ProductImagePanel", () => {
 				onImagePlacementSave,
 			},
 		});
+		expect(
+			screen.getByRole("region", { name: "Shared image adjustment" }),
+		).toContainElement(screen.getByRole("button", { name: "Save" }));
 		const image = screen.getByRole("img", {
 			name: "Blue Diamond almond milk package image",
 		});
@@ -110,11 +121,11 @@ describe("ProductImagePanel", () => {
 			expect(image).toHaveStyle("--image-placement-viewport-zoom: 8"),
 		);
 		expect(image).toHaveStyle("--image-placement-viewport-offset-x: 0px");
-		expect(placementSave.save).not.toHaveBeenCalled();
+		expect(placementSave.publish).not.toHaveBeenCalled();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Save" }));
-		await waitFor(() => expect(placementSave.save).toHaveBeenCalledOnce());
-		const saved = placementSave.save.mock.calls[0][2];
+		await waitFor(() => expect(placementSave.publish).toHaveBeenCalledOnce());
+		const saved = placementSave.publish.mock.calls[0][1];
 		expect(saved).toMatchObject({
 			cropX: 75,
 			cropZoom: 8,
@@ -123,9 +134,11 @@ describe("ProductImagePanel", () => {
 			placementVersion: 2,
 		});
 		expect(saved).not.toHaveProperty("displayHorizontalMovement");
-		await waitFor(() => expect(screen.getByText("Saved.")).toBeInTheDocument());
+		await waitFor(() =>
+			expect(screen.getByText("Saved for everyone.")).toBeInTheDocument(),
+		);
 		expect(onImagePlacementSave).toHaveBeenCalledWith(
-			expect.objectContaining({ personalPlacement: true, cropX: 75 }),
+			expect.objectContaining({ cropSource: "moderator", cropX: 75 }),
 			1,
 		);
 		expect(image).toHaveStyle("--image-placement-viewport-offset-x: 0px");
@@ -133,15 +146,7 @@ describe("ProductImagePanel", () => {
 	});
 
 	it("does not add a save hurdle while the image is still loading", async () => {
-		placementSave.save.mockImplementation(
-			async (_image, _action, placement) => ({
-				status: "personal_saved",
-				placement,
-				sharedPlacement: placement,
-				revision: 1,
-				locked: false,
-			}),
-		);
+		placementSave.publish.mockImplementation(publishedAsModerator);
 		render(ProductImagePanel, {
 			props: {
 				food: {
@@ -154,9 +159,34 @@ describe("ProductImagePanel", () => {
 			},
 		});
 		await fireEvent.click(screen.getByRole("button", { name: "Save" }));
-		await waitFor(() => expect(placementSave.save).toHaveBeenCalledOnce());
-		expect(placementSave.save.mock.calls[0][2]).not.toHaveProperty(
+		await waitFor(() => expect(placementSave.publish).toHaveBeenCalledOnce());
+		expect(placementSave.publish.mock.calls[0][1]).not.toHaveProperty(
 			"displayHorizontalMovement",
 		);
+	});
+
+	it("keeps the moderator's adjustment and offers a retry when the save fails", async () => {
+		placementSave.publish.mockRejectedValue(new Error("offline"));
+		const onImagePlacementSave = vi.fn();
+		render(ProductImagePanel, {
+			props: {
+				food: {
+					...foodWithImage,
+					image: { ...foodWithImage.image!, assetId: "failed-image" },
+				},
+				mode: "details",
+				placementPresentation: "flat",
+				canAdjustImagePlacement: true,
+				onImagePlacementSave,
+			},
+		});
+		await fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() =>
+			expect(
+				screen.getByText("We couldn’t save this placement. Please try again."),
+			).toBeInTheDocument(),
+		);
+		expect(onImagePlacementSave).not.toHaveBeenCalled();
+		expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
 	});
 });

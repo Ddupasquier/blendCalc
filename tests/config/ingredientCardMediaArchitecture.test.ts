@@ -189,10 +189,10 @@ describe("ingredient card media architecture", () => {
 		);
 	});
 
-	it("uses the exact card preview in user and privileged placement flows", () => {
+	it("uses the exact card preview in the moderator placement flows only", () => {
 		expect(imagePlacementEditor).toContain("<ImagePlacementCardPreview");
 		expect(imagePlacementEditor).toContain("{warningFrameTone}");
-		expect(productImageEvidenceInput).toContain("<ImagePlacementEditor");
+		expect(productImageEvidenceInput).not.toContain("<ImagePlacementEditor");
 		expect(productImagePanel).toContain("<ImagePlacementEditor");
 		expect(productImagePanel).toContain("{warningFrameTone}");
 		expect(productSubmissionReviewList).toContain("<ImagePlacementEditor");

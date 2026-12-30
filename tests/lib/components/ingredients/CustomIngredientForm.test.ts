@@ -1857,9 +1857,9 @@ describe("CustomIngredientForm", () => {
 		expect(
 			screen.getByRole("button", { name: "Replace product image" }),
 		).toBeEnabled();
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Rotate 90° clockwise" }),
-		);
+		expect(
+			screen.queryByRole("button", { name: "Rotate 90° clockwise" }),
+		).not.toBeInTheDocument();
 		expect(screen.getByLabelText(/food name/i)).toHaveValue(
 			"Source tomato product",
 		);
@@ -1868,16 +1868,17 @@ describe("CustomIngredientForm", () => {
 		await fireEvent.click(getSaveButton());
 		await waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
 		expect(submitSharedProduct).toHaveBeenCalledOnce();
-		expect(submitSharedProduct.mock.calls[0][1]).toMatchObject({
+		expect(submitSharedProduct.mock.calls[0][1]).toEqual({
 			frontPhoto: null,
 			nutritionPhoto: null,
 			barcodePhoto: null,
-			frontImageCrop: expect.objectContaining({ rotationDegrees: 90 }),
 		});
 		expect(onCreate.mock.calls[0][0]).toMatchObject({
 			customFood: false,
 			sourceKey: "usda",
-			image: expect.objectContaining({ rotationDegrees: 90 }),
+			image: expect.objectContaining({
+				imageUrl: "https://images.example.test/source-tomato.jpg",
+			}),
 		});
 	});
 

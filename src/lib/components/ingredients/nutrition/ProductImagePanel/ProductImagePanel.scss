@@ -1,5 +1,4 @@
 @use "../../../../../styles/variables" as *;
-@use "../../../../../styles/patterns" as patterns;
 
 .product-image-panel__placement-content {
 	display: grid;
@@ -16,19 +15,6 @@
 	gap: $app-gap-md;
 	width: 100%;
 	margin: 0;
-}
-
-.product-image-panel__placement-links {
-	@include patterns.split-row;
-	flex-wrap: wrap;
-
-	a {
-		display: inline-flex;
-		align-items: center;
-		min-height: $app-shell-control-height-compact;
-		color: $app-shell-text-primary;
-		text-decoration: underline;
-	}
 }
 
 @media (max-width: $app-breakpoint-xs),

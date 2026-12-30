@@ -1,5 +1,5 @@
 <script lang="ts">
-	import CheckboxField from "$lib/components/common/forms/CheckboxField/CheckboxField.svelte";
+	import PrivilegedActionGroup from "$lib/components/common/actions/PrivilegedActionGroup/PrivilegedActionGroup.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import CollapsibleSection from "$lib/components/common/disclosure/CollapsibleSection/CollapsibleSection.svelte";
 	import AssetAttribution from "$lib/components/common/display/AssetAttribution/AssetAttribution.svelte";
@@ -23,10 +23,7 @@
 	import { getUserFacingErrorMessage } from "$lib/utils/errors/userFacingErrors";
 	import { getCanonicalFoodDescription } from "$lib/utils/food/records/foodRecords";
 	import type { ProductImagePanelProps } from "./types";
-	import { page } from "$app/state";
-	import { resolve } from "$app/paths";
-	import { isModerationAppRole } from "$lib/utils/moderation/moderation";
-	import { savePersonalImagePlacement } from "$lib/utils/food/images/personalImagePlacement";
+	import { publishImagePlacement } from "$lib/utils/food/images/sharedImagePlacement";
 
 	let {
 		food,
@@ -62,9 +59,6 @@
 	let saveRequestInFlight = false;
 	let placementMessage = $state("");
 	let placementError = $state("");
-	let suggestionWarning = $state("");
-	let suggestForEveryone = $state(false);
-	const suggestionCheckboxId = $props.id();
 
 	const savedPlacement = $derived<CardImagePlacementValue>(
 		getCardImagePlacement({
@@ -79,7 +73,6 @@
 			suggestionConfidence: food?.image?.suggestionConfidence,
 			suggestionAcceptedAt: food?.image?.suggestionAcceptedAt,
 			cropSource: food?.image?.cropSource,
-			personalPlacement: food?.image?.personalPlacement,
 			approvedBy: food?.image?.approvedBy,
 			approvedAt: food?.image?.approvedAt,
 		}),
@@ -96,9 +89,6 @@
 	const canEditPlacement = $derived(
 		canAdjustImagePlacement && Boolean(food?.image?.assetId),
 	);
-	const canPublishPlacement = $derived(
-		isModerationAppRole(page.data.authUser?.role ?? null),
-	);
 
 	$effect(() => {
 		if (imageUrl !== lastImageUrl) {
@@ -114,105 +104,31 @@
 		placementGeometry = { ...EMPTY_IMAGE_PLACEMENT_GEOMETRY };
 		placementMessage = "";
 		placementError = "";
-		suggestionWarning = "";
-		suggestForEveryone = false;
 	});
 
-	const suggestionIssue = (status: string) => {
-		if (status === "locked") return "This image isn’t accepting suggestions.";
-		if (status === "restricted")
-			return "Suggestions aren’t available for your account.";
-		if (status === "stale")
-			return "The shared image changed. Refresh before suggesting again.";
-		if (status === "limit_reached")
-			return "You’ve reached the suggestion limit. Try again later.";
-		return "We couldn’t send your suggestion. Please try again.";
-	};
-
-	const saveForAccount = async (action: "personal" | "reset") => {
+	const savePlacement = async () => {
 		const image = food?.image;
 		if (!image?.assetId || saveRequestInFlight) return;
 		const foodId = food?.fdcId;
 		const requestImageKey = imageKey;
-		const placementToSave =
-			action === "reset"
-				? { ...draftPlacement }
-				: materializeCardImagePlacementForSave(
-						draftPlacement,
-						placementGeometry,
-					);
-
-		const shouldSuggest = action === "personal" && suggestForEveryone;
 		saveRequestInFlight = true;
 		savingPlacement = true;
 		placementMessage = "";
 		placementError = "";
-		suggestionWarning = "";
 		try {
-			const result = await savePersonalImagePlacement(
+			const published = await publishImagePlacement(
 				image,
-				action,
-				placementToSave,
+				materializeCardImagePlacementForSave(draftPlacement, placementGeometry),
 			);
-			if (
-				result.status !== "personal_saved" &&
-				result.status !== "personal_reset"
-			) {
-				if (imageKey === requestImageKey) {
-					placementError =
-						result.status === "limit_reached"
-							? "You’ve reached your saved-image limit. Reset an older image to make room."
-							: "We couldn’t save this adjustment. Refresh and try again.";
-				}
-				return;
-			}
-			const updated = {
-				...image,
-				...result.placement,
-				sharedPlacement: result.sharedPlacement,
-				placementRevision: result.revision,
-				communityPlacementLocked: result.locked,
-				personalPlacement: result.status === "personal_saved",
-			};
+			const updated = { ...image, ...published };
 			await onImagePlacementSave?.(updated, foodId);
 			if (imageKey !== requestImageKey) return;
 			draftPlacement = getCardImagePlacement(updated);
-			placementMessage =
-				action === "reset" ? "Reset to the shared image." : "Saved.";
-			if (action === "reset") suggestForEveryone = false;
-			if (!shouldSuggest) return;
-
-			// Keep the original revision: saving privately must not vote on a newer shared image.
-			try {
-				const suggestion = await savePersonalImagePlacement(
-					image,
-					"suggest",
-					placementToSave,
-				);
-				if (imageKey !== requestImageKey) return;
-				if (
-					["pending", "published", "already_submitted", "unchanged"].includes(
-						suggestion.status,
-					)
-				) {
-					suggestForEveryone = false;
-					placementMessage =
-						suggestion.status === "unchanged"
-							? "Saved. This already matches the shared image."
-							: "Saved. Thanks for suggesting an improvement.";
-				} else {
-					suggestionWarning = `Your adjustment is saved. ${suggestionIssue(suggestion.status)}`;
-				}
-			} catch {
-				if (imageKey === requestImageKey) {
-					suggestionWarning =
-						"Your adjustment is saved, but we couldn’t send the suggestion. Save again to retry.";
-				}
-			}
+			placementMessage = "Saved for everyone.";
 		} catch (error) {
 			if (imageKey !== requestImageKey) return;
 			placementError = getUserFacingErrorMessage(error, {
-				fallback: "We couldn’t save your adjustment. Please try again.",
+				fallback: "We couldn’t save this placement. Please try again.",
 			});
 		} finally {
 			saveRequestInFlight = false;
@@ -222,7 +138,7 @@
 
 	const handlePlacementSubmit = (event: SubmitEvent) => {
 		event.preventDefault();
-		void saveForAccount("personal");
+		void savePlacement();
 	};
 </script>
 
@@ -232,7 +148,6 @@
 			{imageUrl}
 			alt={imageAlt}
 			{foodName}
-			brandName={food?.brandOwner ?? ""}
 			category={food?.foodCategory ?? "Ingredient"}
 			title="Card image placement"
 			description="Drag the image in the card preview or use the controls below."
@@ -246,26 +161,12 @@
 				draftPlacement = value;
 				placementMessage = "";
 				placementError = "";
-				suggestionWarning = "";
 			}}
 		/>
 		<form
 			class="product-image-panel__placement-save"
 			onsubmit={handlePlacementSubmit}
 		>
-			<CheckboxField
-				id={suggestionCheckboxId}
-				checked={suggestForEveryone}
-				disabled={savingPlacement || food?.image?.communityPlacementLocked}
-				onchange={(event) => (suggestForEveryone = event.currentTarget.checked)}
-				>Suggest this adjustment for everyone</CheckboxField
-			>
-			{#if food?.image?.communityPlacementLocked}
-				<p>
-					Suggestions are closed for this image. You can still adjust your own
-					view.
-				</p>
-			{/if}
 			<RoundedActionButton
 				type="submit"
 				variant="primary"
@@ -274,26 +175,8 @@
 			>
 				{savingPlacement ? "Saving…" : "Save"}
 			</RoundedActionButton>
-			<div class="product-image-panel__placement-links">
-				<RoundedActionButton
-					type="button"
-					variant="link"
-					disabled={savingPlacement}
-					onclick={() => void saveForAccount("reset")}
-					>Reset to shared image</RoundedActionButton
-				>
-				{#if canPublishPlacement}
-					<a
-						href={`${resolve("/profile/privileged-tools/image-placement")}?image=${food?.image?.assetId}`}
-						>Review image</a
-					>
-				{/if}
-			</div>
 			{#if placementMessage}
 				<StatusMessage tone="success" message={placementMessage} />
-			{/if}
-			{#if suggestionWarning}
-				<StatusMessage tone="warning" message={suggestionWarning} />
 			{/if}
 			{#if placementError}
 				<StatusMessage tone="danger" message={placementError} />
@@ -323,16 +206,18 @@
 
 	{#if showPlacementEditor && canEditPlacement}
 		<section class="product-image-panel">
-			{#if placementPresentation === "flat"}
-				{@render placementEditor()}
-			{:else}
-				<CollapsibleSection
-					title="Adjust card image placement"
-					class="product-image-panel__placement"
-				>
+			<PrivilegedActionGroup title="Shared image adjustment">
+				{#if placementPresentation === "flat"}
 					{@render placementEditor()}
-				</CollapsibleSection>
-			{/if}
+				{:else}
+					<CollapsibleSection
+						title="Adjust card image placement"
+						class="product-image-panel__placement"
+					>
+						{@render placementEditor()}
+					</CollapsibleSection>
+				{/if}
+			</PrivilegedActionGroup>
 		</section>
 	{/if}
 {/if}

@@ -169,11 +169,7 @@ export const getCardImageHorizontalMovement = (
 type CardImagePlacementInput = Partial<ImagePlacementValue> &
 	Pick<
 		FoodImageAsset,
-		| "cropSource"
-		| "approvedBy"
-		| "approvedAt"
-		| "suggestionAcceptedAt"
-		| "personalPlacement"
+		"cropSource" | "approvedBy" | "approvedAt" | "suggestionAcceptedAt"
 	>;
 
 /** Resolve a display fallback without changing any stored placement or source bytes. */
@@ -182,7 +178,6 @@ export const getCardImagePlacement = (
 ): CardImagePlacementValue => {
 	const stored = getStoredImagePlacement(value);
 	const authoritative = Boolean(
-		value?.personalPlacement ||
 		value?.cropSource === "user" ||
 		value?.cropSource === "moderator" ||
 		value?.approvedBy ||

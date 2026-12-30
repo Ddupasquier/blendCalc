@@ -5,7 +5,6 @@ import {
 	normalizeBarcode,
 } from "$lib/utils/barcode/barcode";
 import { normalizeFoodForStorage } from "$lib/utils/food/records/foodRecords";
-import { applyCardImagePlacementToFoodImage } from "$lib/utils/food/images/foodImages";
 import type { FoodItem } from "$lib/utils/food/types";
 import type { IngredientProvenanceFilters } from "$lib/utils/ingredients/ingredientProvenance";
 import type { SharedProductSubmissionResult } from "$lib/utils/products/catalog";
@@ -435,13 +434,7 @@ export const submitProductForCatalog = async (
 				conflicts: verificationBundle.conflicts,
 			});
 			await persistFoodImageAsset({
-				image:
-					matchedDraft.image && context.frontImageCrop
-						? applyCardImagePlacementToFoodImage(
-								matchedDraft.image,
-								context.frontImageCrop,
-							)
-						: matchedDraft.image,
+				image: matchedDraft.image,
 				barcode: validation.barcode,
 				sharedProductId,
 				productName: matchedDraft.name,

@@ -28,8 +28,6 @@ import type { NutrientValueState } from "$lib/components/ingredients/manual-entr
 import type { ValidationAttemptState } from "$lib/components/ingredients/manual-entry/utils/validationItems";
 import type { BarcodeProductDraft } from "$lib/utils/barcode/productLookup";
 import type { BarcodeShareValidationResult } from "$lib/utils/products/catalog";
-import { createDefaultCardImagePlacement } from "$lib/utils/food/images/imagePlacement";
-import type { CardImagePlacementValue } from "$lib/utils/food/images/types";
 import type { CatalogSubmissionIntent } from "$lib/utils/products/catalog";
 import { getPrimaryFoodServing } from "$lib/utils/food/servings/foodServings";
 import { getFoodNutrientAmountForServingConversion } from "$lib/utils/food/nutrients/foodNutrients";
@@ -83,7 +81,6 @@ export type ManualEntryFormResetState = {
 	shareSelectionSource: "none" | "automatic" | "declined" | "user";
 	keptUnmatchedPrivate: boolean;
 	frontPhoto: File | null;
-	imagePlacement: CardImagePlacementValue;
 	nutritionPhoto: File | null;
 	barcodePhoto: File | null;
 	reportedNutrientIds: number[];
@@ -144,7 +141,6 @@ export const getManualEntryFormResetState = (): ManualEntryFormResetState => ({
 	shareSelectionSource: "none",
 	keptUnmatchedPrivate: false,
 	frontPhoto: null,
-	imagePlacement: createDefaultCardImagePlacement(),
 	nutritionPhoto: null,
 	barcodePhoto: null,
 	reportedNutrientIds: [],
