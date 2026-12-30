@@ -132,7 +132,7 @@ describe("manual entry barcode flow", () => {
 		]);
 	});
 
-	it("carries the canonical image placement into the saved manual-entry draft", () => {
+	it("carries the stored image and its shared placement into the manual-entry draft", () => {
 		const state = getBarcodeDraftState(
 			createDraft({
 				image: {
@@ -155,7 +155,7 @@ describe("manual entry barcode flow", () => {
 			}),
 		);
 
-		expect(state.imagePlacement).toMatchObject({
+		expect(state.image).toMatchObject({
 			cropX: 62,
 			cropY: 44,
 			cropZoom: 2.4,

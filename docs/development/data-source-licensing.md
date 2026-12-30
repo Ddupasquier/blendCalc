@@ -494,11 +494,12 @@ Current status: no GS1 product database is ingested or redistributed.
 - A separately selected label photo remains private moderation evidence under the
   product-image rules. The OCR crop is transient processing input, not moderation
   evidence and not a reusable product image.
-- `Place automatically` runs Tesseract.js in the browser on a bounded copy of the
-  chosen photo. Its worker script, `tesseract.js-core` engine and `@tesseract.js-data/eng`
-  English data (the `4.0.0_best_int` model) are bundled with the app and served by
-  blendCalc; no reader file comes from a public CDN, and the production Content Security
-  Policy names none.
+- Product photo placement runs on the server. A hosted model receives a bounded,
+  re-encoded copy of the photo with the product name and brand and returns only where
+  the name is printed; that answer becomes placement metadata, never source data or a
+  new image. Server text recognition stands in when the model is unavailable, using the
+  same English data (the `4.0.0_best_int` model) cached on the server. The browser loads
+  no reader files, and the production Content Security Policy names none.
 
 Current status: the data boundary is appropriate. Before public distribution, confirm
 that the built application's third-party software notices preserve Apache-2.0 notices.
@@ -621,8 +622,8 @@ Not watched:
 5. **Wikimedia Commons:** do not start bulk image ingestion without per-asset licence and
    attribution enforcement.
 6. **Third-party software notices:** verify that production distributions preserve
-   required notices for Tesseract.js, including the reader engine and English data that
-   blendCalc serves, and all other redistributed dependencies.
+   required notices for Tesseract.js, including the reader engine and English data the
+   server uses, and all other redistributed dependencies.
 7. **Periodic review:** terms can change. [Source document checks](#source-document-checks)
    flag a changed or unreadable document weekly but do not judge the change. Review
    enabled external sources before major integration changes and before every public

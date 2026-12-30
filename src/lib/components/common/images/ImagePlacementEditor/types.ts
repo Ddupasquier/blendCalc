@@ -9,7 +9,6 @@ export type ImagePlacementEditorProps = {
 	alt: string;
 	value: CardImagePlacementValue;
 	foodName?: string;
-	brandName?: string;
 	category?: string;
 	title?: string;
 	description?: string;
@@ -17,9 +16,6 @@ export type ImagePlacementEditorProps = {
 	editable?: boolean;
 	showRestoreDefault?: boolean;
 	warningFrameTone?: CardWarningFrameTone | null;
-	smartPlacementSource?: Blob | string;
-	automaticallyPlaceNewImage?: boolean;
-	onPlacementProcessingStateChange?: (busy: boolean) => void;
 	onChange?: (value: CardImagePlacementValue) => void;
 	onGeometryChange?: (geometry: ImagePlacementGeometry) => void;
 };

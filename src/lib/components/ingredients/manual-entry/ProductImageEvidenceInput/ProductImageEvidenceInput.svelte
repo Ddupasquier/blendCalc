@@ -3,39 +3,24 @@
 	import AssetAttribution from "$lib/components/common/display/AssetAttribution/AssetAttribution.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import PhotoUploadInput from "$lib/components/common/forms/PhotoUploadInput/PhotoUploadInput.svelte";
-	import ImagePlacementEditor from "$lib/components/common/images/ImagePlacementEditor/ImagePlacementEditor.svelte";
 	import ProductImageFrame from "$lib/components/common/images/ProductImageFrame/ProductImageFrame.svelte";
 	import type { ProductImageEvidenceInputProps } from "./types";
-	import {
-		createDefaultCardImagePlacement,
-		getCardImagePlacement,
-	} from "$lib/utils/food/images/imagePlacement";
 	import { pickFoodFullImageUrl } from "$lib/utils/food/images/foodImages";
 	import { prepareSelectedImagePreview } from "$lib/utils/food/images/selectedImagePreview.client";
 
 	let {
 		trustedImage,
 		frontPhoto,
-		placement,
-		foodName = "Product name",
-		brandName = "",
-		category = "Ingredient category",
 		required = false,
 		requireFreshPhoto = false,
 		description = "",
 		uploadStatus = undefined,
 		uploadProgress = null,
 		onFrontPhotoChange,
-		onPlacementChange,
-		onPlacementProcessingStateChange,
-		onGeometryChange,
 		onPreviewUrlChange,
 	}: ProductImageEvidenceInputProps = $props();
 
 	let selectedPreviewUrl = $state("");
-	// Automatic placement reads the prepared preview itself: the policy refuses a
-	// fetch of its `blob:` address.
-	let selectedPreview = $state.raw<Blob | null>(null);
 	let isPreparingPreview = $state(false);
 	let previewPreparationFailed = $state(false);
 	let replacingTrustedImage = $state(false);
@@ -57,19 +42,16 @@
 		untrack(() => {
 			clearActivePreview();
 			selectedPreviewUrl = "";
-			selectedPreview = null;
 			isPreparingPreview = Boolean(selectedPhoto);
 			previewPreparationFailed = false;
 			if (!selectedPhoto) return;
 
-			onPlacementChange(createDefaultCardImagePlacement());
 			const controller = new AbortController();
 			activePreviewController = controller;
 			void prepareSelectedImagePreview(selectedPhoto, controller.signal)
 				.then((previewBlob) => {
 					if (controller.signal.aborted) return;
 					activePreparedUrl = URL.createObjectURL(previewBlob);
-					selectedPreview = previewBlob;
 					selectedPreviewUrl = activePreparedUrl;
 				})
 				.catch(() => {
@@ -110,7 +92,6 @@
 	);
 	const useExistingProductImage = () => {
 		onFrontPhotoChange(null);
-		onPlacementChange(getCardImagePlacement(trustedImage));
 		replacingTrustedImage = false;
 	};
 </script>
@@ -120,8 +101,8 @@
 		<strong id="product-image-title">Product image</strong>
 		{#if trustedImageUrl && !requireFreshPhoto && !showPhotoInput}
 			<p>
-				Using the existing trusted product image and its saved placement.
-				Replace it only when the package image has changed.
+				Using the existing trusted product image. Replace it only when the
+				package image has changed.
 			</p>
 		{:else if trustedImageUrl && !requireFreshPhoto}
 			<p>
@@ -165,23 +146,6 @@
 
 	{#if previewUrl}
 		<ProductImageFrame src={previewUrl} alt="Full product package preview" />
-		<ImagePlacementEditor
-			imageUrl={previewUrl}
-			alt="Product package preview"
-			{foodName}
-			{brandName}
-			{category}
-			title="Card image preview"
-			description={trustedImageUrl && !selectedPreviewUrl
-				? "Drag the trusted image in the card preview or use the controls below."
-				: "Drag the image in the card preview or use the controls below."}
-			editable={Boolean(previewUrl)}
-			smartPlacementSource={selectedPreview ?? previewUrl}
-			{onPlacementProcessingStateChange}
-			value={placement}
-			onChange={onPlacementChange}
-			{onGeometryChange}
-		/>
 		{#if trustedImage}
 			<AssetAttribution
 				attributionText={trustedImage.attributionText}

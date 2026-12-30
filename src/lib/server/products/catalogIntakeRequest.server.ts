@@ -20,7 +20,6 @@ export const fingerprintCatalogIntake = async (formData: FormData) => {
 		"frontPhoto",
 		"nutritionPhoto",
 		"barcodePhoto",
-		"frontImageCrop",
 	];
 	const entries = names.flatMap((name) => {
 		const value = formData.get(name);

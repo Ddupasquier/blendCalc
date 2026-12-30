@@ -13,16 +13,9 @@ import {
 	uploadProductEvidence,
 	type ProductEvidenceFiles,
 } from "$lib/server/products/productEvidence.server";
+import { placeProductImageAutomatically } from "$lib/server/products/automaticFoodImagePlacement.server";
 import type { FoodItem } from "$lib/utils/food/types";
 import type { CatalogSubmissionIntent } from "$lib/utils/products/catalog";
-import {
-	CURRENT_IMAGE_PLACEMENT_VERSION,
-	constrainCardImagePlacement,
-	isImageFitMode,
-	isImagePlacementMethod,
-	isImageRotationDegrees,
-} from "$lib/utils/food/images/imagePlacement";
-import type { ImagePlacementValue } from "$lib/utils/food/images/types";
 import {
 	appIssueJson,
 	requireAppValue,
@@ -33,6 +26,26 @@ import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 
 const PRODUCT_SUBMISSION_REQUEST_MAX_BYTES = 25 * 1024 * 1024;
+/** The person waits for this, so there is no text recognition stand-in. */
+const UPLOADED_PHOTO_PLACEMENT_TIMEOUT_MILLISECONDS = 8_000;
+
+/** The moderator reviews this placement with the photo; null leaves the photo as sent. */
+const placeUploadedFrontPhoto = async (photo: File, food: FoodItem) => {
+	const productName = (
+		food.canonicalDescription ||
+		food.description ||
+		""
+	).trim();
+	if (!productName) return null;
+	const { placement } = await placeProductImageAutomatically({
+		imageBytes: new Uint8Array(await photo.arrayBuffer()),
+		productName,
+		brandName: food.brandOwner?.trim(),
+		textRecognitionStandIn: false,
+		timeoutMilliseconds: UPLOADED_PHOTO_PLACEMENT_TIMEOUT_MILLISECONDS,
+	});
+	return placement;
+};
 
 export const POST: RequestHandler = async ({
 	locals,
@@ -107,64 +120,6 @@ export const POST: RequestHandler = async ({
 			return value instanceof File && value.size > 0 ? [[role, value]] : [];
 		}),
 	) as ProductEvidenceFiles;
-	const frontImageCropValue = formData.get("frontImageCrop");
-	let frontImageCrop: ImagePlacementValue | null = null;
-	if (frontImageCropValue) {
-		try {
-			const parsedCrop = JSON.parse(String(frontImageCropValue)) as {
-				cropX?: unknown;
-				cropY?: unknown;
-				cropZoom?: unknown;
-				rotationDegrees?: unknown;
-				fitMode?: unknown;
-				placementMethod?: unknown;
-				suggestionVersion?: unknown;
-				suggestionConfidence?: unknown;
-			};
-			const placementMethod = isImagePlacementMethod(parsedCrop.placementMethod)
-				? parsedCrop.placementMethod
-				: "manual";
-			const usesSmartSuggestion =
-				placementMethod === "automatic-ocr" ||
-				placementMethod === "smart-ocr" ||
-				placementMethod === "smart-ocr-adjusted";
-			const suggestionVersion =
-				typeof parsedCrop.suggestionVersion === "string"
-					? parsedCrop.suggestionVersion.trim()
-					: "";
-			const suggestionConfidence = Number(parsedCrop.suggestionConfidence);
-			if (
-				![parsedCrop.cropX, parsedCrop.cropY, parsedCrop.cropZoom].every(
-					(value) => Number.isFinite(Number(value)),
-				) ||
-				!isImageRotationDegrees(Number(parsedCrop.rotationDegrees ?? 0)) ||
-				!isImageFitMode(parsedCrop.fitMode) ||
-				(usesSmartSuggestion &&
-					(!suggestionVersion || !Number.isFinite(suggestionConfidence)))
-			) {
-				throw new Error("Invalid image placement");
-			}
-			frontImageCrop = constrainCardImagePlacement({
-				cropX: Number(parsedCrop.cropX),
-				cropY: Number(parsedCrop.cropY),
-				cropZoom: Number(parsedCrop.cropZoom),
-				rotationDegrees: Number(
-					parsedCrop.rotationDegrees ?? 0,
-				) as ImagePlacementValue["rotationDegrees"],
-				fitMode: parsedCrop.fitMode,
-				placementVersion: CURRENT_IMAGE_PLACEMENT_VERSION,
-				placementMethod,
-				...(usesSmartSuggestion
-					? {
-							suggestionVersion,
-							suggestionConfidence,
-						}
-					: {}),
-			});
-		} catch {
-			throwAppError(400, "IMAGE_PLACEMENT_INVALID");
-		}
-	}
 	const acquisition = await beginCatalogIntakeRequest(
 		{ userId: user?.id ?? null, ...(guestActorId ? { guestActorId } : {}) },
 		request,
@@ -178,9 +133,14 @@ export const POST: RequestHandler = async ({
 		else if (guestActorId) await assertCanSubmitGuestProduct(guestActorId);
 		else throw new Error("A contribution actor is required.");
 		eligibilityChecked = true;
-		const evidencePaths = user
-			? await uploadProductEvidence(user.id, evidenceFiles)
-			: await uploadProductEvidence(null, evidenceFiles, guestActorId);
+		const [evidencePaths, frontImageCrop] = await Promise.all([
+			user
+				? uploadProductEvidence(user.id, evidenceFiles)
+				: uploadProductEvidence(null, evidenceFiles, guestActorId),
+			evidenceFiles.front
+				? placeUploadedFrontPhoto(evidenceFiles.front, submissionFood)
+				: null,
+		]);
 		const result = await submitCatalogIntake({
 			actorUserId: user?.id ?? null,
 			...(guestActorId ? { actorGuestId: guestActorId } : {}),

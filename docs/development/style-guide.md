@@ -809,21 +809,19 @@ rendered card.
 pinch, wheel, slider, zoom or rotation makes the placement version 2 custom. Positions
 run from `0` (far left or top) through `50` (centered) to `100`, an axis without
 measured overflow is disabled, and the range controls stay available for keyboard and
-assistive technology. Smart placement for a newly chosen image is a non-blocking,
-reversible draft applied only above the reviewed confidence threshold. It never
-replaces a manual, moderator-approved or accepted placement, leaves the manual controls
-and an explicit retry available, and stores its method, algorithm version and
-confidence but never raw OCR text.
+assistive technology. The editor never places an image automatically; the server does
+that, never over a manual or moderator-approved placement, and stores its method,
+version and confidence but never recognized text.
 
 New unplaced images use a centered product fallback without stretching. Confident
 product-label placement is reusable crop metadata; uncertain detection keeps the
-product-centered fallback and manual adjustment available. The circle uses transparent
+product-centered fallback for a moderator to adjust. The circle uses transparent
 padding when the photo remains narrower than its viewport at the existing zoom limit.
 The same padded geometry serves rendering, previews, manipulation and explicit saving,
 so a narrow image does not require adjustment before Save. Padding changes the visual
 position of some older underfilled version-2 crops; their crop values and rotation are
-preserved. Other authoritative manual, moderator-approved, accepted automatic,
-personal and unknown legacy placements retain their established coordinate meaning.
+preserved. Other authoritative manual, moderator-approved, accepted automatic and
+unknown legacy placements retain their established coordinate meaning.
 
 Resolve new fallback versus saved provenance in local display state; do not infer it
 from an authoritative saved crop's coordinates. `CardImagePlacementValue` is ephemeral
@@ -831,12 +829,11 @@ card/editor state, while `ImagePlacementValue` contains only durable crop fields
 Never put display movement metadata or viewport-specific pixels in food snapshots,
 moderation DTOs or request payloads.
 
-The same editor serves personal placement and optional shared suggestions. Keep the
-personal save primary, explain that it affects only this account, and keep sharing a
-separate action. Ordinary placement controls have no privileged badge. Moderator
-publishing and the review/history link stay inside one closed, badged Moderator
-controls disclosure after the personal actions. Review queues compare current and
-proposed placements with the existing measured card preview and stored attribution.
+The same editor serves moderators only: in catalog submission review, and on a
+product's details or image placement sheet. Outside submission review it sits in one
+Shared image adjustment `PrivilegedActionGroup` whose header holds the only crown; the
+editor's own controls carry no privileged badge. Its one Save publishes for every
+account and reads "Saved for everyone." on success.
 
 Current local geometry:
 
@@ -896,13 +893,9 @@ saved card's circular identity viewport, independently of trailing action rows.
   deployment limit, and retain independent server validation. Each photo input moves
   honestly through `Preparing photo`, `Ready`, `Uploading`, `Uploaded`, or
   `Needs attention`; show measured byte progress when the transport provides it and an
-  indeterminate progress bar otherwise. Automatic
-  image placement is opt-in, starts only after the user selects `Place automatically`,
-  and remains cancelable background assistance. While it runs, progress and Stop stay
-  visible, and no form, scrolling, evidence upload, navigation, or save control waits
-  for recognition. Respect the photo's stored orientation, analyze only a small bounded
-  copy, and leave sideways-package correction to the visible Rotate control instead of
-  running a second automatic orientation pass that can starve mobile interaction.
+  indeterminate progress bar otherwise. Product entry has no placement step: the
+  preview shows the whole photo in its stored orientation, and the server frames a
+  newly sent front photo after submission.
 - Keep expected OCR progress and engine chatter out of the error console. A genuine
   failure produces one privacy-safe phase and reason code without recognized package
   text, image contents, product identity, credentials, or duplicate worker errors.
@@ -913,10 +906,9 @@ saved card's circular identity viewport, independently of trailing action rows.
 photo` actions. Only the camera action carries the rear-camera hint; cancelling or
   denying that native camera chooser leaves the library action and current form intact.
 - An eligible trusted catalog image satisfies front-image evidence when the product image
-  itself is unchanged, including a nutrition-only correction. Show its saved placement
-  and offer `Replace product image`; only a selected replacement unlocks the shared
-  placement editor. Blocking evidence feedback names only the photo roles that are
-  actually missing.
+  itself is unchanged, including a nutrition-only correction. Show it and offer
+  `Replace product image`; product entry never shows the placement editor. Blocking
+  evidence feedback names only the photo roles that are actually missing.
 - Nutrition-label recognition starts when the photo is chosen; its photo control says
   so, and there is no crop step. Show real upload progress when available, an
   indeterminate queued/running state afterward, and a visible `Stop reading` action
@@ -981,9 +973,8 @@ photo` actions. Only the camera action carries the rear-camera hint; cancelling 
   dietary considerations remain plain text against the app background unless
   interaction or status requires a surface. Do not expose internal match expressions,
   policy identifiers, or provider analysis jargon.
-- Image-placement editing uses one primary Save action, an optional suggestion checkbox,
-  and a quiet reset action. Moderator controls stay in the focused moderation workspace;
-  the personal editor offers moderators only a small Review image link.
+- Image-placement editing is for moderators only and uses one primary Save action that
+  publishes for every account, inside one crowned Shared image adjustment group.
 - Full product imagery and attribution may appear in detail; compact thumbnails may omit
   attribution only when the detailed view exposes it.
 

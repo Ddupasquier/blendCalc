@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isModerationAppRole } from "$lib/utils/moderation/moderation";
 	import AppAdvertising from "$lib/components/advertising/AppAdvertising/AppAdvertising.svelte";
 	import {
 		FAVORITES_CHANGED_EVENT,
@@ -350,7 +351,10 @@
 		activeVisibleList.length < activeFilteredList.length ||
 			activeRawList.length < activeTotalCount,
 	);
-	const canAdjustImagePlacement = $derived(Boolean(page.data.authUser));
+	// Only moderators move a photo; the server places every other one.
+	const canAdjustImagePlacement = $derived(
+		isModerationAppRole(page.data.authUser?.role ?? null),
+	);
 	const ingredientOverlayOpen = $derived(
 		activeSheet !== null ||
 			actionSheetItem !== null ||

@@ -33,9 +33,7 @@ export const prepareSharedProductEvidence = async (
 	onProgress?: (progress: SharedProductSubmissionProgress) => void,
 ): Promise<SharedProductEvidence> => {
 	const entries = evidenceEntries(evidence);
-	const prepared: SharedProductEvidence = {
-		frontImageCrop: evidence.frontImageCrop,
-	};
+	const prepared: SharedProductEvidence = {};
 
 	for (const [index, [role, file]] of entries.entries()) {
 		if (file.size > MAX_PRODUCT_EVIDENCE_SOURCE_BYTES) {

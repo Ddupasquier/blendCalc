@@ -111,13 +111,9 @@ publication eligibility remain independent server decisions. Unknown products,
 identity conflicts, and user corrections still request the evidence required for their
 actual uncertainty or changed field families.
 
-Front-package evidence becomes usable as soon as the file is selected. Automatic card
-placement is optional background assistance: it uses one bounded, downscaled recognition
-pass, never enlarges the source photo, stops after a short time limit, and provides an
-immediate Stop action. It must not disable form scrolling, evidence inputs,
-placement controls, navigation, or submission. Replacing the photo, editing placement,
-leaving the surface, or completing the submission cancels unfinished recognition and
-late results never replace the user's newer choice.
+Front-package evidence becomes usable as soon as the file is selected. Product entry has
+no placement step: the server frames a newly sent front photo when the submission
+arrives, and the reviewing moderator may adjust it.
 
 Sparse labels remain honest. A nutrient omitted from an alcohol, kombucha, exempt, or
 otherwise limited package disclosure stays unknown; it never becomes reported zero or
@@ -251,8 +247,7 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   image before saving without triggering another provider request; when the evidence
   flow already shows that image for comparison, do not show it twice; when a
   nutrition-only correction has an eligible trusted image, use that image and its saved
-  placement by default while offering `Replace product image`; selecting a replacement
-  exposes its editable card placement;
+  placement by default while offering `Replace product image`;
 - allow destination choice between Fridge and Shopping List;
 - start shared-catalog submission on for every shareable product (a valid barcode that
   is not an unchanged shared-catalog match), guests and Mix-only labels included. Keep
@@ -271,22 +266,12 @@ barcode` and source-empty groups `Not provided`. Keep source omissions blank and
   label nutrients), expand what is missing in place: mark the missing values, open the
   photo slots and keep `Save just for me` (`Add without sharing` for a Mix-only label)
   beside it. The private action turns sharing off and saves in one tap;
-- show an accepted trusted product image beside the share choice with editable card-placement
-  controls before submission. Persist the chosen placement even when the user keeps the
-  source image instead of uploading a replacement;
+- show an accepted trusted product image beside the share choice without placement
+  controls; keeping it keeps its shared placement unchanged;
 - prepare a bounded display copy of each newly chosen product image in a dedicated
   browser worker without mounting the full-resolution source or blocking another
   interaction; keep the source selection intact, show preparation status until the
-  complete frame is ready, and do not
-  start OCR until the user selects `Place automatically`; when requested, frame the
-  image only when OCR confidently matches its product or brand text, while keeping the
-  exact card preview, manual controls, retry, and restore available before submission;
-  otherwise keep the product-centered fallback for an unplaced draft without
-  overwriting manual, moderator-approved or accepted automatic crop data. Unusually
-  narrow photos use the shared padded circle, and adjustment remains optional;
-  use the photo's stored orientation and a bounded analysis copy, with the visible
-  Rotate control handling sideways package art without an expensive automatic
-  orientation pass;
+  complete preview is ready, and show the whole photo in its stored orientation;
 - before a catalog submission, prepare front-package, nutrition-label, and barcode
   upload copies one at a time in a worker so mobile image decoding cannot compete for
   memory; accept JPEG, PNG, and WebP sources only up to 20 MB and 40 megapixels, retain
@@ -530,8 +515,7 @@ Supporting disclosures appear together at the bottom, in this order when present
 4. `Food passport`, containing the current record status, available catalog history,
    information-coverage summary, `Product details`, Data quality, correction, and
    missing-warning tools;
-5. image placement, with personal controls for signed-in users and a small moderator-only
-   link to the existing review workspace.
+5. image placement, for moderators only.
 
 All supporting disclosures start closed. The closed Food passport shows only its title
 and a bounded status such as `Verified`, `Shared record`, `Personal`, `Unverified`, or
@@ -547,17 +531,12 @@ user can ignore them. Supporting disclosures must not interrupt Ingredients,
 `Contains`, `May contain`, dietary labels, dietary considerations, current recalls, or
 current personalized warnings. Privileged controls stay last and are absent for
 ordinary users. Opening or closing a disclosure must preserve the current scroll
-position. The shared image editor has one **Save** action and an initially unchecked
-**Suggest this adjustment for everyone** checkbox. Save always writes this account’s
-placement first, without an authenticator step; only an explicit checked choice sends
-a separate suggestion. A suggestion failure never rolls back a successful personal
-save: show a non-blocking warning and allow retry. Successful suggestions use a short
-thank-you without explaining consensus machinery. Locked images disable only the
-suggestion checkbox. **Reset to shared image** is a quiet action that removes the
-account override; omit the shared editor’s separate draft-default button here.
-Moderators see a **Review image** link to the existing focused workspace. Shared
-publishing, trust, restrictions, locks and rollback stay in that workspace behind the
-existing verified-authenticator boundary, separate from personal saving.
+position. The image placement disclosure sits in one Shared image adjustment group
+with a crown in its header. Its editor has one **Save** action that publishes the
+placement for every account; there is no personal placement, suggestion, reset or
+separate draft-default button. Success reads "Saved for everyone." A failed save keeps
+the moderator's adjustment and offers a retry; the database still requires the
+verified-authenticator session.
 
 ## Food-Preference Results
 

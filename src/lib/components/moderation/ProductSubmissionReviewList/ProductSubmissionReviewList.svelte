@@ -354,7 +354,6 @@
 							imageUrl={submission.frontEvidenceUrl}
 							alt="Product image preview"
 							foodName={submission.productName}
-							brandName={submission.brandOwner ?? ""}
 							category="Catalog product"
 							title="Card image preview"
 							description="Drag the image in the card preview or use the controls before approving."
