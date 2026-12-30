@@ -96,9 +96,17 @@ export const MODEL_IMAGE_PLACEMENT_SCHEMA = {
 	additionalProperties: false,
 } as const;
 
+/** Control characters and quotation marks could end the quoted name early. */
+const isInstructionTextCharacter = (character: string) => {
+	const code = character.charCodeAt(0);
+	return code > 0x1f && code !== 0x7f && character !== '"';
+};
+
 const toInstructionText = (value: string) =>
-	value
-		.replace(/[\u0000-\u001f\u007f"]+/g, " ")
+	Array.from(value, (character) =>
+		isInstructionTextCharacter(character) ? character : " ",
+	)
+		.join("")
 		.replace(/\s+/g, " ")
 		.trim()
 		.slice(0, INSTRUCTION_NAME_MAX_LENGTH);
