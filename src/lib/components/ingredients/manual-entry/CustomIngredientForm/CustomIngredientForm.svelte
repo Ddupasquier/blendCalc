@@ -869,7 +869,6 @@
 
 	const shareStep = $derived<ShareStepProps>({
 		normalizedName: validation.normalizedName,
-		brandOwner: form.data.brandOwner,
 		// Nutrient problems show beside the nutrient fields; the rest show here.
 		validationItems: validation.getAttemptedValidationItems(
 			validation.validationItems.filter((item) => item.step !== "macros"),

@@ -21,7 +21,6 @@
 
 	let {
 		normalizedName,
-		brandOwner,
 		validationItems,
 		barcodeMessage,
 		barcodeSafetyAlerts,

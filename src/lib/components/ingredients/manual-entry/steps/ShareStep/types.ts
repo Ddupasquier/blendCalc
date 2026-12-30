@@ -16,7 +16,6 @@ import type {
 
 export type ShareStepProps = {
 	normalizedName: string;
-	brandOwner: string;
 	validationItems: ManualEntryValidationItem[];
 	barcodeMessage: string;
 	barcodeSafetyAlerts: FoodSafetyAlert[];
