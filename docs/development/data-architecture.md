@@ -978,8 +978,9 @@ live outside the public schema so database helpers do not silently expand the Da
   product name and brand only, and takes a second look at a turned photo; an incomplete
   or untrusted answer is discarded.
 - `src/lib/server/products/catalogImagePlacementPass.server.ts`: the daily catalog pass
-  behind `/api/internal/food-images/placement`, bounded by photo count, concurrency and
-  a start deadline inside the route's minute.
+  behind `/api/internal/food-images/placement`, bounded by photo count, concurrency, a
+  start deadline and a time limit that stops photos still running inside the route's
+  five minutes.
 - `src/routes/**/+page.server.ts`: route authentication handoff and thin load wiring.
 - `src/lib/server/moderation`: shared moderator role enforcement and bounded privileged
   read repositories. Catalog health uses the caller's authenticated client so the RPC

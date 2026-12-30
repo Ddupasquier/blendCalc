@@ -163,6 +163,47 @@ describe("automatic product photo placement", () => {
 		expect(mocks.readWithModel).not.toHaveBeenCalled();
 	});
 
+	it("runs nothing more once the caller's time limit has ended, not even the stand-in", async () => {
+		const timeLimit = new AbortController();
+		timeLimit.abort();
+		await expect(
+			placeProductImageAutomatically({
+				imageBytes,
+				productName: "Gochu Jang",
+				textRecognitionStandIn: true,
+				timeoutMilliseconds: 1_000,
+				signal: timeLimit.signal,
+			}),
+		).resolves.toEqual({ reader: "none", placement: null });
+		expect(mocks.consumeRateLimit).not.toHaveBeenCalled();
+		expect(mocks.readWithModel).not.toHaveBeenCalled();
+		expect(mocks.createWorker).not.toHaveBeenCalled();
+	});
+
+	it("stops quietly when the caller's time limit ends during the model's look", async () => {
+		const timeLimit = new AbortController();
+		mocks.readWithModel.mockImplementation(
+			({ signal }: { signal: AbortSignal }) =>
+				new Promise((_resolve, reject) => {
+					signal.addEventListener("abort", () => reject(signal.reason), {
+						once: true,
+					});
+					timeLimit.abort();
+				}),
+		);
+		await expect(
+			placeProductImageAutomatically({
+				imageBytes,
+				productName: "Gochu Jang",
+				textRecognitionStandIn: true,
+				timeoutMilliseconds: 1_000,
+				signal: timeLimit.signal,
+			}),
+		).resolves.toEqual({ reader: "none", placement: null });
+		expect(mocks.createWorker).not.toHaveBeenCalled();
+		expect(console.warn).not.toHaveBeenCalled();
+	});
+
 	it("neither counts nor calls the model without a key", async () => {
 		mocks.getApiKey.mockReturnValue(null);
 		await expect(place(false)).resolves.toEqual({

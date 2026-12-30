@@ -192,35 +192,42 @@ export const placeProductImageAutomatically = async ({
 	brandName = "",
 	textRecognitionStandIn,
 	timeoutMilliseconds,
+	signal,
 }: {
 	imageBytes: Uint8Array;
 	productName: string;
 	brandName?: string;
 	textRecognitionStandIn: boolean;
 	timeoutMilliseconds: number;
+	/** The caller's own time limit; once it ends, nothing more runs, not even the stand-in. */
+	signal?: AbortSignal;
 }): Promise<AutomaticImagePlacementResult> => {
 	const apiKey = getModelReaderApiKey();
-	if (apiKey && (await reserveModelImagePlacement())) {
+	if (apiKey && !signal?.aborted && (await reserveModelImagePlacement())) {
+		const modelLimit = AbortSignal.timeout(timeoutMilliseconds);
 		try {
 			const reading = await readProductImagePlacementWithModel({
 				apiKey,
 				imageBytes,
 				productName,
 				brandName,
-				signal: AbortSignal.timeout(timeoutMilliseconds),
+				signal: signal ? AbortSignal.any([signal, modelLimit]) : modelLimit,
 			});
 			return {
 				reader: "model",
 				placement: reading.status === "placed" ? reading.placement : null,
 			};
 		} catch (error) {
+			if (signal?.aborted) return { reader: "none", placement: null };
 			console.warn("[product image placement] Model placement unavailable", {
 				reason: "model-placement-failed",
 				errorType: error instanceof Error ? error.name : typeof error,
 			});
 		}
 	}
-	if (!textRecognitionStandIn) return { reader: "none", placement: null };
+	if (!textRecognitionStandIn || signal?.aborted) {
+		return { reader: "none", placement: null };
+	}
 	return {
 		reader: "text-recognition",
 		placement: await placeImageWithTextRecognition({

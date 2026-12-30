@@ -6,7 +6,7 @@ import { runCatalogImagePlacementPass } from "$lib/server/products/catalogImageP
 export const config = {
 	runtime: "nodejs24.x",
 	regions: ["pdx1"],
-	maxDuration: 60,
+	maxDuration: 300,
 	memory: 1024,
 	split: true,
 };
