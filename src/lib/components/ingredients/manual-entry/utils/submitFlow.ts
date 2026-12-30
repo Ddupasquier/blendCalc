@@ -4,7 +4,6 @@ import {
 	saveCustomFood,
 } from "$lib/utils/food/custom/customFoods";
 import type { FoodItem } from "$lib/utils/food/types";
-import type { ImagePlacementValue } from "$lib/utils/food/images/types";
 import { submitSharedProduct } from "$lib/utils/products/catalog";
 import type { CatalogSubmissionIntent } from "$lib/utils/products/catalog";
 import type { SharedProductSubmissionProgress } from "$lib/utils/products/catalog";
@@ -28,7 +27,6 @@ type ManualEntrySharedProductPhotos = {
 	frontPhoto: File | null;
 	nutritionPhoto: File | null;
 	barcodePhoto: File | null;
-	frontImageCrop: ImagePlacementValue | null;
 };
 
 type ManualEntrySubmitFlowResult =

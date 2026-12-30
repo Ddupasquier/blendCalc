@@ -1,7 +1,3 @@
-import type {
-	CardImagePlacementValue,
-	ImagePlacementGeometry,
-} from "$lib/utils/food/images/types";
 import type { FoodImageAsset, FoodSafetyAlert } from "$lib/utils/food/types";
 import type { IngredientListKey } from "$lib/utils/storage/client/ingredientLists";
 import type { ManualEntryDestinationAction } from "$lib/components/ingredients/manual-entry/utils/listMembership";
@@ -20,8 +16,6 @@ import type {
 
 export type ShareStepProps = {
 	normalizedName: string;
-	brandOwner: string;
-	activeCategory: string;
 	validationItems: ManualEntryValidationItem[];
 	barcodeMessage: string;
 	barcodeSafetyAlerts: FoodSafetyAlert[];
@@ -41,7 +35,6 @@ export type ShareStepProps = {
 	frontPhoto: File | null;
 	nutritionPhoto: File | null;
 	barcodePhoto: File | null;
-	imagePlacement: CardImagePlacementValue;
 	usesNonstandardNutritionDisclosure: boolean;
 	saveDestination: IngredientListKey;
 	destinationAction: ManualEntryDestinationAction;
@@ -71,8 +64,6 @@ export type ShareStepProps = {
 	onSubmitBarcodeCorrection: () => void;
 	onFrontPhotoChange: (file: File | null) => void;
 	onFrontPhotoPreviewChange?: (url: string) => void;
-	onImagePlacementChange: (value: CardImagePlacementValue) => void;
-	onImagePlacementGeometryChange?: (geometry: ImagePlacementGeometry) => void;
 	onNutritionPhotoChange: (file: File | null) => void;
 	onBarcodePhotoChange: (file: File | null) => void;
 	onSaveDestinationChange: (destination: IngredientListKey) => void;

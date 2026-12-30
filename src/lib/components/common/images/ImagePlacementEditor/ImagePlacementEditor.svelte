@@ -1,15 +1,12 @@
 <script lang="ts">
-	import { onDestroy } from "svelte";
 	import PillButton from "$lib/components/common/buttons/PillButton/PillButton.svelte";
 	import RoundedActionButton from "$lib/components/common/buttons/RoundedActionButton/RoundedActionButton.svelte";
 	import RangeInput from "$lib/components/common/forms/RangeInput/RangeInput.svelte";
-	import StatusMessage from "$lib/components/common/feedback/StatusMessage/StatusMessage.svelte";
 	import ImagePlacementCardPreview from "$lib/components/common/images/ImagePlacementCardPreview/ImagePlacementCardPreview.svelte";
 	import type { ImagePlacementEditorProps } from "./types";
 	import {
 		CARD_IMAGE_PLACEMENT_MAX_X,
 		CARD_IMAGE_PLACEMENT_MIN_X,
-		constrainCardImagePlacement,
 		createCustomCardImagePlacement,
 		createFillImagePlacement,
 		createFullImagePlacement,
@@ -24,18 +21,12 @@
 		CardImagePlacementValue,
 		ImagePlacementValue,
 	} from "$lib/utils/food/images/types";
-	import {
-		getUserFacingErrorMessage,
-		isAbortError,
-	} from "$lib/utils/errors/userFacingErrors";
-	import { readSmartImagePlacementDiagnostic } from "$lib/utils/food/images/smartImagePlacementDiagnostics";
 
 	let {
 		imageUrl,
 		alt,
 		value,
 		foodName = "Product name",
-		brandName = "",
 		category = "Ingredient category",
 		title = "Image placement",
 		description = "Adjust how the image appears in ingredient cards.",
@@ -43,9 +34,6 @@
 		editable = true,
 		showRestoreDefault = true,
 		warningFrameTone = null,
-		smartPlacementSource = imageUrl,
-		automaticallyPlaceNewImage = false,
-		onPlacementProcessingStateChange,
 		onChange,
 		onGeometryChange,
 	}: ImagePlacementEditorProps = $props();
@@ -55,15 +43,6 @@
 	let previewGeometry = $state<ImagePlacementGeometry>({
 		...EMPTY_IMAGE_PLACEMENT_GEOMETRY,
 	});
-	let suggestingPlacement = $state(false);
-	let suggestionProgress = $state(0);
-	let suggestionMessage = $state("");
-	let suggestionError = $state("");
-	let lastAutomaticallyProcessedSource: Blob | string | null = null;
-	let placementEditRevision = 0;
-	let activeSuggestionController: AbortController | null = null;
-	let activeSuggestionSource: Blob | string | null = null;
-	let suggestionRunId = 0;
 	const activeFitMode = $derived<ImageFitMode>(
 		value.placementVersion <= 1 ? "custom" : value.fitMode,
 	);
@@ -82,38 +61,13 @@
 		),
 	);
 
-	const stopSuggestion = ({ announce = false } = {}) => {
-		if (!activeSuggestionController) return;
-		suggestionRunId += 1;
-		activeSuggestionController.abort();
-		activeSuggestionController = null;
-		activeSuggestionSource = null;
-		suggestingPlacement = false;
-		onPlacementProcessingStateChange?.(false);
-		if (announce) {
-			suggestionMessage =
-				"Automatic placement stopped. Your current image and adjustments are still ready to use.";
-			suggestionError = "";
-		}
-	};
-	const beginManualEdit = () => {
-		placementEditRevision += 1;
-		stopSuggestion();
-		clearSuggestionFeedback();
-	};
 	const updateCustomValue = (patch: Partial<ImagePlacementValue>) => {
-		beginManualEdit();
 		onChange?.(
 			createCustomCardImagePlacement(value, previewGeometry, {
 				...patch,
 				fitMode: "custom",
 			}),
 		);
-	};
-
-	const handlePreviewChange = (nextValue: CardImagePlacementValue) => {
-		beginManualEdit();
-		onChange?.(nextValue);
 	};
 
 	const applyCenteredPreset = (fitMode: Exclude<ImageFitMode, "custom">) => {
@@ -147,23 +101,10 @@
 			}),
 		);
 	};
-	const selectFitMode = (fitMode: Exclude<ImageFitMode, "custom">) => {
-		beginManualEdit();
-		applyCenteredPreset(fitMode);
-	};
 
 	const formatZoom = (zoom: number) =>
 		`${zoom.toFixed(2).replace(/\.00$/, "")}×`;
-	const clearSuggestionFeedback = () => {
-		suggestionMessage = "";
-		suggestionError = "";
-	};
-	const restoreDefault = () => {
-		beginManualEdit();
-		applyCenteredPreset("contain");
-	};
 	const rotateClockwise = () => {
-		beginManualEdit();
 		const rotatedPlacement = rotateImagePlacement(editablePlacement);
 		onChange?.(
 			createCustomCardImagePlacement(value, previewGeometry, {
@@ -171,104 +112,6 @@
 			}),
 		);
 	};
-	const suggestPlacement = async ({ automatic = false } = {}) => {
-		if (!previewGeometry.ready || suggestingPlacement) return;
-		const startingEditRevision = placementEditRevision;
-		const placementSource = smartPlacementSource;
-		const abortController = new AbortController();
-		const runId = ++suggestionRunId;
-		activeSuggestionController = abortController;
-		activeSuggestionSource = placementSource;
-		suggestingPlacement = true;
-		onPlacementProcessingStateChange?.(true);
-		suggestionProgress = 0;
-		clearSuggestionFeedback();
-
-		try {
-			const { suggestImagePlacement } =
-				await import("$lib/utils/food/images/smartImagePlacement.client");
-			const { isConfidentAutomaticImagePlacementSuggestion } =
-				await import("$lib/utils/food/images/smartImagePlacement");
-			const suggestion = await suggestImagePlacement({
-				image: smartPlacementSource,
-				geometry: previewGeometry,
-				productName: foodName,
-				brandName,
-				signal: abortController.signal,
-				onProgress: ({ progress }) => {
-					if (runId === suggestionRunId) suggestionProgress = progress;
-				},
-			});
-			if (runId !== suggestionRunId || abortController.signal.aborted) return;
-			if (!suggestion) {
-				suggestionError =
-					"We couldn't identify the product label confidently. Your current image is unchanged; adjust it by hand or try again.";
-				return;
-			}
-			if (
-				automatic &&
-				(startingEditRevision !== placementEditRevision ||
-					placementSource !== smartPlacementSource)
-			)
-				return;
-			if (
-				automatic &&
-				!isConfidentAutomaticImagePlacementSuggestion(suggestion)
-			) {
-				suggestionError =
-					"The product label wasn't clear enough to place automatically. Your current image is unchanged; adjust it by hand or try again.";
-				return;
-			}
-			onChange?.(constrainCardImagePlacement(suggestion.placement));
-			suggestionMessage =
-				"We found the product label and placed it in the card. You can fine-tune it before saving.";
-		} catch (error) {
-			if (runId !== suggestionRunId || isAbortError(error)) return;
-			if (!(error instanceof DOMException && error.name === "TimeoutError"))
-				console.error(
-					"[image placement] Automatic placement failed",
-					readSmartImagePlacementDiagnostic(error),
-				);
-			suggestionError = getUserFacingErrorMessage(error, {
-				fallback:
-					"We couldn't check this photo automatically. You can still position it by hand or try again.",
-				network:
-					"We couldn't load this photo for automatic placement. You can still adjust it by hand.",
-				timeout:
-					"Automatic placement took too long. Try again, or position the photo by hand.",
-			});
-		} finally {
-			if (runId === suggestionRunId) {
-				activeSuggestionController = null;
-				activeSuggestionSource = null;
-				suggestingPlacement = false;
-				onPlacementProcessingStateChange?.(false);
-			}
-		}
-	};
-
-	$effect(() => {
-		const placementSource = smartPlacementSource;
-		if (
-			activeSuggestionController &&
-			activeSuggestionSource !== placementSource
-		) {
-			stopSuggestion();
-		}
-		if (
-			!automaticallyPlaceNewImage ||
-			!editable ||
-			!previewGeometry.ready ||
-			suggestingPlacement ||
-			lastAutomaticallyProcessedSource === placementSource
-		)
-			return;
-
-		lastAutomaticallyProcessedSource = placementSource;
-		void suggestPlacement({ automatic: true });
-	});
-
-	onDestroy(() => stopSuggestion());
 </script>
 
 <section class="image-placement-editor" aria-label={title}>
@@ -294,7 +137,7 @@
 			{warningFrameTone}
 			interactive={editable}
 			{instructionsId}
-			onChange={handlePreviewChange}
+			{onChange}
 			onGeometryChange={(geometry) => {
 				previewGeometry = geometry;
 				onGeometryChange?.(geometry);
@@ -310,40 +153,6 @@
 
 	{#if editable}
 		<div class="image-placement-editor__controls">
-			<div class="image-placement-editor__automatic-controls">
-				<RoundedActionButton
-					variant="soft"
-					fullWidth
-					busy={suggestingPlacement}
-					disabled={!previewGeometry.ready}
-					onclick={() => suggestPlacement()}
-				>
-					{suggestingPlacement
-						? `Placing product label ${Math.round(suggestionProgress * 100)}%`
-						: "Place automatically"}
-				</RoundedActionButton>
-				{#if suggestingPlacement}
-					<p role="status" aria-live="polite">
-						Your current image is ready now. You can keep editing or save while
-						placement finishes.
-					</p>
-					<RoundedActionButton
-						variant="neutral"
-						fullWidth
-						onclick={() => stopSuggestion({ announce: true })}
-					>
-						Stop automatic placement
-					</RoundedActionButton>
-				{/if}
-			</div>
-			{#if suggestionMessage || suggestionError}
-				{#if suggestionMessage}
-					<StatusMessage tone="success" message={suggestionMessage} />
-				{/if}
-				{#if suggestionError}
-					<StatusMessage tone="danger" message={suggestionError} />
-				{/if}
-			{/if}
 			<div
 				class="image-placement-editor__presets"
 				role="group"
@@ -352,10 +161,7 @@
 				<PillButton
 					pressed={activeFitMode === "contain"}
 					variant={activeFitMode === "contain" ? "primary" : "neutral"}
-					onclick={() => {
-						clearSuggestionFeedback();
-						selectFitMode("contain");
-					}}
+					onclick={() => applyCenteredPreset("contain")}
 				>
 					Full image
 				</PillButton>
@@ -363,10 +169,7 @@
 					pressed={activeFitMode === "cover"}
 					variant={activeFitMode === "cover" ? "primary" : "neutral"}
 					disabled={!previewGeometry.ready}
-					onclick={() => {
-						clearSuggestionFeedback();
-						selectFitMode("cover");
-					}}
+					onclick={() => applyCenteredPreset("cover")}
 				>
 					Fill card
 				</PillButton>
@@ -438,7 +241,10 @@
 				/>
 			</label>
 			{#if showRestoreDefault}
-				<RoundedActionButton variant="neutral" onclick={restoreDefault}>
+				<RoundedActionButton
+					variant="neutral"
+					onclick={() => applyCenteredPreset("contain")}
+				>
 					Restore default
 				</RoundedActionButton>
 			{/if}

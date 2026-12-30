@@ -4,7 +4,13 @@ import {
 	createOwnedTesseractWorker,
 	type OwnedTesseractWorker,
 } from "$lib/server/ocr/createOwnedTesseractWorker.server";
+import { getModelReaderApiKey } from "$lib/server/ocr/modelReaderConfiguration.server";
+import { readProductImagePlacementWithModel } from "$lib/server/ocr/productImageModelReader.server";
 import { createServerTesseractWorkerOptions } from "$lib/server/ocr/serverTesseractCache.server";
+import {
+	consumeRequestRateLimit,
+	type RequestRateLimitPolicy,
+} from "$lib/server/security/requestRateLimit.server";
 import {
 	createFullImagePlacement,
 	getImagePlacementGeometry,
@@ -19,6 +25,16 @@ import type {
 	SmartImagePlacementDocument,
 } from "$lib/utils/food/images/types";
 
+/**
+ * Paid placements a day for the whole app. At about a fiftieth of a cent a photo
+ * (two requests when the photo needs turning) this caps the cost near ten cents a day.
+ */
+export const MODEL_IMAGE_PLACEMENT_DAILY_POLICY: RequestRateLimitPolicy = {
+	scope: "product-image-placement:model:daily",
+	limit: 200,
+	windowSeconds: 24 * 60 * 60,
+};
+const MODEL_IMAGE_PLACEMENT_SUBJECT = "app:product-image-placement";
 const OCR_TARGET_IMAGE_DIMENSION = 1600;
 const REPRESENTATIVE_CARD_MEDIA_DIAMETER = 80;
 const QUARTER_TURN_RECOGNITION_ATTEMPTS: ImageRotationDegrees[] = [
@@ -78,7 +94,7 @@ const recognizeQuarterTurns = async ({
 	return documents;
 };
 
-export const suggestAutomaticFoodImagePlacement = async ({
+const placeImageWithTextRecognition = async ({
 	imageBytes,
 	productName,
 	brandName = "",
@@ -140,4 +156,77 @@ export const suggestAutomaticFoodImagePlacement = async ({
 	} finally {
 		await worker.terminate();
 	}
+};
+
+/** Fails closed: a paid request never runs when the daily ceiling cannot be counted. */
+const reserveModelImagePlacement = async () => {
+	try {
+		const result = await consumeRequestRateLimit({
+			policy: MODEL_IMAGE_PLACEMENT_DAILY_POLICY,
+			subject: MODEL_IMAGE_PLACEMENT_SUBJECT,
+		});
+		return result.allowed;
+	} catch {
+		console.warn("[product image placement] Daily ceiling unavailable", {
+			reason: "ceiling-unavailable",
+		});
+		return false;
+	}
+};
+
+export type AutomaticImagePlacementResult = {
+	/** Which reader decided; "none" when neither could run. */
+	reader: "model" | "text-recognition" | "none";
+	/** Null when the photo should stay as it arrived. */
+	placement: ImagePlacementValue | null;
+};
+
+/**
+ * Places a product photo by its printed name. The hosted model decides first; text
+ * recognition is only the stand-in for when the model cannot be reached or the
+ * daily ceiling is spent, and only where the caller can wait for it.
+ */
+export const placeProductImageAutomatically = async ({
+	imageBytes,
+	productName,
+	brandName = "",
+	textRecognitionStandIn,
+	timeoutMilliseconds,
+}: {
+	imageBytes: Uint8Array;
+	productName: string;
+	brandName?: string;
+	textRecognitionStandIn: boolean;
+	timeoutMilliseconds: number;
+}): Promise<AutomaticImagePlacementResult> => {
+	const apiKey = getModelReaderApiKey();
+	if (apiKey && (await reserveModelImagePlacement())) {
+		try {
+			const reading = await readProductImagePlacementWithModel({
+				apiKey,
+				imageBytes,
+				productName,
+				brandName,
+				signal: AbortSignal.timeout(timeoutMilliseconds),
+			});
+			return {
+				reader: "model",
+				placement: reading.status === "placed" ? reading.placement : null,
+			};
+		} catch (error) {
+			console.warn("[product image placement] Model placement unavailable", {
+				reason: "model-placement-failed",
+				errorType: error instanceof Error ? error.name : typeof error,
+			});
+		}
+	}
+	if (!textRecognitionStandIn) return { reader: "none", placement: null };
+	return {
+		reader: "text-recognition",
+		placement: await placeImageWithTextRecognition({
+			imageBytes,
+			productName,
+			brandName,
+		}),
+	};
 };

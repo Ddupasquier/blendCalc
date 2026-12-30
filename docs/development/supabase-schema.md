@@ -1862,6 +1862,14 @@ measure catalog as user-entered units.
 `20261020220000_community_image_placement.sql` adds account-only placement and bounded
 community review. It is additive and must be deployed before dependent app code.
 
+Since December 29, 2026 the app no longer calls `save_food_image_placement`,
+`read_food_image_placement_preferences`, `review_food_image_placement` or
+`get_food_image_placement_workspace`, and ignores the pending image count. These
+tables, the lock and anchor columns and those functions remain until a separate
+reviewed migration removes them. `publish_food_image_placement` stays the moderator save
+path behind the privileged crop PATCH, and the trigger's `placement_revision` is the
+optimistic lock that server placement writes against.
+
 The expansion preserves the deployed application's existing asset reads and service-role
 crop updates. New columns have safe defaults; the existing privileged summary gains an
 additional count without removing its previous fields. Verify the unchanged application
@@ -1904,8 +1912,9 @@ their result; no index, constraint or column default depends on them.
 
 Account/image foreign keys clean up their owned rows on deletion. Indexes cover
 owner/time quotas, active image proposals, reviewed-product eligibility, reverse image
-preferences and reviewer/history lookup. The reviewed thresholds, account-age rules,
-lock and rollback semantics live in [Moderation](moderation.md#community-image-placement).
+preferences and reviewer/history lookup. The retired consensus thresholds and
+account-age rules remain only in the migration; the current moderator save path is
+described in [Moderation](moderation.md#image-placement).
 
 ### `food_image_assets`
 
@@ -1949,16 +1958,19 @@ Notes:
   version 2.
 - Automatic API image metadata refreshes omit placement columns so they cannot overwrite
   a user- or moderator-selected position.
-- New uploads may carry a high-confidence on-device OCR placement proposal through
-  private submission evidence. Existing-image backfills update only active front-image
-  rows whose placement remains the untouched default, including legacy centered source
-  imports that were never approved or adjusted; manual, moderator-approved, and
-  previously accepted smart placements remain unchanged. When OCR is ambiguous, an
-  untouched legacy import may move only to the version 2 full-image default.
-- `placement_method = automatic-ocr` distinguishes a confident automated backfill from
-  a suggestion accepted during upload or moderation. It retains algorithm version and
-  confidence while leaving `placement_suggestion_accepted_at` null because no person
-  accepted that draft individually.
+- A front photo sent with a catalog submission carries the server's automatic placement
+  as its proposed crop for moderator review. Server placement of stored photos updates
+  only active, unapproved Open Food Facts front-image rows with `crop_source = 'auto'`
+  whose `placement_revision` still matches the value read, and only while they show the
+  arrival placement or an `automatic-ocr` placement from text recognition or an older
+  model version. Manual, moderator-approved and previously accepted smart placements
+  remain unchanged.
+- `placement_method = automatic-ocr` distinguishes a confident automated placement from
+  a suggestion accepted during upload or moderation. `placement_suggestion_version`
+  names the reader (`product-name-model-v1` for the hosted model, a `tesseract-` version
+  for text recognition) and `placement_suggestion_confidence` its 0–100 confidence, while
+  `placement_suggestion_accepted_at` stays null because no person accepted that draft
+  individually.
 - Community images stay private until a moderator approves them. Approval writes a
   `community-reviewed` image row with `moderator-reviewed` confidence and approval
   metadata.

@@ -45,8 +45,10 @@
 				Searches, barcodes and images you submit are processed to find or review
 				food information. When you ask BlendCalc to read a nutrition label
 				photo, the cropped photo is processed on our servers and can be sent to
-				an AI service that reads the values. Include only the food label or
-				product you want reviewed.
+				an AI service that reads the values. A front package photo you send with
+				a product is also sent, with the product's name and brand, to an AI
+				service that chooses how the photo is framed on food cards. Include only
+				the food label or product you want reviewed.
 			</li>
 			<li>
 				Technical information, including network addresses, request logs,
@@ -63,8 +65,10 @@
 			Resend delivers application email. Google sign-in and Cloudflare's sign-in
 			protection process information when you use those features. Anthropic
 			provides the AI model that reads a nutrition label photo when you use that
-			feature; it receives the cropped photo, not your name or account details,
-			and we delete our temporary copy after the label is read. These services
+			feature and frames a front package photo you send with a product. It
+			receives the cropped label photo, or a resized copy of the front photo
+			with the product's name and brand, never your name or account details, and
+			we delete our temporary label copy after the label is read. These services
 			may receive technical information as part of handling requests.
 		</p>
 		<p>

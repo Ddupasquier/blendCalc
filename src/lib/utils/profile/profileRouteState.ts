@@ -11,7 +11,6 @@ export const PROFILE_SETTINGS_ROUTES = {
 	privilegedProductSubmissions: "privileged-tools/product-submissions",
 	privilegedFoodWarningReports: "privileged-tools/food-warning-reports",
 	privilegedProfileImages: "privileged-tools/profile-images",
-	privilegedImagePlacement: "privileged-tools/image-placement",
 	privilegedAccountAccess: "privileged-tools/account-access",
 	privilegedCatalogReviewWork: "privileged-tools/catalog-review-work",
 	privilegedDataOperations: "privileged-tools/data-operations",
@@ -39,7 +38,6 @@ const PROFILE_SETTINGS_ROUTE_TITLES: Record<ProfileSettingsRoute, string> = {
 	[PROFILE_SETTINGS_ROUTES.privilegedFoodWarningReports]:
 		"Food warning reports",
 	[PROFILE_SETTINGS_ROUTES.privilegedProfileImages]: "Profile images",
-	[PROFILE_SETTINGS_ROUTES.privilegedImagePlacement]: "Food image placement",
 	[PROFILE_SETTINGS_ROUTES.privilegedAccountAccess]: "Account access",
 	[PROFILE_SETTINGS_ROUTES.privilegedCatalogReviewWork]: "Catalog review work",
 	[PROFILE_SETTINGS_ROUTES.privilegedDataOperations]: "Data operations",

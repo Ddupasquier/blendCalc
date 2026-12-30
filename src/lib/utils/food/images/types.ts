@@ -79,8 +79,3 @@ export type SmartImagePlacementSuggestion = {
 	productTokenOverlap: number;
 	brandTokenOverlap: number;
 };
-
-export type SmartImagePlacementProgress = {
-	status: string;
-	progress: number;
-};

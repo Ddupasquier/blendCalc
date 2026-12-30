@@ -91,10 +91,13 @@ or another reviewed fix, then rerun the dependency and plugin/build checks.
 The development tooling also has parent-scoped npm overrides for
 [glob cancellation](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4),
 [bounded ignore-pattern expansion](https://github.com/advisories/GHSA-qxr8-q827-836c),
-[minimatch pattern amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249)
-and [literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4).
-NFT 1.10.2 and rimraf 6.1.3 resolve glob 14.0.7 with minimatch 11.0.10; ESLint 10.9.0,
-config-array 0.23.5 and typescript-estree 8.67.0 resolve minimatch 11.0.10 directly.
+[minimatch pattern amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249),
+[literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4)
+and [mergeRows recomputation](https://github.com/advisories/GHSA-p9q2-3w37-w9wr).
+NFT 1.10.2 and rimraf 6.1.3 resolve glob 14.0.7 with minimatch 11.0.31; ESLint 10.9.0,
+config-array 0.23.5 and typescript-estree 8.67.0 resolve the same minimatch 11.0.31.
+npm treats the scoped pin on the shared glob copy as its range, so every minimatch pin
+names the release that copy resolves to and the lockfile keeps one minimatch.
 The parent/framework versions and Node 24 floor stay unchanged. These major-version
 repairs change matching internals and some edge semantics; their asset/ignore,
 filesystem cleanup, lint-discovery and bounded cancellation checks belong in the
@@ -102,8 +105,10 @@ existing dependency supply-chain tests. They introduce no install-hook approval 
 audit exception. Retire each override when its maintained parent accepts the fixed
 major, then rerun those checks, the compiler/lint/build and current audits.
 
-Capacitor CLI 8.4.3 and NFT's node-pre-gyp 2.0.3 have separate, exact tar 8.0.5
-overrides for the current [archive security fixes](https://github.com/advisories/GHSA-7c32-79xj-j3jp).
+Capacitor CLI 8.4.3 and NFT's node-pre-gyp 2.0.3 have separate, exact tar 8.2.2
+overrides, resolved to one shared copy, for the current
+[archive security fixes](https://github.com/advisories/GHSA-7c32-79xj-j3jp) through the
+[Windows symbolic-link extraction fix](https://github.com/advisories/GHSA-h4px-73qx-fmc4).
 Node 24 satisfies tar 8's Node 22 minimum. This is a scoped consumer qualification:
 Capacitor awaits file-based template extraction; NFT uses node-pre-gyp's binary-path,
 versioning and N-API helpers. The supply-chain tests extract the bundled native project
@@ -514,10 +519,12 @@ Vercel-owned operations. Configure each value in the narrowest required environm
 - Nutrition-label OCR uses Vercel's request-scoped `waitUntil` background boundary so
   the job route returns without waiting for recognition. Local development schedules
   the same durable job processor asynchronously in the local Node process. The optional
-  server-only `ANTHROPIC_API_KEY` turns on the hosted label reader in a deployment;
-  without it label reading uses text recognition and needs no secret. Preview and
-  local test stacks leave it unset. Do not add a top-level Vercel `api/` function for
-  this work because that deployment shape shadows parameterized SvelteKit API routes.
+  server-only `ANTHROPIC_API_KEY` turns on the hosted label reader and hosted photo
+  placement in a deployment; without it label reading and newly stored provider photos
+  use text recognition, uploaded photos keep the framing they arrived with, and nothing
+  needs a secret. Preview and local test stacks leave it unset. Do not add a top-level
+  Vercel `api/` function for this work because that deployment shape shadows
+  parameterized SvelteKit API routes.
 - Pulls into `.env.vercel.*.local` are snapshots for local verification, not a mechanism
   for changing Vercel.
 - Vercel does not return the values of variables stored as Secret. Its pull command
@@ -552,6 +559,10 @@ The daily `/api/internal/nutrition-label-ocr/cleanup` cron uses the existing
 `CRON_SECRET` and removes expired temporary OCR objects and job rows. Background
 recognition starts only from the authenticated job-creation route and receives only the
 server-owned job identifier.
+
+The daily `/api/internal/food-images/placement` cron uses the same `CRON_SECRET` and
+places up to 30 catalog photos that nobody placed or approved. Without
+`ANTHROPIC_API_KEY` it makes no hosted-model call and changes nothing.
 
 ## Supabase Edge Functions
 

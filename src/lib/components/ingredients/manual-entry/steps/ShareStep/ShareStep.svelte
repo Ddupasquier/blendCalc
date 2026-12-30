@@ -21,8 +21,6 @@
 
 	let {
 		normalizedName,
-		brandOwner,
-		activeCategory,
 		validationItems,
 		barcodeMessage,
 		barcodeSafetyAlerts,
@@ -41,7 +39,6 @@
 		frontPhoto,
 		nutritionPhoto,
 		barcodePhoto,
-		imagePlacement,
 		usesNonstandardNutritionDisclosure,
 		saveDestination,
 		destinationAction,
@@ -64,8 +61,6 @@
 		onSubmitBarcodeCorrection,
 		onFrontPhotoChange,
 		onFrontPhotoPreviewChange,
-		onImagePlacementChange,
-		onImagePlacementGeometryChange,
 		onNutritionPhotoChange,
 		onBarcodePhotoChange,
 		onSaveDestinationChange,
@@ -320,10 +315,6 @@
 				<ProductImageEvidenceInput
 					trustedImage={trustedProductImage}
 					{frontPhoto}
-					placement={imagePlacement}
-					foodName={normalizedName || "Unnamed ingredient"}
-					brandName={brandOwner}
-					category={activeCategory}
 					required={requiresFrontEvidence}
 					requireFreshPhoto={catalogSubmissionOnly && requiresFrontEvidence}
 					uploadStatus={getEvidencePhotoStatus(
@@ -334,8 +325,6 @@
 					uploadProgress={evidenceUploadProgress}
 					{onFrontPhotoChange}
 					onPreviewUrlChange={onFrontPhotoPreviewChange}
-					onPlacementChange={onImagePlacementChange}
-					onGeometryChange={onImagePlacementGeometryChange}
 				/>
 			{/if}
 			{#if requiresNutritionEvidence || nutritionPhoto}
@@ -382,10 +371,6 @@
 			<ProductImageEvidenceInput
 				trustedImage={trustedProductImage}
 				{frontPhoto}
-				placement={imagePlacement}
-				foodName={normalizedName || "Unnamed ingredient"}
-				brandName={brandOwner}
-				category={activeCategory}
 				uploadStatus={getEvidencePhotoStatus(
 					"front",
 					Boolean(frontPhoto),
@@ -393,12 +378,10 @@
 				)}
 				uploadProgress={evidenceUploadProgress}
 				description={trustedProductImageUrl
-					? "Adjust the trusted product image for ingredient cards, or replace it only when the package image has changed."
+					? "Replace the trusted product image only when the package image has changed."
 					: "No trusted DB/API product image was found for this barcode. You can add a front package photo now; it stays private until a moderator approves it."}
 				{onFrontPhotoChange}
 				onPreviewUrlChange={onFrontPhotoPreviewChange}
-				onPlacementChange={onImagePlacementChange}
-				onGeometryChange={onImagePlacementGeometryChange}
 			/>
 		</section>
 	{/if}

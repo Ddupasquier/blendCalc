@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	createWorker: vi.fn(),
-	getNutritionLabelModelReaderApiKey: vi.fn(),
+	getModelReaderApiKey: vi.fn(),
 	getSupabaseAdminClient: vi.fn(),
 	parseNutritionLabelText: vi.fn(),
 	prepareNutritionLabelImageForRecognition: vi.fn(),
@@ -22,13 +22,9 @@ vi.mock("$lib/server/ocr/nutritionLabelImagePreparation.server", () => ({
 		mocks.prepareNutritionLabelImageForRecognition,
 }));
 
-vi.mock(
-	"$lib/server/ocr/nutritionLabelModelReaderConfiguration.server",
-	() => ({
-		getNutritionLabelModelReaderApiKey:
-			mocks.getNutritionLabelModelReaderApiKey,
-	}),
-);
+vi.mock("$lib/server/ocr/modelReaderConfiguration.server", () => ({
+	getModelReaderApiKey: mocks.getModelReaderApiKey,
+}));
 
 vi.mock("$lib/server/ocr/nutritionLabelModelReader.server", () => ({
 	readNutritionLabelWithModel: mocks.readNutritionLabelWithModel,
@@ -83,7 +79,7 @@ describe("nutrition label OCR background processor", () => {
 				})),
 			},
 		});
-		mocks.getNutritionLabelModelReaderApiKey.mockReturnValue(null);
+		mocks.getModelReaderApiKey.mockReturnValue(null);
 		mocks.readNutritionLabelOcrMappings.mockResolvedValue([
 			{
 				alias: "calories",
@@ -169,7 +165,7 @@ describe("nutrition label OCR background processor", () => {
 	});
 
 	it("reads with the hosted model first when a key is configured", async () => {
-		mocks.getNutritionLabelModelReaderApiKey.mockReturnValue("configured");
+		mocks.getModelReaderApiKey.mockReturnValue("configured");
 		mocks.readNutritionLabelWithModel.mockResolvedValue({
 			candidates: [
 				{
@@ -214,7 +210,7 @@ describe("nutrition label OCR background processor", () => {
 
 	it("falls back to text recognition when the hosted model fails", async () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-		mocks.getNutritionLabelModelReaderApiKey.mockReturnValue("configured");
+		mocks.getModelReaderApiKey.mockReturnValue("configured");
 		mocks.readNutritionLabelWithModel.mockRejectedValue(
 			new Error("service unavailable with private detail"),
 		);

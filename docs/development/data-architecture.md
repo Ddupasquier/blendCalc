@@ -26,13 +26,11 @@ implementation lives in `src/lib/server/profile/accountDataExport.server.ts`.
 
 ## Image Placement Maintenance
 
-Account-owned food-image placement is resolved only after shared asset selection.
-Authenticated image hydration uses `read_food_image_placement_preferences`; its
-`auth.uid()` boundary prevents a service read from selecting another user's overrides.
-Personal geometry, shared geometry and revision remain separate in the internal food
-model. Optional suggestions and moderator decisions use the server-owned workflow in
-[Moderation](moderation.md#community-image-placement), without changing public API
-image serialization or original image bytes. Card/editor fallback movement belongs to
+Every account sees the shared placement stored on the photo's asset row; image hydration
+reads no account-owned placement. The server places photos nobody placed or approved,
+and moderators publish hand placements through the workflow in
+[Moderation](moderation.md#image-placement), without changing public API image
+serialization or original image bytes. Card/editor fallback movement belongs to
 local `CardImagePlacementValue` state, separate from durable `ImagePlacementValue`.
 Hydrated food snapshots, moderation DTOs and crop request payloads contain only durable
 placement fields. A measured centered draft is converted to those existing coordinates
@@ -969,12 +967,19 @@ live outside the public schema so database helpers do not silently expand the Da
   deadline; termination releases pending work and nested threads. Nutrition jobs
   retain their serial queue and 20-second warm reuse window. Engine chatter stays
   private; callers retain their existing safe failure and manual-entry fallback.
-- `src/lib/utils/food/ocr/ocrWorkerCoordinator.client.ts`: owns the browser photo
-  reader behind `Place automatically`. One Tesseract worker runs at a time and is
-  released after a short idle period. Its worker script, engine and English data are
-  bundled assets served by BlendCalc, never fetched from a public CDN; a browser
-  without WebAssembly SIMD gets the baseline engine. Automatic placement reads a
-  newly chosen photo from its prepared preview, never from a `blob:` address.
+- `src/lib/server/products/automaticFoodImagePlacement.server.ts`: chooses a photo's
+  automatic placement. It asks the hosted model first, within the shared daily ceiling,
+  and only a caller that allows it falls back to server text recognition. A model
+  failure returns no placement, so a submission never fails because its photo could
+  not be placed; placing a stored photo catches every failure and leaves the photo as
+  it was.
+- `src/lib/server/ocr/productImageModelReader.server.ts`: the one hosted-model request
+  for photo placement. It re-encodes the photo to a bounded JPEG, sends it with the
+  product name and brand only, and takes a second look at a turned photo; an incomplete
+  or untrusted answer is discarded.
+- `src/lib/server/products/catalogImagePlacementPass.server.ts`: the daily catalog pass
+  behind `/api/internal/food-images/placement`, bounded by photo count, concurrency and
+  a start deadline inside the route's minute.
 - `src/routes/**/+page.server.ts`: route authentication handoff and thin load wiring.
 - `src/lib/server/moderation`: shared moderator role enforcement and bounded privileged
   read repositories. Catalog health uses the caller's authenticated client so the RPC

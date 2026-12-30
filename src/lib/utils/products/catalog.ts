@@ -1,7 +1,5 @@
 import type { FoodItem } from "$lib/utils/food/types";
 import type { BarcodeProductDraft } from "$lib/utils/barcode/productLookup";
-import type { ImagePlacementValue } from "$lib/utils/food/images/types";
-import { getStoredImagePlacement } from "$lib/utils/food/images/imagePlacement";
 import {
 	prepareCatalogIntakeAttempt,
 	settleCatalogIntakeAttempt,
@@ -27,7 +25,6 @@ export type SharedProductEvidence = {
 	frontPhoto?: File | null;
 	nutritionPhoto?: File | null;
 	barcodePhoto?: File | null;
-	frontImageCrop?: ImagePlacementValue | null;
 };
 
 export type SharedProductEvidenceRole = "front" | "nutrition" | "barcode";
@@ -203,12 +200,6 @@ export const submitSharedProduct = async (
 	formData.set("submissionIntent", context.intent ?? "catalog_share");
 	if (preparedEvidence.frontPhoto)
 		formData.set("frontPhoto", preparedEvidence.frontPhoto);
-	if (preparedEvidence.frontImageCrop) {
-		formData.set(
-			"frontImageCrop",
-			JSON.stringify(getStoredImagePlacement(preparedEvidence.frontImageCrop)),
-		);
-	}
 	if (preparedEvidence.nutritionPhoto) {
 		formData.set("nutritionPhoto", preparedEvidence.nutritionPhoto);
 	}

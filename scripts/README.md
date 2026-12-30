@@ -112,7 +112,7 @@ documentation browser runner. Use the npm family command instead of adding alias
 | `audits/food-sources/`      | Provider coverage, quality, request-cost, and contribution checks       |
 | `audits/security/`          | Hosted infrastructure and Auth checks                                   |
 | `backfills/catalog/`        | Idempotent catalog and saved-source enrichment                          |
-| `backfills/images/`         | Image discovery, metadata repair, and automatic placement               |
+| `backfills/images/`         | Image discovery and metadata repair                                     |
 | `generators/api/`           | Documentation-only external provider references                         |
 | `generators/documentation/` | Public Markdown-to-site build with link and anchor validation           |
 | `imports/nutrition/`        | Licensed national nutrition dataset imports                             |

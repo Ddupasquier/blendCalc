@@ -2015,7 +2015,7 @@ test("nutrition details preserve the complete source-backed food record", async 
 		await expectAllDisclosuresClosed(gochuDetails);
 		await expect(
 			gochuDetails.getByText("Adjust card image placement"),
-		).toBeVisible();
+		).toHaveCount(0);
 		await expect(
 			gochuDetails.locator("summary").filter({ hasText: "Food passport" }),
 		).toContainText(/Verified|Shared record/);

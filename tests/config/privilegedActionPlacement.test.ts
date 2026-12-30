@@ -28,13 +28,6 @@ describe("privileged action crown placement", () => {
 		);
 
 		expect(imagePanel).not.toContain("PrivilegedActionBadge");
-		expect(imagePanel).not.toContain("PrivilegedActionGroup");
-		const moderatorEditor = read(
-			"src/lib/components/moderation/ImagePlacementReviewEditor/ImagePlacementReviewEditor.svelte",
-		);
-		expect(moderatorEditor).toContain(
-			'<PrivilegedActionGroup title="Shared image adjustment" showHeader={false}>',
-		);
 		expect(actionSheet).not.toContain("PrivilegedActionGroup");
 		expect(actionSheet).not.toContain("privileged");
 	});

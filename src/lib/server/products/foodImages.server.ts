@@ -19,12 +19,42 @@ import {
 	PRODUCT_EVIDENCE_BUCKET,
 	PRODUCT_EVIDENCE_MAX_BYTES,
 } from "./productEvidence.server";
-import { suggestAutomaticFoodImagePlacement } from "./automaticFoodImagePlacement.server";
+import { placeProductImageAutomatically } from "./automaticFoodImagePlacement.server";
+import { MODEL_IMAGE_PLACEMENT_VERSION } from "$lib/utils/food/images/modelImagePlacement";
 
 const PUBLIC_FOOD_IMAGE_BUCKET = "food-image-assets";
 const PUBLIC_FOOD_IMAGE_MAX_DIMENSION = 4096;
 const AUTOMATIC_PLACEMENT_MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const AUTOMATIC_PLACEMENT_TIMEOUT_MILLISECONDS = 20_000;
+/** Covers the model's one or two looks; the text recognition stand-in has no deadline. */
+const MODEL_PLACEMENT_TIMEOUT_MILLISECONDS = 45_000;
+const FOOD_IMAGE_PLACEMENT_STATE_COLUMNS =
+	"source,source_reference,image_role,image_url,status,barcode,shared_product_id,crop_x,crop_y,crop_zoom,rotation_degrees,fit_mode,placement_version,placement_method,placement_suggestion_version,placement_revision,crop_source,approved_by,approved_at";
+
+type FoodImageAssetRow =
+	Database["public"]["Tables"]["food_image_assets"]["Row"];
+export type FoodImagePlacementState = Pick<
+	FoodImageAssetRow,
+	| "source"
+	| "source_reference"
+	| "image_role"
+	| "image_url"
+	| "status"
+	| "barcode"
+	| "shared_product_id"
+	| "crop_x"
+	| "crop_y"
+	| "crop_zoom"
+	| "rotation_degrees"
+	| "fit_mode"
+	| "placement_version"
+	| "placement_method"
+	| "placement_suggestion_version"
+	| "placement_revision"
+	| "crop_source"
+	| "approved_by"
+	| "approved_at"
+>;
 
 export type FoodImagePlacementValues = Partial<ImagePlacementValue> & {
 	cropSource?: FoodImageAsset["cropSource"] | null;
@@ -102,67 +132,114 @@ const fetchAutomaticPlacementImage = async (imageUrl: string) => {
 	return imageBytes;
 };
 
-const isUntouchedAutomaticPlacementCandidate = (image: FoodImageAsset) => {
-	const placement = constrainCardImagePlacement(image);
-	return (
-		image.source === "open-food-facts" &&
-		image.role === "front" &&
-		Boolean(image.sourceReference) &&
-		!image.approvedBy &&
-		placement.placementMethod === "default" &&
-		placement.placementVersion === 2 &&
-		placement.fitMode === "contain" &&
-		placement.cropX === 50 &&
-		placement.cropY === 50 &&
-		placement.cropZoom === 1 &&
-		placement.rotationDegrees === 0
-	);
-};
+/** Nobody placed or approved the photo, so the server may choose how it is shown. */
+const isServerPlacementCandidate = (row: FoodImagePlacementState) =>
+	row.source === "open-food-facts" &&
+	row.image_role === "front" &&
+	Boolean(row.source_reference) &&
+	row.status === "active" &&
+	row.crop_source === "auto" &&
+	!row.approved_by &&
+	!row.approved_at;
 
-const automaticallyPlacePersistedFoodImage = async ({
-	image,
+/** The placement every Open Food Facts photo arrives with. */
+const hasArrivalPlacement = (row: FoodImagePlacementState) =>
+	row.placement_method === "default" &&
+	Number(row.placement_version) === 2 &&
+	row.fit_mode === "contain" &&
+	Number(row.crop_x) === 50 &&
+	Number(row.crop_y) === 50 &&
+	Number(row.crop_zoom) === 1 &&
+	Number(row.rotation_degrees) === 0;
+
+/**
+ * Also true for placements text recognition chose, or an older model version, so a
+ * later pass can let the current model decide.
+ */
+export const canReplaceFoodImagePlacement = (row: FoodImagePlacementState) =>
+	isServerPlacementCandidate(row) &&
+	(hasArrivalPlacement(row) ||
+		(row.placement_method === "automatic-ocr" &&
+			row.placement_suggestion_version !== MODEL_IMAGE_PLACEMENT_VERSION));
+
+export type StoredFoodImagePlacementOutcome =
+	| "placed-by-model"
+	| "placed-by-text-recognition"
+	| "left-as-is"
+	| "reader-unavailable"
+	| "changed-meanwhile"
+	| "failed";
+
+/**
+ * Places a stored photo and writes the result only when nobody changed or approved
+ * it meanwhile: the trigger raises `placement_revision` on every placement change.
+ */
+export const placeStoredFoodImage = async ({
+	row,
 	productName,
 	brandName,
+	textRecognitionStandIn,
 }: {
-	image: FoodImageAsset;
+	row: FoodImagePlacementState;
 	productName: string;
 	brandName?: string;
-}) => {
+	textRecognitionStandIn: boolean;
+}): Promise<StoredFoodImagePlacementOutcome> => {
 	try {
-		const imageBytes = await fetchAutomaticPlacementImage(image.imageUrl);
-		const placement = await suggestAutomaticFoodImagePlacement({
+		const imageBytes = await fetchAutomaticPlacementImage(row.image_url);
+		const { reader, placement } = await placeProductImageAutomatically({
 			imageBytes,
 			productName,
 			brandName,
+			textRecognitionStandIn,
+			timeoutMilliseconds: MODEL_PLACEMENT_TIMEOUT_MILLISECONDS,
 		});
-		if (!placement || !image.sourceReference) return;
-		const payload = normalizePlacement({
-			...placement,
-			cropSource: "auto",
-		});
-		const { error } = await getSupabaseAdminClient()
+		if (!placement)
+			return reader === "none" ? "reader-unavailable" : "left-as-is";
+		const { data, error } = await getSupabaseAdminClient()
 			.from("food_image_assets")
-			.update(payload)
-			.eq("source", image.source)
-			.eq("source_reference", image.sourceReference)
-			.eq("image_role", image.role)
+			.update(normalizePlacement({ ...placement, cropSource: "auto" }))
+			.eq("source", row.source)
+			.eq("source_reference", row.source_reference ?? "")
+			.eq("image_role", row.image_role)
 			.eq("status", "active")
-			.eq("placement_method", "default")
-			.eq("placement_version", 2)
-			.eq("fit_mode", "contain")
-			.eq("crop_x", 50)
-			.eq("crop_y", 50)
-			.eq("crop_zoom", 1)
-			.eq("rotation_degrees", 0)
+			.eq("placement_revision", row.placement_revision)
 			.eq("crop_source", "auto")
-			.is("approved_by", null);
+			.is("approved_by", null)
+			.is("approved_at", null)
+			.select("source_reference");
 		if (error) throw error;
+		if (!data?.length) return "changed-meanwhile";
+		return reader === "model"
+			? "placed-by-model"
+			: "placed-by-text-recognition";
 	} catch (error) {
-		console.warn(
-			"Automatic product-image placement could not be completed.",
-			error instanceof Error ? error.message : error,
-		);
+		console.warn("[product image placement] Placement could not be completed", {
+			reason: "placement-failed",
+			errorType: error instanceof Error ? error.name : typeof error,
+		});
+		return "failed";
 	}
+};
+
+/** Newest first: photos the server may still place, for the daily catalog pass. */
+export const listReplaceableFoodImagePlacements = async (limit: number) => {
+	const { data, error } = await getSupabaseAdminClient()
+		.from("food_image_assets")
+		.select(FOOD_IMAGE_PLACEMENT_STATE_COLUMNS)
+		.eq("source", "open-food-facts")
+		.eq("image_role", "front")
+		.eq("status", "active")
+		.eq("crop_source", "auto")
+		.is("approved_by", null)
+		.is("approved_at", null)
+		.or(
+			`placement_method.eq.default,and(placement_method.eq.automatic-ocr,placement_suggestion_version.neq.${MODEL_IMAGE_PLACEMENT_VERSION})`,
+		)
+		.order("fetched_at", { ascending: false })
+		.limit(limit);
+	if (error) throw error;
+	return (data ?? []).filter(canReplaceFoodImagePlacement);
 };
 
 export const persistFoodImageAsset = async ({
@@ -204,18 +281,27 @@ export const persistFoodImageAsset = async ({
 		fetched_at: image.fetchedAt ?? new Date().toISOString(),
 	};
 
-	const { error } = await admin.from("food_image_assets").upsert(payload, {
-		onConflict: "source,source_reference,image_role",
-	});
+	const { data: storedImage, error } = await admin
+		.from("food_image_assets")
+		.upsert(payload, {
+			onConflict: "source,source_reference,image_role",
+		})
+		.select(FOOD_IMAGE_PLACEMENT_STATE_COLUMNS)
+		.single();
 
 	if (error) throw error;
 
-	if (productName?.trim() && isUntouchedAutomaticPlacementCandidate(image)) {
+	if (
+		productName?.trim() &&
+		isServerPlacementCandidate(storedImage) &&
+		hasArrivalPlacement(storedImage)
+	) {
 		void completeServerBackgroundTask(
-			automaticallyPlacePersistedFoodImage({
-				image,
+			placeStoredFoodImage({
+				row: storedImage,
 				productName: productName.trim(),
 				brandName: brandName?.trim(),
+				textRecognitionStandIn: true,
 			}),
 		);
 	}
@@ -372,7 +458,7 @@ export const updateFoodImageAssetPlacement = async ({
 	const { data, error } = await client
 		.from("food_image_assets")
 		.select(
-			"id, placement_revision, community_placement_locked, source, source_reference, image_role, image_url, thumbnail_url, storage_path, license_name, license_url, attribution_text, confidence, canonical_status, canonical_selection_method, canonical_selected_at, crop_x, crop_y, crop_zoom, rotation_degrees, fit_mode, placement_version, crop_source, placement_method, placement_suggestion_version, placement_suggestion_confidence, placement_suggestion_accepted_at, approved_by, approved_at, fetched_at",
+			"id, placement_revision, source, source_reference, image_role, image_url, thumbnail_url, storage_path, license_name, license_url, attribution_text, confidence, canonical_status, canonical_selection_method, canonical_selected_at, crop_x, crop_y, crop_zoom, rotation_degrees, fit_mode, placement_version, crop_source, placement_method, placement_suggestion_version, placement_suggestion_confidence, placement_suggestion_accepted_at, approved_by, approved_at, fetched_at",
 		)
 		.eq("id", target.data.id)
 		.maybeSingle();
@@ -382,7 +468,6 @@ export const updateFoodImageAssetPlacement = async ({
 	return {
 		assetId: data.id,
 		placementRevision: data.placement_revision,
-		communityPlacementLocked: data.community_placement_locked,
 		source: data.source as FoodImageAsset["source"],
 		sourceReference: data.source_reference ?? undefined,
 		role: data.image_role as FoodImageAsset["role"],

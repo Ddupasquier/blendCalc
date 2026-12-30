@@ -23,7 +23,6 @@ export type CatalogDataOperationSubject = {
 };
 
 export type PrivilegedReviewSummary = {
-	pendingImagePlacementReviews?: number | null;
 	pendingProductSubmissions: number | null;
 	pendingCatalogReviewItems: number | null;
 	pendingFoodWarningReports: number | null;

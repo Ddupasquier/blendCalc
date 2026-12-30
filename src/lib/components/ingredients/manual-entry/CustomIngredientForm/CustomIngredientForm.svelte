@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick, untrack } from "svelte";
-	import { EMPTY_IMAGE_PLACEMENT_GEOMETRY } from "$lib/utils/food/images/imagePlacement";
+	import { getCardImagePlacement } from "$lib/utils/food/images/imagePlacement";
 	import {
 		SERVING_MEASURE_OPTIONS,
 		type ServingMeasureUnit,
@@ -98,15 +98,7 @@
 		value: option.value,
 		label: option.label,
 	}));
-	let imagePlacementGeometry = $state({ ...EMPTY_IMAGE_PLACEMENT_GEOMETRY });
-	let measuredImageSource: File | string | null = null;
 	const form = createManualEntryFormState();
-	$effect(() => {
-		const nextSource = form.data.frontPhoto ?? form.data.image?.imageUrl ?? "";
-		if (nextSource === measuredImageSource) return;
-		measuredImageSource = nextSource;
-		imagePlacementGeometry = { ...EMPTY_IMAGE_PLACEMENT_GEOMETRY };
-	});
 	const referenceData = createManualEntryReferenceDataController();
 
 	let manualBodyElement: HTMLFieldSetElement | null = null;
@@ -255,7 +247,6 @@
 		outcome,
 		onReset: resetForm,
 		getCatalogSubmissionOnly: () => catalogSubmissionOnly,
-		getImagePlacementGeometry: () => imagePlacementGeometry,
 		getCatalogCorrectionEvidenceRoles: () => catalogCorrectionEvidenceRoles,
 		getDestinationAction: () => destinationAction,
 		getTemporaryUse: () => Boolean(onUseFood),
@@ -862,7 +853,10 @@
 					imageUrl:
 						sharedPhotoPreviewUrl ||
 						pickFoodFullImageUrl(barcode.trustedProductImage),
-					placement: form.data.imagePlacement,
+					// A new photo shows whole until the server places it on arrival.
+					placement: getCardImagePlacement(
+						sharedPhotoPreviewUrl ? null : barcode.trustedProductImage,
+					),
 					photoPendingReview: Boolean(sharedPhotoPreviewUrl),
 					canAddPhoto:
 						form.data.shareWithCatalog &&
@@ -875,8 +869,6 @@
 
 	const shareStep = $derived<ShareStepProps>({
 		normalizedName: validation.normalizedName,
-		brandOwner: form.data.brandOwner,
-		activeCategory: form.data.category,
 		// Nutrient problems show beside the nutrient fields; the rest show here.
 		validationItems: validation.getAttemptedValidationItems(
 			validation.validationItems.filter((item) => item.step !== "macros"),
@@ -898,7 +890,6 @@
 		frontPhoto: form.data.frontPhoto,
 		nutritionPhoto: form.data.nutritionPhoto,
 		barcodePhoto: form.data.barcodePhoto,
-		imagePlacement: form.data.imagePlacement,
 		usesNonstandardNutritionDisclosure:
 			!validation.disclosurePolicy.requiresStandardNutrition,
 		saveDestination: outcome.state.saveDestination,
@@ -933,12 +924,6 @@
 		},
 		onFrontPhotoPreviewChange: (url) => {
 			frontPhotoPreviewUrl = url;
-		},
-		onImagePlacementChange: (value) => {
-			form.data.imagePlacement = value;
-		},
-		onImagePlacementGeometryChange: (geometry) => {
-			imagePlacementGeometry = geometry;
 		},
 		onNutritionPhotoChange: (file) => {
 			form.data.nutritionPhoto = file;

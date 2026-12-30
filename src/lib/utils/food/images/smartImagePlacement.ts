@@ -163,6 +163,17 @@ const getTokenOverlap = (candidate: string[], expected: string[]) => {
 	);
 };
 
+/** Share of the product and brand words found in `text`, allowing small misreadings. */
+export const measureProductNameOverlap = ({
+	text,
+	productName,
+	brandName = "",
+}: {
+	text: string;
+	productName: string;
+	brandName?: string;
+}) => getTokenOverlap(tokenize(text), tokenize(`${productName} ${brandName}`));
+
 const scoreCandidate = ({
 	region,
 	document,

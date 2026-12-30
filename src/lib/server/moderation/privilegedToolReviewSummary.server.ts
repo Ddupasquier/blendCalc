@@ -214,10 +214,17 @@ export const readPrivilegedToolReviewSummary = async (
 	const pendingCatalogDataOperations =
 		counts.pendingCatalogDataOperations - removedSubjectCount;
 
+	// The retired photo suggestion queue is still counted by the database until its
+	// tables are dropped; nobody can act on it, so it stays out of the total.
+	const { pendingImagePlacementReviews, ...visibleCounts } = counts;
+
 	return {
-		...counts,
+		...visibleCounts,
 		pendingCatalogDataOperations,
-		totalActionableItems: counts.totalActionableItems - removedSubjectCount,
+		totalActionableItems:
+			counts.totalActionableItems -
+			removedSubjectCount -
+			pendingImagePlacementReviews,
 		catalogDataOperationSubjects,
 		catalogDataOperationSubjectsTruncated:
 			record.catalogDataOperationSubjectsTruncated,
@@ -228,7 +235,6 @@ export const readPrivilegedToolReviewSummary = async (
 
 export const getUnavailablePrivilegedToolReviewSummary =
 	(): PrivilegedReviewSummary => ({
-		pendingImagePlacementReviews: null,
 		pendingProductSubmissions: null,
 		pendingCatalogReviewItems: null,
 		pendingFoodWarningReports: null,
@@ -244,7 +250,6 @@ export const getUnavailablePrivilegedToolReviewSummary =
 
 export const getIdentityVerificationRequiredPrivilegedToolReviewSummary =
 	(): PrivilegedReviewSummary => ({
-		pendingImagePlacementReviews: null,
 		pendingProductSubmissions: null,
 		pendingCatalogReviewItems: null,
 		pendingFoodWarningReports: null,

@@ -38,7 +38,6 @@ const photos = {
 	frontPhoto: null,
 	nutritionPhoto: null,
 	barcodePhoto: null,
-	frontImageCrop: null,
 };
 
 describe("manual entry catalog submission", () => {
