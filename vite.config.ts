@@ -133,14 +133,6 @@ export default defineConfig({
 		}),
 		svelteTesting(),
 	],
-	optimizeDeps: {
-		exclude: [
-			"@jsquash/jpeg",
-			"@jsquash/png",
-			"@jsquash/resize",
-			"@jsquash/webp",
-		],
-	},
 	build: {
 		target: ["chrome111", "edge111", "firefox113", "safari16.4"],
 		cssTarget: ["chrome111", "edge111", "firefox113", "safari16.4"],

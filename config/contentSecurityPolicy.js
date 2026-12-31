@@ -160,7 +160,6 @@ export const createScriptSources = (
 			]
 		: []),
 	"self",
-	"wasm-unsafe-eval",
 	...(SAFE_LOCAL_MODES.has(mode) ? [] : ["https://challenges.cloudflare.com"]),
 ];
 

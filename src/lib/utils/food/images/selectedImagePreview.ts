@@ -111,14 +111,6 @@ const readDimensions = (bytes: Uint8Array, type: string) => {
 	return dimensions;
 };
 
-const drawImageData = (image: ImageData) => {
-	const canvas = new OffscreenCanvas(image.width, image.height);
-	const context = canvas.getContext("2d");
-	if (!context) throw new Error("Image resizing is unavailable.");
-	context.putImageData(image, 0, 0);
-	return canvas;
-};
-
 export const normalizeGrayscaleImageData = (image: ImageData) => {
 	let minimum = 255;
 	let maximum = 0;
@@ -157,7 +149,11 @@ export const createBoundedSelectedImageCopy = async (
 		preprocessing = "none",
 	}: BoundedImageCopyOptions,
 ): Promise<Blob> => {
-	if (typeof OffscreenCanvas !== "function")
+	// Every supported browser decodes in a worker with both; there is no fallback decoder.
+	if (
+		typeof OffscreenCanvas !== "function" ||
+		typeof createImageBitmap !== "function"
+	)
 		throw new Error("Offscreen image resizing is unavailable.");
 
 	const source = await photo.arrayBuffer();
@@ -167,42 +163,6 @@ export const createBoundedSelectedImageCopy = async (
 		MAX_SELECTED_IMAGE_PREVIEW_INPUT_PIXELS
 	)
 		throw new Error("The selected image is too large to decode safely.");
-	const decodedResult = await (async (): Promise<
-		{ bitmap: ImageBitmap; data: null } | { bitmap: null; data: ImageData }
-	> => {
-		if (typeof createImageBitmap === "function") {
-			const resizeOptions =
-				!crop && Math.max(dimensions.width, dimensions.height) > maxDimension
-					? dimensions.width >= dimensions.height
-						? { resizeWidth: maxDimension, resizeQuality: "high" as const }
-						: { resizeHeight: maxDimension, resizeQuality: "high" as const }
-					: {};
-			return {
-				bitmap: await createImageBitmap(photo, {
-					imageOrientation: "from-image",
-					...resizeOptions,
-				}),
-				data: null,
-			};
-		}
-		if (photo.type === "image/jpeg") {
-			const { default: decode } = await import("@jsquash/jpeg/decode.js");
-			return {
-				bitmap: null,
-				data: await decode(source, { preserveOrientation: false }),
-			};
-		}
-		if (photo.type === "image/png") {
-			const { default: decode } = await import("@jsquash/png/decode.js");
-			return { bitmap: null, data: await decode(source) };
-		}
-		if (photo.type === "image/webp") {
-			const { default: decode } = await import("@jsquash/webp/decode.js");
-			return { bitmap: null, data: await decode(source) };
-		}
-		throw new Error("The selected image type cannot be decoded safely.");
-	})();
-	const decoded = decodedResult.bitmap ?? decodedResult.data;
 	const normalizedCrop = crop
 		? {
 				left: Math.max(0, Math.min(0.9, crop.left)),
@@ -218,6 +178,16 @@ export const createBoundedSelectedImageCopy = async (
 	) {
 		throw new Error("The selected label crop is too small.");
 	}
+	const resizeOptions =
+		!crop && Math.max(dimensions.width, dimensions.height) > maxDimension
+			? dimensions.width >= dimensions.height
+				? { resizeWidth: maxDimension, resizeQuality: "high" as const }
+				: { resizeHeight: maxDimension, resizeQuality: "high" as const }
+			: {};
+	const decoded = await createImageBitmap(photo, {
+		imageOrientation: "from-image",
+		...resizeOptions,
+	});
 	const cropWidth = Math.max(
 		1,
 		Math.round(
@@ -233,8 +203,6 @@ export const createBoundedSelectedImageCopy = async (
 		),
 	);
 	let targetDimension = Math.min(maxDimension, Math.max(cropWidth, cropHeight));
-	const sourceCanvas: CanvasImageSource =
-		decodedResult.bitmap ?? drawImageData(decodedResult.data!);
 
 	try {
 		while (true) {
@@ -248,7 +216,7 @@ export const createBoundedSelectedImageCopy = async (
 			const context = canvas.getContext("2d");
 			if (!context) throw new Error("Image resizing is unavailable.");
 			context.drawImage(
-				sourceCanvas,
+				decoded,
 				Math.round(decoded.width * (normalizedCrop?.left ?? 0)),
 				Math.round(decoded.height * (normalizedCrop?.top ?? 0)),
 				cropWidth,
@@ -277,6 +245,6 @@ export const createBoundedSelectedImageCopy = async (
 			"The selected photo could not be reduced to a safe upload size.",
 		);
 	} finally {
-		decodedResult.bitmap?.close();
+		decoded.close();
 	}
 };
