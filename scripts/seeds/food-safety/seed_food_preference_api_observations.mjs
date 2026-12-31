@@ -6,11 +6,11 @@
  * Execute: `node scripts/seeds/food-safety/seed_food_preference_api_observations.mjs "whole milk" "peanut butter"`
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const supabaseUrl = process.env.PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

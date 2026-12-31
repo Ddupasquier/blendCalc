@@ -11,14 +11,14 @@
 
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
 	findFirstBarcodeCandidateMatch,
 	normalizeBarcode,
 } from "../../lib/barcode/barcode_candidates.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const isDryRun = process.argv.includes("--dry-run");
 const limitArgument = process.argv.find((argument) =>

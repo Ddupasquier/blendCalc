@@ -164,12 +164,13 @@ describe("environment ownership", () => {
 	it("prevents maintained scripts from loading ambient root dotenv files", () => {
 		for (const path of listTrackedScriptFiles()) {
 			const source = readFileSync(path, "utf8");
-			expect(source, path).not.toMatch(/import\s+["']dotenv\/config["']/);
+			// Node's loader reads ./.env when it is called without a path.
+			expect(source, path).not.toMatch(/loadEnvFile\(\s*\)/);
 			expect(source, path).not.toMatch(
-				/config\(\{\s*path:\s*["']\.env(?:\.local)?["']/,
+				/(?:loadEnvironmentFile|loadEnvFile)\(\s*["']\.env(?:\.local)?["']/,
 			);
 			expect(source, path).not.toMatch(
-				/config\(\{\s*path:\s*path\.join\([^)]*,\s*["']\.env["']\)/,
+				/(?:loadEnvironmentFile|loadEnvFile)\(\s*path\.join\([^)]*,\s*["']\.env["']\)/,
 			);
 		}
 	});

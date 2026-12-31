@@ -9,7 +9,7 @@
  */
 
 import { createClient } from "@supabase/supabase-js";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
@@ -23,7 +23,7 @@ import { createSourceNutrientMappingCatalog } from "../../lib/nutrition/source_n
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDirectory, "../../..");
-config({ path: path.join(projectRoot, ".env.moderation.local"), quiet: true });
+loadEnvironmentFile(path.join(projectRoot, ".env.moderation.local"));
 
 const FDC_API_KEY = process.env.FDC_API_KEY?.trim();
 const SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL;

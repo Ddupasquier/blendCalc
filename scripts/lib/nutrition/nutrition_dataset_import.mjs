@@ -11,10 +11,10 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createLocalArtifactEnvironment } from "../../../config/runtimeArtifactPaths.js";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const WRITE_RETRY_COUNT = 3;
 

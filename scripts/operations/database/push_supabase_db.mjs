@@ -8,7 +8,7 @@
  */
 
 import { execFileSync, spawn } from "node:child_process";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import {
 	formatKeychainPasswordSaveCommand,
 	readKeychainPassword,
@@ -20,7 +20,7 @@ import {
 	refreshRemoteMainReference,
 } from "../../lib/releases/databaseMigrationPromotion.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const isDryRun = process.argv.includes("--dry-run");
 const shouldConfirmAutomatically = process.argv.includes("--yes");

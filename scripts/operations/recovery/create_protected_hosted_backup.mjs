@@ -17,7 +17,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import {
 	buildMigrationManifest,
 	hashFile,
@@ -30,7 +30,7 @@ import {
 	resolveDatabasePassword,
 } from "../../lib/environment/database_password.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const getArgumentValue = (name) =>
 	process.argv

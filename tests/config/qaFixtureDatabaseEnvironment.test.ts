@@ -19,7 +19,9 @@ describe("QA fixture database environment", () => {
 	});
 
 	it("loads the generated test environment and rejects non-local targets", () => {
-		expect(environmentHelper).toContain('config({ path: ".env.test.local"');
+		expect(environmentHelper).toContain(
+			'loadEnvironmentFile(".env.test.local", { override: true })',
+		);
 		expect(environmentHelper).toContain(
 			"Refusing to run a disposable QA fixture command",
 		);

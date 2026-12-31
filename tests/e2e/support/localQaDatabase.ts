@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createHash, randomInt, randomUUID } from "node:crypto";
-import { parse } from "dotenv";
+import { parseEnv } from "node:util";
 import { readFile } from "node:fs/promises";
 import type { Database, Json } from "$lib/types/database.types";
 import { getLocalQaAccountForWorker } from "./localQaAccounts";
@@ -13,7 +13,7 @@ const authenticatedLocalQaDatabaseClients = new Map<
 >();
 
 const readLocalQaDatabaseEnvironment = async () => {
-	const environment = parse(await readFile(".env.test.local"));
+	const environment = parseEnv(await readFile(".env.test.local", "utf8"));
 	const supabaseUrl = environment.PUBLIC_SUPABASE_URL;
 	const publishableKey = environment.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 	const serviceRoleKey = environment.SUPABASE_SERVICE_ROLE_KEY;

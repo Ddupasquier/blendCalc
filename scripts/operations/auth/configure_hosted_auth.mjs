@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { config } from "dotenv";
+import { parseEnv } from "node:util";
 import { getAuthEmailTemplatePatch } from "../../lib/auth/auth_email_templates.mjs";
 
 const CONFIGURATION_VARIABLES = {
@@ -235,15 +235,14 @@ const verifyTurnstileSecret = async (secret) => {
 };
 
 const run = async () => {
-	const loadedEnvironment = config({
-		path: ".env.moderation.local",
-		quiet: true,
-		processEnv: {},
-	});
-	if (loadedEnvironment.error) {
+	let privilegedEnvironment;
+	try {
+		privilegedEnvironment = parseEnv(
+			readFileSync(".env.moderation.local", "utf8"),
+		);
+	} catch {
 		throw new Error("Unable to read the protected .env.moderation.local file.");
 	}
-	const privilegedEnvironment = loadedEnvironment.parsed ?? {};
 	const rawArguments = process.argv.slice(2);
 	const unknownArguments = rawArguments.filter(
 		(argument) =>

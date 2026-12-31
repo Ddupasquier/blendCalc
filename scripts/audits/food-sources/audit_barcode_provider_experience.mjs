@@ -10,7 +10,7 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
 	getBarcodeLookupCandidates,
@@ -29,7 +29,7 @@ import {
 	mapOpenFoodFactsPer100Nutrients,
 } from "../../lib/barcode/barcodeNutritionAudit.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const APP_USER_AGENT = createAppUserAgent("barcode provider experience audit");
 const DEFAULT_SAMPLE_SIZE = 50;

@@ -7,7 +7,7 @@
  */
 
 import { createClient } from "@supabase/supabase-js";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +15,7 @@ import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDirectory, "../../..");
-config({ path: path.join(projectRoot, ".env.moderation.local"), quiet: true });
+loadEnvironmentFile(path.join(projectRoot, ".env.moderation.local"));
 
 const FDC_BASE_URL = "https://api.nal.usda.gov/fdc/v1";
 const OPEN_FOOD_FACTS_SEARCH_URL =

@@ -6,7 +6,7 @@
 
 import { realpathSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { parse } from "dotenv";
+import { parseEnv } from "node:util";
 import { createCleanProcessEnvironment } from "./runtime_environment.mjs";
 
 export const productionDevelopmentEnvironmentKeys = Object.freeze([
@@ -71,7 +71,7 @@ export const readProductionDevelopmentEnvironment = ({
 		);
 	}
 
-	const parsed = parse(readFileSync(resolvedPath));
+	const parsed = parseEnv(readFileSync(resolvedPath, "utf8"));
 	const unexpectedKeys = Object.keys(parsed).filter(
 		(key) => !productionDevelopmentEnvironmentKeys.includes(key),
 	);

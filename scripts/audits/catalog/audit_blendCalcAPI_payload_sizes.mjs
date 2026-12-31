@@ -8,13 +8,13 @@
 
 import { gzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import {
 	findLargestBlendCalcAPIPayload,
 	summarizeBlendCalcAPIPayload,
 } from "../../lib/catalog/blendCalcAPIPayloadAudit.mjs";
 
-config({ path: ".env.test.local", quiet: true });
+loadEnvironmentFile(".env.test.local");
 
 const readArgument = (name, fallback) =>
 	process.argv

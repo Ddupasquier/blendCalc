@@ -38,7 +38,7 @@ function runWrapper({
 		formatKeychainPasswordSaveCommand,
 		readKeychainPassword,
 		resolveDatabasePassword,
-		config: () => {},
+		loadEnvironmentFile: () => false,
 		readTextFile: (filePath) => {
 			calls.push({ kind: "link", filePath });
 			return linkedProjectRef;

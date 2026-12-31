@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse } from "dotenv";
+import { parseEnv } from "node:util";
 import {
 	assertLoopbackUrl,
 	createSafeLocalApplicationEnvironment,
@@ -21,7 +21,7 @@ const localPlaceholder = "blendcalc-hermetic-test-placeholder";
 
 const readGeneratedTestEnvironment = () => {
 	if (!existsSync(generatedEnvironmentPath)) return {};
-	const environment = parse(readFileSync(generatedEnvironmentPath));
+	const environment = parseEnv(readFileSync(generatedEnvironmentPath, "utf8"));
 	if (environment.PUBLIC_SUPABASE_URL) {
 		assertLoopbackUrl(
 			".env.test.local PUBLIC_SUPABASE_URL",

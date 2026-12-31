@@ -5,7 +5,7 @@
  * Local apply: `node scripts/backfills/catalog/backfill_external_ingredient_statements.mjs --local --apply --confirm-apply=normalize-external-ingredients-v1`
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -56,8 +56,8 @@ const limit = limitArgument
 	? Number.parseInt(limitArgument.split("=")[1] ?? "", 10)
 	: null;
 
-if (isLocal) config({ path: ".env.test.local", quiet: true });
-config({ path: ".env.moderation.local", quiet: true });
+if (isLocal) loadEnvironmentFile(".env.test.local");
+loadEnvironmentFile(".env.moderation.local");
 
 if (
 	requestedScope !== "all" &&

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { parse } from "dotenv";
+import { parseEnv } from "node:util";
 import { createLocalQaServiceRoleDatabaseClient } from "./localQaDatabase";
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1"]);
@@ -42,7 +42,7 @@ const assertLocalOrigin = (value: string, port: string) => {
  */
 export const createLocalQaRegistration = async (applicationBaseUrl: string) => {
 	const appOrigin = assertLocalOrigin(applicationBaseUrl, "5174");
-	const environment = parse(await readFile(".env.test.local"));
+	const environment = parseEnv(await readFile(".env.test.local", "utf8"));
 	const authOrigin = assertLocalOrigin(
 		environment.PUBLIC_SUPABASE_URL ?? "",
 		"54321",

@@ -9,7 +9,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { parse } from "csv-parse";
 import { createDatasetNutrientMappingRegistry } from "../../lib/nutrition/dataset_nutrient_mappings.mjs";
@@ -19,7 +19,7 @@ import {
 	normalizeDatasetUnit,
 } from "../../lib/nutrition/nutrition_dataset_import.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const DATASET_KEY = "cnf-2026";
 const SOURCE_KEY = "health-canada-cnf";

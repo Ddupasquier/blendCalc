@@ -8,7 +8,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { parse } from "dotenv";
+import { parseEnv } from "node:util";
 import { localViteNodeArguments } from "./run_local_vite.mjs";
 import {
 	createCleanProcessEnvironment,
@@ -40,7 +40,7 @@ const runPreparation = (command, args) => {
 };
 
 const readGeneratedTestEnvironment = () =>
-	parse(readFileSync(`${repositoryRoot}/.env.test.local`));
+	parseEnv(readFileSync(`${repositoryRoot}/.env.test.local`, "utf8"));
 
 const startApplicationSupabase = () => {
 	runPreparation("node", [

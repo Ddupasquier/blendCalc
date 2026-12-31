@@ -7,11 +7,11 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { auditOpenFoodFactsNutrientMappings } from "../../lib/nutrition/openFoodFactsNutrientMappingAudit.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const reportArgument = process.argv.find((value) =>
 	value.startsWith("--report="),

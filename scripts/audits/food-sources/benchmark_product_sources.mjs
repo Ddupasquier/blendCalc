@@ -7,7 +7,7 @@
  * Reset and rerun: `node scripts/audits/food-sources/benchmark_product_sources.mjs --limit=200 --reset-today`
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
 	findFirstBarcodeCandidateMatch,
@@ -17,7 +17,7 @@ import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
 
 const APP_USER_AGENT = createAppUserAgent("source quality benchmark");
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const supabaseUrl = process.env.PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

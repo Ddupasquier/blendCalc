@@ -19,6 +19,7 @@ import {
 	productionDevelopmentEnvironmentKeys,
 	readProductionDevelopmentEnvironment,
 } from "../../scripts/lib/environment/production_development.mjs";
+import { loadEnvironmentFile } from "../../scripts/lib/environment/environment_files.mjs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -217,5 +218,44 @@ describe("script runtime environments", () => {
 			),
 		).toThrow("did not finish within 1 s and was stopped");
 		expect(Date.now() - startedAt).toBeLessThan(10_000);
+	});
+});
+
+describe("named environment files", () => {
+	const fixtureKeys = ["BLENDCALC_ENV_FILE_SET", "BLENDCALC_ENV_FILE_NEW"];
+	afterEach(() => {
+		for (const key of fixtureKeys) delete process.env[key];
+	});
+	const createFixtureDirectory = () => {
+		const root = mkdtempSync(join(tmpdir(), "blendcalc-env-file-"));
+		fixtureRoots.push(root);
+		return root;
+	};
+	const writeFixture = () => {
+		const path = join(createFixtureDirectory(), ".env.fixture.local");
+		writeFileSync(
+			path,
+			'BLENDCALC_ENV_FILE_SET=from-file\nBLENDCALC_ENV_FILE_NEW="quoted # kept"\n',
+		);
+		return path;
+	};
+
+	it("adds a named file's values and keeps the ones the shell already set", () => {
+		process.env.BLENDCALC_ENV_FILE_SET = "from-shell";
+		expect(loadEnvironmentFile(writeFixture())).toBe(true);
+		expect(process.env.BLENDCALC_ENV_FILE_SET).toBe("from-shell");
+		expect(process.env.BLENDCALC_ENV_FILE_NEW).toBe("quoted # kept");
+	});
+
+	it("replaces values the shell already set only when asked", () => {
+		process.env.BLENDCALC_ENV_FILE_SET = "from-shell";
+		expect(loadEnvironmentFile(writeFixture(), { override: true })).toBe(true);
+		expect(process.env.BLENDCALC_ENV_FILE_SET).toBe("from-file");
+	});
+
+	it("skips a missing file without changing the environment", () => {
+		const missing = join(createFixtureDirectory(), ".env.missing.local");
+		expect(loadEnvironmentFile(missing)).toBe(false);
+		expect(process.env.BLENDCALC_ENV_FILE_NEW).toBeUndefined();
 	});
 });
