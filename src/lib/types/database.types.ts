@@ -11484,10 +11484,6 @@ export type Database = {
 				Args: { p_foods: Json; p_list_type: string };
 				Returns: string;
 			};
-			preview_catalog_product_purge: {
-				Args: { p_barcode: string };
-				Returns: Json;
-			};
 			preview_dataset_import_evidence: {
 				Args: {
 					p_dataset_key: string;
