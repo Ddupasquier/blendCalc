@@ -32,14 +32,15 @@ const nutrientFields = [
 	field(2039, "Carbohydrate (g)", "G", { standsInForNutrientId: 1005 }),
 ];
 
-const emptyForm = {
+type OfferForm = Parameters<typeof planPackagePhotoReadingOffer>[0]["form"];
+
+const emptyForm: OfferForm = {
 	name: "",
 	brandOwner: "",
-	packageQuantity: undefined,
 	ingredients: "",
-	ingredientList: [] as string[],
-	allergens: [] as string[],
-	traces: [] as string[],
+	ingredientList: [],
+	allergens: [],
+	traces: [],
 	usesInternal100GramBasis: true,
 	servingWeightGrams: 100,
 };
@@ -73,7 +74,7 @@ const plan = ({
 	values = {},
 }: {
 	readings: unknown;
-	form?: Partial<typeof emptyForm>;
+	form?: Partial<OfferForm>;
 	values?: Record<number, number>;
 }) =>
 	planPackagePhotoReadingOffer({
