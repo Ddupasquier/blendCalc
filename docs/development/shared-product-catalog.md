@@ -838,7 +838,14 @@ An announcement's codes to check name its lots and date codes ("Lots 222, 223. D
 codes DEC 21, 2026; DEC 28, 2026").
 A barcode counts only inside a UPC or GTIN column or after a UPC,
 GTIN, EAN, or barcode label, including each entry of a list that follows the label,
-printed unbroken or in groups separated by spaces or hyphens. The shortest run of
+printed unbroken or in groups separated by spaces or hyphens. A few words may separate
+the label from its barcode ("UPC code is …", "UPC for QUART: …", "(Canada UPC) …"),
+and each entry of a list may open with the package it is on ("Single Can: …; Club 2PK:
+…"). The reader looks past those words only when no barcode follows the label directly.
+They never cross a sentence or a semicolon, never name another code such as a lot, item,
+date, or shipping-case code, never hold a number of five or more digits, and hold a digit
+only when a colon ends them ("UPC outer carton (8 pack): …"), so a lot or item number
+printed after a label that has no barcode is never read as one. The shortest run of
 groups that forms a 12-, 13-, or 14-digit GTIN with a valid check digit wins, so a
 number printed after the barcode is not absorbed; an 8-digit GTIN counts only when it
 is printed alone. Unlabeled numbers, invalid check digits, and codes printed with a

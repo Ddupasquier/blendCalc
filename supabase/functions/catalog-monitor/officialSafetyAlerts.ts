@@ -47,16 +47,17 @@ const FDA_ANNOUNCEMENT_INITIAL_LOOKBACK_DAYS = 90;
 const FDA_ANNOUNCEMENT_REFRESH_LOOKBACK_DAYS = 14;
 const FDA_ANNOUNCEMENT_BATCH_SIZE = 10;
 // Version 3 reads the RSS feed and each recall page's summary, version 4 reads UPCs
-// printed in spaced or hyphenated groups, and version 5 stores only lot codes that
-// contain a digit and package dates that read as dates. A version change replays the
-// recent announcements once and reads every stored announcement again once from its
-// own recall page.
-const FDA_ANNOUNCEMENT_PARSER_VERSION = 5;
+// printed in spaced or hyphenated groups, version 5 stores only lot codes that contain
+// a digit and package dates that read as dates, and version 6 reads barcodes that a
+// few words separate from their label or that a list names by package. A version
+// change replays the recent announcements once and reads every stored announcement
+// again once from its own recall page.
+const FDA_ANNOUNCEMENT_PARSER_VERSION = 6;
 // Version 1 reads labeled UPCs and GTINs from each openFDA product description as
-// well as its code information, and version 2 reads lots and dates the way
-// announcements do. A version change starts a comparison at once, so stored recalls
-// gain the corrections.
-const OPEN_FDA_ENFORCEMENT_PARSER_VERSION = 2;
+// well as its code information, version 2 reads lots and dates the way announcements
+// do, and version 3 reads barcodes the way announcement version 6 does. A version
+// change starts a comparison at once, so stored recalls gain the corrections.
+const OPEN_FDA_ENFORCEMENT_PARSER_VERSION = 3;
 // The FDA source reads two feeds. Each failed feed is named in the run's error
 // summary, and each successful one records its own time in the cursor's
 // feedLastSuccessfulAt, so Admin tools can show one feed failing while the other works.
@@ -208,22 +209,72 @@ const skipInvalidNumber = (text: string, start: number) => {
 	return start + (match[1].length >= 8 ? match[1] : match[0]).length;
 };
 
+// Words that name another kind of code or number. A number that follows one of them
+// ("UPC: None Item 4", "UPC n/a, Lot 012345678905") belongs to that word, not to the
+// barcode label before it.
+const OTHER_CODE_WORDS =
+	/\b(?:lots?|batch(?:es)?|codes?|dates?|best|use|sell|enjoy|exp(?:iry|iration|ires?)?|julian|items?|sku|plu|ndc|sscc?|models?|serial|lane|est|establishment|plant|phone|tel(?:ephone)?|fax|call|contact)\b/i;
+const BARCODE_LABEL_WORD = /\b(?:upc|gtin|ean)s?\b|\bbar\s*codes?\b/i;
+
+// The words before a barcode may hold a pack size ("8 oz", "20 bars/carton"), but a
+// longer number in them is a code of its own, such as a misprinted barcode.
+const isBarcodeLead = (words: string) =>
+	!/\.\s/.test(words) &&
+	!/\d{5}/.test(words) &&
+	!OTHER_CODE_WORDS.test(words) &&
+	!BARCODE_LABEL_WORD.test(words);
+
+// FDA sometimes writes a few words between a barcode label and its number: "UPC code
+// is 012345678905", "UPC for QUART: 012345678905", "(Canada UPC) 0 12345 67890 5".
+// The words hold a digit only when a colon closes them ("UPC outer carton (8 pack):").
+// They never cross a sentence or a semicolon, never name another kind of code, and the
+// number never starts inside a word.
+const BARCODE_BRIDGE_PATTERNS = [
+	/[^\d;\n]{1,30}?(?<![a-z])(?=\d)/iy,
+	/[^:;\n]{1,40}?:\s*(?=\d)/y,
+];
+
+// Where the number after a barcode label's words may start, nearest first.
+const readBarcodeBridges = (text: string, start: number) =>
+	BARCODE_BRIDGE_PATTERNS.flatMap((pattern) => {
+		pattern.lastIndex = start;
+		const bridge = pattern.exec(text)?.[0];
+		return bridge && isBarcodeLead(bridge) ? [start + bridge.length] : [];
+	});
+
+// A list may name the package each barcode is on: "Single Can: 0 12345 67890 5; Club
+// 2PK: 00012345678912". The name ends with a colon.
+const LISTED_BARCODE_NAME_PATTERN = /[^:;.\n]{1,40}?:\s*(?=\d)/y;
+
+const readListedBarcodeName = (text: string, start: number) => {
+	LISTED_BARCODE_NAME_PATTERN.lastIndex = start;
+	const name = LISTED_BARCODE_NAME_PATTERN.exec(text)?.[0];
+	return name && isBarcodeLead(name) ? start + name.length : null;
+};
+
 // Reads the barcodes printed after a UPC, GTIN, EAN or barcode label: one, or a list
 // separated by commas, semicolons, slashes, ampersands, "and", "or" or spaces. A
-// malformed entry is skipped, so the valid barcodes listed after it still count.
+// malformed entry is skipped, so the valid barcodes listed after it still count. After
+// a comma, semicolon, slash, ampersand, "and" or "or", an entry may start with its name.
 const readGtinList = (text: string, start: number) => {
 	const barcodes: GtinRead[] = [];
 	let position = start;
+	let afterSeparator = false;
 	for (let entry = 0; entry < 20; entry += 1) {
-		const barcode = readGroupedGtin(text, position);
+		let barcode = readGroupedGtin(text, position);
+		if (!barcode && afterSeparator) {
+			position = readListedBarcodeName(text, position) ?? position;
+			barcode = readGroupedGtin(text, position);
+		}
 		const end = barcode ? barcode.end : skipInvalidNumber(text, position);
 		if (end === null) break;
 		if (barcode) barcodes.push(barcode);
 		const separator = /\s*(?:[,;/&]\s*)?(?:(?:and|or)\s+)?/iy;
 		separator.lastIndex = end;
-		const separatorLength = separator.exec(text)?.[0].length ?? 0;
-		if (separatorLength === 0) break;
-		position = end + separatorLength;
+		const separatorText = separator.exec(text)?.[0] ?? "";
+		if (separatorText.length === 0) break;
+		afterSeparator = /[,;/&]|\b(?:and|or)\b/i.test(separatorText);
+		position = end + separatorText.length;
 	}
 	return barcodes;
 };
@@ -251,15 +302,19 @@ const BARCODE_LABEL_PATTERN =
 	/\b(?:(?:upc|gtin|ean)s?|bar\s*codes?)\b(?:\s*(?:codes?|no\.?|numbers?|#))?(?:\s*\([^)]{0,40}\))?\s*(?:[:#-]\s*)?(?:["\u201c\u201d]\s*)?/gi;
 
 // Only a labeled barcode counts: an unlabeled number in a notice could be an item
-// number, a lot or a phone number.
+// number, a lot or a phone number. Words between a label and its number are read past
+// only when no barcode follows the label directly.
 const collectLabeledBarcodes = (text: string) => {
 	const identifiers: OfficialSafetyAlertIdentifier[] = [];
 	for (const label of text.matchAll(BARCODE_LABEL_PATTERN)) {
 		const type = /^(?:upc|bar)/i.test(label[0]) ? "upc" : "gtin";
-		for (const barcode of readGtinList(
-			text,
-			(label.index ?? 0) + label[0].length,
-		)) {
+		const labelEnd = (label.index ?? 0) + label[0].length;
+		let barcodes = readGtinList(text, labelEnd);
+		for (const bridgeEnd of readBarcodeBridges(text, labelEnd)) {
+			if (barcodes.length > 0) break;
+			barcodes = readGtinList(text, bridgeEnd);
+		}
+		for (const barcode of barcodes) {
 			identifiers.push({
 				type,
 				normalizedValue: barcode.normalizedValue,
