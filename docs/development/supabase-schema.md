@@ -1218,10 +1218,11 @@ removes those aliases after all application callers switch to the canonical
 | `user_catalog_submission_enforcement`      | `user_id`               | One current row per auth user      | Cumulative moderator rejection count and current public-sharing suspension                                                 | `user_id → auth.users.id`, optional latest submission/reviewer                                           |
 | `product_submission_blocks`                | `id`                    | One auth user per block event      | Immutable history of public catalog submission suspensions                                                                 | `user_id → auth.users.id`, optional source submission                                                    |
 
-An MFA-verified data operator can preview and then purge one exact UPC / GTIN through
-`preview_catalog_product_purge` and `purge_catalog_product_by_barcode`. The product
-page's delete dialog calls only the purge, after the operator retypes the barcode, with
-a standard reason; nothing in the app calls the preview any more. The apply
+An MFA-verified data operator can purge one exact UPC / GTIN through
+`purge_catalog_product_by_barcode`, from the product page's delete dialog, after
+retyping the barcode, with a standard reason. The maintained operations script previews
+the same records through the service-only `service_preview_catalog_product_purge` before
+it purges through `service_purge_catalog_product_by_barcode`. The apply
 function takes an advisory lock, selects the explicit catalog relationship graph,
 removes catalog, evidence, moderation, provider-cache, and Storage evidence records, and
 fails closed if primary barcode rows remain. It never deletes anyone's private foods,

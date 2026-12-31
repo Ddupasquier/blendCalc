@@ -1,22 +1,28 @@
 begin;
 
-select plan(33);
+select plan(34);
 
-select ok(
-	has_function_privilege(
-		'authenticated',
-		'public.preview_catalog_product_purge(text)',
-		'execute'
-	),
-	'authenticated sessions can reach the guarded purge preview'
+select hasnt_function(
+	'public',
+	'preview_catalog_product_purge',
+	array['text'],
+	'the unused signed-in purge preview no longer exists'
 );
 select ok(
 	not has_function_privilege(
 		'anon',
-		'public.preview_catalog_product_purge(text)',
+		'public.purge_catalog_product_by_barcode(text,text,text)',
 		'execute'
 	),
-	'anonymous sessions cannot preview destructive product purges'
+	'anonymous sessions cannot purge a product'
+);
+select ok(
+	not has_function_privilege(
+		'authenticated',
+		'public.service_preview_catalog_product_purge(text)',
+		'execute'
+	),
+	'signed-in sessions cannot reach the service-only purge preview'
 );
 select ok(
 	has_function_privilege(
@@ -219,10 +225,10 @@ select set_config(
 );
 
 select throws_ok(
-	$$select public.preview_catalog_product_purge('00869759000149')$$,
+	$$select public.purge_catalog_product_by_barcode('00869759000149', '00869759000149', 'Remove a duplicate product.')$$,
 	'42501',
 	'MFA-verified catalog repair access is required.',
-	'ordinary users cannot preview a product purge'
+	'ordinary users cannot purge a product'
 );
 
 select set_config(
@@ -231,59 +237,16 @@ select set_config(
 	true
 );
 select throws_ok(
-	$$select public.preview_catalog_product_purge('00869759000149')$$,
+	$$select public.purge_catalog_product_by_barcode('00869759000149', '00869759000149', 'Remove a duplicate product.')$$,
 	'42501',
 	'MFA-verified catalog repair access is required.',
-	'data operators must verify MFA before previewing a purge'
+	'data operators must verify MFA before purging a product'
 );
 
 select set_config(
 	'request.jwt.claims',
 	'{"sub":"99920000-0000-4000-8000-000000000002","role":"authenticated","app_role":"admin","aal":"aal2"}',
 	true
-);
-select ok(
-	(public.preview_catalog_product_purge('00869759000149') ->> 'found')::boolean,
-	'an MFA-verified data operator can preview the exact product graph'
-);
-select ok(
-	not (public.preview_catalog_product_purge('00869759000149') ? 'targets'),
-	'the guarded preview does not expose internal database identifiers'
-);
-select is(
-	(
-		public.preview_catalog_product_purge('00869759000149')
-		-> 'counts'
-		->> 'submissions'
-	)::integer,
-	1,
-	'the preview includes the immutable update submission'
-);
-select is(
-	(
-		public.preview_catalog_product_purge('00869759000149')
-		-> 'counts'
-		->> 'providerSnapshots'
-	)::integer,
-	1,
-	'the preview includes the immutable provider snapshot'
-);
-select is(
-	(
-		public.preview_catalog_product_purge('00869759000149')
-		-> 'counts'
-		->> 'productFavorites'
-	)::integer,
-	1,
-	'the preview counts the favorite that goes with the product'
-);
-select ok(
-	not (
-		public.preview_catalog_product_purge('00869759000149')
-		-> 'counts'
-		?| array['userListItems', 'customFoods', 'savedMixes']
-	),
-	'the preview no longer selects anyone''s private foods, list items or recipes'
 );
 select throws_ok(
 	$$select public.purge_catalog_product_by_barcode('00869759000149', '00011110904416', 'A deliberately mismatched confirmation.')$$,
@@ -292,7 +255,7 @@ select throws_ok(
 	'a mismatched UPC confirmation cannot delete anything'
 );
 select throws_ok(
-	$$select public.preview_catalog_product_purge('00869759000148')$$,
+	$$select public.purge_catalog_product_by_barcode('00869759000148', '00869759000148', 'Remove a duplicate product.')$$,
 	'22023',
 	'The UPC / GTIN check digit is invalid.',
 	'an invalid UPC check digit is rejected before selection'
@@ -300,6 +263,49 @@ select throws_ok(
 
 reset role;
 set local role service_role;
+select ok(
+	(public.service_preview_catalog_product_purge('00869759000149') ->> 'found')::boolean,
+	'the operations preview finds the exact product graph'
+);
+select ok(
+	not (public.service_preview_catalog_product_purge('00869759000149') ? 'targets'),
+	'the operations preview does not expose internal database identifiers'
+);
+select is(
+	(
+		public.service_preview_catalog_product_purge('00869759000149')
+		-> 'counts'
+		->> 'submissions'
+	)::integer,
+	1,
+	'the preview includes the immutable update submission'
+);
+select is(
+	(
+		public.service_preview_catalog_product_purge('00869759000149')
+		-> 'counts'
+		->> 'providerSnapshots'
+	)::integer,
+	1,
+	'the preview includes the immutable provider snapshot'
+);
+select is(
+	(
+		public.service_preview_catalog_product_purge('00869759000149')
+		-> 'counts'
+		->> 'productFavorites'
+	)::integer,
+	1,
+	'the preview counts the favorite that goes with the product'
+);
+select ok(
+	not (
+		public.service_preview_catalog_product_purge('00869759000149')
+		-> 'counts'
+		?| array['userListItems', 'customFoods', 'savedMixes']
+	),
+	'the preview never selects anyone''s private foods, list items or recipes'
+);
 select throws_ok(
 	$$select public.service_purge_catalog_product_by_barcode('00869759000149', '00869759000149', 'Remove product 00869759000149 from the catalog.')$$,
 	'22023',
