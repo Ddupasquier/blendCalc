@@ -59,8 +59,8 @@ select is(
 		from information_schema.views
 		where table_schema = 'rehearsal_export'
 	),
-	129::bigint,
-	'the boundary exposes 127 reviewed tables plus migration and owner-scope receipts'
+	127::bigint,
+	'the boundary exposes 125 reviewed tables plus migration and owner-scope receipts'
 );
 select is(
 	(
@@ -69,7 +69,7 @@ select is(
 		where schemaname = 'public'
 			and policyname = 'rehearsal_export_owner_read'
 	),
-	127::bigint,
+	125::bigint,
 	'every exported source table has one forced-RLS owner policy'
 );
 select ok(

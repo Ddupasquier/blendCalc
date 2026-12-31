@@ -998,8 +998,7 @@ placement beside the current nutrition-label and barcode evidence.
   `user_catalog_submission_enforcement`. Rejection 51 starts a six-calendar-month pause
   on new public catalog submissions. Automated validation declines do not count. A new
   rejection after an expired pause starts another six-month pause, while private food
-  tracking remains available. `product_submission_blocks` preserves every suspension
-  as audit history.
+  tracking remains available.
 
 ## Submission And Moderation Improvement Plan
 

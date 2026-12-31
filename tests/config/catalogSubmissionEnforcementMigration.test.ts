@@ -8,11 +8,10 @@ const migration = readFileSync(
 );
 
 describe("catalog submission enforcement migration", () => {
-	it("stores current enforcement separately from immutable block events", () => {
+	it("stores current enforcement in its own table", () => {
 		expect(migration).toContain("create table public.user_catalog_submission_enforcement");
 		expect(migration).toContain("moderator_rejection_count");
 		expect(migration).toContain("sharing_suspended_until");
-		expect(migration).toContain("insert into public.product_submission_blocks");
 	});
 
 	it("starts a six-month suspension only after more than fifty moderator rejections", () => {

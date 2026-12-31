@@ -1,6 +1,6 @@
 begin;
 
-select plan(14);
+select plan(15);
 
 select has_table(
 	'public',
@@ -12,6 +12,12 @@ select has_table(
 	'public',
 	'external_provider_request_budgets',
 	'shared provider request budgets exist'
+);
+
+select hasnt_table(
+	'public',
+	'product_source_request_budgets',
+	'the unused per-source budget ceilings are gone'
 );
 
 select ok(

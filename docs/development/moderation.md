@@ -433,11 +433,11 @@ months. The user may continue saving private foods, using Ingredients, building 
 and managing Saved Recipes. If another moderator rejection occurs after the suspension
 expires, a new six-month suspension begins.
 
-`user_catalog_submission_enforcement` owns current count and suspension state.
-`product_submission_blocks` remains append-only suspension history. The account-review
-card on `/moderation` displays the cumulative count and active suspension end date so a
-reviewer can understand the account's catalog-sharing history without exposing those
-details to other users.
+`user_catalog_submission_enforcement` is the only suspension record: it owns the current
+count and suspension state, and each rejected submission keeps its reviewer and note.
+The account-review card on `/moderation` displays the cumulative count and active
+suspension end date so a reviewer can understand the account's catalog-sharing history
+without exposing those details to other users.
 
 ## Catalog Review And Data Operations
 
