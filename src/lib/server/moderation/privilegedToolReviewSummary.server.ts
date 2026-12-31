@@ -9,7 +9,6 @@ import type {
 import { runPrivilegedQueueAdmission } from "$lib/server/moderation/privilegedQueueAdmission.server";
 
 const COUNT_KEYS = [
-	"pendingImagePlacementReviews",
 	"pendingProductSubmissions",
 	"pendingCatalogReviewItems",
 	"pendingFoodWarningReports",
@@ -214,17 +213,10 @@ export const readPrivilegedToolReviewSummary = async (
 	const pendingCatalogDataOperations =
 		counts.pendingCatalogDataOperations - removedSubjectCount;
 
-	// The retired photo suggestion queue is still counted by the database until its
-	// tables are dropped; nobody can act on it, so it stays out of the total.
-	const { pendingImagePlacementReviews, ...visibleCounts } = counts;
-
 	return {
-		...visibleCounts,
+		...counts,
 		pendingCatalogDataOperations,
-		totalActionableItems:
-			counts.totalActionableItems -
-			removedSubjectCount -
-			pendingImagePlacementReviews,
+		totalActionableItems: counts.totalActionableItems - removedSubjectCount,
 		catalogDataOperationSubjects,
 		catalogDataOperationSubjectsTruncated:
 			record.catalogDataOperationSubjectsTruncated,

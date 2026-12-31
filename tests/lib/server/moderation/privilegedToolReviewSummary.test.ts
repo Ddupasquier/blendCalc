@@ -17,7 +17,6 @@ vi.mock(
 );
 
 const completeCounts = {
-	pendingImagePlacementReviews: 0,
 	pendingProductSubmissions: 3,
 	pendingCatalogReviewItems: 4,
 	pendingFoodWarningReports: 2,
@@ -252,18 +251,6 @@ describe("Profile privileged tool action summary", () => {
 				catalogDataOperationSubjects: [],
 			}),
 		);
-	});
-
-	it("leaves the retired photo suggestion queue out of the moderator total", async () => {
-		const { supabase } = createSupabase({
-			...completeCounts,
-			pendingImagePlacementReviews: 2,
-			totalActionableItems: 14,
-		});
-
-		const summary = await readPrivilegedToolReviewSummary(supabase);
-		expect(summary).not.toHaveProperty("pendingImagePlacementReviews");
-		expect(summary.totalActionableItems).toBe(12);
 	});
 
 	it("rejects malformed issue facts instead of rendering unsafe fallback copy", async () => {
