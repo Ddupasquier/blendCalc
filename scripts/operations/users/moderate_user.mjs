@@ -10,7 +10,6 @@
 import { createHash } from "node:crypto";
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 
 config({ path: ".env.moderation.local", quiet: true });
 
@@ -50,9 +49,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		autoRefreshToken: false,
 		detectSessionInUrl: false,
 		persistSession: false,
-	},
-	realtime: {
-		transport: WebSocket,
 	},
 });
 

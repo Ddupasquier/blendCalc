@@ -12,7 +12,6 @@
 
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 
 config({ path: ".env.moderation.local", quiet: true });
 
@@ -34,7 +33,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		detectSessionInUrl: false,
 		persistSession: false,
 	},
-	realtime: { transport: WebSocket },
 });
 
 const readResult = async (label, request) => {

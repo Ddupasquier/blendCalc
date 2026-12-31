@@ -5,14 +5,10 @@ import {
 import { dev } from "$app/env";
 import { createServerClient } from "@supabase/ssr";
 import type { CookieMethodsServer } from "@supabase/ssr";
-import type { WebSocketLikeConstructor } from "@supabase/realtime-js";
 import type { Database } from "$lib/types/database.types";
 import type { Cookies } from "@sveltejs/kit";
-import WebSocket from "ws";
 import { assertRuntimeUrlMatchesEnvironment } from "$lib/server/environment/runtimeEnvironment.server";
 import { getLocalSupabaseAuthCookieName } from "$lib/supabase/authCookie";
-
-const websocketTransport = WebSocket as unknown as WebSocketLikeConstructor;
 
 export const createSupabaseServerClient = (cookies: Cookies) => {
 	assertRuntimeUrlMatchesEnvironment(
@@ -41,9 +37,6 @@ export const createSupabaseServerClient = (cookies: Cookies) => {
 			...(localAuthCookieName
 				? { cookieOptions: { name: localAuthCookieName } }
 				: {}),
-			realtime: {
-				transport: websocketTransport,
-			},
 			cookies: cookieMethods,
 		},
 	);

@@ -9,7 +9,6 @@
 
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import {
 	normalizeFoodCategoryValue,
 	toFoodCategoryId,
@@ -389,9 +388,6 @@ const createSupabaseClient = () => {
 			autoRefreshToken: false,
 			detectSessionInUrl: false,
 			persistSession: false,
-		},
-		realtime: {
-			transport: WebSocket,
 		},
 	});
 };

@@ -12,7 +12,6 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import {
 	getBarcodeLookupCandidates,
 	normalizeBarcode,
@@ -83,7 +82,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		detectSessionInUrl: false,
 		persistSession: false,
 	},
-	realtime: { transport: WebSocket },
 });
 
 const sleep = (milliseconds) =>

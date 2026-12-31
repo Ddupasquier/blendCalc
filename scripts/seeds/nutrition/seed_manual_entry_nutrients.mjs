@@ -12,7 +12,6 @@ import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import ws from "ws";
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
 import { createManualEntryNutrientCatalog } from "../../lib/nutrition/manual_entry_nutrient_catalog.mjs";
 import {
@@ -435,7 +434,6 @@ if (
 try {
 	const options = parseArguments(process.argv.slice(2));
 	const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-		realtime: { transport: ws },
 		auth: { persistSession: false, autoRefreshToken: false },
 	});
 	const [groupsResult, fieldsResult, definitionsResult, mappingsResult] =

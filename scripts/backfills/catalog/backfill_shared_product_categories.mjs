@@ -10,7 +10,6 @@
 
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import ws from "ws";
 import {
 	normalizeFoodCategoryValue,
 	toFoodCategoryId,
@@ -59,7 +58,6 @@ if (!supabaseUrl || !serviceRoleKey || !fdcApiKey) {
 
 const supabase = createClient(supabaseUrl, serviceRoleKey, {
 	auth: { autoRefreshToken: false, persistSession: false },
-	realtime: { transport: ws },
 });
 
 const sleep = (milliseconds) =>

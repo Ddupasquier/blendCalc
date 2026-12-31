@@ -12,8 +12,6 @@ import {
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
-import { once } from "node:events";
-import type { WebSocket as WebSocketConnection } from "ws";
 
 type PackageMetadata = {
 	allowScripts?: Record<string, boolean>;
@@ -185,7 +183,6 @@ describe("dependency supply-chain configuration", () => {
 			["parse5", [8, 1, 1]],
 			["plist", [5, 0, 1]],
 			["tar", [8, 2, 2]],
-			["ws", [8, 23, 2]],
 		] as const) {
 			const packages = Object.entries(packageLock.packages).filter(([path]) =>
 				path.endsWith(`node_modules/${name}`),
@@ -432,7 +429,7 @@ describe("scoped glob and minimatch security compatibility", () => {
 	});
 });
 
-describe("archive, process and WebSocket consumer compatibility", () => {
+describe("archive and process consumer compatibility", () => {
 	it.each([
 		["android-template.tar.gz", "app/build.gradle", "com.android.application"],
 		[
@@ -590,41 +587,4 @@ describe("archive, process and WebSocket consumer compatibility", () => {
 			expect(JSON.parse(result.stdout)).toEqual(argumentsToEcho);
 		},
 	);
-
-	it("keeps local WebSocket messages and automatic pong responses working", async () => {
-		const { WebSocket, WebSocketServer } = projectRequire("ws");
-		const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
-		const signal = AbortSignal.timeout(2500);
-		let client: WebSocketConnection | undefined;
-		try {
-			await once(server, "listening", { signal });
-			const connection = once(server, "connection", { signal });
-			const socket: WebSocketConnection = new WebSocket(
-				`ws://127.0.0.1:${server.address().port}`,
-			);
-			client = socket;
-			const [connectionEvent] = await Promise.all([
-				connection,
-				once(socket, "open", { signal }),
-			]);
-			const [peer] = connectionEvent as [WebSocketConnection];
-			const message = once(peer, "message", { signal });
-			socket.send("synthetic nutrition update");
-			expect(String((await message)[0])).toBe("synthetic nutrition update");
-			const pong = once(socket, "pong", { signal });
-			socket.ping("bounded-probe");
-			expect(String((await pong)[0])).toBe("bounded-probe");
-			const closed = once(socket, "close", { signal });
-			socket.close(1000, "complete");
-			expect((await closed)[0]).toBe(1000);
-		} finally {
-			client?.terminate();
-			for (const peer of server.clients) peer.terminate();
-			const closed = once(server, "close", {
-				signal: AbortSignal.timeout(1000),
-			});
-			server.close();
-			await closed;
-		}
-	});
 });

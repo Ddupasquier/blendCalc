@@ -9,7 +9,6 @@
 
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import {
 	buildCatalogReadinessSummary,
 	classifyCatalogReadinessIssue,
@@ -37,7 +36,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		detectSessionInUrl: false,
 		persistSession: false,
 	},
-	realtime: { transport: WebSocket },
 });
 
 const readRows = async (label, request) => {

@@ -8,7 +8,6 @@
 
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import {
 	PRODUCT_DATA_SOURCE_REQUESTS,
 	PRODUCT_REFERENCE_QUERIES,
@@ -60,7 +59,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		detectSessionInUrl: false,
 		persistSession: false,
 	},
-	realtime: { transport: WebSocket },
 });
 
 const normalizeAlias = (value) =>

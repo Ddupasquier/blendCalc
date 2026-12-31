@@ -136,18 +136,15 @@ maintained command. Retire the override when the Capacitor CLI requires a fixed 
 
 ESLint and Ionic's subprocess helper have scoped cross-spawn 7.1.2 overrides for
 [Windows argument escaping](https://github.com/advisories/GHSA-ghv9-86vm-4v8m). Retire
-those overrides when their maintained parents require a fixed release. The direct
-WebSocket dependency requires ws 8.23.2 or later on the 8.x line for
-[bounded automatic pong responses](https://github.com/advisories/GHSA-37g9-w4hg-h9qr),
-[memory held by retained buffers](https://github.com/advisories/GHSA-rx28-c24h-x234)
-and [uncaught frame-parsing errors](https://github.com/advisories/GHSA-w7p6-25gg-jppr).
+those overrides when their maintained parents require a fixed release. The server
+database clients and maintained scripts leave Supabase Realtime on Node 24's built-in
+WebSocket, so the project installs no WebSocket package of its own.
 Stylelint's cosmiconfig resolves js-yaml 4.3.3 within its declared range for
 [uncontrolled resource consumption](https://github.com/advisories/GHSA-2xrw-5p2q-h55j); the lockfile and
 the supply-chain security floor keep it there without an override.
-The focused tests exercise literal process arguments and bounded loopback WebSocket
-messages, ping/pong and closure. The process test on a non-Windows host does not prove
-Windows batch-file behavior. These updates add no install-script approval or audit
-exception.
+The focused tests exercise literal process arguments. The process test on a non-Windows
+host does not prove Windows batch-file behavior. These updates add no install-script
+approval or audit exception.
 
 ### Branches And Auxiliary Worktrees
 
