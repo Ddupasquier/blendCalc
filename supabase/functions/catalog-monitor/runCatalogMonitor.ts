@@ -102,6 +102,57 @@ const processProductJob = async (
 	}
 };
 
+// The provider cursor field naming the last product change its stored recalls were
+// matched against.
+const CATALOG_PRODUCTS_MATCHED_THROUGH = "catalogProductsMatchedThrough";
+// A product written this recently may belong to a write that has not finished, so the
+// next check takes it instead.
+const CATALOG_PRODUCT_SETTLE_MS = 10 * 60 * 1000;
+
+/**
+ * Proposes the active catalog products added or changed since the provider's last check
+ * as probable matches for its stored active recalls. A recall is matched against every
+ * product when it is stored or changes, but an unchanged recall is never stored again,
+ * so without this a product added later would wait for its recall to change. Returns
+ * the time the next check continues from.
+ */
+const proposeChangedProductsForStoredAlerts = async (
+	repository: CatalogMonitorRepository,
+	claim: SafetyAlertIngestionClaim,
+) => {
+	const storedThrough = claim.cursor_value[CATALOG_PRODUCTS_MATCHED_THROUGH];
+	const after =
+		typeof storedThrough === "string" &&
+		!Number.isNaN(Date.parse(storedThrough))
+			? new Date(storedThrough).toISOString()
+			: null;
+	const until = new Date(Date.now() - CATALOG_PRODUCT_SETTLE_MS).toISOString();
+	if (after && after >= until) return after;
+
+	const changedProducts = await repository.readSafetyMatchCandidates({
+		after,
+		until,
+	});
+	if (changedProducts.length > 0) {
+		const alerts = await repository.readActiveSafetyAlertProductIdentities(
+			claim.provider_key,
+		);
+		for (const alert of alerts) {
+			const probableMatches = buildProbableSafetyAlertMatches(
+				alert,
+				changedProducts,
+			);
+			if (probableMatches.length > 0) {
+				await repository.proposeProbableSafetyAlertMatches(
+					alert.alertId,
+					probableMatches,
+				);
+			}
+		}
+	}
+	return until;
+};
+
 const processSafetyAlertSource = async (
 	repository: CatalogMonitorRepository,
 	claim: SafetyAlertIngestionClaim,
@@ -154,7 +205,10 @@ const processSafetyAlertSource = async (
 			});
 		}
 		summary.safetyAlertsObserved += page.unchangedAlerts ?? 0;
-		const candidates = await repository.readSafetyMatchCandidates();
+		const candidates =
+			page.alerts.length > 0
+				? await repository.readSafetyMatchCandidates()
+				: [];
 		for (const alert of page.alerts) {
 			const probableMatches = buildProbableSafetyAlertMatches(
 				alert.normalizedAlert,
@@ -172,10 +226,25 @@ const processSafetyAlertSource = async (
 			if (result.content_changed) summary.safetyAlertsChanged += 1;
 			summary.safetyMatchesActivated += result.exact_matches_activated;
 		}
+		let catalogProductsMatchedThrough =
+			claim.cursor_value[CATALOG_PRODUCTS_MATCHED_THROUGH];
+		try {
+			catalogProductsMatchedThrough =
+				await proposeChangedProductsForStoredAlerts(repository, claim);
+		} catch (error) {
+			// The next check retries the same products; the recalls just read still count.
+			summary.errors.push({
+				scope: `safety:${claim.provider_key}:catalog-products`,
+				code: errorCode(error),
+			});
+		}
 		await repository.completeSafetyAlertSource(
 			claim,
 			true,
-			page.nextCursor,
+			{
+				...page.nextCursor,
+				[CATALOG_PRODUCTS_MATCHED_THROUGH]: catalogProductsMatchedThrough,
+			},
 			page.sourceUpdatedAt,
 		);
 	} catch (error) {
