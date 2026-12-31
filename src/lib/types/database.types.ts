@@ -3021,8 +3021,6 @@ export type Database = {
 					canonical_selected_by: string | null;
 					canonical_selection_method: string | null;
 					canonical_status: string;
-					community_placement_anchor: Json | null;
-					community_placement_locked: boolean;
 					confidence: string;
 					created_at: string;
 					crop_source: string;
@@ -3061,8 +3059,6 @@ export type Database = {
 					canonical_selected_by?: string | null;
 					canonical_selection_method?: string | null;
 					canonical_status?: string;
-					community_placement_anchor?: Json | null;
-					community_placement_locked?: boolean;
 					confidence?: string;
 					created_at?: string;
 					crop_source?: string;
@@ -3100,8 +3096,6 @@ export type Database = {
 					canonical_selected_by?: string | null;
 					canonical_selection_method?: string | null;
 					canonical_status?: string;
-					community_placement_anchor?: Json | null;
-					community_placement_locked?: boolean;
 					confidence?: string;
 					created_at?: string;
 					crop_source?: string;
@@ -3164,176 +3158,6 @@ export type Database = {
 						columns: ["shared_product_id"];
 						isOneToOne: false;
 						referencedRelation: "shared_products";
-						referencedColumns: ["id"];
-					},
-				];
-			};
-			food_image_placement_contributors: {
-				Row: {
-					restricted: boolean;
-					reviewed_by: string | null;
-					trusted: boolean;
-					updated_at: string;
-					user_id: string;
-				};
-				ComputedFields: never;
-				Insert: {
-					restricted?: boolean;
-					reviewed_by?: string | null;
-					trusted?: boolean;
-					updated_at?: string;
-					user_id: string;
-				};
-				Update: {
-					restricted?: boolean;
-					reviewed_by?: string | null;
-					trusted?: boolean;
-					updated_at?: string;
-					user_id?: string;
-				};
-				Relationships: [];
-			};
-			food_image_placement_history: {
-				Row: {
-					actor_id: string | null;
-					created_at: string;
-					id: string;
-					image_id: string;
-					image_url: string;
-					next_placement: NonNullable<Json>;
-					previous_placement: NonNullable<Json>;
-					revision: number;
-				};
-				ComputedFields: never;
-				Insert: {
-					actor_id?: string | null;
-					created_at?: string;
-					id?: string;
-					image_id: string;
-					image_url: string;
-					next_placement: NonNullable<Json>;
-					previous_placement: NonNullable<Json>;
-					revision: number;
-				};
-				Update: {
-					actor_id?: string | null;
-					created_at?: string;
-					id?: string;
-					image_id?: string;
-					image_url?: string;
-					next_placement?: NonNullable<Json>;
-					previous_placement?: NonNullable<Json>;
-					revision?: number;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "food_image_placement_history_image_id_fkey";
-						columns: ["image_id"];
-						isOneToOne: false;
-						referencedRelation: "food_image_assets";
-						referencedColumns: ["id"];
-					},
-				];
-			};
-			food_image_placement_policy: {
-				Row: {
-					automation_enabled: boolean;
-					singleton: boolean;
-					updated_at: string;
-					updated_by: string | null;
-				};
-				ComputedFields: never;
-				Insert: {
-					automation_enabled?: boolean;
-					singleton?: boolean;
-					updated_at?: string;
-					updated_by?: string | null;
-				};
-				Update: {
-					automation_enabled?: boolean;
-					singleton?: boolean;
-					updated_at?: string;
-					updated_by?: string | null;
-				};
-				Relationships: [];
-			};
-			food_image_placement_preferences: {
-				Row: {
-					image_id: string;
-					image_url: string;
-					placement: NonNullable<Json>;
-					updated_at: string;
-					user_id: string;
-				};
-				ComputedFields: never;
-				Insert: {
-					image_id: string;
-					image_url: string;
-					placement: NonNullable<Json>;
-					updated_at?: string;
-					user_id: string;
-				};
-				Update: {
-					image_id?: string;
-					image_url?: string;
-					placement?: NonNullable<Json>;
-					updated_at?: string;
-					user_id?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "food_image_placement_preferences_image_id_fkey";
-						columns: ["image_id"];
-						isOneToOne: false;
-						referencedRelation: "food_image_assets";
-						referencedColumns: ["id"];
-					},
-				];
-			};
-			food_image_placement_suggestions: {
-				Row: {
-					base_revision: number;
-					created_at: string;
-					id: string;
-					image_id: string;
-					placement: NonNullable<Json>;
-					review_note: string | null;
-					reviewed_at: string | null;
-					reviewed_by: string | null;
-					status: string;
-					user_id: string;
-				};
-				ComputedFields: never;
-				Insert: {
-					base_revision: number;
-					created_at?: string;
-					id?: string;
-					image_id: string;
-					placement: NonNullable<Json>;
-					review_note?: string | null;
-					reviewed_at?: string | null;
-					reviewed_by?: string | null;
-					status?: string;
-					user_id: string;
-				};
-				Update: {
-					base_revision?: number;
-					created_at?: string;
-					id?: string;
-					image_id?: string;
-					placement?: NonNullable<Json>;
-					review_note?: string | null;
-					reviewed_at?: string | null;
-					reviewed_by?: string | null;
-					status?: string;
-					user_id?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "food_image_placement_suggestions_image_id_fkey";
-						columns: ["image_id"];
-						isOneToOne: false;
-						referencedRelation: "food_image_assets";
 						referencedColumns: ["id"];
 					},
 				];
@@ -11606,10 +11430,6 @@ export type Database = {
 				Args: { p_dataset_key: string };
 				Returns: Json;
 			};
-			get_food_image_placement_workspace: {
-				Args: { p_image_id?: string };
-				Returns: Json;
-			};
 			get_moderator_data_health: {
 				Args: { p_days?: number; p_issue_limit?: number };
 				Returns: Json;
@@ -11714,14 +11534,6 @@ export type Database = {
 			read_current_user_advertising_access: {
 				Args: Record<PropertyKey, never>;
 				Returns: string;
-			};
-			read_food_image_placement_preferences: {
-				Args: { p_image_ids: string[] };
-				Returns: {
-					image_id: string;
-					image_url: string;
-					placement: Json;
-				}[];
 			};
 			read_mix_restore_state: {
 				Args: Record<PropertyKey, never>;
@@ -11987,18 +11799,6 @@ export type Database = {
 				};
 				Returns: Json;
 			};
-			review_food_image_placement: {
-				Args: {
-					p_action: string;
-					p_enabled?: boolean;
-					p_image_id?: string;
-					p_note?: string;
-					p_revision?: number;
-					p_suggestion_id?: string;
-					p_user_id?: string;
-				};
-				Returns: undefined;
-			};
 			review_nutrient_source_mapping: {
 				Args: {
 					p_evidence_reference?: string;
@@ -12068,16 +11868,6 @@ export type Database = {
 			save_custom_food: {
 				Args: { p_fdc_id: number; p_food: Json };
 				Returns: string;
-			};
-			save_food_image_placement: {
-				Args: {
-					p_action: string;
-					p_base_revision?: number;
-					p_image_id: string;
-					p_image_url: string;
-					p_placement?: Json;
-				};
-				Returns: Json;
 			};
 			save_mix_goal_configuration: {
 				Args: {

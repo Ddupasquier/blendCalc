@@ -163,9 +163,9 @@ product's details or the saved-ingredient action Adjust image placement, inside 
 crowned Shared image adjustment group. A save goes through the privileged crop PATCH,
 which checks the moderator role on the server. The protected publication RPC then
 requires catalog-review permission in an AAL2 session and the exact image URL and
-revision, records history and keeps automatic placement from changing the result. Stale
-revisions fail. The schema and function map lives in
-[Supabase Schema](supabase-schema.md#community-image-placement).
+revision, and marks the result as the moderator's, so automatic placement leaves it
+alone. Stale revisions fail. The schema and function map lives in
+[Supabase Schema](supabase-schema.md#image-placement).
 
 ## Block Notification Emails
 
