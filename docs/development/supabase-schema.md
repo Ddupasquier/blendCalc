@@ -1860,64 +1860,32 @@ row from using expiry rules that were not reviewed for that provider.
 `GRM`, allowing source serving weights to normalize through the same database-backed
 measure catalog as user-entered units.
 
-### Community Image Placement
+### Image Placement
 
-`20261020220000_community_image_placement.sql` adds account-only placement and bounded
-community review. It is additive and must be deployed before dependent app code.
+Moderators save a photo's placement through `publish_food_image_placement`, behind the
+privileged crop PATCH. It requires a current authoritative moderator role,
+catalog-review permission and AAL2, plus the exact `image_url` and `placement_revision`
+the moderator saw, so a stale revision or a replaced picture fails. It records the
+approving moderator from the session and sets `crop_source = 'moderator'`, so automatic
+placement leaves the photo alone.
 
-Since December 29, 2026 the app no longer calls `save_food_image_placement`,
-`read_food_image_placement_preferences`, `review_food_image_placement` or
-`get_food_image_placement_workspace`, and ignores the pending image count. These
-tables, the lock and anchor columns and those functions remain until a separate
-reviewed migration removes them. `publish_food_image_placement` stays the moderator save
-path behind the privileged crop PATCH, and the trigger's `placement_revision` is the
-optimistic lock that server placement writes against.
+`food_image_assets.placement_revision` is the optimistic lock for every placement write.
+The `record_food_image_placement_change` trigger raises it when the geometry, placement
+version or method, picture URL, thumbnail, storage path, status, crop source or approval
+time changes, and otherwise keeps it, so a caller cannot set it directly. Server
+placement writes only while the revision still matches the value it read. The trigger
+touches no other table and runs with the caller's rights. The private moderator and user
+checks and the placement normalizer have no browser execution grants. The normalizer is
+`stable`, not `immutable` (`20261212211904_image_placement_lint_cleanup`), because
+`jsonb_build_object` builds its result; no index, constraint or column default depends
+on it.
 
-The expansion preserves the deployed application's existing asset reads and service-role
-crop updates. New columns have safe defaults; the existing privileged summary gains an
-additional count without removing its previous fields. Verify the unchanged application
-against this expansion before promoting dependent code. Application rollback can restore
-the previous release while leaving these additive structures intact; do not reverse the
-migration or delete saved personal preferences to roll back application code.
-
-| Table                               | Ownership and columns                                                                                                                                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `food_image_placement_preferences`  | `(user_id, image_id)` primary key; exact `image_url`, validated geometry `placement`, `updated_at`; account-only RLS reads, validated owner RPC writes                                                       |
-| `food_image_placement_suggestions`  | `id`, `image_id`, `user_id`, `base_revision`, normalized `placement`, `status`, `created_at`, `reviewed_by`, `reviewed_at`, `review_note`; one vote per user/image/revision; own or verified moderator reads |
-| `food_image_placement_contributors` | `user_id`, `trusted`, `restricted`, `reviewed_by`, `updated_at`; private moderator controls, no role grants                                                                                                  |
-| `food_image_placement_policy`       | singleton `singleton`, `automation_enabled`, `updated_by`, `updated_at`; private global automation control                                                                                                   |
-| `food_image_placement_history`      | `id`, `image_id`, monotonic `revision`, original `image_url`, `previous_placement`, `next_placement`, `actor_id`, `created_at`; reversible shared history, moderator-only reads                              |
-
-`food_image_assets` additionally has `placement_revision` and
-`community_placement_locked`, plus internal `community_placement_anchor` geometry that
-prevents cumulative automatic drift. The geometry/replacement/approval/lock trigger increments
-revision, records history and invalidates old pending suggestions. Existing moderator
-and provider consumers retain their asset identity, provenance and licensing contracts.
-
-Authenticated callers cannot write these tables or shared assets directly.
-`save_food_image_placement` derives the owner from `auth.uid()` and validates personal,
-reset and optional suggest actions. Per-account advisory locks and per-image row locks
-protect quotas and concurrent consensus. A shared policy-row lock serializes automation
-and contributor eligibility controls against publication. Personal writes need no AAL2.
-`read_food_image_placement_preferences` returns only current-user overrides for up to
-1,000 requested assets; service sessions without a user receive no private rows.
-
-`review_food_image_placement`, `publish_food_image_placement` and
-`get_food_image_placement_workspace` require current authoritative moderator roles,
-catalog-review permission and AAL2. The workspace bounds rows and groups; the existing
-`get_privileged_tool_action_summary` includes the exact pending image count in its
-existing role-filtered snapshot. Private validation/eligibility/audit helpers
-have no browser execution grants. Shared audit records remain separate from personal
-preferences and never invent moderator provenance for automatic publication.
-The placement normalizer and value helpers are `stable`, not `immutable`
-(`20261212211904_image_placement_lint_cleanup`), because `jsonb_build_object` builds
-their result; no index, constraint or column default depends on them.
-
-Account/image foreign keys clean up their owned rows on deletion. Indexes cover
-owner/time quotas, active image proposals, reviewed-product eligibility, reverse image
-preferences and reviewer/history lookup. The retired consensus thresholds and
-account-age rules remain only in the migration; the current moderator save path is
-described in [Moderation](moderation.md#image-placement).
+Personal photo adjustments and community placement suggestions
+(`20261020220000_community_image_placement.sql`) left the app on December 29, 2026.
+`20261231220000_drop_retired_photo_placement_adjustments.sql` dropped their five tables
+and functions, the community lock and drift anchor columns and the moderator summary's
+pending image count. The moderator workflow is described in
+[Moderation](moderation.md#image-placement).
 
 ### `food_image_assets`
 

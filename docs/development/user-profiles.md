@@ -208,7 +208,7 @@ The archive holds:
 Never included: moderator notes, validation reports, evidence photos and their paths,
 reviewer identities, provenance and image records inside stored food snapshots,
 moderation and enforcement history, consent ledgers, favorites of foods (recipe
-favorites appear on each recipe), tutorial and image-placement settings, API clients,
+favorites appear on each recipe), tutorial settings, API clients,
 and anything belonging to another account.
 
 ## Account Data Deletion
@@ -257,22 +257,21 @@ still references the account afterwards.
 | `profiles`                                                                                                                            | Delete    | Public identity; reports about its avatar cascade with it                                         |
 | `user_food_list_items`, `custom_foods`, `saved_drinks` and their nutrient, serving, measurement and qualitative-evidence rows         | Delete    | Private food data                                                                                 |
 | `mix_preferences`, `user_mix_nutrient_goals`, `user_mix_goal_templates` and targets                                                   | Delete    | Private Mix state                                                                                 |
-| `user_food_preferences`, `user_compatibility_rules`, `user_tutorial_preferences`, `food_image_placement_preferences`                  | Delete    | Private preferences                                                                               |
+| `user_food_preferences`, `user_compatibility_rules`, `user_tutorial_preferences`                                                      | Delete    | Private preferences                                                                               |
 | `user_*_favorites` (shared, generic, custom, recipe)                                                                                  | Delete    | Private bookmarks                                                                                 |
-| `food_image_placement_suggestions`                                                                                                    | Delete    | Private workflow rows; a published placement lives on the asset and in history                    |
 | `product_safety_alert_notifications`, `nutrition_label_ocr_jobs`, `catalog_intake_requests`                                           | Delete    | Private notifications and retry ledgers                                                           |
 | `blendcalc_api_clients` owned by the account and their keys                                                                           | Delete    | Private API access                                                                                |
 | `user_marketing_email_preferences`                                                                                                    | Delete    | Live choices; an unsubscribe event with source `profile` is appended for each active subscription |
 | `app_role_assignments`                                                                                                                | Delete    | Elevated access ends; a `role_revoked` ledger entry with reason `account_data_deleted` is written |
 | `profile-avatars/<user>/`, `nutrition-label-ocr-temporary/<user>/`                                                                    | Delete    | Private images                                                                                    |
 | `food_nutrients`, `food_servings`, measurements and qualitative evidence attached to catalog submissions                              | Anonymize | Shared food data keeps its values; `owner_user_id` becomes null                                   |
-| `shared_product_observations.submitted_by`, `shared_product_revisions.created_by`, `food_image_placement_history.actor_id`            | Anonymize | Shared catalog provenance without the person                                                      |
+| `shared_product_observations.submitted_by`, `shared_product_revisions.created_by`                                                     | Anonymize | Shared catalog provenance without the person                                                      |
 | `food_compatibility_feedback.reported_by`, `profile_image_reports.reported_by`, `blendcalc_api_publication_concerns.reporter_user_id` | Anonymize | Reports stay reviewable without naming the reporter                                               |
 | Reviewer, approver and actor columns across moderation and catalog tables (`reviewed_by`, `approved_by`, `actor_user_id`, …)          | Anonymize | Operator audit rows keep the decision, not the person                                             |
 | `shared_product_submissions.submitted_by` and evidence in `product-submission-evidence/<user>/`                                       | Keep      | A submission requires exactly one immutable actor; the profile removal ends public attribution    |
 | `food_compatibility_feedback.reviewed_by` on decided reports; restrict-rule operator columns                                          | Keep      | Decisions and audited runs are immutable by contract                                              |
 | `account_moderation`, `moderation_actions` (as target), `moderation_email_deliveries`, `blocked_signup_emails`                        | Keep      | Moderation evidence and ban enforcement                                                           |
-| `product_submission_blocks`, `user_catalog_submission_enforcement`, `food_image_placement_contributors`                               | Keep      | Enforcement and trust state follow the sign-in                                                    |
+| `product_submission_blocks`, `user_catalog_submission_enforcement`                                                                    | Keep      | Enforcement state follows the sign-in                                                             |
 | `user_ad_free_access`, `profile_image_policy_acceptances`, `marketing_email_preference_events`                                        | Keep      | Entitlement and consent evidence                                                                  |
 | `auth.users`, identities, MFA factors                                                                                                 | Keep      | Owner decision: the sign-in survives; `auth.sessions` are deleted                                 |
 
