@@ -3,12 +3,8 @@ import { PUBLIC_SUPABASE_URL } from "$app/env/public";
 import type { Database } from "$lib/types/database.types";
 import { assertRuntimeUrlMatchesEnvironment } from "$lib/server/environment/runtimeEnvironment.server";
 import { createClient } from "@supabase/supabase-js";
-import type { WebSocketLikeConstructor } from "@supabase/realtime-js";
-import WebSocket from "ws";
 
 type SupabaseAdminClient = ReturnType<typeof createClient<Database>>;
-
-const websocketTransport = WebSocket as unknown as WebSocketLikeConstructor;
 
 let adminClient: SupabaseAdminClient | null = null;
 
@@ -29,9 +25,6 @@ export const getSupabaseAdminClient = () => {
 			autoRefreshToken: false,
 			detectSessionInUrl: false,
 			persistSession: false,
-		},
-		realtime: {
-			transport: websocketTransport,
 		},
 	});
 	return adminClient;

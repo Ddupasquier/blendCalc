@@ -10,7 +10,6 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import { loadQaDatabaseEnvironment } from "../../lib/qa/qa_database_environment.mjs";
 
 const { supabaseUrl, serviceRoleKey } = loadQaDatabaseEnvironment();
@@ -39,7 +38,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		detectSessionInUrl: false,
 		persistSession: false,
 	},
-	realtime: { transport: WebSocket },
 });
 
 const findUserByEmail = async () => {

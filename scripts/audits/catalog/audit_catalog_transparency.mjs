@@ -11,7 +11,6 @@
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { createServer } from "vite";
-import WebSocket from "ws";
 import {
 	CATALOG_TRANSPARENCY_SEMANTICS,
 	createCoverageRow,
@@ -44,7 +43,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		detectSessionInUrl: false,
 		persistSession: false,
 	},
-	realtime: { transport: WebSocket },
 });
 
 const readRows = async (label, request) => {

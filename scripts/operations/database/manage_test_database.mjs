@@ -18,7 +18,6 @@ import { rmSync } from "node:fs";
 import { readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import { createCleanProcessEnvironment } from "../../lib/environment/runtime_environment.mjs";
 import {
 	runLocalCommand,
@@ -672,7 +671,6 @@ const seedTestAccountState = async (
 				detectSessionInUrl: false,
 				persistSession: false,
 			},
-			realtime: { transport: WebSocket },
 		},
 	);
 	requireSuccessfulResult(
@@ -976,7 +974,6 @@ const seedTestAccounts = async (environment) => {
 			detectSessionInUrl: false,
 			persistSession: false,
 		},
-		realtime: { transport: WebSocket },
 	});
 	const listedUsers = await waitForLocalServices(admin);
 	const catalogFoods = await loadTestCatalogFoods(admin);

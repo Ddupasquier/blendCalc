@@ -32,12 +32,11 @@ vi.mock("$app/env/public", async (importOriginal) => {
 	});
 });
 vi.mock("@supabase/supabase-js", () => ({ createClient }));
-vi.mock("ws", () => ({ default: class WebSocketTransport {} }));
 
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 
 describe("Supabase admin client", () => {
-	it("reuses one client and supplies the Node WebSocket transport", () => {
+	it("reuses one client and leaves Realtime on Node's built-in WebSocket", () => {
 		const firstClient = getSupabaseAdminClient();
 		const secondClient = getSupabaseAdminClient();
 
@@ -46,9 +45,8 @@ describe("Supabase admin client", () => {
 		expect(createClient).toHaveBeenCalledWith(
 			"https://example.supabase.co",
 			"service-role-key",
-			expect.objectContaining({
-				realtime: { transport: expect.any(Function) },
-			}),
+			expect.not.objectContaining({ realtime: expect.anything() }),
 		);
+		expect(globalThis.WebSocket).toBeTypeOf("function");
 	});
 });

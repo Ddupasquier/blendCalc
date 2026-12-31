@@ -95,7 +95,6 @@ export default defineConfig({
 	resolve: {
 		alias: { $lib: fileURLToPath(new URL("./src/lib", import.meta.url)) },
 	},
-	ssr: { external: ["ws"] },
 	plugins: [
 		sveltekit({
 			env: { dir: processEnvironmentDirectory },

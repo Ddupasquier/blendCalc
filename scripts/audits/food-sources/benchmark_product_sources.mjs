@@ -9,7 +9,6 @@
 
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import {
 	findFirstBarcodeCandidateMatch,
 	normalizeBarcode,
@@ -64,9 +63,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		autoRefreshToken: false,
 		detectSessionInUrl: false,
 		persistSession: false,
-	},
-	realtime: {
-		transport: WebSocket,
 	},
 });
 

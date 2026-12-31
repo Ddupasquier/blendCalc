@@ -12,7 +12,6 @@ import { readFile } from "node:fs/promises";
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { parse } from "csv-parse";
-import WebSocket from "ws";
 import { createDatasetNutrientMappingRegistry } from "../../lib/nutrition/dataset_nutrient_mappings.mjs";
 import {
 	createTemporaryDownloadDirectory,
@@ -81,7 +80,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		detectSessionInUrl: false,
 		persistSession: false,
 	},
-	realtime: { transport: WebSocket },
 });
 
 const textOrNull = (value) => {

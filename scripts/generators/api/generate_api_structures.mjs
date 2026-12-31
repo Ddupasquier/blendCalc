@@ -11,7 +11,6 @@ import { config } from "dotenv";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import WebSocket from "ws";
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -81,9 +80,6 @@ const createSupabaseClient = () => {
 			autoRefreshToken: false,
 			detectSessionInUrl: false,
 			persistSession: false,
-		},
-		realtime: {
-			transport: WebSocket,
 		},
 	});
 };

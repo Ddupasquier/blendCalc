@@ -8,7 +8,6 @@
 
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
 
 config({ path: ".env.moderation.local", quiet: true });
@@ -514,9 +513,6 @@ const upsertObservations = async () => {
 			autoRefreshToken: false,
 			detectSessionInUrl: false,
 			persistSession: false,
-		},
-		realtime: {
-			transport: WebSocket,
 		},
 	});
 	const timestamp = new Date().toISOString();

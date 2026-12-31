@@ -8,7 +8,6 @@
 
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 
 const args = process.argv.slice(2);
 const command = args[0];
@@ -98,7 +97,6 @@ const supabase = createClient(
 			detectSessionInUrl: false,
 			persistSession: false,
 		},
-		realtime: { transport: WebSocket },
 	},
 );
 const evidenceBucket = "product-submission-evidence";

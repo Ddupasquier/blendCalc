@@ -31,12 +31,11 @@ vi.mock("$app/env/public", async (importOriginal) => {
 	});
 });
 vi.mock("@supabase/ssr", () => ({ createServerClient }));
-vi.mock("ws", () => ({ default: class WebSocketTransport {} }));
 
 import { createSupabaseServerClient } from "$lib/supabase/server";
 
 describe("Supabase request client", () => {
-	it("supplies a Node-compatible WebSocket transport", () => {
+	it("leaves Realtime on Node's built-in WebSocket", () => {
 		const cookies = {
 			getAll: vi.fn(() => []),
 			set: vi.fn(),
@@ -47,9 +46,8 @@ describe("Supabase request client", () => {
 		expect(createServerClient).toHaveBeenCalledWith(
 			"https://example.supabase.co",
 			"publishable-key",
-			expect.objectContaining({
-				realtime: { transport: expect.any(Function) },
-			}),
+			expect.not.objectContaining({ realtime: expect.anything() }),
 		);
+		expect(globalThis.WebSocket).toBeTypeOf("function");
 	});
 });

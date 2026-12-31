@@ -15,7 +15,6 @@
 import { createHash } from "node:crypto";
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import {
 	findFirstBarcodeCandidateMatch,
 	normalizeBarcode,
@@ -55,7 +54,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		detectSessionInUrl: false,
 		persistSession: false,
 	},
-	realtime: { transport: WebSocket },
 });
 
 const APP_USER_AGENT = createAppUserAgent("catalog metadata backfill");

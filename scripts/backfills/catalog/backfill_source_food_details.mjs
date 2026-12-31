@@ -13,7 +13,6 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 import {
 	findFirstBarcodeCandidateMatch,
 	normalizeBarcode,
@@ -47,7 +46,6 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 		detectSessionInUrl: false,
 		persistSession: false,
 	},
-	realtime: { transport: WebSocket },
 });
 
 const USDA_BASE_URL = "https://api.nal.usda.gov/fdc/v1";

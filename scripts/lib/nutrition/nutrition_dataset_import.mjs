@@ -13,7 +13,6 @@ import { fileURLToPath } from "node:url";
 import { createLocalArtifactEnvironment } from "../../../config/runtimeArtifactPaths.js";
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import WebSocket from "ws";
 
 config({ path: ".env.moderation.local", quiet: true });
 
@@ -34,7 +33,6 @@ export const createNutritionImportClient = () => {
 			detectSessionInUrl: false,
 			persistSession: false,
 		},
-		realtime: { transport: WebSocket },
 	});
 };
 
