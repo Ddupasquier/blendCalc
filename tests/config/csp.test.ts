@@ -64,7 +64,7 @@ describe("content security policy", () => {
 	});
 
 	it.each(["production", "staging", "test"])(
-		"serves on-device OCR from BlendCalc without a package CDN in %s",
+		"allows no package CDN and no WebAssembly in %s",
 		(mode) => {
 			for (const sources of [
 				createConnectSources(mode),
@@ -74,7 +74,14 @@ describe("content security policy", () => {
 				expect(sources).not.toContain("https://cdn.jsdelivr.net");
 			}
 			expect(createWorkerSources()).toContain("self");
-			expect(createScriptSources(mode, {})).toContain("wasm-unsafe-eval");
+			// Label reading runs on the server, so the browser compiles no WebAssembly.
+			expect(createScriptSources(mode, {})).not.toContain("wasm-unsafe-eval");
+			expect(
+				createScriptSources(mode, {
+					BLENDCALC_ADVERTISING_MODE: "google",
+					BLENDCALC_ADVERTISING_APPROVED: "true",
+				}),
+			).not.toContain("wasm-unsafe-eval");
 		},
 	);
 

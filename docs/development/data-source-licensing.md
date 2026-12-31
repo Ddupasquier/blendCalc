@@ -499,7 +499,8 @@ Current status: no GS1 product database is ingested or redistributed.
   the name is printed; that answer becomes placement metadata, never source data or a
   new image. Server text recognition stands in when the model is unavailable, using the
   same English data (the `4.0.0_best_int` model) cached on the server. The browser loads
-  no reader files, and the production Content Security Policy names none.
+  no reader files and compiles no WebAssembly, and the production Content Security
+  Policy allows neither.
 - A nightly server pass reads the Open Food Facts front, nutrition-label and ingredients
   photos of products people have already looked up, at most 150 photos a day. A hosted
   model receives a bounded, re-encoded copy of each photo and returns only the printed

@@ -13,7 +13,7 @@ const rehearsalCsp = [
 	"font-src 'self' data:",
 	"img-src 'self' data: blob: http://127.0.0.1:58321 https://images.openfoodfacts.org",
 	"object-src 'none'",
-	"script-src 'self' 'wasm-unsafe-eval' 'nonce-proof'",
+	"script-src 'self' 'nonce-proof'",
 	"style-src 'self' 'unsafe-inline'",
 	"base-uri 'self'",
 	"form-action 'self'",

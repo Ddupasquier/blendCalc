@@ -1,13 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const codecs = vi.hoisted(() => ({
-	decodeJpeg: vi.fn(),
-	resize: vi.fn(),
-}));
-
-vi.mock("@jsquash/jpeg/decode.js", () => ({ default: codecs.decodeJpeg }));
-vi.mock("@jsquash/resize", () => ({ default: codecs.resize }));
-
 import {
 	MAX_SELECTED_IMAGE_PREVIEW_INPUT_BYTES,
 	MAX_SELECTED_IMAGE_PREVIEW_DIMENSION,
@@ -67,10 +58,52 @@ class OffscreenCanvasMock {
 	}
 }
 
+// The browser decodes a 4032 by 3024 photo, at the requested width when one is given.
+const closeBitmap = vi.fn();
+const decodeBitmap = vi.fn(
+	async (_photo: Blob, options?: ImageBitmapOptions) => {
+		const width = options?.resizeWidth ?? 4032;
+		return { width, height: (width * 3024) / 4032, close: closeBitmap };
+	},
+);
+
+const jpegHeader = (heightAndWidth: number[]) =>
+	new Blob(
+		[
+			new Uint8Array([
+				0xff,
+				0xd8,
+				0xff,
+				0xc0,
+				0x00,
+				0x11,
+				0x08,
+				...heightAndWidth,
+				0x03,
+				0x01,
+				0x11,
+				0x00,
+				0x02,
+				0x11,
+				0x00,
+				0x03,
+				0x11,
+				0x00,
+				0xff,
+				0xd9,
+			]),
+		],
+		{ type: "image/jpeg" },
+	);
+// A 4032 by 3024 JPEG header, and one too large to decode.
+const jpeg = () => jpegHeader([0x0b, 0xd0, 0x0f, 0xc0]);
+const oversizedJpeg = () => jpegHeader([0xff, 0xff, 0xff, 0xff]);
+
 describe("selected image preview client", () => {
 	const originals = {
 		Worker: globalThis.Worker,
 		OffscreenCanvas: globalThis.OffscreenCanvas,
+		createImageBitmap: globalThis.createImageBitmap,
 	};
 	let createObjectUrlSpy: ReturnType<typeof vi.spyOn>;
 	let revokeObjectUrlSpy: ReturnType<typeof vi.spyOn>;
@@ -78,18 +111,12 @@ describe("selected image preview client", () => {
 	beforeEach(() => {
 		PreviewWorkerMock.instances = [];
 		OffscreenCanvasMock.instances = [];
-		const decoded = {
-			width: 4032,
-			height: 3024,
-			data: new Uint8ClampedArray(),
-		} as ImageData;
-		const resized = {
-			width: 512,
-			height: 384,
-			data: new Uint8ClampedArray(),
-		} as ImageData;
-		codecs.decodeJpeg.mockReset().mockResolvedValue(decoded);
-		codecs.resize.mockReset().mockResolvedValue(resized);
+		closeBitmap.mockClear();
+		decodeBitmap.mockClear();
+		Object.defineProperty(globalThis, "createImageBitmap", {
+			configurable: true,
+			value: decodeBitmap,
+		});
 		Object.defineProperty(globalThis, "Worker", {
 			configurable: true,
 			value: PreviewWorkerMock,
@@ -185,25 +212,20 @@ describe("selected image preview client", () => {
 	});
 
 	it("crops before creating the bounded nutrition working image", async () => {
-		const jpeg = new Blob(
-			[
-				new Uint8Array([
-					0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x0b, 0xd0, 0x0f, 0xc0,
-					0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff,
-					0xd9,
-				]),
-			],
-			{ type: "image/jpeg" },
-		);
-		await createBoundedSelectedImageCopy(jpeg, {
+		const photo = jpeg();
+		await createBoundedSelectedImageCopy(photo, {
 			maxDimension: MAX_NUTRITION_LABEL_OCR_DIMENSION,
 			crop: { left: 0.25, top: 0.25, right: 0.75, bottom: 0.75 },
 		});
 
+		// A crop needs the whole photo, so the browser decodes it at full size.
+		expect(decodeBitmap).toHaveBeenCalledWith(photo, {
+			imageOrientation: "from-image",
+		});
 		const cropCanvas = OffscreenCanvasMock.instances.at(-1);
 		expect(cropCanvas).toMatchObject({ width: 1600, height: 1200 });
 		expect(cropCanvas?.drawImage).toHaveBeenCalledWith(
-			expect.any(OffscreenCanvasMock),
+			expect.objectContaining({ width: 4032, height: 3024 }),
 			1008,
 			756,
 			2016,
@@ -213,7 +235,17 @@ describe("selected image preview client", () => {
 			1600,
 			1200,
 		);
-		expect(codecs.resize).not.toHaveBeenCalled();
+		expect(closeBitmap).toHaveBeenCalledOnce();
+	});
+
+	it("rejects a crop that is too small before decoding", async () => {
+		await expect(
+			createBoundedSelectedImageCopy(jpeg(), {
+				maxDimension: MAX_NUTRITION_LABEL_OCR_DIMENSION,
+				crop: { left: 0.5, top: 0.5, right: 0.55, bottom: 0.9 },
+			}),
+		).rejects.toThrow("crop is too small");
+		expect(decodeBitmap).not.toHaveBeenCalled();
 	});
 
 	it("normalizes a bounded grayscale copy without changing alpha", () => {
@@ -259,62 +291,51 @@ describe("selected image preview client", () => {
 		expect(PreviewWorkerMock.instances).toHaveLength(0);
 	});
 
-	it("uses the worker-safe codec fallback before drawing the preview", async () => {
-		const jpeg = new Blob(
-			[
-				new Uint8Array([
-					0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x0b, 0xd0, 0x0f, 0xc0,
-					0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff,
-					0xd9,
-				]),
-			],
-			{ type: "image/jpeg" },
-		);
-		await createBoundedSelectedImageCopy(jpeg, {
+	it("has the browser decode the preview at its bounded size before drawing it", async () => {
+		const photo = jpeg();
+		await createBoundedSelectedImageCopy(photo, {
 			maxDimension: MAX_SELECTED_IMAGE_PREVIEW_DIMENSION,
 		});
-		expect(codecs.decodeJpeg).toHaveBeenCalledWith(expect.any(ArrayBuffer), {
-			preserveOrientation: false,
+		expect(decodeBitmap).toHaveBeenCalledWith(photo, {
+			imageOrientation: "from-image",
+			resizeWidth: 512,
+			resizeQuality: "high",
 		});
-		expect(codecs.resize).not.toHaveBeenCalled();
+		expect(OffscreenCanvasMock.instances).toHaveLength(1);
 		expect(OffscreenCanvasMock.instances[0]).toMatchObject({
-			width: 4032,
-			height: 3024,
-		});
-		expect(OffscreenCanvasMock.instances[1]).toMatchObject({
 			width: 512,
 			height: 384,
 		});
-		expect(OffscreenCanvasMock.instances[1]?.drawImage).toHaveBeenCalledWith(
-			expect.any(OffscreenCanvasMock),
+		expect(OffscreenCanvasMock.instances[0]?.drawImage).toHaveBeenCalledWith(
+			expect.objectContaining({ width: 512, height: 384 }),
 			0,
 			0,
-			4032,
-			3024,
+			512,
+			384,
 			0,
 			0,
 			512,
 			384,
 		);
+		expect(closeBitmap).toHaveBeenCalledOnce();
 	});
 
-	it("rejects unsafe image dimensions before starting a codec", async () => {
-		const jpeg = new Blob(
-			[
-				new Uint8Array([
-					0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0xff, 0xff, 0xff, 0xff,
-					0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff,
-					0xd9,
-				]),
-			],
-			{ type: "image/jpeg" },
-		);
-
+	it("rejects unsafe image dimensions before decoding", async () => {
 		await expect(
-			createBoundedSelectedImageCopy(jpeg, {
+			createBoundedSelectedImageCopy(oversizedJpeg(), {
 				maxDimension: MAX_SELECTED_IMAGE_PREVIEW_DIMENSION,
 			}),
 		).rejects.toThrow("too large to decode safely");
-		expect(codecs.decodeJpeg).not.toHaveBeenCalled();
+		expect(decodeBitmap).not.toHaveBeenCalled();
+	});
+
+	it("refuses to decode where the browser cannot decode in a worker", async () => {
+		Reflect.deleteProperty(globalThis, "createImageBitmap");
+		await expect(
+			createBoundedSelectedImageCopy(jpeg(), {
+				maxDimension: MAX_SELECTED_IMAGE_PREVIEW_DIMENSION,
+			}),
+		).rejects.toThrow("Offscreen image resizing is unavailable");
+		expect(OffscreenCanvasMock.instances).toHaveLength(0);
 	});
 });
