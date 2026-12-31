@@ -1216,7 +1216,6 @@ removes those aliases after all application callers switch to the canonical
 | `catalog_product_purge_audit`              | `id`                    | Private operations audit           | Non-identifying completion record for an explicitly confirmed destructive product purge                                    | Optional `requested_by → auth.users.id`; intentionally stores no barcode or product id                   |
 | `product_api_cache`                        | `(provider, cache_key)` | Server cache                       | External API response cache for searches, barcode lookup, and food detail                                                  | No user ownership                                                                                        |
 | `user_catalog_submission_enforcement`      | `user_id`               | One current row per auth user      | Cumulative moderator rejection count and current public-sharing suspension                                                 | `user_id → auth.users.id`, optional latest submission/reviewer                                           |
-| `product_submission_blocks`                | `id`                    | One auth user per block event      | Immutable history of public catalog submission suspensions                                                                 | `user_id → auth.users.id`, optional source submission                                                    |
 
 An MFA-verified data operator can purge one exact UPC / GTIN through
 `purge_catalog_product_by_barcode`, from the product page's delete dialog, after
@@ -1369,8 +1368,8 @@ Columns: `id`, `created_at`, `barcode_trial_used_at`,
   barcode uniqueness and an actor/time index bound duplicate intake and ownership
   queries. The immutable-origin trigger prevents reassignment after insertion.
 - Human rejections maintain the guest count and start a six-calendar-month sharing
-  suspension after rejection 51. The existing account rejection counter and immutable
-  account block history remain unchanged. Automated declines do not count.
+  suspension after rejection 51. Account rejections keep their own counter in
+  `user_catalog_submission_enforcement`. Automated declines do not count.
 - `20261128181000_guest_product_rehearsal_export_boundary.sql` appends guest FKs to the
   maintained restricted submission/ledger views and exposes the minimal actor relation
   through the same inert export owner/reader boundary. This preserves the restore FK
@@ -1448,17 +1447,10 @@ Notes:
   the latest review evidence without duplicating the complete submission or moderator
   note.
 - `private.record_moderator_catalog_submission_rejection` updates the count and any new
-  suspension atomically in the same transaction as the review status change. Each new
-  suspension also appends a `product_submission_blocks` audit event.
+  suspension atomically in the same transaction as the review status change. This row is
+  the only suspension record; each rejected submission keeps its own reviewer and note.
 - Authenticated users may read only their own row and cannot alter it. Moderator account
   review reads all current rows through the server-only service-role boundary.
-
-### `product_submission_blocks`
-
-Stores one audit event for every public catalog sharing suspension. Current submission
-eligibility comes from `user_catalog_submission_enforcement`; this table preserves the
-threshold count, first and latest rejection timestamps, suspension end, triggering
-submission, reviewer, and policy note used at that moment.
 
 ### `shared_products`
 
@@ -1825,10 +1817,8 @@ JSON outcome marker; `null` never doubles as both “not found” and “missing
 Provider and request-kind names use normalized kebab-case so a new integration can use
 the shared request boundary without a new provider-specific schema constraint.
 
-`product_source_request_budgets` stores service-only operational ceilings by provider
-and request kind. `cleanup_expired_product_api_cache` deletes one locked, bounded batch
-of expired rows so maintenance cannot turn into an unbounded request. These operational
-records contain no user, query, or barcode data.
+`cleanup_expired_product_api_cache` deletes one locked, bounded batch of expired rows so
+maintenance cannot turn into an unbounded request.
 
 ### Reviewed product resolution policy and source coverage
 
@@ -3012,12 +3002,16 @@ category, or serving fields.
 
 Migration `20260912143000_rehearsal_export_boundary.sql` defines the additive local
 Rehearsal extraction surface. The schema is not exposed through the Supabase Data API.
-It contains 126 explicit versioned `security_barrier` table views generated from the
+It contains 125 explicit versioned `security_barrier` table views generated from the
 reviewed sanitization manifest plus `migration_history_v1`, which exposes only migration
-version, name, ordered statement count, and SHA-256—not migration SQL. A locked
-`source_scopes` registry binds each provisioned login to one approved owner UUID and the
-SHA-256 of that account's lowercased email. `source_scope_v1` exposes only the current
-`session_user` receipt; the reader cannot inspect the registry.
+version, name, ordered statement count, and SHA-256—not migration SQL. Migration
+`20261231234000_drop_submission_block_log_and_request_budgets.sql` dropped the
+`product_submission_blocks` and `product_source_request_budgets` views with their
+tables; the frozen native Rehearsal source and privacy policies still list both until
+the next reviewed baseline refresh. A locked `source_scopes` registry binds each
+provisioned login to one approved owner UUID and the SHA-256 of that account's
+lowercased email. `source_scope_v1` exposes only the current `session_user` receipt; the
+reader cannot inspect the registry.
 
 `rehearsal_export_owner` and `rehearsal_export_reader` are inert `NOLOGIN` roles. The
 owner receives only explicit source-column `SELECT` and one matching forced-RLS policy

@@ -106,7 +106,7 @@ describe("Rehearsal package consumer boundary", () => {
 			"REHEARSAL_APPROVED_OWNER_EMAIL",
 		);
 		expect(identity.matcher.approvedEmailSha256).toMatch(/^[a-f0-9]{64}$/u);
-		expect(identity.references).toHaveLength(69);
+		expect(identity.references).toHaveLength(67);
 		expect(
 			identity.references.find(
 				(reference: { table: string; column: string }) =>

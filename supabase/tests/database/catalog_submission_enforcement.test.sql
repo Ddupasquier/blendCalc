@@ -1,11 +1,17 @@
 begin;
 
-select plan(13);
+select plan(14);
 
 select has_table(
 	'public',
 	'user_catalog_submission_enforcement',
 	'catalog submission enforcement has a dedicated current-state table'
+);
+
+select hasnt_table(
+	'public',
+	'product_submission_blocks',
+	'suspensions have one owner, without a separate block log'
 );
 
 select columns_are(
@@ -155,15 +161,16 @@ select ok(
 	'the fifty-first moderator rejection starts a six-calendar-month suspension'
 );
 
-select is(
+select ok(
 	(
-		select count(*)::integer
-		from public.product_submission_blocks
-		where user_id = '74000000-0000-4000-8000-000000000001'
-			and rejection_count = 51
+		select enforcement.latest_rejected_by = '74000000-0000-4000-8000-000000000002'
+			and submission.review_note = 'Threshold-crossing rejection fixture.'
+		from public.user_catalog_submission_enforcement enforcement
+		join public.shared_product_submissions submission
+			on submission.id = enforcement.latest_rejected_submission_id
+		where enforcement.user_id = '74000000-0000-4000-8000-000000000001'
 	),
-	1,
-	'threshold crossing appends one immutable block-history event'
+	'the enforcement row points at the threshold-crossing rejection and its reviewer'
 );
 
 update public.shared_product_submissions

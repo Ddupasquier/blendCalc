@@ -284,18 +284,6 @@
 				},
 				{
 					"schema": "public",
-					"table": "product_submission_blocks",
-					"column": "user_id",
-					"required": false
-				},
-				{
-					"schema": "public",
-					"table": "product_submission_blocks",
-					"column": "created_by",
-					"required": false
-				},
-				{
-					"schema": "public",
 					"table": "profile_image_policy_acceptances",
 					"column": "user_id",
 					"required": false

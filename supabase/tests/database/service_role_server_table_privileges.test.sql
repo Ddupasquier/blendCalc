@@ -1,6 +1,6 @@
 begin;
 
-select plan(15);
+select plan(14);
 
 select ok(
 	has_table_privilege('service_role', 'public.account_moderation', 'select')
@@ -28,13 +28,6 @@ select ok(
 		and has_table_privilege('service_role', 'public.moderation_email_deliveries', 'insert')
 		and has_table_privilege('service_role', 'public.moderation_email_deliveries', 'update'),
 	'the server role can record moderation email delivery state'
-);
-
-select ok(
-	has_table_privilege('service_role', 'public.product_submission_blocks', 'select')
-		and has_table_privilege('service_role', 'public.product_submission_blocks', 'insert')
-		and has_table_privilege('service_role', 'public.product_submission_blocks', 'update'),
-	'the server role can enforce product submission blocks'
 );
 
 select ok(
