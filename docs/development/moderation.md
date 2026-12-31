@@ -444,10 +444,10 @@ details to other users.
 `/profile/privileged-tools/catalog-review-work` is the catalog-review workspace for
 moderators, administrators, and developers. It contains only evidence-backed decisions:
 open material conflicts, provider changes, and possible official recall matches.
-`get_catalog_review_work_summary` requires current `moderation.catalog.review`
-permission and AAL2, and it returns only those bounded review queues.
 
-The application uses `get_catalog_review_page` for progressive review reads. The
+The application uses `get_catalog_review_page` for progressive review reads. It
+requires current `moderation.catalog.review` permission, a live role assignment and
+AAL2, and it returns only those bounded review queues. The
 landing inbox has one row per product/UPC, with exact outstanding recall, conflict,
 and provider counts rather than counts inferred from loaded decisions. The server
 then reads the conflicts of products that may hold a Nutrition basis group the way

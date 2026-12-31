@@ -1,6 +1,6 @@
 begin;
 
-select plan(20);
+select plan(21);
 
 select ok(
 	strpos(
@@ -69,10 +69,17 @@ select ok(
 select ok(
 	has_function_privilege(
 		'authenticated',
-		'public.get_catalog_review_work_summary(integer)',
+		'public.get_catalog_review_page(text, uuid, jsonb, integer)',
 		'execute'
 	),
-	'authenticated sessions can reach the guarded catalog review summary'
+	'authenticated sessions can reach the guarded catalog review pages'
+);
+
+select hasnt_function(
+	'public',
+	'get_catalog_review_work_summary',
+	array['integer'],
+	'the superseded catalog review summary is gone'
 );
 
 select ok(
@@ -141,7 +148,7 @@ select throws_ok(
 );
 
 select lives_ok(
-	$$select public.get_catalog_review_work_summary(20)$$,
+	$$select public.get_catalog_review_page('products', null, null, 20)$$,
 	'moderators can read catalog review work'
 );
 
@@ -158,6 +165,17 @@ where id = (
 	order by match.detected_at
 	limit 1
 );
+select set_config(
+	'blendcalc_test.safety_match_product_id',
+	(
+		select match.shared_product_id::text
+		from public.official_food_safety_alert_matches match
+		where match.status = 'needs_review'
+		order by match.detected_at, match.id
+		limit 1
+	),
+	true
+);
 set local role authenticated;
 select set_config(
 	'request.jwt.claim.sub',
@@ -171,9 +189,19 @@ select set_config(
 );
 
 select ok(
-	public.get_catalog_review_work_summary(20) #> '{safetyMatches,0}' ? 'detectedAt'
+	public.get_catalog_review_page(
+		'safetyMatches',
+		current_setting('blendcalc_test.safety_match_product_id')::uuid,
+		null,
+		20
+	) #> '{items,0}' ? 'detectedAt'
 		and not (
-			public.get_catalog_review_work_summary(20) #> '{safetyMatches,0}' ? 'detected_at'
+			public.get_catalog_review_page(
+				'safetyMatches',
+				current_setting('blendcalc_test.safety_match_product_id')::uuid,
+				null,
+				20
+			) #> '{items,0}' ? 'detected_at'
 		),
 	'actionable safety matches satisfy the camelCase application contract'
 );
@@ -234,10 +262,9 @@ select ok(
 );
 
 select ok(
-	public.get_catalog_review_work_summary(20) ? 'providerChanges'
-		and public.get_catalog_review_work_summary(20) ? 'safetyMatches'
-		and public.get_catalog_review_work_summary(20) ? 'conflicts',
-	'catalog review work returns only its actionable queue groups'
+	public.get_catalog_review_page('products', null, null, 20) -> 'counts'
+		?& array['conflicts', 'providerChanges', 'safetyMatches'],
+	'catalog review pages count each actionable queue group'
 );
 
 select * from finish();

@@ -233,12 +233,24 @@ select set_config(
 );
 
 select ok(
-	jsonb_array_length(public.get_catalog_review_work_summary(20) -> 'conflicts' -> 0 -> 'observedValues') > 0,
+	jsonb_array_length(
+		public.get_catalog_review_page(
+			'conflicts',
+			'84000000-0000-4000-8000-000000000681',
+			null,
+			20
+		) #> '{items,0,observedValues}'
+	) > 0,
 	'the review queue exposes the competing values instead of discarding them'
 );
 
 select is(
-	public.get_catalog_review_work_summary(20) #>> '{providerChanges,0,changeSummary,changes,0,previousValue}',
+	public.get_catalog_review_page(
+		'providerChanges',
+		'84000000-0000-4000-8000-000000000681',
+		null,
+		20
+	) #>> '{items,0,changeSummary,changes,0,previousValue}',
 	'Peanuts, salt',
 	'the review queue preserves the earlier provider value'
 );

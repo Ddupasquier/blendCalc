@@ -11056,10 +11056,6 @@ export type Database = {
 				Args: { p_source: string; p_source_reference: string };
 				Returns: boolean;
 			};
-			blendcalc_api_v1_source_is_eligible: {
-				Args: { p_source: string };
-				Returns: boolean;
-			};
 			canonical_food_image_selection_method: {
 				Args: { p_food_image_asset_id: string };
 				Returns: string;
@@ -11391,10 +11387,6 @@ export type Database = {
 				Args: { p_limit?: number };
 				Returns: Json;
 			};
-			get_catalog_monitor_moderation_summary: {
-				Args: { p_limit?: number };
-				Returns: Json;
-			};
 			get_catalog_product_api_withholding_reasons: {
 				Args: { p_shared_product_id: string };
 				Returns: string[];
@@ -11412,10 +11404,6 @@ export type Database = {
 				};
 				Returns: Json;
 			};
-			get_catalog_review_work_summary: {
-				Args: { p_limit?: number };
-				Returns: Json;
-			};
 			get_current_user_marketing_email_preferences: {
 				Args: Record<PropertyKey, never>;
 				Returns: {
@@ -11430,23 +11418,11 @@ export type Database = {
 				Args: { p_dataset_key: string };
 				Returns: Json;
 			};
-			get_moderator_data_health: {
-				Args: { p_days?: number; p_issue_limit?: number };
-				Returns: Json;
-			};
 			get_nutrient_mapping_review_workspace: {
 				Args: { p_mapping_id: string };
 				Returns: Json;
 			};
-			get_pending_profile_image_review_count: {
-				Args: Record<PropertyKey, never>;
-				Returns: number;
-			};
 			get_privileged_tool_action_summary: {
-				Args: Record<PropertyKey, never>;
-				Returns: Json;
-			};
-			get_product_api_cache_health: {
 				Args: Record<PropertyKey, never>;
 				Returns: Json;
 			};
@@ -11743,10 +11719,6 @@ export type Database = {
 					source_normalized_value: string;
 					symbol_key: string;
 				}[];
-			};
-			resolve_food_symbol_key: {
-				Args: { category_value: string };
-				Returns: string;
 			};
 			resolve_food_symbol_key_for_category: {
 				Args: { category_value: string };

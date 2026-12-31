@@ -40,9 +40,11 @@ select ok(
 	'authenticated users cannot bypass parent-table writes'
 );
 
-select ok(
-	public.blendcalc_api_v1_source_is_eligible('user-label'),
-	'accepted user label data uses the reviewed shared-catalog publication policy'
+select hasnt_function(
+	'public',
+	'blendcalc_api_v1_source_is_eligible',
+	array['text'],
+	'the uncalled source eligibility check is gone; attribution applies the publication policy'
 );
 
 select ok(

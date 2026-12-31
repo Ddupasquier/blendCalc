@@ -1,6 +1,6 @@
 begin;
 
-select plan(36);
+select plan(37);
 
 select has_table('public', 'catalog_monitor_settings', 'catalog monitor settings exist');
 select has_table('public', 'catalog_monitor_runs', 'catalog monitor run history exists');
@@ -98,19 +98,25 @@ select ok(
 	position(
 		'run_row."startedAt"'
 		in pg_get_functiondef(
-			'public.get_catalog_monitor_moderation_summary(integer)'::regprocedure
+			'private.build_catalog_monitor_summary(integer)'::regprocedure
 		)
 	) > 0
 	and position(
 		'run_row.started_at'
 		in pg_get_functiondef(
-			'public.get_catalog_monitor_moderation_summary(integer)'::regprocedure
+			'private.build_catalog_monitor_summary(integer)'::regprocedure
 		)
 	) = 0,
-	'the moderator summary orders recent runs by the projected JSON field without a stale SQL alias'
+	'the monitor summary orders recent runs by the projected JSON field without a stale SQL alias'
+);
+select hasnt_function(
+	'public',
+	'get_catalog_monitor_moderation_summary',
+	array['integer'],
+	'the superseded moderator monitor summary is gone'
 );
 select ok(
-	has_function_privilege('authenticated', 'public.get_catalog_monitor_moderation_summary(integer)', 'EXECUTE')
+	has_function_privilege('authenticated', 'public.get_catalog_data_operations_monitor_summary(integer)', 'EXECUTE')
 		and has_function_privilege('authenticated', 'public.review_official_food_safety_alert_match(uuid,text,text)', 'EXECUTE')
 		and has_function_privilege('authenticated', 'public.review_catalog_provider_change(uuid,text,text,uuid)', 'EXECUTE'),
 	'moderation RPC entry points are callable and enforce permissions internally'

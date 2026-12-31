@@ -1,6 +1,6 @@
 begin;
 
-select plan(13);
+select plan(14);
 
 select has_table(
 	'public',
@@ -98,6 +98,12 @@ select ok(
 		'execute'
 	),
 	'the trusted server role can claim provider budget slots'
+);
+
+select hasnt_function(
+	'public',
+	'get_product_api_cache_health',
+	'the uncalled provider cache health read is gone'
 );
 
 select * from finish();
