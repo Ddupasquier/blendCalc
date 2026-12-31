@@ -92,12 +92,18 @@ The development tooling also has parent-scoped npm overrides for
 [glob cancellation](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4),
 [bounded ignore-pattern expansion](https://github.com/advisories/GHSA-qxr8-q827-836c),
 [minimatch pattern amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249),
-[literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4)
-and [mergeRows recomputation](https://github.com/advisories/GHSA-p9q2-3w37-w9wr).
-NFT 1.10.2 and rimraf 6.1.3 resolve glob 14.0.7 with minimatch 11.0.31; ESLint 10.9.0,
-config-array 0.23.5 and typescript-estree 8.67.0 resolve the same minimatch 11.0.31.
-npm treats the scoped pin on the shared glob copy as its range, so every minimatch pin
-names the release that copy resolves to and the lockfile keeps one minimatch.
+[literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4),
+[mergeRows recomputation](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)
+and glob's absolute and child-match ignore fixes
+([GHSA-c2rc-mfgr-7g6v](https://github.com/advisories/GHSA-c2rc-mfgr-7g6v),
+[GHSA-hp5p-9wvv-f553](https://github.com/advisories/GHSA-hp5p-9wvv-f553),
+[GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq)).
+NFT 1.10.2 and rimraf 6.1.3 each resolve their own glob 15.0.5 with minimatch 11.0.31;
+ESLint 10.9.0, config-array 0.23.5 and typescript-estree 8.67.0 resolve the same
+minimatch 11.0.31. npm treats each scoped glob pin as that copy's range, so every
+minimatch pin names the release those copies resolve to and the lockfile keeps one
+minimatch. Glob 15 removes the stream interfaces, which neither consumer uses: both
+call `glob()` or `globSync()` for path strings.
 The parent/framework versions and Node 24 floor stay unchanged. These major-version
 repairs change matching internals and some edge semantics; their asset/ignore,
 filesystem cleanup, lint-discovery and bounded cancellation checks belong in the
@@ -131,8 +137,13 @@ maintained command. Retire the override when the Capacitor CLI requires a fixed 
 ESLint and Ionic's subprocess helper have scoped cross-spawn 7.1.2 overrides for
 [Windows argument escaping](https://github.com/advisories/GHSA-ghv9-86vm-4v8m). Retire
 those overrides when their maintained parents require a fixed release. The direct
-WebSocket dependency requires ws 8.23.1 or later on the 8.x line for
-[bounded automatic pong responses](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+WebSocket dependency requires ws 8.23.2 or later on the 8.x line for
+[bounded automatic pong responses](https://github.com/advisories/GHSA-37g9-w4hg-h9qr),
+[memory held by retained buffers](https://github.com/advisories/GHSA-rx28-c24h-x234)
+and [uncaught frame-parsing errors](https://github.com/advisories/GHSA-w7p6-25gg-jppr).
+Stylelint's cosmiconfig resolves js-yaml 4.3.3 within its declared range for
+[uncontrolled resource consumption](https://github.com/advisories/GHSA-2xrw-5p2q-h55j); the lockfile and
+the supply-chain security floor keep it there without an override.
 The focused tests exercise literal process arguments and bounded loopback WebSocket
 messages, ping/pong and closure. The process test on a non-Windows host does not prove
 Windows batch-file behavior. These updates add no install-script approval or audit
