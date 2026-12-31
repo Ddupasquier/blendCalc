@@ -63,10 +63,10 @@ independently. A standalone browser-server command must receive the same loopbac
 public build inputs and private runtime inputs as the maintained browser runner;
 starting a preview later cannot repair missing static build inputs.
 
-The SvelteKit 3 compatibility candidate pins `@vercel/analytics` to
-`2.1.0-canary.5` and `@vercel/speed-insights` to `2.1.0-canary`: these published
-versions declare SvelteKit 3 support, while the current stable versions do not.
-Both SDKs use their `/sveltekit-next` entry points for SvelteKit 3. Their older
+`@vercel/speed-insights` uses its stable 2.1 line, which declares SvelteKit 3 support.
+`@vercel/analytics` stays pinned to the published `2.1.0-canary.5` prerelease until a
+stable release declares SvelteKit 3 support; its stable 2.0.1 supports only SvelteKit 1
+and 2. Both SDKs use their `/sveltekit-next` entry points for SvelteKit 3. Their older
 `/sveltekit` entry points subscribe to the removed `$app/stores` API and cannot
 report pageviews or performance under SvelteKit 3. Mount reporting once in the root
 layout so public landing, calculator, account and authenticated routes share the
