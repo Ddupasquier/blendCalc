@@ -901,9 +901,16 @@ product against the active notices when the product joins the catalog, becomes a
 again, or changes its barcode. One database rule decides both. An exact match ends when
 its product is retired, when the product no longer carries a barcode the notice lists,
 or when a changed notice stops listing that barcode, and returns if it applies again. A
-strong identity match is still proposed only when the monitor stores or changes a
-notice, so a product added later is not checked that way until the notice next changes.
-A product whose exact match ended can be proposed that way for the same notice.
+strong identity match does not depend on the order either. The monitor checks a notice
+against every active product when it stores or changes the notice, and each time it
+checks an official source it also checks the products added or changed since its
+previous check against that source's stored active notices, so a product added later
+is proposed at the source's next check without the notice changing. A product saved in
+the ten minutes before a check waits for the following one, and a failure in that
+matching is retried at the next check without holding back the notices just read. Both
+kinds of check follow one database rule, so a product with an exact match for a notice
+is never proposed for it this way, and a moderator's decision stands as described
+below. A product whose exact match ended can be proposed that way for the same notice.
 
 A moderator's two decisions on a strong identity match last differently when the notice
 changes. A confirmation stands until the notice closes, whatever changes in between, so

@@ -348,6 +348,11 @@ The scheduled monitoring layer has a separate pgTAP and TypeScript corpus:
   proposing a confirmed, dismissed, waiting or exact pair again with the same evidence
   writes nothing, that changed evidence returns only a dismissed product to review, and
   that a retired product and a closed recall get no proposal.
+- `tests/supabase/catalogMonitorStoredRecallMatching.test.ts` proves that each recall
+  source check proposes the products changed since its previous check, every product on
+  the first, for the source's stored active recalls, leaves products saved in the last
+  ten minutes for the next check, reads no recalls when no product changed, and keeps
+  its place without failing the source check when proposing fails.
 - `supabase/tests/database/catalog_monitor_recall_feed_health.test.sql` proves the
   administrator summary's recall feeds: their fixed order, failed checks counted per
   feed and for a whole-source failure within seven days, the newest failure's code and

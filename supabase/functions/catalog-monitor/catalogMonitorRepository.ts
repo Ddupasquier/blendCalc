@@ -2,6 +2,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type {
 	CatalogMonitorRunSummary,
 	CatalogMonitorSettings,
+	CatalogProductChangeWindow,
 	CatalogRevalidationJob,
 	CatalogSafetyMatchCandidate,
 	JsonObject,
@@ -15,10 +16,16 @@ import type {
 	SourcePolicyDocumentObservation,
 	StoredFdaRecallAnnouncement,
 	StoredOpenFdaEnforcementRecord,
+	StoredSafetyAlertProductIdentity,
 	StoredUnnumberedOpenFdaRecall,
 } from "./types.ts";
 
 const STORED_RECALL_LOOKUP_SIZE = 200;
+// A stored recall's id and content hash take about a hundred characters of a request's
+// address, so fewer of them fit than recall numbers.
+const ALERT_REVISION_LOOKUP_SIZE = 40;
+// Well under the database API's limit of 1,000 rows a read, so a short page is the last.
+const SAFETY_MATCH_PAGE_SIZE = 500;
 
 const requireData = <Value>(
 	response: { data: Value | null; error: { message: string } | null },
@@ -362,17 +369,142 @@ export class CatalogMonitorRepository {
 		});
 	}
 
-	async readSafetyMatchCandidates() {
-		const response = await this.supabase
-			.from("shared_products")
-			.select("id, barcode, product_name, brand_owner, food")
-			.eq("status", "active")
-			.order("id")
-			.limit(1000);
+	/**
+	 * Every active catalog product, or those added or changed within `changedWithin`, in
+	 * pages. Matching reads only the package size from `food`, so only that is fetched.
+	 */
+	async readSafetyMatchCandidates(changedWithin?: CatalogProductChangeWindow) {
+		const candidates: CatalogSafetyMatchCandidate[] = [];
+		let lastId: string | null = null;
+		for (;;) {
+			let query = this.supabase
+				.from("shared_products")
+				.select(
+					"id, barcode, product_name, brand_owner, package_quantity:food->packageQuantity, package_weight:food->packageWeight",
+				)
+				.eq("status", "active");
+			if (changedWithin) {
+				query = query.lte("updated_at", changedWithin.until);
+				if (changedWithin.after)
+					query = query.gt("updated_at", changedWithin.after);
+			}
+			if (lastId) query = query.gt("id", lastId);
+			const rows = requireData(
+				await query.order("id").limit(SAFETY_MATCH_PAGE_SIZE),
+				"Read food safety match candidates",
+			) as Array<
+				Omit<CatalogSafetyMatchCandidate, "food"> & {
+					package_quantity: unknown;
+					package_weight: unknown;
+				}
+			>;
+			candidates.push(
+				...rows.map(({ package_quantity, package_weight, ...product }) => ({
+					...product,
+					food: {
+						packageQuantity: package_quantity,
+						packageWeight: package_weight,
+					},
+				})),
+			);
+			if (rows.length < SAFETY_MATCH_PAGE_SIZE) return candidates;
+			lastId = rows[rows.length - 1].id;
+		}
+	}
+
+	/**
+	 * The provider's active recalls with what each one's current revision says about the
+	 * products it covers.
+	 */
+	async readActiveSafetyAlertProductIdentities(
+		providerKey: SafetyAlertIngestionClaim["provider_key"],
+	): Promise<StoredSafetyAlertProductIdentity[]> {
+		const alerts: Array<{ id: string; current_content_hash: string }> = [];
+		let lastId: string | null = null;
+		for (;;) {
+			let query = this.supabase
+				.from("official_food_safety_alerts")
+				.select("id, current_content_hash")
+				.eq("provider_key", providerKey)
+				.eq("is_active", true);
+			if (lastId) query = query.gt("id", lastId);
+			const page = requireData(
+				await query.order("id").limit(SAFETY_MATCH_PAGE_SIZE),
+				"Read active food safety alerts",
+			) as Array<{ id: string; current_content_hash: string }>;
+			alerts.push(...page);
+			if (page.length < SAFETY_MATCH_PAGE_SIZE) break;
+			lastId = page[page.length - 1].id;
+		}
+
+		const identities: StoredSafetyAlertProductIdentity[] = [];
+		// Short lists keep each request's address well inside the API gateway's limit.
+		for (
+			let start = 0;
+			start < alerts.length;
+			start += ALERT_REVISION_LOOKUP_SIZE
+		) {
+			const listedAlerts = alerts.slice(
+				start,
+				start + ALERT_REVISION_LOOKUP_SIZE,
+			);
+			const response = await this.supabase
+				.from("official_food_safety_alert_revisions")
+				.select(
+					"alert_id, content_hash, brand_names:normalized_payload->brandNames, product_description:normalized_payload->>productDescription, package_description:normalized_payload->>packageDescription",
+				)
+				.in(
+					"alert_id",
+					listedAlerts.map((alert) => alert.id),
+				)
+				.in(
+					"content_hash",
+					listedAlerts.map((alert) => alert.current_content_hash),
+				);
+			const revisions = requireData(
+				response,
+				"Read what active food safety alerts say",
+			) as Array<{
+				alert_id: string;
+				content_hash: string;
+				brand_names: unknown;
+				product_description: string | null;
+				package_description: string | null;
+			}>;
+			for (const alert of listedAlerts) {
+				const currentRevision = revisions.find(
+					(revision) =>
+						revision.alert_id === alert.id &&
+						revision.content_hash === alert.current_content_hash,
+				);
+				if (!currentRevision) continue;
+				identities.push({
+					alertId: alert.id,
+					brandNames: Array.isArray(currentRevision.brand_names)
+						? currentRevision.brand_names.filter(
+								(name): name is string => typeof name === "string",
+							)
+						: [],
+					productDescription: currentRevision.product_description ?? "",
+					packageDescription: currentRevision.package_description,
+				});
+			}
+		}
+		return identities;
+	}
+
+	async proposeProbableSafetyAlertMatches(
+		alertId: string,
+		probableMatches: ProbableSafetyAlertMatch[],
+	) {
+		const response = await this.supabase.rpc(
+			"propose_food_safety_alert_probable_matches",
+			{ p_alert_id: alertId, p_probable_matches: probableMatches },
+		);
 		return requireData(
 			response,
-			"Read food safety match candidates",
-		) as CatalogSafetyMatchCandidate[];
+			"Propose probable food safety alert matches",
+		) as number;
 	}
 
 	async recordOfficialSafetyAlert(

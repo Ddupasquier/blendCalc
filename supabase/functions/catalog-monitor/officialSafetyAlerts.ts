@@ -8,6 +8,7 @@ import type {
 	ProbableSafetyAlertMatch,
 	SafetyAlertErrorCode,
 	SafetyAlertPage,
+	SafetyAlertProductIdentity,
 	SafetyAlertRequestDetails,
 	StoredFdaRecallAnnouncement,
 	StoredFdaRecallAnnouncementReader,
@@ -2161,7 +2162,7 @@ const packageAmount = (value: string | null | undefined) => {
 };
 
 export const buildProbableSafetyAlertMatches = (
-	alert: NormalizedOfficialSafetyAlert,
+	alert: SafetyAlertProductIdentity,
 	candidates: CatalogSafetyMatchCandidate[],
 ): ProbableSafetyAlertMatch[] => {
 	const alertBrandWords = alert.brandNames

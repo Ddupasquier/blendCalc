@@ -2569,6 +2569,12 @@ Important behavior:
   `propose_food_safety_alert_probable_matches` calls it with products proposed for a
   stored active alert, without recording the alert again. A closed alert proposes
   nothing.
+- Each source cursor's `cursor_value.catalogProductsMatchedThrough` is the latest
+  `shared_products.updated_at` the source's stored active alerts have been matched
+  against. Each successful check proposes the active products changed after it, and at
+  least ten minutes before the check, through
+  `propose_food_safety_alert_probable_matches`, then advances it. A failed matching pass
+  keeps it and is named in `error_summary` as `safety:<provider_key>:catalog-products`.
 - An alert treats a moderator's two decisions on a probable match differently.
   A `confirmed` match is never returned to review while the alert stays active; its
   `requires_package_check` follows the alert's current package and code text. A

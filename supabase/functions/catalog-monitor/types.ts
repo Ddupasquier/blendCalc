@@ -85,6 +85,17 @@ export type NormalizedOfficialSafetyAlert = {
 	identifiers: OfficialSafetyAlertIdentifier[];
 };
 
+/** What a recall says about the products it covers: all that probable matching reads. */
+export type SafetyAlertProductIdentity = Pick<
+	NormalizedOfficialSafetyAlert,
+	"brandNames" | "productDescription" | "packageDescription"
+>;
+
+/** A stored, still-active recall and what its current revision says it covers. */
+export type StoredSafetyAlertProductIdentity = SafetyAlertProductIdentity & {
+	alertId: string;
+};
+
 /**
  * One recall announcement in FDA's food safety recall RSS feed: its FDA recall page and
  * when the feed says it was published (`publishedDate` is the calendar day FDA printed).
@@ -149,6 +160,15 @@ export type CatalogSafetyMatchCandidate = {
 	product_name: string;
 	brand_owner: string | null;
 	food: JsonObject;
+};
+
+/**
+ * Active catalog products last added or changed after `after` (from the start when it is
+ * null) and no later than `until`.
+ */
+export type CatalogProductChangeWindow = {
+	after: string | null;
+	until: string;
 };
 
 export type ProbableSafetyAlertMatch = {
