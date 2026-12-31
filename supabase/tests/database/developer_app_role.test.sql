@@ -75,8 +75,8 @@ select ok(
 );
 
 select lives_ok(
-	$$select public.get_moderator_data_health(1, 1)$$,
-	'the current developer assignment passes the independent data-health role check'
+	$$select public.get_catalog_data_operations_health(1, 1)$$,
+	'the current developer assignment passes the data-operations permission and the independent role check'
 );
 
 select * from finish();

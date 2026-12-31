@@ -1,6 +1,6 @@
 begin;
 
-select plan(50);
+select plan(51);
 
 select ok(
 	(select count(*) from public.food_symbol_definitions where enabled) >= 158,
@@ -198,6 +198,25 @@ select ok(
 	'all pre-existing user-list copies respect the reviewed Snacks category family'
 );
 
+select hasnt_function(
+	'public',
+	'resolve_food_symbol_key',
+	array['text'],
+	'the uncalled name-only resolver is gone; the food resolver applies the name rules'
+);
+
+-- An uncategorized food named only by its description takes the name rules, as
+-- custom foods and catalog products without a category do.
+create function pg_temp.food_symbol_for_name(p_name text)
+returns text
+language sql
+stable
+as $$
+	select public.resolve_food_symbol_key_for_food(
+		jsonb_build_object('description', p_name)
+	);
+$$;
+
 create temporary table expected_food_symbol_resolution (
 	food_name text primary key,
 	expected_symbol_key text not null
@@ -327,38 +346,38 @@ select is(
 	(
 		select count(*)
 		from expected_food_symbol_resolution expected
-		where public.resolve_food_symbol_key(expected.food_name)
+		where pg_temp.food_symbol_for_name(expected.food_name)
 			is distinct from expected.expected_symbol_key
 	),
 	0::bigint,
 	'the representative 117-food corpus resolves every prepared form and ingredient to its expected fallback'
 );
 
-select is(public.resolve_food_symbol_key('Cabernet Sauvignon wine'), 'wine', 'wine resolves specifically');
-select is(public.resolve_food_symbol_key('Craft lager beer'), 'beer', 'beer resolves specifically');
-select is(public.resolve_food_symbol_key('Small batch whiskey'), 'spirits', 'spirits resolve specifically');
-select is(public.resolve_food_symbol_key('Ginger kombucha'), 'kombucha', 'kombucha resolves specifically');
-select is(public.resolve_food_symbol_key('Chicken noodle soup'), 'noodle-soup', 'noodle soup beats broad soup and poultry');
-select is(public.resolve_food_symbol_key('Pork chorizo'), 'sausage', 'sausage form beats its meat species');
-select is(public.resolve_food_symbol_key('Beef ribeye steak'), 'beef', 'beef resolves specifically');
-select is(public.resolve_food_symbol_key('Shrimp, canned'), 'shrimp', 'shrimp resolves separately from broad shellfish and fish');
-select is(public.resolve_food_symbol_key('Banana, raw'), 'banana', 'banana resolves specifically');
-select is(public.resolve_food_symbol_key('Avocado, raw'), 'avocado', 'avocado resolves specifically');
-select is(public.resolve_food_symbol_key('Tomatoes, roma'), 'tomato', 'tomato resolves specifically');
-select is(public.resolve_food_symbol_key('Corn, sweet, yellow'), 'corn', 'corn resolves specifically');
-select is(public.resolve_food_symbol_key('Shiitake mushrooms'), 'mushrooms', 'shiitake resolves as mushrooms');
-select is(public.resolve_food_symbol_key('Cacao powder'), 'generic', 'cacao never matches the caca novelty synonym');
-select is(public.resolve_food_symbol_key('Root beer'), 'beverage', 'root beer does not masquerade as alcoholic beer');
-select is(public.resolve_food_symbol_key('Red wine vinegar'), 'sauces-condiments', 'vinegar form beats wine');
-select is(public.resolve_food_symbol_key('Oil, apricot kernel'), 'oils-fats', 'oil form beats the fruit name');
-select is(public.resolve_food_symbol_key('Spinach, boiled'), 'spinach', 'boiled does not masquerade as oil');
-select is(public.resolve_food_symbol_key('Goat meat'), 'goat', 'goat does not masquerade as oats');
-select is(public.resolve_food_symbol_key('Coconut, raw'), 'coconut', 'coconut does not collapse into the broad nut rule');
-select is(public.resolve_food_symbol_key('Pork adipose tissue'), 'pork', 'adipose does not masquerade as dip');
-select is(public.resolve_food_symbol_key('Poop'), 'poop', 'poop resolves to the novelty symbol');
-select is(public.resolve_food_symbol_key('shit'), 'poop', 'shit resolves to the novelty symbol');
-select is(public.resolve_food_symbol_key('caca'), 'poop', 'caca resolves to the novelty symbol');
-select is(public.resolve_food_symbol_key('a tiny turd'), 'poop', 'another whole-word synonym resolves to the novelty symbol');
+select is(pg_temp.food_symbol_for_name('Cabernet Sauvignon wine'), 'wine', 'wine resolves specifically');
+select is(pg_temp.food_symbol_for_name('Craft lager beer'), 'beer', 'beer resolves specifically');
+select is(pg_temp.food_symbol_for_name('Small batch whiskey'), 'spirits', 'spirits resolve specifically');
+select is(pg_temp.food_symbol_for_name('Ginger kombucha'), 'kombucha', 'kombucha resolves specifically');
+select is(pg_temp.food_symbol_for_name('Chicken noodle soup'), 'noodle-soup', 'noodle soup beats broad soup and poultry');
+select is(pg_temp.food_symbol_for_name('Pork chorizo'), 'sausage', 'sausage form beats its meat species');
+select is(pg_temp.food_symbol_for_name('Beef ribeye steak'), 'beef', 'beef resolves specifically');
+select is(pg_temp.food_symbol_for_name('Shrimp, canned'), 'shrimp', 'shrimp resolves separately from broad shellfish and fish');
+select is(pg_temp.food_symbol_for_name('Banana, raw'), 'banana', 'banana resolves specifically');
+select is(pg_temp.food_symbol_for_name('Avocado, raw'), 'avocado', 'avocado resolves specifically');
+select is(pg_temp.food_symbol_for_name('Tomatoes, roma'), 'tomato', 'tomato resolves specifically');
+select is(pg_temp.food_symbol_for_name('Corn, sweet, yellow'), 'corn', 'corn resolves specifically');
+select is(pg_temp.food_symbol_for_name('Shiitake mushrooms'), 'mushrooms', 'shiitake resolves as mushrooms');
+select is(pg_temp.food_symbol_for_name('Cacao powder'), 'generic', 'cacao never matches the caca novelty synonym');
+select is(pg_temp.food_symbol_for_name('Root beer'), 'beverage', 'root beer does not masquerade as alcoholic beer');
+select is(pg_temp.food_symbol_for_name('Red wine vinegar'), 'sauces-condiments', 'vinegar form beats wine');
+select is(pg_temp.food_symbol_for_name('Oil, apricot kernel'), 'oils-fats', 'oil form beats the fruit name');
+select is(pg_temp.food_symbol_for_name('Spinach, boiled'), 'spinach', 'boiled does not masquerade as oil');
+select is(pg_temp.food_symbol_for_name('Goat meat'), 'goat', 'goat does not masquerade as oats');
+select is(pg_temp.food_symbol_for_name('Coconut, raw'), 'coconut', 'coconut does not collapse into the broad nut rule');
+select is(pg_temp.food_symbol_for_name('Pork adipose tissue'), 'pork', 'adipose does not masquerade as dip');
+select is(pg_temp.food_symbol_for_name('Poop'), 'poop', 'poop resolves to the novelty symbol');
+select is(pg_temp.food_symbol_for_name('shit'), 'poop', 'shit resolves to the novelty symbol');
+select is(pg_temp.food_symbol_for_name('caca'), 'poop', 'caca resolves to the novelty symbol');
+select is(pg_temp.food_symbol_for_name('a tiny turd'), 'poop', 'another whole-word synonym resolves to the novelty symbol');
 select is(
 	public.resolve_food_symbol_key_for_food(
 		jsonb_build_object(

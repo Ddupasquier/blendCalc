@@ -1826,10 +1826,9 @@ Provider and request-kind names use normalized kebab-case so a new integration c
 the shared request boundary without a new provider-specific schema constraint.
 
 `product_source_request_budgets` stores service-only operational ceilings by provider
-and request kind. `get_product_api_cache_health` reports configured budgets together
-with cache size, expiry, and provider distribution. `cleanup_expired_product_api_cache`
-deletes one locked, bounded batch of expired rows so maintenance cannot turn into an
-unbounded request. These operational records contain no user, query, or barcode data.
+and request kind. `cleanup_expired_product_api_cache` deletes one locked, bounded batch
+of expired rows so maintenance cannot turn into an unbounded request. These operational
+records contain no user, query, or barcode data.
 
 ### Reviewed product resolution policy and source coverage
 
@@ -2632,9 +2631,6 @@ Notes:
   Replacing an image supersedes its
   pending reports; a moderator decision dismisses or removes all pending reports for
   the exact reviewed path without affecting a replacement image.
-- `get_pending_profile_image_review_count()` returns the number of distinct exact images
-  requiring action rather than loading private report rows or counting duplicate reports
-  as separate moderator tasks. Only the service role can execute it.
 - `get_privileged_tool_action_summary()` returns exact AAL2, live-role-aware Profile
   counts for product submissions, combined catalog-review decisions, food-warning
   reports, distinct reported profile images, and deduplicated data-operation subjects.
@@ -2707,9 +2703,7 @@ Notes:
   `cursor_value.feedLastSuccessfulAt`; USDA FSIS is one feed, so it uses the cursor's
   `last_successful_at`. `private.timestamptz_or_null` reads stored times and returns
   null for malformed text, so a bad value cannot break the summary.
-- `get_catalog_review_work_summary(p_limit)` returns only material conflicts, provider
-  changes, and possible recall matches to an AAL2 catalog reviewer.
-- `get_catalog_review_page(p_queue, p_product_id, p_cursor, p_limit)` is the additive
+- `get_catalog_review_page(p_queue, p_product_id, p_cursor, p_limit)` is the
   progressive read contract for the unique product inbox and exact-product conflict,
   provider and recall queues. It independently requires AAL2 catalog-review permission,
   rejects unscoped decision reads and pages larger than 20, and returns exact counts,
@@ -2719,8 +2713,8 @@ Notes:
   browser roles cannot read it. No new durable queue or duplicate evidence store is
   created. Three partial product/timestamp/UUID indexes support current decision reads.
   A revision change requires visible-depth reconciliation, including same-count
-  replacements and priority changes. The existing summary remains for rollout
-  compatibility; decision effects and all-field conflict atomicity are unchanged.
+  replacements and priority changes. Reading a page does not change decision effects or
+  all-field conflict atomicity.
   `finish_catalog_conflict_review` now accepts at most 200 decisions in one transaction;
   the server caps that form at 2 MiB and retains the exact-current-ID guard.
 - `get_blendcalc_api_catalog_product_readiness_passport(p_shared_product_id)` returns one bounded
@@ -2735,8 +2729,7 @@ Notes:
 - `private.build_catalog_product_readiness_passport(p_shared_product_id)` owns the
   bounded shared-catalog and blendCalcAPI readiness assembly. Direct execution is
   revoked; the canonical authenticated wrapper independently preserves the AAL2
-  permission check. The former public function name remains only as a temporary rollout
-  wrapper until the contract migration removes it.
+  permission check.
 - `private.build_moderator_data_health_summary(p_days, p_issue_limit)` and
   `private.build_catalog_monitor_summary(p_limit)` assemble bounded payloads without
   granting access. Direct execution is revoked from client and service roles. Every
@@ -2744,9 +2737,8 @@ Notes:
   calling a private builder. Catalog-monitor provider-change and safety-match objects
   expose their timestamps as the camelCase `createdAt` and `detectedAt` application
   fields so non-empty action queues satisfy the same typed contract as empty queues.
-- `get_moderator_data_health` and `get_catalog_monitor_moderation_summary` remain
-  temporary compatibility wrappers for the previous interface. New application code
-  does not call them.
+  `get_catalog_data_operations_health` and `get_catalog_data_operations_monitor_summary`
+  are the public wrappers.
 - `blocked_signup_emails` stores hashes, not raw email addresses.
 - `reject_blocked_signup` is the auth hook function for blocking signups.
 - `set_app_user_role` is the only service-role write path for role assignments; it
@@ -2973,7 +2965,6 @@ category, or serving fields.
 | `search_generic_food_records`                          | Security-definer wrapper around the private indexed search; excludes nutrient-empty shells while returning exact identifiers plus lossless measured, trace, missing, and mapping-review nutrient facts                                                                                                         |
 | `apply_shared_product_external_enrichment`             | Atomically fills legally reusable missing canonical fields, including structured package metadata, while recording observations, provenance, normalized projections, and a revision                                                                                                                            |
 | `apply_shared_product_supplemental_enrichment`         | Atomically fills a missing product identity field or exact package precautionary statement from a legally reusable exact source while recording observations, provenance, projections, and a revision                                                                                                          |
-| `blendcalc_api_v1_source_is_eligible`                  | Tests a stored source against the DB-owned API redistribution, licence, attribution, and policy-review gate                                                                                                                                                                                                    |
 | `blendcalc_api_v1_source_attribution_is_complete`      | Tests a represented source/reference pair for complete provider attribution and, when applicable, an exact active imported dataset release; service role only                                                                                                                                                  |
 | `blendcalc_api_v1_source_has_active_hold`              | Tests whether an exact provider or imported dataset release has an unreleased public-API hold; service role only                                                                                                                                                                                               |
 | `blendcalc_api_v1_product_readiness_reasons`           | Applies the enabled DB-backed profile and returns the service-only reasons an active shared product is withheld from blendCalcAPI v1                                                                                                                                                                           |
@@ -2988,11 +2979,8 @@ category, or serving fields.
 | `preview_dataset_import_evidence`                      | Validates one release-bound UTC import time, SHA-256, and HTTPS evidence reference and records an append-only preview without changing canonical dataset state                                                                                                                                                 |
 | `apply_dataset_import_evidence`                        | Applies one current same-operator preview, fills only missing canonical dataset evidence, records the private audit decision, and rolls back unless the owning health finding clears                                                                                                                           |
 | `get_catalog_data_operations_monitor_summary`          | Returns bounded admin/developer monitor configuration, queue counts, recent run state, and each recall feed's health after exact AAL2 data-operations authorization                                                                                                                                            |
-| `get_catalog_review_work_summary`                      | Returns bounded conflicts with competing values, provider changes with old/new values and correction state, possible recall matches, and exact queue totals after AAL2 catalog-review authorization                                                                                                            |
 | `get_catalog_product_api_withholding_reasons`          | Returns the exact current public-API withholding reasons for one product after AAL2 catalog-review or Data Operations authorization                                                                                                                                                                            |
 | `finish_catalog_conflict_review`                       | Atomically records one evidence-backed outcome for every actionable conflict and creates at most one pending correction submission containing all selected replacements                                                                                                                                        |
-| `get_moderator_data_health`                            | Temporary compatibility wrapper for the previous combined data-health interface                                                                                                                                                                                                                                |
-| `get_pending_profile_image_review_count`               | Service-role-only count of distinct exact profile images with one or more pending reports                                                                                                                                                                                                                      |
 | `get_privileged_tool_action_summary`                   | Returns exact live-role-aware actionable Profile counts after AAL2 verification, deduplicating data-operations work by affected subject and excluding search-only access plus nonblocking historical revision-audit diagnostics                                                                                |
 | `claim_catalog_revalidation_jobs`                      | Service-only bounded claim of due product/provider jobs using expiring claim tokens                                                                                                                                                                                                                            |
 | `complete_catalog_revalidation_job`                    | Service-only completion and retry scheduling for one claimed product check                                                                                                                                                                                                                                     |
@@ -3005,7 +2993,6 @@ category, or serving fields.
 | `match_changed_shared_product_food_safety_alerts`      | Trigger helper that matches a shared product against active recalls by exact barcode when it is added or its status or barcode changes, through `sync_exact_food_safety_alert_matches`, and supersedes exact matches that no longer hold                                                                       |
 | `enqueue_linked_product_safety_alert_notifications`    | Trigger helper that queues one recall notification per visible match, through `enqueue_product_safety_alert_notifications_for_user`, when a person's list item is linked to a shared product                                                                                                                   |
 | `request_catalog_monitor_run`                          | Requests the secret-authenticated monitor Edge Function through the configured Vault values                                                                                                                                                                                                                    |
-| `get_catalog_monitor_moderation_summary`               | Temporary compatibility wrapper for the previous combined monitor/review interface                                                                                                                                                                                                                             |
 | `review_official_food_safety_alert_match`              | Confirms or dismisses one probable recall match after an AAL2 permission check                                                                                                                                                                                                                                 |
 | `resolve_catalog_conflict_without_correction`          | Keeps canonical values unchanged while recording one exact unlinked catalog conflict and its waiting correction origin as resolved after an AAL2 permission check                                                                                                                                              |
 | `review_catalog_provider_change`                       | Rejects/supersedes an unlinked provider change and its exact-snapshot conflicts, or links acceptance to an approved catalog revision, after an AAL2 permission check                                                                                                                                           |

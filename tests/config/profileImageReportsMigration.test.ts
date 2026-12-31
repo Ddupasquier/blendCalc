@@ -8,11 +8,6 @@ const migration = readFileSync(
 	),
 	"utf8",
 );
-const databaseTypes = readFileSync(
-	resolve("src/lib/types/database.types.ts"),
-	"utf8",
-);
-
 describe("report-driven profile image moderation migration", () => {
 	it("stores reports against the exact current profile image", () => {
 		expect(migration).toContain("create table public.profile_image_reports");
@@ -52,11 +47,5 @@ describe("report-driven profile image moderation migration", () => {
 			"grant all on table public.profile_image_reports to service_role",
 		);
 		expect(migration).not.toContain("create policy");
-	});
-
-	it("keeps the grouped queue count and generated types synchronized", () => {
-		expect(migration).toContain("get_pending_profile_image_review_count");
-		expect(databaseTypes).toContain("profile_image_reports");
-		expect(databaseTypes).toContain("get_pending_profile_image_review_count");
 	});
 });

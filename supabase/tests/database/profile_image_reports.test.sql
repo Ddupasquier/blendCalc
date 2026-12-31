@@ -1,6 +1,6 @@
 begin;
 
-select plan(15);
+select plan(14);
 
 select has_table(
 	'public',
@@ -54,24 +54,10 @@ select ok(
 	'trusted server workflows can create and review reports'
 );
 
-select has_function(
+select hasnt_function(
 	'public',
 	'get_pending_profile_image_review_count',
-	'profile-image review counts are grouped by exact image in the database'
-);
-
-select ok(
-	has_function_privilege(
-		'service_role',
-		'public.get_pending_profile_image_review_count()',
-		'EXECUTE'
-	)
-		and not has_function_privilege(
-			'authenticated',
-			'public.get_pending_profile_image_review_count()',
-			'EXECUTE'
-		),
-	'only trusted server workflows can read the private review count'
+	'the uncalled pending-image count is gone; trusted server workflows read the reports directly'
 );
 
 insert into auth.users (id, aud, role, email)
