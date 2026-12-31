@@ -300,6 +300,33 @@ describe("official food safety alert normalization and matching", () => {
 				'Salad kit, UPC"7 13583 05 102 3" Product is labeled with a 17 day shelf life',
 				["00713583051023"],
 			],
+			// Wording modeled on openFDA recalls from 2020 to 2026 whose barcodes the
+			// reader missed until December 31, 2026.
+			[
+				"words between the label and the barcode",
+				"Dumplings, 16 oz. The UPC code is 0 12345 67890 5.",
+				["00012345678905"],
+			],
+			[
+				"a package name between the label and the barcode",
+				"Ice cream, UPC for QUART: 012345678905 UPC for PINT: 012345678912",
+				["00012345678905", "00012345678912"],
+			],
+			[
+				"a pack size between the label and the barcode",
+				"Sparkling water, UPC outer carton (8 pack): 0 12345 67892 9",
+				["00012345678929"],
+			],
+			[
+				"a label in parentheses",
+				"Tortilla chips, UPC 012345678905, (Canada UPC) 0 12345 67891 2",
+				["00012345678905", "00012345678912"],
+			],
+			[
+				"a size before each barcode in a list",
+				"Dried apricots, UPCs: (2 lb): 012345678905, (5 lb): 012345678912",
+				["00012345678905", "00012345678912"],
+			],
 		])(
 			"stores a barcode in the product description with %s",
 			(_, description, expected) => {
@@ -321,8 +348,42 @@ describe("official food safety alert normalization and matching", () => {
 			// 1012345678905 fails its check digit; the valid 012345678905 inside it is
 			// not a barcode FDA printed.
 			["the middle of a misprinted code", "Bread, UPC 1 012345 678905"],
+			["a lot number after the label", "Cheese, UPC: N/A, Lot 012345678905"],
+			[
+				"a case code after the label",
+				"Juice, GTIN case code: 1 0012345 67890 2",
+			],
+			[
+				"an item number after the label",
+				"Crackers, UPC unavailable, item number 012345678905",
+			],
+			["a number inside a word", "Snacks, UPC see label ABC012345678905"],
+			["a new sentence", "Pasta, UPC not printed. 012345678905"],
+			[
+				"a misprinted barcode before another code",
+				"Salmon, UPC: 01234567890 SSCC: 10012345678902",
+			],
+			[
+				"an invalid check digit after words",
+				"Lettuce, UPC code is 681131532999",
+			],
 		])("stores nothing for %s", (_, description) => {
 			expect(barcodesIn(description)).toEqual([]);
+		});
+
+		it("stores each barcode in a list that names its package", () => {
+			expect(
+				barcodesIn(
+					"Infant formula powder, 800 g can",
+					"UPC Codes: Single Can: 0 12345 67890 5; Club 2PK: 00012345678912; Online 2PK: 012345678929; Travel pack: 0 12345 67893 6; 1-Count Sample Unit Travel Pack: 012345678943",
+				),
+			).toEqual([
+				"00012345678905",
+				"00012345678912",
+				"00012345678929",
+				"00012345678936",
+				"00012345678943",
+			]);
 		});
 
 		it("reads lots and dates only from the code information", () => {
@@ -1155,7 +1216,7 @@ describe("official food safety alert normalization and matching", () => {
 			});
 			expect(page.nextCursor).toMatchObject({
 				fdaAnnouncementSweepComplete: true,
-				fdaAnnouncementParserVersion: 5,
+				fdaAnnouncementParserVersion: 6,
 				fdaAnnouncementEtag: '"taylor-fixture"',
 			});
 		} finally {
@@ -1215,7 +1276,7 @@ describe("official food safety alert normalization and matching", () => {
 			const page = await fetchOpenFdaAlertPage(
 				null,
 				{
-					fdaAnnouncementParserVersion: 5,
+					fdaAnnouncementParserVersion: 6,
 					fdaAnnouncementCutoffDate: "2026-08-01",
 				},
 				100,
@@ -1280,7 +1341,7 @@ describe("official food safety alert normalization and matching", () => {
 				"2026-08-25T00:00:00.000Z",
 				{
 					fdaAnnouncementSweepComplete: true,
-					fdaAnnouncementParserVersion: 4,
+					fdaAnnouncementParserVersion: 5,
 					fdaAnnouncementEtag: '"stale-fixture"',
 				},
 				100,
@@ -1296,7 +1357,7 @@ describe("official food safety alert normalization and matching", () => {
 				}),
 			);
 			expect(page.nextCursor).toMatchObject({
-				fdaAnnouncementParserVersion: 5,
+				fdaAnnouncementParserVersion: 6,
 				fdaAnnouncementSweepComplete: true,
 			});
 		} finally {
@@ -1383,7 +1444,7 @@ describe("official food safety alert normalization and matching", () => {
 		// December 16, which held three records.
 		const comparedCursor = {
 			skip: 0,
-			openFdaEnforcementParserVersion: 2,
+			openFdaEnforcementParserVersion: 3,
 			openFdaEnforcementDatasetDate: "2026-12-16",
 			openFdaEnforcementRecordCount: 3,
 			openFdaEnforcementComparedAt: "2026-12-17T09:00:00.000Z",
@@ -1459,7 +1520,7 @@ describe("official food safety alert normalization and matching", () => {
 				expect(page.unchangedAlerts).toBe(1);
 				expect(page.nextCursor).toMatchObject({
 					skip: 0,
-					openFdaEnforcementParserVersion: 2,
+					openFdaEnforcementParserVersion: 3,
 					openFdaEnforcementDatasetDate: "2026-12-23",
 					openFdaEnforcementRecordCount: 4,
 					openFdaEnforcementComparedAt: "2026-12-24T10:00:00.000Z",
@@ -1566,7 +1627,7 @@ describe("official food safety alert normalization and matching", () => {
 				// Compared a day ago with this data, but by the earlier parser.
 				const first = await fetchOpenFdaAlertPage(
 					"2026-12-18T06:00:00.000Z",
-					{ ...comparedCursor, openFdaEnforcementParserVersion: 1 },
+					{ ...comparedCursor, openFdaEnforcementParserVersion: 2 },
 					2,
 				);
 				expect(requests.map(asked)).toEqual([
@@ -1582,7 +1643,7 @@ describe("official food safety alert normalization and matching", () => {
 				);
 				expect(first.nextCursor).toMatchObject({
 					skip: 2,
-					openFdaEnforcementParserVersion: 2,
+					openFdaEnforcementParserVersion: 3,
 					openFdaEnforcementDatasetDate: "2026-12-16",
 					openFdaEnforcementRecordCount: 3,
 					hasMore: true,
@@ -1600,7 +1661,7 @@ describe("official food safety alert normalization and matching", () => {
 				]);
 				expect(failed.nextCursor).toMatchObject({
 					skip: 2,
-					openFdaEnforcementParserVersion: 2,
+					openFdaEnforcementParserVersion: 3,
 					openFdaEnforcementDatasetDate: "2026-12-16",
 					openFdaEnforcementRecordCount: 3,
 				});
@@ -1615,7 +1676,7 @@ describe("official food safety alert normalization and matching", () => {
 				expect(alertIds(last)).toEqual(["F-0001-2026"]);
 				expect(last.nextCursor).toMatchObject({
 					skip: 0,
-					openFdaEnforcementParserVersion: 2,
+					openFdaEnforcementParserVersion: 3,
 					openFdaEnforcementDatasetDate: "2026-12-16",
 					openFdaEnforcementComparedAt: "2026-12-18T08:00:00.000Z",
 					hasMore: false,
@@ -2009,7 +2070,7 @@ describe("official food safety alert normalization and matching", () => {
 			}),
 		);
 		const cursor = {
-			fdaAnnouncementParserVersion: 5,
+			fdaAnnouncementParserVersion: 6,
 			fdaAnnouncementCutoffDate: "2026-08-01",
 			fdaAnnouncementOffset: 0,
 			fdaAnnouncementSweepComplete: false,
@@ -2077,7 +2138,7 @@ describe("official food safety alert normalization and matching", () => {
 			const first = await fetchOpenFdaAlertPage(
 				null,
 				{
-					fdaAnnouncementParserVersion: 5,
+					fdaAnnouncementParserVersion: 6,
 					fdaAnnouncementCutoffDate: "2026-08-01",
 				},
 				2,
@@ -2153,7 +2214,7 @@ describe("official food safety alert normalization and matching", () => {
 		const readIds = (page: Awaited<ReturnType<typeof fetchOpenFdaAlertPage>>) =>
 			page.alerts.map(({ normalizedAlert }) => normalizedAlert.externalAlertId);
 		const currentCursor = {
-			fdaAnnouncementParserVersion: 5,
+			fdaAnnouncementParserVersion: 6,
 			fdaAnnouncementCutoffDate: "2026-12-01",
 		};
 
@@ -2196,7 +2257,7 @@ describe("official food safety alert normalization and matching", () => {
 				});
 				expect(first.sourceErrors).toEqual([]);
 				expect(first.nextCursor).toMatchObject({
-					fdaStoredAnnouncementParserVersion: 5,
+					fdaStoredAnnouncementParserVersion: 6,
 					fdaStoredAnnouncementAfter: "announcement:b-old-food-recall",
 					fdaStoredAnnouncementsReread: false,
 					hasMore: true,
@@ -2234,7 +2295,7 @@ describe("official food safety alert normalization and matching", () => {
 				// The next parser version reads them all again.
 				const replay = await fetchOpenFdaAlertPage(
 					null,
-					{ ...finished.nextCursor, fdaStoredAnnouncementParserVersion: 4 },
+					{ ...finished.nextCursor, fdaStoredAnnouncementParserVersion: 5 },
 					2,
 					undefined,
 					{},
@@ -2293,7 +2354,7 @@ describe("official food safety alert normalization and matching", () => {
 			stubFda(() => new Response("Forbidden", { status: 403 }));
 			const cursor = {
 				...currentCursor,
-				fdaStoredAnnouncementParserVersion: 5,
+				fdaStoredAnnouncementParserVersion: 6,
 				fdaStoredAnnouncementAfter: "announcement:a-old-food-recall",
 				fdaStoredAnnouncementsReread: false,
 			};
@@ -2343,7 +2404,7 @@ describe("official food safety alert normalization and matching", () => {
 			);
 			const cursor = {
 				...currentCursor,
-				fdaStoredAnnouncementParserVersion: 5,
+				fdaStoredAnnouncementParserVersion: 6,
 				fdaStoredAnnouncementAfter: "announcement:a-old-food-recall",
 				fdaStoredAnnouncementsReread: false,
 			};
