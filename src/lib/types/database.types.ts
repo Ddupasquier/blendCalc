@@ -11678,6 +11678,10 @@ export type Database = {
 				};
 				Returns: Json;
 			};
+			propose_food_safety_alert_probable_matches: {
+				Args: { p_alert_id: string; p_probable_matches: Json };
+				Returns: number;
+			};
 			publish_food_image_placement: {
 				Args: {
 					p_image_id: string;

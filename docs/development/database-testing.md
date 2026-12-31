@@ -342,6 +342,12 @@ The scheduled monitoring layer has a separate pgTAP and TypeScript corpus:
   the matches it ended back to review, that an exact match ends when the recall stops
   listing the product's barcode, that the product can then be proposed as a probable
   match, and that the migration's pass over stored matches follows the same rule.
+- `supabase/tests/database/probable_recall_matches_follow_products.test.sql` proves
+  that only the service role can propose products for a stored recall, that a product
+  added after its recall was stored enters review with the recall's package check, that
+  proposing a confirmed, dismissed, waiting or exact pair again with the same evidence
+  writes nothing, that changed evidence returns only a dismissed product to review, and
+  that a retired product and a closed recall get no proposal.
 - `supabase/tests/database/catalog_monitor_recall_feed_health.test.sql` proves the
   administrator summary's recall feeds: their fixed order, failed checks counted per
   feed and for a whole-source failure within seven days, the newest failure's code and
