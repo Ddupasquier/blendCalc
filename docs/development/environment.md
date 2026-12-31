@@ -94,16 +94,18 @@ The development tooling also has parent-scoped npm overrides for
 [minimatch pattern amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249),
 [literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4),
 [mergeRows recomputation](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)
-and glob's absolute and child-match ignore fixes
+and glob's absolute, child-match and literal-prefix ignore fixes
 ([GHSA-c2rc-mfgr-7g6v](https://github.com/advisories/GHSA-c2rc-mfgr-7g6v),
 [GHSA-hp5p-9wvv-f553](https://github.com/advisories/GHSA-hp5p-9wvv-f553),
-[GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq)).
-NFT 1.10.2 and rimraf 6.1.3 each resolve their own glob 15.0.5 with minimatch 11.0.31;
+[GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq),
+[GHSA-w4g8-mp59-hhc3](https://github.com/advisories/GHSA-w4g8-mp59-hhc3)).
+NFT 1.10.2 and rimraf 6.1.3 share one glob 15.0.14 with minimatch 11.0.31;
 ESLint 10.9.0, config-array 0.23.5 and typescript-estree 8.67.0 resolve the same
-minimatch 11.0.31. npm treats each scoped glob pin as that copy's range, so every
-minimatch pin names the release those copies resolve to and the lockfile keeps one
-minimatch. Glob 15 removes the stream interfaces, which neither consumer uses: both
-call `glob()` or `globSync()` for path strings.
+minimatch 11.0.31. npm treats each scoped glob pin as that copy's range, so both glob
+pins name the same release, every minimatch pin names the release those copies resolve
+to, and the lockfile keeps one glob and one minimatch. Glob 15 removes the stream
+interfaces, which neither consumer uses: both call `glob()` or `globSync()` for path
+strings.
 The parent/framework versions and Node 24 floor stay unchanged. These major-version
 repairs change matching internals and some edge semantics; their asset/ignore,
 filesystem cleanup, lint-discovery and bounded cancellation checks belong in the
