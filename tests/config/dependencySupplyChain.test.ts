@@ -179,12 +179,13 @@ describe("dependency supply-chain configuration", () => {
 		for (const [name, minimum] of [
 			["cross-spawn", [7, 1, 0]],
 			["domutils", [4, 1, 0]],
-			["glob", [14, 0, 6]],
+			["glob", [15, 0, 5]],
+			["js-yaml", [4, 3, 3]],
 			["minimatch", [11, 0, 25]],
 			["parse5", [8, 1, 1]],
 			["plist", [5, 0, 1]],
 			["tar", [8, 2, 2]],
-			["ws", [8, 23, 0]],
+			["ws", [8, 23, 2]],
 		] as const) {
 			const packages = Object.entries(packageLock.packages).filter(([path]) =>
 				path.endsWith(`node_modules/${name}`),
@@ -233,7 +234,7 @@ describe("scoped glob and minimatch security compatibility", () => {
 			);
 			const consumer = fromConsumer(name);
 			if (name === "rimraf" || name === "@vercel/nft") {
-				expect(consumer("glob/package.json").version).toBe("14.0.7");
+				expect(consumer("glob/package.json").version).toBe("15.0.5");
 				const globRequire = createRequire(consumer.resolve("glob"));
 				expect(globRequire("minimatch/package.json").version).toBe("11.0.31");
 			} else expect(consumer("minimatch/package.json").version).toBe("11.0.31");
