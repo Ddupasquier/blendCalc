@@ -135,7 +135,7 @@
 		"@supabase/ssr": "^0.12.4",
 		"@supabase/supabase-js": "^2.111.0",
 		"@vercel/analytics": "2.1.0-canary.5",
-		"@vercel/speed-insights": "2.1.0-canary",
+		"@vercel/speed-insights": "^2.1.1",
 		"@zxing/browser": "^0.2.1",
 		"@zxing/library": "^0.23.0",
 		"sharp": "^0.35.3",
