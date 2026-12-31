@@ -4,7 +4,7 @@
  * Do not run directly; this helper is used by the catalog moderation fixture workflows.
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../environment/environment_files.mjs";
 
 const isLocalHostname = (hostname) =>
 	hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1";
@@ -13,9 +13,9 @@ export const loadQaDatabaseEnvironment = () => {
 	const testMode = process.env.BLENDCALC_RUNTIME_ENVIRONMENT === "test";
 
 	if (testMode) {
-		config({ path: ".env.test.local", override: true, quiet: true });
+		loadEnvironmentFile(".env.test.local", { override: true });
 	} else {
-		config({ path: ".env.moderation.local", override: true, quiet: true });
+		loadEnvironmentFile(".env.moderation.local", { override: true });
 	}
 
 	const supabaseUrl = process.env.PUBLIC_SUPABASE_URL;

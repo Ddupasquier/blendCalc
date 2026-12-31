@@ -8,7 +8,7 @@
  * Execute: `node scripts/backfills/catalog/backfill_shared_product_categories.mjs`
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
 	normalizeFoodCategoryValue,
@@ -21,7 +21,7 @@ import {
 } from "../../lib/barcode/barcode_candidates.mjs";
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const isDryRun = process.argv.includes("--dry-run");
 const supabaseUrl = process.env.PUBLIC_SUPABASE_URL;

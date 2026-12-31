@@ -6,7 +6,7 @@
  * Run: `node scripts/seeds/catalog/seed_product_reference_data.mjs --sample-size=200`
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
 	PRODUCT_DATA_SOURCE_REQUESTS,
@@ -28,7 +28,7 @@ import {
 } from "../../lib/reference-data/nutrientMatching.mjs";
 import { preserveReviewedSourceNutrientMappings } from "../../lib/nutrition/source_nutrient_mapping_catalog.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const supabaseUrl = process.env.PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

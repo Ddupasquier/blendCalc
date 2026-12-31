@@ -4,9 +4,9 @@
  * Run: `npm run check:auth`
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const failures = [];
 const warnings = [];

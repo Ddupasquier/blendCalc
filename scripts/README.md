@@ -18,8 +18,10 @@ Before running a script, read its header for the exact command and what it write
 - Do not add an npm alias merely to make a one-time investigation easier to type.
 
 All commands require Node.js 24. Database-writing, provider, and privileged workflows
-load their exact ignored credentials from `.env.moderation.local`; no maintained script
-falls back to ambient `.env` or `.env.local` files. The exact variable ownership is defined in
+load their exact ignored credentials from `.env.moderation.local` through
+`lib/environment/environment_files.mjs`, which uses Node's own env-file parser and keeps
+any variable the shell already set; no maintained script falls back to ambient `.env`
+or `.env.local` files. The exact variable ownership is defined in
 [Environment Configuration](../docs/development/environment.md). Never pass secrets on
 the command line or place generated data in tracked files.
 
@@ -132,7 +134,7 @@ documentation browser runner. Use the npm family command instead of adding alias
 | `seeds/food-safety/`        | Ingredient, allergen, trace, and dietary evidence discovery             |
 | `seeds/nutrition/`          | Manual-entry nutrient-policy observations                               |
 | `lib/<domain>/`             | Reusable script-only code; never run directly                           |
-| `lib/environment/`          | Clean process environments, local Supabase helpers, database passwords  |
+| `lib/environment/`          | Clean environments, env files, local Supabase, database passwords       |
 | `lib/documentation/`        | Static documentation shell and Markdown rendering                       |
 | `lib/reference-data/`       | Reviewed source queries, unit standards, and cautious matching catalogs |
 

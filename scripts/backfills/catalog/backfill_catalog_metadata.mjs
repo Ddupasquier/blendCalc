@@ -13,7 +13,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
 	findFirstBarcodeCandidateMatch,
@@ -22,7 +22,7 @@ import {
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
 import { extractExplicitAllergenDeclarations } from "../../../src/lib/utils/food/ingredients/ingredientStatementNormalization.js";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const isDryRun = process.argv.includes("--dry-run");
 const cachedOnly = process.argv.includes("--cached-only");

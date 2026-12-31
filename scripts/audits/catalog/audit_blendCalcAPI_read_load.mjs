@@ -7,14 +7,14 @@
  */
 
 import { chromium } from "@playwright/test";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import {
 	BLENDCALC_API_LOAD_TARGETS,
 	evaluateBlendCalcAPILoadTargets,
 	summarizeBlendCalcAPILoadMeasurements,
 } from "../../lib/catalog/blendCalcAPILoadAudit.mjs";
 
-config({ path: ".env.test.local", quiet: true });
+loadEnvironmentFile(".env.test.local");
 
 const readArgument = (name, fallback) =>
 	process.argv

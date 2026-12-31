@@ -8,7 +8,7 @@
  * JSON: `node scripts/audits/catalog/audit_catalog_transparency.mjs --json`
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { createServer } from "vite";
 import {
@@ -18,7 +18,7 @@ import {
 	hasStructuredIngredientAnalysis,
 } from "../../lib/catalog/catalogTransparency.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const supabaseUrl = process.env.PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

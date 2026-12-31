@@ -6,7 +6,7 @@
  * Execute: `node scripts/backfills/images/backfill_food_images.mjs --limit=25`
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 import {
 	findFirstBarcodeCandidateMatch,
@@ -14,7 +14,7 @@ import {
 } from "../../lib/barcode/barcode_candidates.mjs";
 import { createAppUserAgent } from "../../lib/releases/app_version.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const supabaseUrl = process.env.PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

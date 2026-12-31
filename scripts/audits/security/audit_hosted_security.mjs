@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import {
 	evaluateHostedSecuritySnapshot,
 	getSerializableHostedSecuritySnapshot,
@@ -18,7 +18,7 @@ import {
 import { checkSmtpProviderReadiness } from "../../lib/security/smtp_provider_readiness.mjs";
 import { getAuthEmailTemplatePatch } from "../../lib/auth/auth_email_templates.mjs";
 
-config({ path: ".env.moderation.local", quiet: true });
+loadEnvironmentFile(".env.moderation.local");
 
 const argumentsSet = new Set(process.argv.slice(2));
 const shouldPrintJson = argumentsSet.has("--json");

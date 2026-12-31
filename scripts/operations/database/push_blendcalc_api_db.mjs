@@ -9,7 +9,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync as readTextFile } from "node:fs";
 import { spawn } from "node:child_process";
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import {
 	formatKeychainPasswordSaveCommand,
 	readKeychainPassword,
@@ -21,7 +21,7 @@ import {
 	refreshRemoteMainReference,
 } from "../../lib/releases/databaseMigrationPromotion.mjs";
 
-config({ path: ".env.blendCalcAPI.hosted.local", quiet: true });
+loadEnvironmentFile(".env.blendCalcAPI.hosted.local");
 
 const workdir = "infrastructure/blendCalcAPI";
 const migrationsDirectory = `${workdir}/supabase/migrations`;

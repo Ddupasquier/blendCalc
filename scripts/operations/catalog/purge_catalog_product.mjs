@@ -6,7 +6,7 @@
  * Run: `node scripts/operations/catalog/purge_catalog_product.mjs apply 00869759000149 --confirm=00869759000149 --reason="Confirmed disposable test product"`
  */
 
-import { config } from "dotenv";
+import { loadEnvironmentFile } from "../../lib/environment/environment_files.mjs";
 import { createClient } from "@supabase/supabase-js";
 
 const args = process.argv.slice(2);
@@ -21,10 +21,7 @@ const reason = args
 	?.slice("--reason=".length)
 	.trim();
 
-config({
-	path: hosted ? ".env.moderation.local" : ".env.test.local",
-	quiet: true,
-});
+loadEnvironmentFile(hosted ? ".env.moderation.local" : ".env.test.local");
 
 const usage = () => {
 	console.error(`Usage:

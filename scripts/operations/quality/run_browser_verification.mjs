@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse } from "dotenv";
+import { parseEnv } from "node:util";
 import {
 	assertLoopbackUrl,
 	createCleanProcessEnvironment,
@@ -265,8 +265,8 @@ const main = async (playwrightArguments = process.argv.slice(2)) => {
 				cwd: repositoryRoot,
 				workdir: blendCalcAPIWorkdir,
 			});
-			const testEnvironment = parse(
-				readFileSync(resolve(repositoryRoot, ".env.test.local")),
+			const testEnvironment = parseEnv(
+				readFileSync(resolve(repositoryRoot, ".env.test.local"), "utf8"),
 			);
 			const playwrightBaseUrl =
 				process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:5174";
