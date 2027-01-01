@@ -36,7 +36,15 @@ const tablespoonServing: NormalizedServingRow = {
 const savedFood: FoodItem = {
 	fdcId: 1,
 	description: "Peanut butter",
-	foodNutrients: [{ nutrientId: 1003, nutrientName: "Protein", value: 1 }],
+	foodNutrients: [
+		{
+			nutrientId: 1003,
+			nutrientName: "Protein",
+			nutrientNumber: "203",
+			unitName: "G",
+			value: 1,
+		},
+	],
 	foodServings: [],
 	hasSourceServing: false,
 	servingSize: 45,
