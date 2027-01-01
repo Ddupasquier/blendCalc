@@ -4,6 +4,7 @@ import type { FoodItem } from "$lib/utils/food/types";
 const mocks = vi.hoisted(() => ({
 	readNormalizedNutrientsByParent: vi.fn(),
 	readFoodServingsByParent: vi.fn(),
+	readQualitativeNutrientFactsByParent: vi.fn(),
 	hydrateFoodsWithCachedImages: vi.fn(),
 	readSelectedCatalogFieldProvenance: vi.fn(),
 	readActiveProductSafetyAlertsByProduct: vi.fn(),
@@ -13,6 +14,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("$lib/utils/storage/supabase/normalizedNutrients", () => ({
 	readNormalizedNutrientsByParent: mocks.readNormalizedNutrientsByParent,
+	readQualitativeNutrientFactsByParent:
+		mocks.readQualitativeNutrientFactsByParent,
 }));
 vi.mock("$lib/utils/storage/supabase/servings", () => ({
 	readFoodServingsByParent: mocks.readFoodServingsByParent,
@@ -52,6 +55,7 @@ const sharedProductId = "81000000-0000-4000-8000-000000000011";
 describe("cloud food-list hydration", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mocks.readQualitativeNutrientFactsByParent.mockResolvedValue(new Map());
 		// A linked row reads its product's rows and an unlinked row its own.
 		mocks.readNormalizedNutrientsByParent.mockImplementation(
 			async (_client: unknown, parentColumn: string) =>
@@ -442,21 +446,25 @@ describe("cloud food-list hydration", () => {
 			catalogSupabase,
 			"shared_product_id",
 			[sharedProductId],
+			undefined,
 		);
 		expect(mocks.readNormalizedNutrientsByParent).toHaveBeenCalledWith(
 			supabase,
 			"user_food_list_item_id",
 			[unlinkedItemId],
+			undefined,
 		);
 		expect(mocks.readFoodServingsByParent).toHaveBeenCalledWith(
 			catalogSupabase,
 			"shared_product_id",
 			[sharedProductId],
+			undefined,
 		);
 		expect(mocks.readFoodServingsByParent).toHaveBeenCalledWith(
 			supabase,
 			"user_food_list_item_id",
 			[unlinkedItemId],
+			undefined,
 		);
 
 		expect(linkedFood.trustStatus).toBe("source-verified");

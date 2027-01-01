@@ -19,7 +19,12 @@ import {
 	findImpossibleNutrientIds,
 	findNutritionPlausibilityIssues,
 } from "$lib/utils/food/nutrients/nutritionPlausibility";
+import {
+	storedFoodNutritionRowsFor,
+	withStoredNutritionFields,
+} from "$lib/utils/food/records/storedFoodNutrition";
 import type { ProductReferenceCatalog } from "$lib/utils/food/reference/productReferenceCatalog";
+import { getServingWeightGrams } from "$lib/utils/food/servings/foodServings";
 import { normalizeFdcFood } from "$lib/utils/food/sources/fdc";
 import type { FoodItem } from "$lib/utils/food/types";
 import {
@@ -27,6 +32,7 @@ import {
 	type ProductResolutionPolicy,
 } from "$lib/utils/products/productResolutionPolicy";
 import type { ServingConversion } from "$lib/utils/serving/servingAmount";
+import { readStoredFoodNutritionByParent } from "$lib/utils/storage/supabase/storedFoodNutrition";
 
 /** Conflicts read per pass; the oldest come first. */
 const CONFLICT_READ_LIMIT = 100;
@@ -353,28 +359,11 @@ const readNutrientAmountsPer100Grams = (food: FoodItem) =>
 		),
 	);
 
-/** The serving weight the stored product names, in grams. */
-export const readStoredServingWeightGrams = (food: FoodItem): number | null => {
-	if (
-		typeof food.customServingWeightGrams === "number" &&
-		Number.isFinite(food.customServingWeightGrams) &&
-		food.customServingWeightGrams > 0
-	)
-		return food.customServingWeightGrams;
-	const unit = food.servingSizeUnit?.trim().toLowerCase();
-	return typeof food.servingSize === "number" &&
-		Number.isFinite(food.servingSize) &&
-		food.servingSize > 0 &&
-		(unit === "g" || unit === "grm" || unit === "gram" || unit === "grams")
-		? food.servingSize
-		: null;
-};
-
 export const readCatalogConflictRecheckProduct = (
 	food: FoodItem,
 ): CatalogConflictRecheckProduct => ({
 	nutrients: readNutrientAmountsPer100Grams(food),
-	servingWeightGrams: readStoredServingWeightGrams(food),
+	servingWeightGrams: getServingWeightGrams(food),
 });
 
 /** Maps a stored provider payload the way a live lookup maps it. */
@@ -595,29 +584,34 @@ export const applyCatalogConflictProviderRecheck = async () => {
 		),
 	];
 
-	const [productResult, referencedSnapshotResult, observationResult] =
-		await Promise.all([
-			admin
-				.from("shared_products")
-				.select("id, barcode, food, updated_at")
-				.in("id", productIds)
-				.eq("status", "active"),
-			referencedSnapshotIds.length > 0
-				? admin
-						.from("catalog_provider_product_snapshots")
-						.select("id, provider_key")
-						.in("id", referencedSnapshotIds)
-				: Promise.resolve({ data: [], error: null }),
-			usableSnapshots.length > 0
-				? admin
-						.from("shared_product_observations")
-						.select("id, raw_payload")
-						.in(
-							"id",
-							usableSnapshots.map((snapshot) => snapshot.observation_id),
-						)
-				: Promise.resolve({ data: [], error: null }),
-		]);
+	const [
+		productResult,
+		productNutrition,
+		referencedSnapshotResult,
+		observationResult,
+	] = await Promise.all([
+		admin
+			.from("shared_products")
+			.select("id, barcode, food, updated_at")
+			.in("id", productIds)
+			.eq("status", "active"),
+		readStoredFoodNutritionByParent(admin, "shared_product_id", productIds),
+		referencedSnapshotIds.length > 0
+			? admin
+					.from("catalog_provider_product_snapshots")
+					.select("id, provider_key")
+					.in("id", referencedSnapshotIds)
+			: Promise.resolve({ data: [], error: null }),
+		usableSnapshots.length > 0
+			? admin
+					.from("shared_product_observations")
+					.select("id, raw_payload")
+					.in(
+						"id",
+						usableSnapshots.map((snapshot) => snapshot.observation_id),
+					)
+			: Promise.resolve({ data: [], error: null }),
+	]);
 	const readError =
 		productResult.error ??
 		referencedSnapshotResult.error ??
@@ -678,7 +672,10 @@ export const applyCatalogConflictProviderRecheck = async () => {
 			}
 		}
 		const storedProduct = readCatalogConflictRecheckProduct(
-			product.food as unknown as FoodItem,
+			withStoredNutritionFields(
+				product.food as unknown as FoodItem,
+				storedFoodNutritionRowsFor(productNutrition, productId),
+			),
 		);
 		for (const conflict of checkedConflicts) {
 			if (conflict.sharedProductId !== productId) continue;

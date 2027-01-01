@@ -8,6 +8,7 @@ const supabaseMocks = vi.hoisted(() => ({
 const normalizedData = vi.hoisted(() => ({
 	readNormalizedNutrientsByParent: vi.fn().mockResolvedValue(new Map()),
 	readFoodServingsByParent: vi.fn().mockResolvedValue(new Map()),
+	readQualitativeNutrientFactsByParent: vi.fn().mockResolvedValue(new Map()),
 }));
 
 vi.mock("$lib/supabase/client", () => ({
@@ -16,6 +17,8 @@ vi.mock("$lib/supabase/client", () => ({
 vi.mock("$lib/utils/storage/supabase/normalizedNutrients", () => ({
 	readNormalizedNutrientsByParent:
 		normalizedData.readNormalizedNutrientsByParent,
+	readQualitativeNutrientFactsByParent:
+		normalizedData.readQualitativeNutrientFactsByParent,
 }));
 vi.mock("$lib/utils/storage/supabase/servings", () => ({
 	readFoodServingsByParent: normalizedData.readFoodServingsByParent,

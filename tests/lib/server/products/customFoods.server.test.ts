@@ -3,6 +3,7 @@ import type { FoodItem } from "$lib/utils/food/types";
 
 vi.mock("$lib/utils/storage/supabase/normalizedNutrients", () => ({
 	readNormalizedNutrientsByParent: vi.fn().mockResolvedValue(new Map()),
+	readQualitativeNutrientFactsByParent: vi.fn().mockResolvedValue(new Map()),
 }));
 vi.mock("$lib/utils/storage/supabase/servings", () => ({
 	readFoodServingsByParent: vi.fn().mockResolvedValue(new Map()),

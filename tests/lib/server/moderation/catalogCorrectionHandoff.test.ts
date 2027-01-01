@@ -131,6 +131,10 @@ describe("catalog correction handoff", () => {
 				],
 			],
 			["shared_product_submissions", [{ data: null, error: null }]],
+			// The product has no stored nutrient, serving or statement rows.
+			["food_nutrient_measurements", [{ data: [], error: null }]],
+			["food_servings", [{ data: [], error: null }]],
+			["food_nutrient_qualitative_evidence", [{ data: [], error: null }]],
 			[
 				"nutrient_definitions",
 				[
@@ -274,6 +278,10 @@ describe("catalog correction handoff", () => {
 			["catalog_provider_change_reviews", [{ data: [], error: null }]],
 			["catalog_correction_origins", [{ data: [], error: null }]],
 			["shared_product_submissions", [{ data: null, error: null }]],
+			// The product has no stored nutrient, serving or statement rows.
+			["food_nutrient_measurements", [{ data: [], error: null }]],
+			["food_servings", [{ data: [], error: null }]],
+			["food_nutrient_qualitative_evidence", [{ data: [], error: null }]],
 			[
 				"product_data_sources",
 				[
@@ -303,5 +311,83 @@ describe("catalog correction handoff", () => {
 
 		expect(handoff.decisionWorkbenchAvailable).toBe(false);
 		expect(from).toHaveBeenCalledWith("shared_product_conflicts");
+	});
+
+	it("reads the serving weight from the primary serving row, not its tablespoon count", async () => {
+		const results = new Map<string, Array<{ data: unknown; error: unknown }>>([
+			["catalog_actionable_product_conflicts", [{ data: [], error: null }]],
+			[
+				"shared_products",
+				[
+					{
+						data: {
+							food: {
+								fdcId: 1,
+								foodNutrients: [],
+								servingSize: 30,
+								servingSizeUnit: "g",
+							},
+							product_name: "Peanut butter",
+							brand_owner: null,
+							source: "user-label",
+							source_reference: null,
+							canonical_provenance: {},
+							last_verified_at: null,
+						},
+						error: null,
+					},
+				],
+			],
+			["food_nutrient_measurements", [{ data: [], error: null }]],
+			[
+				"food_servings",
+				[
+					{
+						data: [
+							{
+								id: 1,
+								user_food_list_item_id: null,
+								custom_food_id: null,
+								shared_product_submission_id: null,
+								shared_product_id: "product-id",
+								shared_product_revision_id: null,
+								shared_product_observation_id: null,
+								serving_order: 0,
+								label: "2 tbsp",
+								gram_weight: 30,
+								milliliter_volume: null,
+								amount: 2,
+								unit_key: "tbsp",
+								is_primary: true,
+								measure_type: "volume",
+								is_household_measure: true,
+								source_measure_key: null,
+								origin: "package-label",
+								gram_weight_method: "source-reported",
+								calculation_basis: null,
+								source: "user-label",
+								source_reference: null,
+								confidence: "user-reported",
+							},
+						],
+						error: null,
+					},
+				],
+			],
+			["food_nutrient_qualitative_evidence", [{ data: [], error: null }]],
+		]);
+		const from = vi.fn((table: string) =>
+			createQuery(
+				results.get(table)?.shift() ?? {
+					data: table === "shared_product_submissions" ? null : [],
+					error: null,
+				},
+			),
+		);
+		mocks.getSupabaseAdminClient.mockReturnValue({ from });
+
+		const handoff = await readCatalogCorrectionHandoff("product-id");
+
+		expect(handoff.servingWeightGrams).toBe(30);
 	});
 });

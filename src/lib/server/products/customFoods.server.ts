@@ -1,12 +1,13 @@
 import type { Database } from "$lib/types/database.types";
-import { hydrateFoodWithNormalizedNutrients } from "$lib/utils/food/nutrients/normalizedNutrients";
-import { hydrateFoodWithNormalizedServings } from "$lib/utils/food/servings/normalizedServings";
+import {
+	hydrateFoodWithStoredNutrition,
+	storedFoodNutritionRowsFor,
+} from "$lib/utils/food/records/storedFoodNutrition";
 import type { FoodItem } from "$lib/utils/food/types";
 import { hydrateFoodWithCatalogState } from "$lib/utils/ingredients/ingredientCatalogState";
 import type { IngredientProvenanceFilters } from "$lib/utils/ingredients/ingredientProvenance";
 import { tokenizeIngredientSearchText } from "$lib/utils/ingredients/ingredientSearchRelevance";
-import { readNormalizedNutrientsByParent } from "$lib/utils/storage/supabase/normalizedNutrients";
-import { readFoodServingsByParent } from "$lib/utils/storage/supabase/servings";
+import { readStoredFoodNutritionByParent } from "$lib/utils/storage/supabase/storedFoodNutrition";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const CUSTOM_SEARCH_CANDIDATE_LIMIT = 100;
@@ -40,18 +41,11 @@ export const searchUserCustomFoods = async (
 	const { data, error } = await request;
 	if (error) throw error;
 	const rows = data ?? [];
-	const [normalizedRows, servingRows] = await Promise.all([
-		readNormalizedNutrientsByParent(
-			supabase,
-			"custom_food_id",
-			rows.map((row) => row.id),
-		),
-		readFoodServingsByParent(
-			supabase,
-			"custom_food_id",
-			rows.map((row) => row.id),
-		),
-	]);
+	const nutrition = await readStoredFoodNutritionByParent(
+		supabase,
+		"custom_food_id",
+		rows.map((row) => row.id),
+	);
 	return rows.map((row) => {
 		const catalogFood = hydrateFoodWithCatalogState(
 			row.food as unknown as FoodItem,
@@ -64,13 +58,9 @@ export const searchUserCustomFoods = async (
 				trust_status: row.trust_status,
 			},
 		);
-		const foodWithNutrients = hydrateFoodWithNormalizedNutrients(
+		return hydrateFoodWithStoredNutrition(
 			catalogFood,
-			normalizedRows.get(row.id) ?? [],
-		);
-		return hydrateFoodWithNormalizedServings(
-			foodWithNutrients,
-			servingRows.get(row.id) ?? [],
+			storedFoodNutritionRowsFor(nutrition, row.id),
 		);
 	});
 };
