@@ -1833,8 +1833,12 @@ that expired more than 30 days earlier. A newer expired row can still serve as t
 ### Reviewed product resolution policy and source coverage
 
 Accuracy-sensitive product matching, field selection, difference severity, category
-suggestion, USDA subtype ranking, and nutrition-completeness scoring share one reviewed
-policy version instead of private runtime constants.
+suggestion, and USDA subtype ranking share one reviewed policy,
+`REVIEWED_PRODUCT_RESOLUTION_POLICY` in `src/lib/utils/products/productResolutionPolicy.ts`.
+Its values change only through a reviewed pull request. The application no longer reads
+the five `product_resolution_*` tables below, which keep an unread copy of version 1
+until a later migration drops them. Provider expiry periods stay in
+`product_source_field_coverage_policies` under the policy's key.
 
 | Table                                      | Primary key                          | Purpose                                                                                      |
 | ------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------------- |
