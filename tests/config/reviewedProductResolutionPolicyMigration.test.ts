@@ -7,24 +7,6 @@ const migration = readFileSync(
 );
 
 describe("reviewed product resolution policy migration", () => {
-	it("moves accuracy-sensitive product decisions into one versioned policy", () => {
-		expect(migration).toContain(
-			"create table public.product_resolution_policy_versions",
-		);
-		expect(migration).toContain(
-			"create table public.product_resolution_rank_values",
-		);
-		expect(migration).toContain(
-			"create table public.product_resolution_scoring_weights",
-		);
-		expect(migration).toContain(
-			"create table public.product_resolution_difference_thresholds",
-		);
-		expect(migration).toContain("'exact-barcode-resolution-v1'");
-		expect(migration).toContain("source_reference text not null");
-		expect(migration).toContain("reviewed_at timestamptz not null");
-	});
-
 	it("stores expiring field-level lookup outcomes without exposing them to browsers", () => {
 		expect(migration).toContain(
 			"create table public.product_source_field_coverage",

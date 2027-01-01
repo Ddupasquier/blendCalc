@@ -1835,22 +1835,17 @@ that expired more than 30 days earlier. A newer expired row can still serve as t
 Accuracy-sensitive product matching, field selection, difference severity, category
 suggestion, and USDA subtype ranking share one reviewed policy,
 `REVIEWED_PRODUCT_RESOLUTION_POLICY` in `src/lib/utils/products/productResolutionPolicy.ts`.
-Its values change only through a reviewed pull request. The application no longer reads
-the five `product_resolution_*` tables below, which keep an unread copy of version 1
-until a later migration drops them. Provider expiry periods stay in
-`product_source_field_coverage_policies` under the policy's key.
+Its values change only through a reviewed pull request. Migration
+`20270101100000_drop_product_resolution_policy_tables.sql` dropped the five
+`product_resolution_*` tables that held an unread copy of version 1. Provider expiry
+periods stay in `product_source_field_coverage_policies` under the policy's key.
 
-| Table                                      | Primary key                          | Purpose                                                                                      |
-| ------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `product_resolution_policy_versions`       | `key`                                | Owns the active reviewed version and its identity, numeric, serving, and category boundaries |
-| `product_resolution_rank_values`           | Policy, ranking context, value       | Stores confidence and provider-subtype ordering                                              |
-| `product_resolution_scoring_weights`       | Policy, scoring context, metric      | Stores field-completeness and category-candidate weights                                     |
-| `product_resolution_difference_thresholds` | Policy, comparison context, severity | Stores ordered low, medium, and high comparison boundaries                                   |
-| `product_resolution_ignored_terms`         | Policy, term context, term           | Stores reviewed noise terms used by bounded matching                                         |
-| `product_source_field_coverage_policies`   | Policy and provider                  | Sets separate expiry periods for reported fields, absent fields, and exact product misses    |
-| `product_source_field_coverage`            | Barcode, provider, field             | Records an expiring successful lookup outcome for one exact product field                    |
+| Table                                    | Primary key              | Purpose                                                                                   |
+| ---------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| `product_source_field_coverage_policies` | Policy and provider      | Sets separate expiry periods for reported fields, absent fields, and exact product misses |
+| `product_source_field_coverage`          | Barcode, provider, field | Records an expiring successful lookup outcome for one exact product field                 |
 
-`nutrition_completeness_profiles` links each profile to the reviewed assessment policy
+`nutrition_completeness_profiles` names the reviewed assessment policy by its key
 and owns exact, mapped, derived, and missing scores; required and recommended weights;
 and the partial-label boundary. Their database constraints preserve score ordering.
 
@@ -3015,15 +3010,17 @@ category, or serving fields.
 
 Migration `20260912143000_rehearsal_export_boundary.sql` defines the additive local
 Rehearsal extraction surface. The schema is not exposed through the Supabase Data API.
-It contains 122 explicit versioned `security_barrier` table views generated from the
+It contains 117 explicit versioned `security_barrier` table views generated from the
 reviewed sanitization manifest plus `migration_history_v1`, which exposes only migration
 version, name, ordered statement count, and SHA-256—not migration SQL. Migration
 `20261231234000_drop_submission_block_log_and_request_budgets.sql` dropped the
 `product_submission_blocks` and `product_source_request_budgets` views with their
-tables, and `20270101060000_drop_unread_settings_tables.sql` dropped the
+tables, `20270101060000_drop_unread_settings_tables.sql` dropped the
 `blendcalc_api_scopes`, `blendcalc_api_scope_policies` and `mix_runtime_configuration`
-views with theirs; the frozen native Rehearsal source and privacy policies still list
-all five until the next reviewed baseline refresh. A locked `source_scopes` registry
+views with theirs, and `20270101100000_drop_product_resolution_policy_tables.sql`
+dropped the five `product_resolution_*` views with theirs; the frozen native Rehearsal
+source and privacy policies still list all ten until the next reviewed baseline
+refresh. A locked `source_scopes` registry
 binds each provisioned login to one approved owner UUID and the SHA-256 of that account's
 lowercased email. `source_scope_v1` exposes only the current `session_user` receipt; the
 reader cannot inspect the registry.

@@ -114,7 +114,6 @@ select is_empty(
 				'public.nutrient_source_mappings'::regclass,
 				'public.nutrition_completeness_profiles'::regclass,
 				'public.product_data_sources'::regclass,
-				'public.product_resolution_policy_versions'::regclass,
 				'public.product_source_field_coverage_policies'::regclass,
 				'public.serving_measure_units'::regclass
 			)

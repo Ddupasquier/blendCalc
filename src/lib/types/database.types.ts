@@ -6361,13 +6361,6 @@ export type Database = {
 				};
 				Relationships: [
 					{
-						foreignKeyName: "nutrition_completeness_profiles_assessment_policy_key_fkey";
-						columns: ["assessment_policy_key"];
-						isOneToOne: false;
-						referencedRelation: "product_resolution_policy_versions";
-						referencedColumns: ["key"];
-					},
-					{
 						foreignKeyName: "nutrition_completeness_profiles_source_key_fkey";
 						columns: ["source_key"];
 						isOneToOne: false;
@@ -7474,190 +7467,6 @@ export type Database = {
 					},
 				];
 			};
-			product_resolution_difference_thresholds: {
-				Row: {
-					comparison_context: string;
-					created_at: string;
-					evaluation_order: number;
-					minimum_absolute_difference: number;
-					minimum_difference_ratio: number;
-					policy_key: string;
-					severity: string;
-				};
-				ComputedFields: never;
-				Insert: {
-					comparison_context: string;
-					created_at?: string;
-					evaluation_order: number;
-					minimum_absolute_difference: number;
-					minimum_difference_ratio: number;
-					policy_key: string;
-					severity: string;
-				};
-				Update: {
-					comparison_context?: string;
-					created_at?: string;
-					evaluation_order?: number;
-					minimum_absolute_difference?: number;
-					minimum_difference_ratio?: number;
-					policy_key?: string;
-					severity?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "product_resolution_difference_thresholds_policy_key_fkey";
-						columns: ["policy_key"];
-						isOneToOne: false;
-						referencedRelation: "product_resolution_policy_versions";
-						referencedColumns: ["key"];
-					},
-				];
-			};
-			product_resolution_ignored_terms: {
-				Row: {
-					created_at: string;
-					policy_key: string;
-					term: string;
-					term_context: string;
-				};
-				ComputedFields: never;
-				Insert: {
-					created_at?: string;
-					policy_key: string;
-					term: string;
-					term_context: string;
-				};
-				Update: {
-					created_at?: string;
-					policy_key?: string;
-					term?: string;
-					term_context?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "product_resolution_ignored_terms_policy_key_fkey";
-						columns: ["policy_key"];
-						isOneToOne: false;
-						referencedRelation: "product_resolution_policy_versions";
-						referencedColumns: ["key"];
-					},
-				];
-			};
-			product_resolution_policy_versions: {
-				Row: {
-					category_suggestion_minimum_score: number;
-					created_at: string;
-					display_name: string;
-					enabled: boolean;
-					is_default: boolean;
-					key: string;
-					minimum_related_name_token_overlap: number;
-					numeric_difference_ratio_floor: number;
-					reviewed_at: string;
-					serving_weight_tolerance_grams: number;
-					source_reference: string;
-					updated_at: string;
-					version: number;
-				};
-				ComputedFields: never;
-				Insert: {
-					category_suggestion_minimum_score: number;
-					created_at?: string;
-					display_name: string;
-					enabled?: boolean;
-					is_default?: boolean;
-					key: string;
-					minimum_related_name_token_overlap: number;
-					numeric_difference_ratio_floor: number;
-					reviewed_at: string;
-					serving_weight_tolerance_grams: number;
-					source_reference: string;
-					updated_at?: string;
-					version: number;
-				};
-				Update: {
-					category_suggestion_minimum_score?: number;
-					created_at?: string;
-					display_name?: string;
-					enabled?: boolean;
-					is_default?: boolean;
-					key?: string;
-					minimum_related_name_token_overlap?: number;
-					numeric_difference_ratio_floor?: number;
-					reviewed_at?: string;
-					serving_weight_tolerance_grams?: number;
-					source_reference?: string;
-					updated_at?: string;
-					version?: number;
-				};
-				Relationships: [];
-			};
-			product_resolution_rank_values: {
-				Row: {
-					created_at: string;
-					policy_key: string;
-					rank_value: number;
-					ranking_context: string;
-					value_key: string;
-				};
-				ComputedFields: never;
-				Insert: {
-					created_at?: string;
-					policy_key: string;
-					rank_value: number;
-					ranking_context: string;
-					value_key: string;
-				};
-				Update: {
-					created_at?: string;
-					policy_key?: string;
-					rank_value?: number;
-					ranking_context?: string;
-					value_key?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "product_resolution_rank_values_policy_key_fkey";
-						columns: ["policy_key"];
-						isOneToOne: false;
-						referencedRelation: "product_resolution_policy_versions";
-						referencedColumns: ["key"];
-					},
-				];
-			};
-			product_resolution_scoring_weights: {
-				Row: {
-					created_at: string;
-					metric_key: string;
-					policy_key: string;
-					scoring_context: string;
-					weight: number;
-				};
-				ComputedFields: never;
-				Insert: {
-					created_at?: string;
-					metric_key: string;
-					policy_key: string;
-					scoring_context: string;
-					weight: number;
-				};
-				Update: {
-					created_at?: string;
-					metric_key?: string;
-					policy_key?: string;
-					scoring_context?: string;
-					weight?: number;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "product_resolution_scoring_weights_policy_key_fkey";
-						columns: ["policy_key"];
-						isOneToOne: false;
-						referencedRelation: "product_resolution_policy_versions";
-						referencedColumns: ["key"];
-					},
-				];
-			};
 			product_safety_alert_notifications: {
 				Row: {
 					alert_match_id: string;
@@ -7905,13 +7714,6 @@ export type Database = {
 				};
 				Relationships: [
 					{
-						foreignKeyName: "product_source_field_coverage_policy_key_fkey";
-						columns: ["policy_key"];
-						isOneToOne: false;
-						referencedRelation: "product_resolution_policy_versions";
-						referencedColumns: ["key"];
-					},
-					{
 						foreignKeyName: "product_source_field_coverage_policy_provider_fkey";
 						columns: ["policy_key", "provider_key"];
 						isOneToOne: false;
@@ -7957,13 +7759,6 @@ export type Database = {
 					updated_at?: string;
 				};
 				Relationships: [
-					{
-						foreignKeyName: "product_source_field_coverage_policies_policy_key_fkey";
-						columns: ["policy_key"];
-						isOneToOne: false;
-						referencedRelation: "product_resolution_policy_versions";
-						referencedColumns: ["key"];
-					},
 					{
 						foreignKeyName: "product_source_field_coverage_policies_provider_key_fkey";
 						columns: ["provider_key"];
