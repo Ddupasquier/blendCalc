@@ -3,13 +3,17 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(
-	resolve("supabase/migrations/20260810120000_catalog_submission_enforcement.sql"),
+	resolve(
+		"supabase/migrations/20260810120000_catalog_submission_enforcement.sql",
+	),
 	"utf8",
 );
 
 describe("catalog submission enforcement migration", () => {
 	it("stores current enforcement in its own table", () => {
-		expect(migration).toContain("create table public.user_catalog_submission_enforcement");
+		expect(migration).toContain(
+			"create table public.user_catalog_submission_enforcement",
+		);
 		expect(migration).toContain("moderator_rejection_count");
 		expect(migration).toContain("sharing_suspended_until");
 	});
@@ -26,7 +30,9 @@ describe("catalog submission enforcement migration", () => {
 		expect(migration).toContain(
 			"public.user_catalog_submission_enforcement.moderator_rejection_count + 1",
 		);
-		expect(migration).toContain("after update of status on public.shared_product_submissions");
+		expect(migration).toContain(
+			"after update of status on public.shared_product_submissions",
+		);
 	});
 
 	it("keeps ordinary clients read-only and scoped to their own enforcement row", () => {
