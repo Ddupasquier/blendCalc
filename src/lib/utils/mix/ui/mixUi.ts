@@ -2,10 +2,7 @@ import {
 	SERVING_MEASURE_ALIASES,
 	type ServingMeasureUnit,
 } from "$lib/utils/serving/servingMeasureCatalog";
-import {
-	getDefaultMixFields,
-	getMixRuntimeConfiguration,
-} from "$lib/utils/food/reference/appReferenceCatalog";
+import { getDefaultMixFields } from "$lib/utils/food/reference/appReferenceCatalog";
 import {
 	getFoodServingsInUserDisplayPriority,
 	prioritizeFoodServingsForUserDisplay,
@@ -20,7 +17,10 @@ import {
 	getSourceServingMeasureOptions,
 	type ServingConversion,
 } from "$lib/utils/serving/servingAmount";
-import type { MixServingConversionMap } from "$lib/utils/mix/calculations/nutrientTotals";
+import {
+	DEFAULT_MIX_SERVING_GRAMS,
+	type MixServingConversionMap,
+} from "$lib/utils/mix/calculations/nutrientTotals";
 import type { MixWarning } from "$lib/utils/mix/warnings/mixWarnings";
 import type { FoodItem } from "$lib/utils/food/types";
 import { formatMixQuantity } from "$lib/utils/mix/formatting/mixQuantity";
@@ -237,7 +237,7 @@ export const getDefaultServingAmount = (
 	const preferredServingGrams =
 		preferences.preferredServingGrams && preferences.preferredServingGrams > 0
 			? preferences.preferredServingGrams
-			: getMixRuntimeConfiguration().defaultServingGrams;
+			: DEFAULT_MIX_SERVING_GRAMS;
 	const preferredWeightUnit = preferences.preferredWeightUnit ?? "g";
 	const preferredQuantity =
 		preferredWeightUnit === "oz"

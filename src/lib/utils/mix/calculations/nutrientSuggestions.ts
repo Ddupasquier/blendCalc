@@ -1,6 +1,5 @@
 import { resolveFoodNutrient } from "$lib/utils/food/nutrients/foodNutrients";
 import { NUTRIENT_DATA_BASIS_GRAMS } from "$lib/utils/food/nutrients/nutritionDisplay";
-import { getMixRuntimeConfiguration } from "$lib/utils/food/reference/appReferenceCatalog";
 import { getPrimaryFoodServing } from "$lib/utils/food/servings/foodServings";
 import type { FoodItem, FoodNutrient } from "$lib/utils/food/types";
 import type {
@@ -8,6 +7,7 @@ import type {
 	NutrientAdjustmentSuggestion,
 	NutrientMeta,
 } from "./nutrientTypes";
+import { DEFAULT_MIX_SERVING_GRAMS } from "./nutrientTotals";
 import type { MixGoalMap, MixNutrientGoal } from "$lib/utils/mix/goals/types";
 import { evaluateMixGoal } from "$lib/utils/mix/goals/goalEvaluation";
 import { formatMixQuantity } from "$lib/utils/mix/formatting/mixQuantity";
@@ -256,7 +256,7 @@ export const getNutrientAdjustmentSuggestions = ({
 		return [];
 	}
 
-	const { defaultServingGrams } = getMixRuntimeConfiguration();
+	const defaultServingGrams = DEFAULT_MIX_SERVING_GRAMS;
 	const goalStates = buildGoalStates(
 		nutrients,
 		selectedFoods,

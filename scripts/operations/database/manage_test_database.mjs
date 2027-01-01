@@ -491,6 +491,10 @@ const seedTestPrivateFoods = async (userClient, account) => {
 	}
 };
 
+// Seeded point goals use the app's tolerance, MIX_POINT_GOAL_TOLERANCE in
+// src/lib/utils/mix/goals/types.ts.
+const MIX_POINT_GOAL_TOLERANCE = 0.1;
+
 const createQaGoals = (goals, pointGoalTolerance) =>
 	Object.fromEntries(
 		Object.entries(goals).map(([nutrientId, targetAmount], index) => {
@@ -723,19 +727,7 @@ const seedTestAccountState = async (
 		);
 	}
 
-	const pointGoalToleranceRow = requireSuccessfulResult(
-		await userClient
-			.from("mix_runtime_configuration")
-			.select("value")
-			.eq("key", "point-goal-tolerance")
-			.eq("enabled", true)
-			.single(),
-		`Load Mix goal tolerance for ${account.email}`,
-	);
-	const pointGoalTolerance = Number(pointGoalToleranceRow.value);
-	if (!Number.isFinite(pointGoalTolerance) || pointGoalTolerance < 0) {
-		throw new Error(`Mix goal tolerance is invalid for ${account.email}.`);
-	}
+	const pointGoalTolerance = MIX_POINT_GOAL_TOLERANCE;
 
 	await seedTestFoodLists(userClient, account, catalogFoods);
 	await seedTestPrivateFoods(userClient, account);

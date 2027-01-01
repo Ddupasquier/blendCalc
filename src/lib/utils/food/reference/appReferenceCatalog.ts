@@ -40,16 +40,6 @@ type NutrientEquivalence = {
 	relation?: "equivalent" | "legacy_alias" | "alternate_basis";
 };
 
-export type MixRuntimeConfiguration = {
-	progressThresholds: {
-		atGoal: number;
-		barelyOver: number;
-		midwayOver: number;
-	};
-	pointGoalTolerance: number;
-	defaultServingGrams: number;
-};
-
 export type FoodSymbolDefinition = {
 	key: string;
 	label: string;
@@ -93,20 +83,9 @@ export type AppReferenceCatalog = {
 	nutrientDisplayProfiles: NutrientDisplayProfile[];
 	nutrientEquivalences: NutrientEquivalence[];
 	mixGoalTemplates: MixGoalTemplate[];
-	mixRuntime: MixRuntimeConfiguration;
 	foodSymbols: FoodSymbolDefinition[];
 	foodSymbolResolutionRules: FoodSymbolResolutionRule[];
 	delightMessages: AppDelightMessage[];
-};
-
-const EMPTY_MIX_RUNTIME: MixRuntimeConfiguration = {
-	progressThresholds: {
-		atGoal: 0,
-		barelyOver: 0,
-		midwayOver: 0,
-	},
-	pointGoalTolerance: 0,
-	defaultServingGrams: 0,
 };
 
 const EMPTY_CATALOG: AppReferenceCatalog = {
@@ -114,7 +93,6 @@ const EMPTY_CATALOG: AppReferenceCatalog = {
 	nutrientDisplayProfiles: [],
 	nutrientEquivalences: [],
 	mixGoalTemplates: [],
-	mixRuntime: EMPTY_MIX_RUNTIME,
 	foodSymbols: [],
 	foodSymbolResolutionRules: [],
 	delightMessages: [],
@@ -157,15 +135,6 @@ export const getDefaultMixGoals = (
 export const getDefaultMixGoalTemplate = (
 	catalog: AppReferenceCatalog = configuredCatalog,
 ) => catalog.mixGoalTemplates.find((template) => template.isDefault) ?? null;
-
-export const getMixRuntimeConfiguration = (
-	catalog: AppReferenceCatalog = configuredCatalog,
-) => {
-	if (catalog.mixRuntime.defaultServingGrams <= 0) {
-		throw new Error("The app reference catalog has not been configured.");
-	}
-	return catalog.mixRuntime;
-};
 
 export const getMixGoalTemplates = (
 	catalog: AppReferenceCatalog = configuredCatalog,
