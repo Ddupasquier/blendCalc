@@ -30,9 +30,8 @@ export type FoodPreferenceOptionSets = {
 	ingredients: FoodPreferenceOption[];
 };
 
-const FOOD_PREFERENCE_OPTION_LIMITS = {
-	ingredient: 48,
-} as const;
+/** The most used ingredient options the Profile page suggests. */
+export const FOOD_PREFERENCE_INGREDIENT_OPTION_LIMIT = 48;
 
 const sortByUsageAndLabel = (options: FoodPreferenceOption[]) =>
 	[...options].sort((left, right) => {
@@ -67,7 +66,7 @@ export const getFoodPreferenceOptionSets = (
 		),
 		ingredients: sortByUsageAndLabel(
 			options.filter((option) => option.category === "ingredient"),
-		).slice(0, FOOD_PREFERENCE_OPTION_LIMITS.ingredient),
+		).slice(0, FOOD_PREFERENCE_INGREDIENT_OPTION_LIMIT),
 	};
 };
 

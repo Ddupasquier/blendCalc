@@ -2,12 +2,17 @@ import type { Database } from "$lib/types/database.types";
 import type { NormalizedNutrientRow } from "$lib/utils/food/nutrients/normalizedNutrients";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { applyDatabaseQueryAbortSignal } from "./databaseQueryAbortSignal";
+import {
+	PARENT_BATCHED_ROW_PAGE_SIZE,
+	readParentBatchedRows,
+} from "./parentBatchedRows";
 
 type NormalizedNutrientParentColumn =
 	"user_food_list_item_id" | "custom_food_id" | "shared_product_id";
 
 type FoodNutrientRecord = Pick<
 	Database["public"]["Tables"]["food_nutrients"]["Row"],
+	| "id"
 	| "user_food_list_item_id"
 	| "custom_food_id"
 	| "shared_product_id"
@@ -38,6 +43,7 @@ type FoodNutrientRecordWithDefinition = FoodNutrientRecord & {
 
 type FoodNutrientMeasurementRecord = Pick<
 	Database["public"]["Tables"]["food_nutrient_measurements"]["Row"],
+	| "id"
 	| "user_food_list_item_id"
 	| "custom_food_id"
 	| "shared_product_id"
@@ -63,81 +69,96 @@ type FoodNutrientMeasurementRecord = Pick<
 	| "derivation_method"
 > & { nutrient_definitions: NutrientDefinitionRecord | null };
 
-const READ_CHUNK_SIZE = 100;
-
-const chunkValues = <Value>(values: Value[]) => {
-	const chunks: Value[][] = [];
-	for (let index = 0; index < values.length; index += READ_CHUNK_SIZE) {
-		chunks.push(values.slice(index, index + READ_CHUNK_SIZE));
-	}
-	return chunks;
-};
+const FOOD_NUTRIENT_COLUMNS =
+	"id, user_food_list_item_id, custom_food_id, shared_product_id, nutrient_id, amount_per_100g, unit_name, value_origin, value_qualifier, source, source_reference, confidence, value_status, standard_error, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, derivation_method, nutrient_definitions(nutrient_id, nutrient_name, nutrient_number, default_unit_name)";
+const FOOD_NUTRIENT_MEASUREMENT_COLUMNS =
+	"id, user_food_list_item_id, custom_food_id, shared_product_id, nutrient_id, amount, unit_name, basis_kind, basis_quantity, basis_unit_key, basis_serving_label, value_origin, value_qualifier, source, source_reference, confidence, value_status, standard_error, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, derivation_method, nutrient_definitions(nutrient_id, nutrient_name, nutrient_number, default_unit_name)";
 
 const readParentId = (
 	row: FoodNutrientRecord,
 	parentColumn: NormalizedNutrientParentColumn,
 ) => row[parentColumn];
 
-const readNutrientRows = async (
+const readNutrientRows = (
 	supabase: SupabaseClient<Database>,
 	parentColumn: NormalizedNutrientParentColumn,
 	parentIds: string[],
 	databaseAbortSignal?: AbortSignal,
-) => {
-	const rows: FoodNutrientRecordWithDefinition[] = [];
-
-	for (const parentIdChunk of chunkValues(parentIds)) {
-		const baseQuery = supabase
-			.from("food_nutrients")
-			.select(
-				"user_food_list_item_id, custom_food_id, shared_product_id, nutrient_id, amount_per_100g, unit_name, value_origin, value_qualifier, source, source_reference, confidence, value_status, standard_error, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, derivation_method, nutrient_definitions(nutrient_id, nutrient_name, nutrient_number, default_unit_name)",
+) =>
+	readParentBatchedRows<FoodNutrientRecordWithDefinition>(
+		parentIds,
+		async (parentIdBatch, afterId) => {
+			const baseQuery = supabase
+				.from("food_nutrients")
+				.select(FOOD_NUTRIENT_COLUMNS);
+			const parentQuery =
+				parentColumn === "user_food_list_item_id"
+					? baseQuery.in("user_food_list_item_id", parentIdBatch)
+					: parentColumn === "custom_food_id"
+						? baseQuery.in("custom_food_id", parentIdBatch)
+						: baseQuery.in("shared_product_id", parentIdBatch);
+			let pageQuery = parentQuery
+				.order("id", { ascending: true })
+				.limit(PARENT_BATCHED_ROW_PAGE_SIZE);
+			if (afterId !== null) pageQuery = pageQuery.gt("id", afterId);
+			const response = await applyDatabaseQueryAbortSignal(
+				pageQuery,
+				databaseAbortSignal,
 			);
-		const databaseQuery =
-			parentColumn === "user_food_list_item_id"
-				? baseQuery.in("user_food_list_item_id", parentIdChunk)
-				: parentColumn === "custom_food_id"
-					? baseQuery.in("custom_food_id", parentIdChunk)
-					: baseQuery.in("shared_product_id", parentIdChunk);
-		const response = await applyDatabaseQueryAbortSignal(
-			databaseQuery,
-			databaseAbortSignal,
-		);
+			return {
+				data: response.data as unknown as
+					FoodNutrientRecordWithDefinition[] | null,
+				error: response.error,
+			};
+		},
+	);
 
-		if (response.error) throw response.error;
-		rows.push(...(response.data as FoodNutrientRecordWithDefinition[]));
-	}
-
-	return rows;
+const isNativeMeasurementTableUnavailable = (error: unknown) => {
+	const code =
+		error && typeof error === "object" && "code" in error
+			? (error as { code?: unknown }).code
+			: undefined;
+	return code === "42P01" || code === "PGRST205";
 };
-
-const isNativeMeasurementTableUnavailable = (error: { code?: string } | null) =>
-	error?.code === "42P01" || error?.code === "PGRST205";
 
 const readNativeNutrientRows = async (
 	supabase: SupabaseClient<Database>,
 	parentColumn: NormalizedNutrientParentColumn,
 	parentIds: string[],
+	databaseAbortSignal?: AbortSignal,
 ): Promise<FoodNutrientMeasurementRecord[] | null> => {
-	const rows: FoodNutrientMeasurementRecord[] = [];
-	for (const parentIdChunk of chunkValues(parentIds)) {
-		const baseQuery = supabase
-			.from("food_nutrient_measurements")
-			.select(
-				"user_food_list_item_id, custom_food_id, shared_product_id, nutrient_id, amount, unit_name, basis_kind, basis_quantity, basis_unit_key, basis_serving_label, value_origin, value_qualifier, source, source_reference, confidence, value_status, standard_error, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, derivation_method, nutrient_definitions(nutrient_id, nutrient_name, nutrient_number, default_unit_name)",
-			);
-		const response =
-			parentColumn === "user_food_list_item_id"
-				? await baseQuery.in("user_food_list_item_id", parentIdChunk)
-				: parentColumn === "custom_food_id"
-					? await baseQuery.in("custom_food_id", parentIdChunk)
-					: await baseQuery.in("shared_product_id", parentIdChunk);
-		if (response.error) {
-			if (isNativeMeasurementTableUnavailable(response.error)) return null;
-			throw response.error;
-		}
-		rows.push(...(response.data as FoodNutrientMeasurementRecord[]));
+	try {
+		return await readParentBatchedRows<FoodNutrientMeasurementRecord>(
+			parentIds,
+			async (parentIdBatch, afterId) => {
+				const baseQuery = supabase
+					.from("food_nutrient_measurements")
+					.select(FOOD_NUTRIENT_MEASUREMENT_COLUMNS);
+				const parentQuery =
+					parentColumn === "user_food_list_item_id"
+						? baseQuery.in("user_food_list_item_id", parentIdBatch)
+						: parentColumn === "custom_food_id"
+							? baseQuery.in("custom_food_id", parentIdBatch)
+							: baseQuery.in("shared_product_id", parentIdBatch);
+				let pageQuery = parentQuery
+					.order("id", { ascending: true })
+					.limit(PARENT_BATCHED_ROW_PAGE_SIZE);
+				if (afterId !== null) pageQuery = pageQuery.gt("id", afterId);
+				const response = await applyDatabaseQueryAbortSignal(
+					pageQuery,
+					databaseAbortSignal,
+				);
+				return {
+					data: response.data as unknown as
+						FoodNutrientMeasurementRecord[] | null,
+					error: response.error,
+				};
+			},
+		);
+	} catch (error) {
+		if (isNativeMeasurementTableUnavailable(error)) return null;
+		throw error;
 	}
-	return rows;
 };
 
 export const readNormalizedNutrientsByParent = async (
@@ -153,6 +174,7 @@ export const readNormalizedNutrientsByParent = async (
 		supabase,
 		parentColumn,
 		uniqueParentIds,
+		databaseAbortSignal,
 	);
 	if (nativeRows !== null) {
 		const rowsByParent = new Map<string, NormalizedNutrientRow[]>();
