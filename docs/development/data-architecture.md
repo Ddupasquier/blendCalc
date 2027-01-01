@@ -102,6 +102,14 @@ identity comes from `getClaims()` in `verifiedAuthUser.server.ts`; account-block
 stay immediate and database-backed, and no authorization or security decision is cached
 in a way that delays enforcement.
 
+The hosted API answers one request with at most 1,000 rows and does not say that more
+matched. A read whose result can pass that limit reads pages ordered by row ID:
+`readParentBatchedRows` sends 100 parent IDs per request and pages each batch 500 rows
+at a time, for the nutrient, serving and selected field provenance rows of a batch of
+foods, and `readAllCursorPages` pages an account's whole list. A page that shows only
+part of a large catalog asks for that part: the Profile pickers read every allergen and
+dietary option and only the 48 most used ingredient options.
+
 The same server-loaded application reference catalog owns fallback food symbols and
 their reviewed resolution rules. Category rules select a broad symbol family; name
 rules may refine only within that family. Prepared-food overrides run first, while a

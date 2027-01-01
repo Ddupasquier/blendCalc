@@ -2299,7 +2299,10 @@ Notes:
   writers run one transaction at a time. The later writer's delete and insert see the
   earlier commit instead of colliding on the `(category, normalized_value)` key, and the
   lock releases with its transaction.
-- UI should query this table for allergen and dietary dropdown options.
+- UI should query this table for allergen and dietary dropdown options. The table holds
+  more ingredient options than one API response carries, so the Profile page reads the
+  allergen and dietary rows, one per compatibility tag, and only the 48 most used
+  ingredient rows, never the whole table.
 - `source_type` is `compatibility_tag`, `compatibility_fact`, `api_observation`, or
   `ingredient_list`. Canonical tags keep required selectable safety preferences
   available before any product happens to report them.

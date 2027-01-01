@@ -20,6 +20,7 @@ import {
 } from "$lib/utils/profile/foodPreferenceOptions";
 import type { RegulatoryRegionOption } from "$lib/utils/profile/regulatoryRegion";
 import { getDefaultMixFields } from "$lib/utils/food/reference/appReferenceCatalog";
+import { readShownFoodPreferenceOptions } from "./foodPreferenceOptionCatalog.server";
 import type { ProfilePageDataReaderOptions } from "./types";
 import {
 	getIdentityVerificationRequiredPrivilegedToolReviewSummary,
@@ -92,13 +93,7 @@ export const loadProfilePageData = async ({
 			)
 			.eq("user_id", userId)
 			.maybeSingle(),
-		supabase
-			.from("food_preference_option_catalog")
-			.select(
-				"category, label, normalized_value, source_values, tag_id, usage_count",
-			)
-			.order("usage_count", { ascending: false })
-			.order("label", { ascending: true }),
+		readShownFoodPreferenceOptions(supabase),
 		getAppReferenceCatalog(),
 		getFoodSafetyPolicy(),
 		getUserFoodPreferenceResolutions(supabase, userId),

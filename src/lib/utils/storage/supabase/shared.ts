@@ -34,11 +34,18 @@ type CursorPage<Row> = {
 	error: unknown;
 };
 
-export const readAllCursorPages = async <Row extends { id: string }>(
-	readPage: (cursorId: string | null) => Promise<CursorPage<Row>>,
+/**
+ * Reads every page of rows ordered by `id`. `CursorId` is `number` for tables
+ * keyed by a generated whole-number ID and defaults to `string` for UUID keys.
+ */
+export const readAllCursorPages = async <
+	Row extends { id: CursorId },
+	CursorId extends string | number = string,
+>(
+	readPage: (cursorId: CursorId | null) => Promise<CursorPage<Row>>,
 ) => {
 	const rows: Row[] = [];
-	let cursorId: string | null = null;
+	let cursorId: CursorId | null = null;
 
 	while (true) {
 		const { data, error } = await readPage(cursorId);

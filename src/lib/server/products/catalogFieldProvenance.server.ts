@@ -12,6 +12,10 @@ import {
 } from "$lib/utils/products/catalogFieldProvenance";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { applyDatabaseQueryAbortSignal } from "$lib/utils/storage/supabase/databaseQueryAbortSignal";
+import {
+	PARENT_BATCHED_ROW_PAGE_SIZE,
+	readParentBatchedRows,
+} from "$lib/utils/storage/supabase/parentBatchedRows";
 
 const FOOD_TRACKED_FIELD_PATHS = new Set<FoodTrackedField>([
 	"productName",
@@ -36,6 +40,7 @@ const FOOD_TRACKED_FIELD_PATHS = new Set<FoodTrackedField>([
 ]);
 
 type CatalogFieldProvenanceRow = {
+	id: string;
 	shared_product_id: string;
 	field_path: string;
 	confidence: string;
@@ -76,24 +81,35 @@ export const readSelectedCatalogFieldProvenance = async (
 		return new Map<string, Record<string, CatalogFieldSource>>();
 	}
 
-	const databaseQuery = supabase
-		.from("shared_product_field_provenance")
-		.select(
-			"shared_product_id, field_path, confidence, verification_method, shared_product_observations(id, source, source_reference, observed_at)",
-		)
-		.in("shared_product_id", uniqueProductIds)
-		.eq("selected", true);
-	const { data, error } = await applyDatabaseQueryAbortSignal(
-		databaseQuery,
-		databaseAbortSignal,
+	const rows = await readParentBatchedRows<CatalogFieldProvenanceRow>(
+		uniqueProductIds,
+		async (productIdBatch, afterId) => {
+			let pageQuery = supabase
+				.from("shared_product_field_provenance")
+				.select(
+					"id, shared_product_id, field_path, confidence, verification_method, shared_product_observations(id, source, source_reference, observed_at)",
+				)
+				.in("shared_product_id", productIdBatch)
+				.eq("selected", true)
+				.order("id", { ascending: true })
+				.limit(PARENT_BATCHED_ROW_PAGE_SIZE);
+			if (afterId !== null) pageQuery = pageQuery.gt("id", afterId);
+			const response = await applyDatabaseQueryAbortSignal(
+				pageQuery,
+				databaseAbortSignal,
+			);
+			return {
+				data: response.data as unknown as CatalogFieldProvenanceRow[] | null,
+				error: response.error,
+			};
+		},
 	);
-	if (error) throw error;
 
 	const provenanceByProduct = new Map<
 		string,
 		Record<string, CatalogFieldSource>
 	>();
-	for (const row of (data ?? []) as CatalogFieldProvenanceRow[]) {
+	for (const row of rows) {
 		const observation = Array.isArray(row.shared_product_observations)
 			? row.shared_product_observations[0]
 			: row.shared_product_observations;

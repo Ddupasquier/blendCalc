@@ -187,6 +187,8 @@ rollout where the exact-basis table is not yet available. This applies to:
 - active shared catalog products returned by barcode lookup or search
 
 Reads are batched by parent ID and nutrient definitions are fetched once per batch.
+Each batch is read in pages ordered by row ID, so a list whose foods hold more nutrient
+rows than one API response carries still returns every value.
 Nutrition details and Mix scale each value only through a compatible exact basis:
 grams for mass, milliliters for volume, or serving multipliers for source-defined
 servings. Packaged foods open on their primary reported serving. A secondary 100g view
