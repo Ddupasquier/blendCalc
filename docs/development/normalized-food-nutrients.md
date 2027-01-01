@@ -94,8 +94,11 @@ shown while the link lasts.
 ## Synchronization
 
 Database triggers rebuild a parent's exact-basis rows whenever its nutrition JSON or
-relevant provenance metadata changes. The per-100g synchronization keeps an
-independently reported 100g value as reported. For any other native basis, it creates a
+relevant provenance metadata changes. The four copies (nutrients, servings, native
+measurements, then qualitative statements) fire on the same columns, so an update that
+changes only provenance rebuilds every copy, not just some. The per-100g
+synchronization keeps an independently reported 100g value as reported. For any other
+native basis, it creates a
 secondary projection only when an exact mass conversion exists: a mass unit, a verified
 product-specific mass-volume policy, or the matching source serving's exact gram
 weight. The projection is marked `derived` with `exact-native-basis-to-100g`; the
