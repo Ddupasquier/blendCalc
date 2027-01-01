@@ -1,49 +1,14 @@
 begin;
 
-select plan(11);
+select plan(9);
 
-select is(
-	(
-		select count(*)::integer
-		from public.product_resolution_policy_versions
-		where enabled and is_default
-	),
-	1,
-	'exactly one reviewed product resolution policy is active by default'
-);
-
-select results_eq(
-	$$
-		select
-			minimum_related_name_token_overlap,
-			numeric_difference_ratio_floor,
-			serving_weight_tolerance_grams,
-			category_suggestion_minimum_score
-		from public.product_resolution_policy_versions
-		where key = 'exact-barcode-resolution-v1'
-	$$,
-	$$ values (0.2::numeric, 0.001::numeric, 0.1::numeric, 70::numeric) $$,
-	'the reviewed identity, ratio, serving, and category boundaries are explicit'
-);
-
-select is(
-	(
-		select count(*)::integer
-		from public.product_resolution_rank_values
-		where policy_key = 'exact-barcode-resolution-v1'
-	),
-	10,
-	'field-confidence and USDA subtype ranks are complete'
-);
-
-select is(
-	(
-		select count(*)::integer
-		from public.product_resolution_difference_thresholds
-		where policy_key = 'exact-barcode-resolution-v1'
-	),
-	6,
-	'both comparison contexts retain low, medium, and high thresholds'
+select ok(
+	to_regclass('public.product_resolution_policy_versions') is null
+		and to_regclass('public.product_resolution_rank_values') is null
+		and to_regclass('public.product_resolution_scoring_weights') is null
+		and to_regclass('public.product_resolution_difference_thresholds') is null
+		and to_regclass('public.product_resolution_ignored_terms') is null,
+	'application code owns the product match policy, so its five tables are gone'
 );
 
 select ok(
@@ -69,14 +34,14 @@ select is(
 );
 
 select ok(
-	has_table_privilege('service_role', 'public.product_resolution_policy_versions', 'select')
+	has_table_privilege('service_role', 'public.product_source_field_coverage_policies', 'select')
 		and has_table_privilege('service_role', 'public.product_source_field_coverage', 'insert')
 		and has_table_privilege('service_role', 'public.product_source_field_coverage', 'update'),
-	'the trusted server can read policy and maintain source coverage'
+	'the trusted server can read expiry periods and maintain source coverage'
 );
 
 select ok(
-	not has_table_privilege('authenticated', 'public.product_resolution_policy_versions', 'select')
+	not has_table_privilege('authenticated', 'public.product_source_field_coverage_policies', 'select')
 		and not has_table_privilege('authenticated', 'public.product_source_field_coverage', 'select')
 		and not has_table_privilege('anon', 'public.product_source_field_coverage', 'select'),
 	'browser roles cannot read policy internals or provider lookup coverage'
@@ -143,6 +108,32 @@ select throws_ok(
 	'23514',
 	null,
 	'source coverage must expire after the provider check'
+);
+
+select throws_ok(
+	$$
+		insert into public.product_source_field_coverage (
+			barcode,
+			provider_key,
+			field_path,
+			coverage_status,
+			policy_key,
+			checked_at,
+			expires_at
+		)
+		values (
+			'00012345678905',
+			'usda',
+			'productIdentity',
+			'reported',
+			'unreviewed-policy',
+			now(),
+			now() + interval '1 day'
+		)
+	$$,
+	'23503',
+	null,
+	'a lookup row cannot use expiry rules nobody reviewed for its provider'
 );
 
 select * from finish();
