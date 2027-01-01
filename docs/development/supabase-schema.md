@@ -649,6 +649,11 @@ Notes:
   evidence and marks the row `derived` with `exact-native-basis-to-100g`.
   `skip_non_mass_food_nutrient_projection` prevents native-only nutrient values from
   being forced into the legacy per-100g projection.
+- On every parent table the nutrient, serving, native-measurement and qualitative copy
+  triggers watch the same columns, as migration
+  `20270101120000_fire_food_copy_triggers_together.sql` set them. An update that names
+  only provenance or status columns therefore rebuilds the derived per-100g rows
+  instead of deleting them.
 - Application reads prefer this table. `food_nutrients` remains the backward-compatible
   per-100g projection for consumers that explicitly require mass-normalized data.
 
