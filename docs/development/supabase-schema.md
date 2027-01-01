@@ -254,7 +254,6 @@ goal rows, so a later system-version change never silently changes an in-progres
 | `user_mix_goal_templates`        | `id`                               | One user per preset       | Private reusable goal-preset identity, description, basis, and optional originating system version                | User, optional system preset version                      |
 | `user_mix_goal_template_targets` | `template_id, nutrient_id`         | Private preset targets    | Immutable-at-application snapshot values for a personal reusable preset                                           | Personal preset, nutrient definition                      |
 | `user_mix_nutrient_goals`        | `user_id, nutrient_id`             | Active goals for one user | Normalized goal rules currently driving Mix calculations, warnings, chart status, and scoring                     | User, nutrient, optional system or personal preset source |
-| `mix_runtime_configuration`      | `key`                              | Shared runtime policy     | Unread copy of the point tolerance and default Mix serving amount, plus chart thresholds nothing uses             | Product data source                                       |
 
 Goal rows use one explicit `goal_type`: `exact`, `minimum`, `maximum`, or `range`.
 `target_amount` is the point, lower bound, or upper ceiling according to that type;
@@ -272,7 +271,9 @@ Application code owns the two fixed Mix settings: the point-goal tolerance
 (`MIX_POINT_GOAL_TOLERANCE` in `src/lib/utils/mix/goals/types.ts`), which each goal
 saves as its own `tolerance_ratio`, and the amount an ingredient counts for until the
 person sets one (`DEFAULT_MIX_SERVING_GRAMS` in
-`src/lib/utils/mix/calculations/nutrientTotals.ts`).
+`src/lib/utils/mix/calculations/nutrientTotals.ts`). Migration
+`20270101060000_drop_unread_settings_tables.sql` dropped the unread
+`mix_runtime_configuration` copy of both values.
 
 The schema reserves both `per_mix` and `per_serving` bases so reviewed versions can
 evolve without another structural rewrite. Current authoritative save/apply functions
@@ -2780,22 +2781,18 @@ Notes:
 
 ### blendCalcAPI access scopes
 
-Reviewed scope and operation definitions prepare public API access without enabling it.
-Both tables use forced row level security and are service-role-readable only; browser
-roles cannot inspect or alter access policy. Runtime database tests also verify that
-browser roles cannot execute the service-only catalog read or credential-management
-functions and cannot query publication-readiness diagnostics directly.
+The reviewed scopes and the scope each API operation requires live in application code,
+in `src/lib/blendCalcAPI/blendCalcAPIScopes.ts`, which key checks enforce. Migration
+`20270101060000_drop_unread_settings_tables.sql` dropped the unread
+`blendcalc_api_scopes` and `blendcalc_api_scope_policies` copies. Runtime database tests
+verify that browser roles cannot read API consumers or credential hashes, cannot
+execute the service-only catalog read or credential-management functions, and cannot
+query publication-readiness diagnostics directly.
 
-| Table                          | Primary key     | Purpose                                                                    |
-| ------------------------------ | --------------- | -------------------------------------------------------------------------- |
-| `blendcalc_api_scopes`         | `key`           | Reviewed least-privilege capabilities with risk, source, and review status |
-| `blendcalc_api_scope_policies` | `operation_key` | Required scope for each bounded API operation                              |
-
-The initial scopes separate catalog reads, intake, corrections, moderation reads,
-moderation decisions, and administration. `moderation.write` implies only
-`moderation.read`; `administration` is the sole all-scope capability. Unknown scope
-values fail closed. Public API keys remain disabled until the separate release gate is
-approved.
+The scopes separate catalog reads, intake, corrections, moderation reads, moderation
+decisions, and administration. `moderation.write` implies only `moderation.read`;
+`administration` is the sole all-scope capability. Unknown scope values fail closed.
+Public API keys remain disabled until the separate release gate is approved.
 
 ### `request_rate_limits`
 
@@ -3014,14 +3011,16 @@ category, or serving fields.
 
 Migration `20260912143000_rehearsal_export_boundary.sql` defines the additive local
 Rehearsal extraction surface. The schema is not exposed through the Supabase Data API.
-It contains 125 explicit versioned `security_barrier` table views generated from the
+It contains 122 explicit versioned `security_barrier` table views generated from the
 reviewed sanitization manifest plus `migration_history_v1`, which exposes only migration
 version, name, ordered statement count, and SHA-256—not migration SQL. Migration
 `20261231234000_drop_submission_block_log_and_request_budgets.sql` dropped the
 `product_submission_blocks` and `product_source_request_budgets` views with their
-tables; the frozen native Rehearsal source and privacy policies still list both until
-the next reviewed baseline refresh. A locked `source_scopes` registry binds each
-provisioned login to one approved owner UUID and the SHA-256 of that account's
+tables, and `20270101060000_drop_unread_settings_tables.sql` dropped the
+`blendcalc_api_scopes`, `blendcalc_api_scope_policies` and `mix_runtime_configuration`
+views with theirs; the frozen native Rehearsal source and privacy policies still list
+all five until the next reviewed baseline refresh. A locked `source_scopes` registry
+binds each provisioned login to one approved owner UUID and the SHA-256 of that account's
 lowercased email. `source_scope_v1` exposes only the current `session_user` receipt; the
 reader cannot inspect the registry.
 

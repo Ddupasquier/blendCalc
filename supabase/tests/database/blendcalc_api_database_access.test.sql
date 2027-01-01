@@ -1,42 +1,11 @@
 begin;
 
-select plan(23);
-
-select is(
-	(select relrowsecurity from pg_class where oid = 'public.blendcalc_api_scopes'::regclass),
-	true,
-	'blendCalcAPI scopes have row level security enabled'
-);
-select is(
-	(select relforcerowsecurity from pg_class where oid = 'public.blendcalc_api_scopes'::regclass),
-	true,
-	'blendCalcAPI scopes force row level security'
-);
-select is(
-	(select relrowsecurity from pg_class where oid = 'public.blendcalc_api_scope_policies'::regclass),
-	true,
-	'blendCalcAPI operation policies have row level security enabled'
-);
-select is(
-	(select relforcerowsecurity from pg_class where oid = 'public.blendcalc_api_scope_policies'::regclass),
-	true,
-	'blendCalcAPI operation policies force row level security'
-);
+select plan(17);
 
 select ok(
-	not has_table_privilege('anon', 'public.blendcalc_api_scopes', 'SELECT')
-		and not has_table_privilege('authenticated', 'public.blendcalc_api_scopes', 'SELECT'),
-	'external clients cannot read API scopes'
-);
-select ok(
-	not has_table_privilege('anon', 'public.blendcalc_api_scope_policies', 'SELECT')
-		and not has_table_privilege('authenticated', 'public.blendcalc_api_scope_policies', 'SELECT'),
-	'external clients cannot read API operation policies'
-);
-select ok(
-	has_table_privilege('service_role', 'public.blendcalc_api_scopes', 'SELECT')
-		and has_table_privilege('service_role', 'public.blendcalc_api_scope_policies', 'SELECT'),
-	'the trusted server can read API scope policy'
+	to_regclass('public.blendcalc_api_scopes') is null
+		and to_regclass('public.blendcalc_api_scope_policies') is null,
+	'API scopes and operation requirements live in application code, not in tables'
 );
 
 select ok(

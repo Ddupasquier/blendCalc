@@ -28,10 +28,13 @@ describe("reference catalog integrity migration", () => {
 		);
 	});
 
-	it("moves nutrient display policy and Mix defaults into versioned tables", () => {
-		expect(migration).toContain("create table public.nutrient_display_profiles");
-		expect(migration).toContain("create table public.nutrient_display_profile_fields");
+	it("moves nutrient display policy and Mix goal presets into versioned tables", () => {
+		expect(migration).toContain(
+			"create table public.nutrient_display_profiles",
+		);
+		expect(migration).toContain(
+			"create table public.nutrient_display_profile_fields",
+		);
 		expect(migration).toContain("create table public.mix_goal_templates");
-		expect(migration).toContain("create table public.mix_runtime_configuration");
 	});
 });

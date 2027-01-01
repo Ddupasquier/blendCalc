@@ -76,8 +76,9 @@ The [versioning guide](../versioning.md) covers release rules and consistency
 checks. The app defines response types in `src/lib/blendCalcAPI/v1/blendCalcAPITypes.ts`,
 routes in `src/routes/api/v1/` and serializers in `src/lib/server/blendCalcAPI/v1/`.
 
-The database owns reviewed least-privilege scopes for the planned keyed API. Defining
-these scopes does not enable public keys or anonymous access.
+Application code owns the reviewed least-privilege scopes for the planned keyed API, in
+`src/lib/blendCalcAPI/blendCalcAPIScopes.ts`. Defining these scopes does not enable
+public keys or anonymous access.
 
 | Scope               | Planned responsibility                                                   |
 | ------------------- | ------------------------------------------------------------------------ |

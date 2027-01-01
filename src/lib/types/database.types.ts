@@ -702,85 +702,6 @@ export type Database = {
 					},
 				];
 			};
-			blendcalc_api_scope_policies: {
-				Row: {
-					created_at: string;
-					description: string;
-					enabled: boolean;
-					operation_key: string;
-					required_scope: string;
-					reviewed_at: string;
-					source_reference: string;
-					updated_at: string;
-				};
-				ComputedFields: never;
-				Insert: {
-					created_at?: string;
-					description: string;
-					enabled?: boolean;
-					operation_key: string;
-					required_scope: string;
-					reviewed_at: string;
-					source_reference: string;
-					updated_at?: string;
-				};
-				Update: {
-					created_at?: string;
-					description?: string;
-					enabled?: boolean;
-					operation_key?: string;
-					required_scope?: string;
-					reviewed_at?: string;
-					source_reference?: string;
-					updated_at?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "blendcalc_api_scope_policies_required_scope_fkey";
-						columns: ["required_scope"];
-						isOneToOne: false;
-						referencedRelation: "blendcalc_api_scopes";
-						referencedColumns: ["key"];
-					},
-				];
-			};
-			blendcalc_api_scopes: {
-				Row: {
-					created_at: string;
-					description: string;
-					display_name: string;
-					enabled: boolean;
-					key: string;
-					reviewed_at: string;
-					risk_level: string;
-					source_reference: string;
-					updated_at: string;
-				};
-				ComputedFields: never;
-				Insert: {
-					created_at?: string;
-					description: string;
-					display_name: string;
-					enabled?: boolean;
-					key: string;
-					reviewed_at: string;
-					risk_level: string;
-					source_reference: string;
-					updated_at?: string;
-				};
-				Update: {
-					created_at?: string;
-					description?: string;
-					display_name?: string;
-					enabled?: boolean;
-					key?: string;
-					reviewed_at?: string;
-					risk_level?: string;
-					source_reference?: string;
-					updated_at?: string;
-				};
-				Relationships: [];
-			};
 			blocked_signup_emails: {
 				Row: {
 					blocked_by: string | null;
@@ -5218,48 +5139,6 @@ export type Database = {
 						isOneToOne: false;
 						referencedRelation: "user_mix_goal_templates";
 						referencedColumns: ["id"];
-					},
-				];
-			};
-			mix_runtime_configuration: {
-				Row: {
-					created_at: string;
-					enabled: boolean;
-					key: string;
-					source_key: string;
-					source_reference: string;
-					updated_at: string;
-					value: NonNullable<Json>;
-					version: number;
-				};
-				ComputedFields: never;
-				Insert: {
-					created_at?: string;
-					enabled?: boolean;
-					key: string;
-					source_key: string;
-					source_reference: string;
-					updated_at?: string;
-					value: NonNullable<Json>;
-					version: number;
-				};
-				Update: {
-					created_at?: string;
-					enabled?: boolean;
-					key?: string;
-					source_key?: string;
-					source_reference?: string;
-					updated_at?: string;
-					value?: NonNullable<Json>;
-					version?: number;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "mix_runtime_configuration_source_key_fkey";
-						columns: ["source_key"];
-						isOneToOne: false;
-						referencedRelation: "product_data_sources";
-						referencedColumns: ["key"];
 					},
 				];
 			};
