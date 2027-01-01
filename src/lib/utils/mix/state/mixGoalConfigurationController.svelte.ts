@@ -10,6 +10,7 @@ import {
 } from "$lib/utils/mix/calculations";
 import {
 	createExactMixGoal,
+	MIX_POINT_GOAL_TOLERANCE,
 	withMixGoalTargetAmount,
 	type MixGoalBasis,
 	type MixGoalMap,
@@ -17,7 +18,6 @@ import {
 	type MixGoalType,
 } from "$lib/utils/mix/goals/types";
 import { getNutrientMeta, type NutrientOption } from "$lib/utils/mix/ui/mixUi";
-import { getMixRuntimeConfiguration } from "$lib/utils/food/reference/appReferenceCatalog";
 import type { CloudMixPreferences } from "$lib/utils/storage/supabase/shared";
 import {
 	applyCloudMixGoalTemplate,
@@ -296,7 +296,7 @@ export const createMixGoalConfigurationController = ({
 			goal = createExactMixGoal({
 				nutrientId: Number(nutrient.id),
 				targetAmount,
-				toleranceRatio: getMixRuntimeConfiguration().pointGoalTolerance,
+				toleranceRatio: MIX_POINT_GOAL_TOLERANCE,
 				sortOrder: Object.keys(state.goals).length + 1,
 			});
 		}

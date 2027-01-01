@@ -1,7 +1,6 @@
-import type { Database, Json } from "$lib/types/database.types";
+import type { Database } from "$lib/types/database.types";
 import type {
 	AppReferenceCatalog,
-	MixRuntimeConfiguration,
 	NutrientDisplayProfile,
 } from "$lib/utils/food/reference/appReferenceCatalog";
 import { readAppVisualReferenceCatalog } from "$lib/utils/food/reference/appVisualReferenceCatalogReader";
@@ -14,51 +13,6 @@ import {
 	type MixGoalMap,
 } from "$lib/utils/mix/goals/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-const asNumber = (value: unknown, label: string) => {
-	const result = Number(value);
-	if (!Number.isFinite(result)) {
-		throw new Error(`${label} is not a valid number.`);
-	}
-	return result;
-};
-
-const asNumberRecord = (value: Json | undefined, label: string) => {
-	if (!value || Array.isArray(value) || typeof value !== "object") {
-		throw new Error(`${label} is not a number map.`);
-	}
-	return Object.fromEntries(
-		Object.entries(value).map(([key, item]) => [
-			key,
-			asNumber(item, `${label}.${key}`),
-		]),
-	);
-};
-
-const readRuntimeConfiguration = (
-	rows: Array<{ key: string; value: Json }>,
-): MixRuntimeConfiguration => {
-	const values = new Map(rows.map((row) => [row.key, row.value]));
-	const thresholds = asNumberRecord(
-		values.get("progress-thresholds"),
-		"Mix progress thresholds",
-	);
-	return {
-		progressThresholds: {
-			atGoal: asNumber(thresholds.atGoal, "Mix at-goal threshold"),
-			barelyOver: asNumber(thresholds.barelyOver, "Mix barely-over threshold"),
-			midwayOver: asNumber(thresholds.midwayOver, "Mix midway-over threshold"),
-		},
-		pointGoalTolerance: asNumber(
-			values.get("point-goal-tolerance"),
-			"Mix point-goal tolerance",
-		),
-		defaultServingGrams: asNumber(
-			values.get("default-serving-grams"),
-			"Mix default serving grams",
-		),
-	};
-};
 
 export const readAppReferenceCatalog = async (
 	supabase: SupabaseClient<Database>,
@@ -80,7 +34,6 @@ export const readAppReferenceCatalog = async (
 		templatesResult,
 		templateVersionsResult,
 		templateTargetsResult,
-		runtimeResult,
 		visualReferenceCatalog,
 	] = await Promise.all([
 		definitionsPromise,
@@ -118,10 +71,6 @@ export const readAppReferenceCatalog = async (
 				"template_version_id, nutrient_id, goal_type, target_amount, upper_amount, tolerance_ratio, importance_weight, sort_order, rationale, source_key, source_reference",
 			)
 			.order("sort_order", { ascending: true }),
-		supabase
-			.from("mix_runtime_configuration")
-			.select("key, value")
-			.eq("enabled", true),
 		readAppVisualReferenceCatalog(supabase),
 	]);
 
@@ -133,7 +82,6 @@ export const readAppReferenceCatalog = async (
 		templatesResult,
 		templateVersionsResult,
 		templateTargetsResult,
-		runtimeResult,
 	]) {
 		if (result.error) throw result.error;
 	}
@@ -283,7 +231,6 @@ export const readAppReferenceCatalog = async (
 				isDefault: template.is_default,
 			};
 		}),
-		mixRuntime: readRuntimeConfiguration(runtimeResult.data ?? []),
 		...visualReferenceCatalog,
 	};
 };

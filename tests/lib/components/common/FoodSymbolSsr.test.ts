@@ -10,15 +10,15 @@ configureAppReferenceCatalog({
 	nutrientDisplayProfiles: [],
 	nutrientEquivalences: [],
 	mixGoalTemplates: [],
-	mixRuntime: {
-		progressThresholds: { atGoal: 1, barelyOver: 1.1, midwayOver: 1.35 },
-		pointGoalTolerance: 0.1,
-		defaultServingGrams: 100,
-	},
 	foodSymbols: [
 		{ key: "poop", label: "Poop", emoji: "💩", familyKey: "novelty" },
 		{ key: "beer", label: "Beer", emoji: "🍺", familyKey: "beverage" },
-		{ key: "mushrooms", label: "Mushrooms", emoji: "🍄", familyKey: "vegetables" },
+		{
+			key: "mushrooms",
+			label: "Mushrooms",
+			emoji: "🍄",
+			familyKey: "vegetables",
+		},
 		{ key: "generic", label: "Ingredient", emoji: "🥣", familyKey: "generic" },
 	],
 	foodSymbolResolutionRules: [

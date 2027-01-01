@@ -221,11 +221,6 @@ describe("account data export document", () => {
 			nutrientDisplayProfiles: [],
 			nutrientEquivalences: [],
 			mixGoalTemplates: [],
-			mixRuntime: {
-				progressThresholds: { atGoal: 0, barelyOver: 0, midwayOver: 0 },
-				pointGoalTolerance: 0,
-				defaultServingGrams: 0,
-			},
 			foodSymbols: [],
 			foodSymbolResolutionRules: [],
 			delightMessages: [],

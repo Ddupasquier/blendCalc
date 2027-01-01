@@ -1,4 +1,3 @@
-import { getMixRuntimeConfiguration } from "$lib/utils/food/reference/appReferenceCatalog";
 import type { ServingMeasureUnit } from "$lib/utils/serving/servingMeasureCatalog";
 import { normalizeFoodForStorage } from "$lib/utils/food/records/foodRecords";
 import {
@@ -36,6 +35,7 @@ import {
 } from "$lib/utils/mix/nutrients/nutrientMappings";
 import {
 	isMixGoalBasis,
+	MIX_POINT_GOAL_TOLERANCE,
 	normalizeMixGoalMap,
 	type MixGoalBasis,
 	type MixGoalMap,
@@ -103,7 +103,7 @@ export const normalizeSavedRecipe = (value: SavedRecipe): SavedRecipe => {
 	const shouldMigrateLegacySodium = hasLegacySodiumOption(rawOptions);
 	const normalizedGoals = normalizeMixGoalMap(
 		value.nutrientGoals,
-		getMixRuntimeConfiguration().pointGoalTolerance,
+		MIX_POINT_GOAL_TOLERANCE,
 	);
 	if (
 		shouldMigrateLegacySodium &&

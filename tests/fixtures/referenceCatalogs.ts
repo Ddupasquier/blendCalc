@@ -276,11 +276,6 @@ export const appReferenceCatalogFixture: AppReferenceCatalog = {
 			isDefault: true,
 		},
 	],
-	mixRuntime: {
-		progressThresholds: { atGoal: 1, barelyOver: 1.1, midwayOver: 1.35 },
-		pointGoalTolerance: 0.1,
-		defaultServingGrams: 100,
-	},
 	foodSymbols: [
 		{ key: "generic", label: "Food", emoji: "🥣" },
 		{ key: "poop", label: "Poop", emoji: "💩" },

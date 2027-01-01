@@ -11,15 +11,6 @@ configureAppReferenceCatalog({
 	nutrientDisplayProfiles: [],
 	nutrientEquivalences: [],
 	mixGoalTemplates: [],
-	mixRuntime: {
-		progressThresholds: {
-			atGoal: 1,
-			barelyOver: 1.1,
-			midwayOver: 1.35,
-		},
-		pointGoalTolerance: 0.1,
-		defaultServingGrams: 100,
-	},
 	foodSymbols: [
 		{ key: "fruit", label: "Fruit", emoji: "🍓", familyKey: "fruit" },
 		{ key: "generic", label: "Ingredient", emoji: "🥣", familyKey: "generic" },

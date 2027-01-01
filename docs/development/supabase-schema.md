@@ -254,7 +254,7 @@ goal rows, so a later system-version change never silently changes an in-progres
 | `user_mix_goal_templates`        | `id`                               | One user per preset       | Private reusable goal-preset identity, description, basis, and optional originating system version                | User, optional system preset version                      |
 | `user_mix_goal_template_targets` | `template_id, nutrient_id`         | Private preset targets    | Immutable-at-application snapshot values for a personal reusable preset                                           | Personal preset, nutrient definition                      |
 | `user_mix_nutrient_goals`        | `user_id, nutrient_id`             | Active goals for one user | Normalized goal rules currently driving Mix calculations, warnings, chart status, and scoring                     | User, nutrient, optional system or personal preset source |
-| `mix_runtime_configuration`      | `key`                              | Shared runtime policy     | Versioned chart thresholds, point tolerance, and default Mix serving amount                                       | Product data source                                       |
+| `mix_runtime_configuration`      | `key`                              | Shared runtime policy     | Unread copy of the point tolerance and default Mix serving amount, plus chart thresholds nothing uses             | Product data source                                       |
 
 Goal rows use one explicit `goal_type`: `exact`, `minimum`, `maximum`, or `range`.
 `target_amount` is the point, lower bound, or upper ceiling according to that type;
@@ -264,9 +264,15 @@ scores without altering nutrient math. Numeric zero remains a real target value 
 never a missing-value sentinel.
 
 A nutrient receives an automatic goal only from an explicit target in the active,
-versioned default template. Runtime configuration does not contain unit-wide or generic
-goal values. A nutrient without a reviewed default must receive a target entered by the
-user before it can join the chart, warnings, scoring, or adjustment calculations.
+versioned default template; there are no unit-wide or generic goal values. A nutrient
+without a reviewed default must receive a target entered by the user before it can join
+the chart, warnings, scoring, or adjustment calculations.
+
+Application code owns the two fixed Mix settings: the point-goal tolerance
+(`MIX_POINT_GOAL_TOLERANCE` in `src/lib/utils/mix/goals/types.ts`), which each goal
+saves as its own `tolerance_ratio`, and the amount an ingredient counts for until the
+person sets one (`DEFAULT_MIX_SERVING_GRAMS` in
+`src/lib/utils/mix/calculations/nutrientTotals.ts`).
 
 The schema reserves both `per_mix` and `per_serving` bases so reviewed versions can
 evolve without another structural rewrite. Current authoritative save/apply functions

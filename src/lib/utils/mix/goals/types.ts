@@ -2,6 +2,13 @@ const MIX_GOAL_TYPES = ["exact", "minimum", "maximum", "range"] as const;
 
 const MIX_GOAL_BASES = ["per_mix", "per_serving"] as const;
 
+/**
+ * How far a Mix total may land from a point goal, as a share of its target, and
+ * still meet it. Each goal saves its own tolerance, so changing this affects only
+ * goals set afterwards and saved goals that never recorded one.
+ */
+export const MIX_POINT_GOAL_TOLERANCE = 0.1;
+
 export type MixGoalType = (typeof MIX_GOAL_TYPES)[number];
 export type MixGoalBasis = (typeof MIX_GOAL_BASES)[number];
 

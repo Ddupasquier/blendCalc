@@ -94,20 +94,15 @@ describe("mix calculations", () => {
 		).toEqual([]);
 	});
 
-	it("keeps the immutable per-100g basis when the default Mix amount changes", () => {
-		configureAppReferenceCatalog({
-			...appReferenceCatalogFixture,
-			mixRuntime: {
-				...appReferenceCatalogFixture.mixRuntime,
-				defaultServingGrams: 50,
-			},
-		});
-
+	it("scales per-100 g values to the amount in the Mix", () => {
 		expect(
 			getNutrientTotal([sunflowerOil], NUTRIENT_IDS.FAT, {
 				[sunflowerOil.fdcId]: 50,
 			}),
 		).toBeCloseTo(46.6);
+		expect(getNutrientTotal([sunflowerOil], NUTRIENT_IDS.FAT, {})).toBeCloseTo(
+			93.2,
+		);
 	});
 
 	it("keeps reported zero separate from a missing nutrient", () => {

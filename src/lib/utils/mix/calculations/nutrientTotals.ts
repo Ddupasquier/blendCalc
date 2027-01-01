@@ -6,7 +6,6 @@ import { normalizeNutrientUnitName } from "$lib/utils/food/nutrients/nutrientUni
 import { NUTRIENT_DATA_BASIS_GRAMS } from "$lib/utils/food/nutrients/nutritionDisplay";
 import {
 	getDefaultMixGoals,
-	getMixRuntimeConfiguration,
 	getNutrientCatalog,
 } from "$lib/utils/food/reference/appReferenceCatalog";
 import type { FoodItem } from "$lib/utils/food/types";
@@ -21,6 +20,12 @@ import { getMixNutrientContribution } from "./nutrientAvailability";
 
 export type MixServingConversionMap = Record<number, ServingConversion>;
 
+/**
+ * The amount an ingredient counts for in a Mix until the person sets one.
+ * Nutrient values stay per 100 g whatever this amount is.
+ */
+export const DEFAULT_MIX_SERVING_GRAMS = 100;
+
 const getServingAmountLabel = (
 	food: FoodItem,
 	servingGrams: Record<number, number>,
@@ -28,9 +33,7 @@ const getServingAmountLabel = (
 ) => {
 	const conversion = servingConversions?.[food.fdcId];
 	if (conversion?.basis) return conversion.basis;
-	const grams =
-		servingGrams[food.fdcId] ??
-		getMixRuntimeConfiguration().defaultServingGrams;
+	const grams = servingGrams[food.fdcId] ?? DEFAULT_MIX_SERVING_GRAMS;
 	return formatMixQuantity(grams, { unit: "g" });
 };
 
@@ -88,8 +91,7 @@ export const getKnownFoodNutrientAmount = (
 	const nutrientValue = getFoodNutrientValue(food, nutrientId);
 	if (nutrientValue === null) return null;
 
-	const defaultServingGrams = getMixRuntimeConfiguration().defaultServingGrams;
-	const grams = servingGrams[food.fdcId] ?? defaultServingGrams;
+	const grams = servingGrams[food.fdcId] ?? DEFAULT_MIX_SERVING_GRAMS;
 	return (nutrientValue * grams) / NUTRIENT_DATA_BASIS_GRAMS;
 };
 
