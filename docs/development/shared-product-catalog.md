@@ -697,17 +697,18 @@ identity link or source-priority decision from similar names.
 
 ### Reviewed product-resolution policy
 
-The active database policy supplies the shared boundaries used by exact-barcode source
-resolution, catalog comparison, category suggestions, USDA generic-food selection, and
-nutrition-completeness assessment. New behavior requires a new reviewed policy version
-or an explicit migration of the active version; a component or provider adapter must
-not introduce its own competing threshold.
+The reviewed policy in `src/lib/utils/products/productResolutionPolicy.ts` supplies the
+shared boundaries used by exact-barcode source resolution, catalog comparison, category
+suggestions, and USDA generic-food selection, and nutrition-completeness profiles name
+it as their assessment policy. Its values change only through a reviewed pull request;
+a component or provider adapter must not introduce its own competing threshold.
+Provider expiry periods and nutrient relationship rules stay in the database.
 
 An additive deployment can temporarily run against a database that has not received the
-new policy schema. Only exact missing-table or missing-column responses for this policy
+policy's database parts. Only exact missing-table or missing-column responses for them
 activate rollout compatibility. General application reads and direct category search
 stay available, while policy-dependent automation pauses or preserves provider order;
-the app never substitutes hardcoded ranking or completeness values. The strict policy
+the app never substitutes hardcoded expiry or completeness values. The strict policy
 reader remains required for canonical catalog decisions, and permission or unrelated
 database failures are not hidden.
 
