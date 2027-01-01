@@ -1,12 +1,13 @@
 import { normalizeFoodForStorage } from "$lib/utils/food/records/foodRecords";
-import { hydrateFoodWithNormalizedNutrients } from "$lib/utils/food/nutrients/normalizedNutrients";
-import { hydrateFoodWithNormalizedServings } from "$lib/utils/food/servings/normalizedServings";
+import {
+	hydrateFoodWithStoredNutrition,
+	storedFoodNutritionRowsFor,
+} from "$lib/utils/food/records/storedFoodNutrition";
 import type { FoodItem } from "$lib/utils/food/types";
 import { hydrateFoodWithCatalogState } from "$lib/utils/ingredients/ingredientCatalogState";
 import { normalizeFoodProductName } from "$lib/utils/products/productNameFormatting.js";
 import type { Database } from "$lib/types/database.types";
-import { readNormalizedNutrientsByParent } from "./normalizedNutrients";
-import { readFoodServingsByParent } from "./servings";
+import { readStoredFoodNutritionByParent } from "./storedFoodNutrition";
 import {
 	type CloudDataContext,
 	resolveCloudClient,
@@ -30,18 +31,11 @@ const hydrateCloudCustomFoods = async (
 	rows: CloudCustomFoodRow[],
 	context: CloudDataContext,
 ) => {
-	const [normalizedRows, servingRows] = await Promise.all([
-		readNormalizedNutrientsByParent(
-			context.supabase,
-			"custom_food_id",
-			rows.map((row) => row.id),
-		),
-		readFoodServingsByParent(
-			context.supabase,
-			"custom_food_id",
-			rows.map((row) => row.id),
-		),
-	]);
+	const nutrition = await readStoredFoodNutritionByParent(
+		context.supabase,
+		"custom_food_id",
+		rows.map((row) => row.id),
+	);
 
 	return rows.map((row) => {
 		const catalogFood = hydrateFoodWithCatalogState(
@@ -55,13 +49,9 @@ const hydrateCloudCustomFoods = async (
 				trust_status: row.trust_status,
 			},
 		);
-		const food = hydrateFoodWithNormalizedNutrients(
+		return hydrateFoodWithStoredNutrition(
 			catalogFood,
-			normalizedRows.get(row.id) ?? [],
-		);
-		return hydrateFoodWithNormalizedServings(
-			food,
-			servingRows.get(row.id) ?? [],
+			storedFoodNutritionRowsFor(nutrition, row.id),
 		);
 	});
 };

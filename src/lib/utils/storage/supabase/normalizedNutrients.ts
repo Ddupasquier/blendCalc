@@ -1,5 +1,10 @@
 import type { Database } from "$lib/types/database.types";
-import type { NormalizedNutrientRow } from "$lib/utils/food/nutrients/normalizedNutrients";
+import type {
+	NormalizedNutrientRow,
+	NormalizedQualitativeFactRow,
+} from "$lib/utils/food/nutrients/normalizedNutrients";
+import type { StoredFoodNutritionParentColumn } from "$lib/utils/food/records/storedFoodNutrition";
+import type { FoodNutrientMeasurementBasis } from "$lib/utils/food/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { applyDatabaseQueryAbortSignal } from "./databaseQueryAbortSignal";
 import {
@@ -7,46 +12,15 @@ import {
 	readParentBatchedRows,
 } from "./parentBatchedRows";
 
-type NormalizedNutrientParentColumn =
-	"user_food_list_item_id" | "custom_food_id" | "shared_product_id";
-
-type FoodNutrientRecord = Pick<
-	Database["public"]["Tables"]["food_nutrients"]["Row"],
-	| "id"
-	| "user_food_list_item_id"
-	| "custom_food_id"
-	| "shared_product_id"
-	| "nutrient_id"
-	| "amount_per_100g"
-	| "unit_name"
-	| "value_origin"
-	| "value_qualifier"
-	| "source"
-	| "source_reference"
-	| "confidence"
-	| "value_status"
-	| "standard_error"
-	| "source_nutrient_key"
-	| "source_nutrient_code"
-	| "mapping_status"
-	| "mapping_method"
-	| "mapping_review_reference"
-	| "derivation_method"
->;
 type NutrientDefinitionRecord = Pick<
 	Database["public"]["Tables"]["nutrient_definitions"]["Row"],
 	"nutrient_id" | "nutrient_name" | "nutrient_number" | "default_unit_name"
 >;
-type FoodNutrientRecordWithDefinition = FoodNutrientRecord & {
-	nutrient_definitions: NutrientDefinitionRecord | null;
-};
 
 type FoodNutrientMeasurementRecord = Pick<
 	Database["public"]["Tables"]["food_nutrient_measurements"]["Row"],
 	| "id"
-	| "user_food_list_item_id"
-	| "custom_food_id"
-	| "shared_product_id"
+	| StoredFoodNutritionParentColumn
 	| "nutrient_id"
 	| "amount"
 	| "unit_name"
@@ -69,35 +43,100 @@ type FoodNutrientMeasurementRecord = Pick<
 	| "derivation_method"
 > & { nutrient_definitions: NutrientDefinitionRecord | null };
 
-const FOOD_NUTRIENT_COLUMNS =
-	"id, user_food_list_item_id, custom_food_id, shared_product_id, nutrient_id, amount_per_100g, unit_name, value_origin, value_qualifier, source, source_reference, confidence, value_status, standard_error, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, derivation_method, nutrient_definitions(nutrient_id, nutrient_name, nutrient_number, default_unit_name)";
-const FOOD_NUTRIENT_MEASUREMENT_COLUMNS =
-	"id, user_food_list_item_id, custom_food_id, shared_product_id, nutrient_id, amount, unit_name, basis_kind, basis_quantity, basis_unit_key, basis_serving_label, value_origin, value_qualifier, source, source_reference, confidence, value_status, standard_error, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, derivation_method, nutrient_definitions(nutrient_id, nutrient_name, nutrient_number, default_unit_name)";
+type FoodNutrientQualitativeEvidenceRecord = Pick<
+	Database["public"]["Tables"]["food_nutrient_qualitative_evidence"]["Row"],
+	| "id"
+	| StoredFoodNutritionParentColumn
+	| "source_observation_id"
+	| "nutrient_id"
+	| "qualitative_status"
+	| "statement_text"
+	| "maximum_amount"
+	| "unit_name"
+	| "basis_kind"
+	| "basis_quantity"
+	| "basis_unit_key"
+	| "basis_serving_label"
+	| "source"
+	| "source_reference"
+	| "confidence"
+	| "source_nutrient_key"
+	| "source_nutrient_code"
+	| "mapping_status"
+	| "mapping_method"
+	| "mapping_review_reference"
+	| "policy_key"
+	| "policy_reference"
+> & { nutrient_definitions: NutrientDefinitionRecord | null };
 
-const readParentId = (
-	row: FoodNutrientRecord,
-	parentColumn: NormalizedNutrientParentColumn,
-) => row[parentColumn];
+const PARENT_COLUMNS =
+	"user_food_list_item_id, custom_food_id, shared_product_submission_id, shared_product_id, shared_product_revision_id, shared_product_observation_id";
+const NUTRIENT_DEFINITION_COLUMNS =
+	"nutrient_definitions(nutrient_id, nutrient_name, nutrient_number, default_unit_name)";
+const MEASUREMENT_COLUMNS = `id, ${PARENT_COLUMNS}, nutrient_id, amount, unit_name, basis_kind, basis_quantity, basis_unit_key, basis_serving_label, value_origin, value_qualifier, source, source_reference, confidence, value_status, standard_error, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, derivation_method, ${NUTRIENT_DEFINITION_COLUMNS}`;
+const QUALITATIVE_EVIDENCE_COLUMNS = `id, ${PARENT_COLUMNS}, source_observation_id, nutrient_id, qualitative_status, statement_text, maximum_amount, unit_name, basis_kind, basis_quantity, basis_unit_key, basis_serving_label, source, source_reference, confidence, source_nutrient_key, source_nutrient_code, mapping_status, mapping_method, mapping_review_reference, policy_key, policy_reference, ${NUTRIENT_DEFINITION_COLUMNS}`;
 
-const readNutrientRows = (
+const uniqueParentIdsOf = (parentIds: string[]) => [
+	...new Set(parentIds.filter(Boolean)),
+];
+
+const readMeasurementBasis = (row: {
+	basis_kind: string;
+	basis_quantity: number;
+	basis_unit_key: string;
+	basis_serving_label: string | null;
+}): FoodNutrientMeasurementBasis =>
+	row.basis_kind === "serving"
+		? {
+				kind: "serving",
+				quantity: row.basis_quantity,
+				unitKey: row.basis_unit_key,
+				servingLabel: row.basis_serving_label ?? "Serving",
+			}
+		: {
+				kind: row.basis_kind as "mass" | "volume",
+				quantity: row.basis_quantity,
+				unitKey: row.basis_unit_key,
+			};
+
+type ParentLinkedRecord = {
+	[Column in StoredFoodNutritionParentColumn]: string | null;
+};
+
+const groupByParent = <StoredRecord extends ParentLinkedRecord, Row>(
+	records: StoredRecord[],
+	parentColumn: StoredFoodNutritionParentColumn,
+	toRow: (record: StoredRecord) => Row | null,
+) => {
+	const rowsByParent = new Map<string, Row[]>();
+	for (const record of records) {
+		const parentId = record[parentColumn];
+		const row = toRow(record);
+		if (!parentId || !row) continue;
+		const parentRows = rowsByParent.get(parentId) ?? [];
+		parentRows.push(row);
+		rowsByParent.set(parentId, parentRows);
+	}
+	return rowsByParent;
+};
+
+/** Reads each parent's exact-basis nutrient values from `food_nutrient_measurements`. */
+export const readNormalizedNutrientsByParent = async (
 	supabase: SupabaseClient<Database>,
-	parentColumn: NormalizedNutrientParentColumn,
+	parentColumn: StoredFoodNutritionParentColumn,
 	parentIds: string[],
 	databaseAbortSignal?: AbortSignal,
-) =>
-	readParentBatchedRows<FoodNutrientRecordWithDefinition>(
-		parentIds,
+): Promise<Map<string, NormalizedNutrientRow[]>> => {
+	const uniqueParentIds = uniqueParentIdsOf(parentIds);
+	if (uniqueParentIds.length === 0) return new Map();
+
+	const records = await readParentBatchedRows<FoodNutrientMeasurementRecord>(
+		uniqueParentIds,
 		async (parentIdBatch, afterId) => {
-			const baseQuery = supabase
-				.from("food_nutrients")
-				.select(FOOD_NUTRIENT_COLUMNS);
-			const parentQuery =
-				parentColumn === "user_food_list_item_id"
-					? baseQuery.in("user_food_list_item_id", parentIdBatch)
-					: parentColumn === "custom_food_id"
-						? baseQuery.in("custom_food_id", parentIdBatch)
-						: baseQuery.in("shared_product_id", parentIdBatch);
-			let pageQuery = parentQuery
+			let pageQuery = supabase
+				.from("food_nutrient_measurements")
+				.select(MEASUREMENT_COLUMNS)
+				.in(parentColumn, parentIdBatch)
 				.order("id", { ascending: true })
 				.limit(PARENT_BATCHED_ROW_PAGE_SIZE);
 			if (afterId !== null) pageQuery = pageQuery.gt("id", afterId);
@@ -107,40 +146,62 @@ const readNutrientRows = (
 			);
 			return {
 				data: response.data as unknown as
-					FoodNutrientRecordWithDefinition[] | null,
+					FoodNutrientMeasurementRecord[] | null,
 				error: response.error,
 			};
 		},
 	);
 
-const isNativeMeasurementTableUnavailable = (error: unknown) => {
-	const code =
-		error && typeof error === "object" && "code" in error
-			? (error as { code?: unknown }).code
-			: undefined;
-	return code === "42P01" || code === "PGRST205";
+	return groupByParent(records, parentColumn, (record) => {
+		const definition = record.nutrient_definitions;
+		if (!definition) return null;
+		return {
+			nutrientId: record.nutrient_id,
+			nutrientName: definition.nutrient_name,
+			nutrientNumber: definition.nutrient_number,
+			unitName: record.unit_name || definition.default_unit_name,
+			value: record.amount,
+			measurementBasis: readMeasurementBasis(record),
+			valueOrigin: record.value_origin as NormalizedNutrientRow["valueOrigin"],
+			source: record.source as NormalizedNutrientRow["source"],
+			sourceReference: record.source_reference,
+			confidence: record.confidence as NormalizedNutrientRow["confidence"],
+			valueStatus: record.value_status as NormalizedNutrientRow["valueStatus"],
+			valueQualifier:
+				record.value_qualifier as NormalizedNutrientRow["valueQualifier"],
+			standardError: record.standard_error,
+			sourceNutrientKey: record.source_nutrient_key,
+			sourceNutrientCode: record.source_nutrient_code,
+			mappingStatus:
+				record.mapping_status as NormalizedNutrientRow["mappingStatus"],
+			mappingMethod: record.mapping_method,
+			mappingReviewReference: record.mapping_review_reference,
+			derivationMethod: record.derivation_method,
+		} satisfies NormalizedNutrientRow;
+	});
 };
 
-const readNativeNutrientRows = async (
+/**
+ * Reads each parent's qualitative nutrient statements, such as `<1 g`, from
+ * `food_nutrient_qualitative_evidence`, in nutrient order.
+ */
+export const readQualitativeNutrientFactsByParent = async (
 	supabase: SupabaseClient<Database>,
-	parentColumn: NormalizedNutrientParentColumn,
+	parentColumn: StoredFoodNutritionParentColumn,
 	parentIds: string[],
 	databaseAbortSignal?: AbortSignal,
-): Promise<FoodNutrientMeasurementRecord[] | null> => {
-	try {
-		return await readParentBatchedRows<FoodNutrientMeasurementRecord>(
-			parentIds,
+): Promise<Map<string, NormalizedQualitativeFactRow[]>> => {
+	const uniqueParentIds = uniqueParentIdsOf(parentIds);
+	if (uniqueParentIds.length === 0) return new Map();
+
+	const records =
+		await readParentBatchedRows<FoodNutrientQualitativeEvidenceRecord>(
+			uniqueParentIds,
 			async (parentIdBatch, afterId) => {
-				const baseQuery = supabase
-					.from("food_nutrient_measurements")
-					.select(FOOD_NUTRIENT_MEASUREMENT_COLUMNS);
-				const parentQuery =
-					parentColumn === "user_food_list_item_id"
-						? baseQuery.in("user_food_list_item_id", parentIdBatch)
-						: parentColumn === "custom_food_id"
-							? baseQuery.in("custom_food_id", parentIdBatch)
-							: baseQuery.in("shared_product_id", parentIdBatch);
-				let pageQuery = parentQuery
+				let pageQuery = supabase
+					.from("food_nutrient_qualitative_evidence")
+					.select(QUALITATIVE_EVIDENCE_COLUMNS)
+					.in(parentColumn, parentIdBatch)
 					.order("id", { ascending: true })
 					.limit(PARENT_BATCHED_ROW_PAGE_SIZE);
 				if (afterId !== null) pageQuery = pageQuery.gt("id", afterId);
@@ -150,121 +211,42 @@ const readNativeNutrientRows = async (
 				);
 				return {
 					data: response.data as unknown as
-						FoodNutrientMeasurementRecord[] | null,
+						FoodNutrientQualitativeEvidenceRecord[] | null,
 					error: response.error,
 				};
 			},
 		);
-	} catch (error) {
-		if (isNativeMeasurementTableUnavailable(error)) return null;
-		throw error;
-	}
-};
 
-export const readNormalizedNutrientsByParent = async (
-	supabase: SupabaseClient<Database>,
-	parentColumn: NormalizedNutrientParentColumn,
-	parentIds: string[],
-	databaseAbortSignal?: AbortSignal,
-): Promise<Map<string, NormalizedNutrientRow[]>> => {
-	const uniqueParentIds = [...new Set(parentIds.filter(Boolean))];
-	if (uniqueParentIds.length === 0) return new Map();
-
-	const nativeRows = await readNativeNutrientRows(
-		supabase,
-		parentColumn,
-		uniqueParentIds,
-		databaseAbortSignal,
-	);
-	if (nativeRows !== null) {
-		const rowsByParent = new Map<string, NormalizedNutrientRow[]>();
-		for (const row of nativeRows) {
-			const parentId = row[parentColumn];
-			const definition = row.nutrient_definitions;
-			if (!parentId || !definition) continue;
-			const normalizedRow: NormalizedNutrientRow = {
-				nutrientId: row.nutrient_id,
-				nutrientName: definition.nutrient_name,
-				nutrientNumber: definition.nutrient_number,
-				unitName: row.unit_name || definition.default_unit_name,
-				value: row.amount,
-				measurementBasis:
-					row.basis_kind === "serving"
-						? {
-								kind: "serving",
-								quantity: row.basis_quantity,
-								unitKey: row.basis_unit_key,
-								servingLabel: row.basis_serving_label ?? "Serving",
-							}
-						: {
-								kind: row.basis_kind as "mass" | "volume",
-								quantity: row.basis_quantity,
-								unitKey: row.basis_unit_key,
-							},
-				valueOrigin: row.value_origin as NormalizedNutrientRow["valueOrigin"],
-				source: row.source as NormalizedNutrientRow["source"],
-				sourceReference: row.source_reference,
-				confidence: row.confidence as NormalizedNutrientRow["confidence"],
-				valueStatus: row.value_status as NormalizedNutrientRow["valueStatus"],
-				valueQualifier:
-					row.value_qualifier as NormalizedNutrientRow["valueQualifier"],
-				standardError: row.standard_error,
-				sourceNutrientKey: row.source_nutrient_key,
-				sourceNutrientCode: row.source_nutrient_code,
-				mappingStatus:
-					row.mapping_status as NormalizedNutrientRow["mappingStatus"],
-				mappingMethod: row.mapping_method,
-				mappingReviewReference: row.mapping_review_reference,
-				derivationMethod: row.derivation_method,
-			};
-			const parentRows = rowsByParent.get(parentId) ?? [];
-			parentRows.push(normalizedRow);
-			rowsByParent.set(parentId, parentRows);
-		}
-		return rowsByParent;
-	}
-
-	const nutrientRows = await readNutrientRows(
-		supabase,
-		parentColumn,
-		uniqueParentIds,
-		databaseAbortSignal,
-	);
-	if (nutrientRows.length === 0) return new Map();
-
-	const rowsByParent = new Map<string, NormalizedNutrientRow[]>();
-	for (const row of nutrientRows) {
-		const parentId = readParentId(row, parentColumn);
-		const definition = row.nutrient_definitions;
-		if (!parentId || !definition) continue;
-
-		const normalizedRow: NormalizedNutrientRow = {
-			nutrientId: row.nutrient_id,
+	const factsByParent = groupByParent(records, parentColumn, (record) => {
+		const definition = record.nutrient_definitions;
+		if (!definition) return null;
+		return {
+			nutrientId: record.nutrient_id,
 			nutrientName: definition.nutrient_name,
 			nutrientNumber: definition.nutrient_number,
-			unitName: row.unit_name || definition.default_unit_name,
-			value: row.amount_per_100g,
-			measurementBasis: { kind: "mass", quantity: 100, unitKey: "g" },
-			valueOrigin: row.value_origin as NormalizedNutrientRow["valueOrigin"],
-			source: row.source as NormalizedNutrientRow["source"],
-			sourceReference: row.source_reference,
-			confidence: row.confidence as NormalizedNutrientRow["confidence"],
-			valueStatus: row.value_status as NormalizedNutrientRow["valueStatus"],
-			valueQualifier:
-				row.value_qualifier as NormalizedNutrientRow["valueQualifier"],
-			standardError: row.standard_error,
-			sourceNutrientKey: row.source_nutrient_key,
-			sourceNutrientCode: row.source_nutrient_code,
+			unitName: record.unit_name || definition.default_unit_name,
+			status:
+				record.qualitative_status as NormalizedQualitativeFactRow["status"],
+			statement: record.statement_text,
+			maximumAmount: record.maximum_amount,
+			measurementBasis: readMeasurementBasis(record),
+			source: record.source as NormalizedQualitativeFactRow["source"],
+			sourceReference: record.source_reference,
+			confidence:
+				record.confidence as NormalizedQualitativeFactRow["confidence"],
+			sourceNutrientKey: record.source_nutrient_key,
+			sourceNutrientCode: record.source_nutrient_code,
 			mappingStatus:
-				row.mapping_status as NormalizedNutrientRow["mappingStatus"],
-			mappingMethod: row.mapping_method,
-			mappingReviewReference: row.mapping_review_reference,
-			derivationMethod: row.derivation_method,
-		};
-		const parentRows = rowsByParent.get(parentId) ?? [];
-		parentRows.push(normalizedRow);
-		rowsByParent.set(parentId, parentRows);
+				record.mapping_status as NormalizedQualitativeFactRow["mappingStatus"],
+			mappingMethod: record.mapping_method,
+			mappingReviewReference: record.mapping_review_reference,
+			policyKey: record.policy_key,
+			policyReference: record.policy_reference,
+			sourceObservationId: record.source_observation_id,
+		} satisfies NormalizedQualitativeFactRow;
+	});
+	for (const facts of factsByParent.values()) {
+		facts.sort((left, right) => left.nutrientId - right.nutrientId);
 	}
-
-	return rowsByParent;
+	return factsByParent;
 };

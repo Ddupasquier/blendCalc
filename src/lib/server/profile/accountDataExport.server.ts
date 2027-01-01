@@ -3,8 +3,13 @@ import { getNutritionCompletenessCatalog } from "$lib/server/nutrition/nutrition
 import { getAppReferenceCatalog } from "$lib/server/reference/appReferenceCatalog.server";
 import type { RequestRateLimitPolicy } from "$lib/server/security/requestRateLimit.server";
 import { getServingMeasureCatalog } from "$lib/server/serving/servingMeasureCatalog.server";
-import type { Database } from "$lib/types/database.types";
+import type { Database, Json } from "$lib/types/database.types";
 import { configureNutritionCompletenessCatalog } from "$lib/utils/food/quality/nutritionCompletenessCatalog";
+import {
+	overlayStoredNutrition,
+	storedFoodNutritionRowsFor,
+	type StoredFoodNutritionParentColumn,
+} from "$lib/utils/food/records/storedFoodNutrition";
 import { configureAppReferenceCatalog } from "$lib/utils/food/reference/appReferenceCatalog";
 import {
 	ACCOUNT_DATA_EXPORT_FILE_NAMES,
@@ -23,6 +28,7 @@ import {
 	readAllCursorPages,
 	readCloudSavedRecipes,
 } from "$lib/utils/storage/supabase";
+import { readStoredFoodNutritionByParent } from "$lib/utils/storage/supabase/storedFoodNutrition";
 import { createZipArchive } from "./accountDataExportArchive.server";
 
 type OwnerSupabaseClient = SupabaseClient<Database>;
@@ -71,6 +77,31 @@ const configureExportReferenceCatalogs = async () => {
 	configureServingMeasureCatalog(servingMeasureCatalog);
 	configureNutritionCompletenessCatalog(nutritionCompletenessCatalog);
 	configureAppReferenceCatalog(appCatalog);
+};
+
+/**
+ * Sets each exported food's nutrients, servings and qualitative statements from its
+ * child rows, which own them, read with the owner's session.
+ */
+export const withStoredFoodNutrition = async <
+	Row extends { id: string; food: Json },
+>(
+	supabase: OwnerSupabaseClient,
+	parentColumn: StoredFoodNutritionParentColumn,
+	rows: Row[],
+): Promise<Row[]> => {
+	const nutrition = await readStoredFoodNutritionByParent(
+		supabase,
+		parentColumn,
+		rows.map((row) => row.id),
+	);
+	return rows.map((row) => ({
+		...row,
+		food: overlayStoredNutrition(
+			row.food,
+			storedFoodNutritionRowsFor(nutrition, row.id),
+		),
+	}));
 };
 
 const readProfileImage = async (
@@ -144,7 +175,9 @@ export const readAccountDataExportSource = async ({
 				.limit(CLOUD_CURSOR_PAGE_SIZE);
 			if (cursorId) query = query.gt("id", cursorId);
 			return await query;
-		}),
+		}).then((rows) =>
+			withStoredFoodNutrition(supabase, "custom_food_id", rows),
+		),
 		readAllCursorPages(async (cursorId) => {
 			let query = supabase
 				.from("user_food_list_items")
@@ -154,7 +187,9 @@ export const readAccountDataExportSource = async ({
 				.limit(CLOUD_CURSOR_PAGE_SIZE);
 			if (cursorId) query = query.gt("id", cursorId);
 			return await query;
-		}),
+		}).then((rows) =>
+			withStoredFoodNutrition(supabase, "user_food_list_item_id", rows),
+		),
 		readAllCursorPages(async (cursorId) => {
 			let query = supabase
 				.from("shared_product_submissions")
@@ -166,7 +201,9 @@ export const readAccountDataExportSource = async ({
 				.limit(CLOUD_CURSOR_PAGE_SIZE);
 			if (cursorId) query = query.gt("id", cursorId);
 			return await query;
-		}),
+		}).then((rows) =>
+			withStoredFoodNutrition(supabase, "shared_product_submission_id", rows),
+		),
 		supabase
 			.from("user_mix_nutrient_goals")
 			.select(

@@ -229,3 +229,23 @@ export const getPrimaryFoodServing = (food?: FoodItem): FoodServing | null => {
 	const servings = getFoodServings(food);
 	return servings.find((serving) => serving.isPrimary) ?? servings[0] ?? null;
 };
+
+const GRAM_UNIT_NAMES = new Set(["g", "grm", "gram", "grams"]);
+
+/**
+ * A stored food's serving weight in grams: a serving weight the person set, else
+ * the primary serving's gram weight, else a serving size stated in grams. A serving
+ * size in another unit, such as `2 tbsp`, is a count of that unit, not a weight.
+ */
+export const getServingWeightGrams = (food?: FoodItem): number | null => {
+	if (!food) return null;
+	const customWeight = toFinitePositiveNumber(food.customServingWeightGrams);
+	if (customWeight !== null) return customWeight;
+	const primaryWeight = toFinitePositiveNumber(
+		getPrimaryFoodServing(food)?.gramWeight,
+	);
+	if (primaryWeight !== null) return primaryWeight;
+	return GRAM_UNIT_NAMES.has(food.servingSizeUnit?.trim().toLowerCase() ?? "")
+		? toFinitePositiveNumber(food.servingSize)
+		: null;
+};

@@ -1,6 +1,13 @@
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import type { Json } from "$lib/types/database.types";
 import {
+	overlayStoredNutrition,
+	storedFoodNutritionRowsFor,
+} from "$lib/utils/food/records/storedFoodNutrition";
+import { getServingWeightGrams } from "$lib/utils/food/servings/foodServings";
+import type { FoodItem } from "$lib/utils/food/types";
+import { readStoredFoodNutritionByParent } from "$lib/utils/storage/supabase/storedFoodNutrition";
+import {
 	getCatalogFieldLabel,
 	getCatalogIssueCodeLabel,
 	getCatalogIssueReasonLabel,
@@ -117,7 +124,7 @@ const readCurrentFoodValue = (
 		category: food.brandedFoodCategory ?? food.foodCategory ?? food.categories,
 		categories:
 			food.categories ?? food.brandedFoodCategory ?? food.foodCategory,
-		servingWeightGrams: food.customServingWeightGrams ?? food.servingSize,
+		servingWeightGrams: getServingWeightGrams(food as unknown as FoodItem),
 		householdServing: food.householdServingFullText ?? food.customServingLabel,
 		ingredients: food.ingredients ?? food.ingredientList,
 		allergens: food.allergens ?? food.allergenDisclosure,
@@ -181,10 +188,7 @@ const readApplicationFoodId = (food: Json): number | null => {
 
 const readServingWeightGrams = (food: Json): number | null => {
 	const record = readJsonRecord(food);
-	if (!record) return null;
-	const rawValue = record.customServingWeightGrams ?? record.servingSize;
-	const value = typeof rawValue === "number" ? rawValue : Number(rawValue);
-	return Number.isFinite(value) && value > 0 ? value : null;
+	return record ? getServingWeightGrams(record as unknown as FoodItem) : null;
 };
 
 export const readCatalogCorrectionHandoff = async (
@@ -236,34 +240,42 @@ export const readCatalogCorrectionHandoff = async (
 			].join(","),
 		);
 	}
-	const [productResult, providerResult, originResult, pendingSubmissionResult] =
-		await Promise.all([
-			admin
-				.from("shared_products")
-				.select(
-					"food, product_name, brand_owner, source, source_reference, canonical_provenance, last_verified_at, updated_at",
-				)
-				.eq("id", sharedProductId)
-				.maybeSingle(),
-			conflictIds !== undefined
-				? Promise.resolve({ data: [], error: null })
-				: admin
-						.from("catalog_provider_change_reviews")
-						.select("id, material_field_paths")
-						.eq("shared_product_id", sharedProductId)
-						.eq("status", "pending")
-						.order("created_at", { ascending: true }),
-			originQuery,
-			admin
-				.from("shared_product_submissions")
-				.select("id")
-				.eq("target_shared_product_id", sharedProductId)
-				.eq("status", "pending")
-				.eq("submission_intent", "catalog_correction")
-				.order("created_at", { ascending: false })
-				.limit(1)
-				.maybeSingle(),
-		]);
+	const [
+		productResult,
+		productNutrition,
+		providerResult,
+		originResult,
+		pendingSubmissionResult,
+	] = await Promise.all([
+		admin
+			.from("shared_products")
+			.select(
+				"food, product_name, brand_owner, source, source_reference, canonical_provenance, last_verified_at, updated_at",
+			)
+			.eq("id", sharedProductId)
+			.maybeSingle(),
+		readStoredFoodNutritionByParent(admin, "shared_product_id", [
+			sharedProductId,
+		]),
+		conflictIds !== undefined
+			? Promise.resolve({ data: [], error: null })
+			: admin
+					.from("catalog_provider_change_reviews")
+					.select("id, material_field_paths")
+					.eq("shared_product_id", sharedProductId)
+					.eq("status", "pending")
+					.order("created_at", { ascending: true }),
+		originQuery,
+		admin
+			.from("shared_product_submissions")
+			.select("id")
+			.eq("target_shared_product_id", sharedProductId)
+			.eq("status", "pending")
+			.eq("submission_intent", "catalog_correction")
+			.order("created_at", { ascending: false })
+			.limit(1)
+			.maybeSingle(),
+	]);
 
 	const error =
 		productResult.error ??
@@ -272,6 +284,17 @@ export const readCatalogCorrectionHandoff = async (
 		originResult.error ??
 		pendingSubmissionResult.error;
 	if (error) throw error;
+	// The product's servings come from its serving rows, as the catalog shows them;
+	// every other saved value is shown as stored.
+	const product = productResult.data
+		? {
+				...productResult.data,
+				food: overlayStoredNutrition(
+					productResult.data.food,
+					storedFoodNutritionRowsFor(productNutrition, sharedProductId),
+				),
+			}
+		: null;
 	const actionableConflicts = (conflictResult.data ?? []).filter(
 		(
 			conflict,
@@ -347,7 +370,7 @@ export const readCatalogCorrectionHandoff = async (
 							})
 						: [],
 				),
-				...(productResult.data ? [productResult.data.source] : []),
+				...(product ? [product.source] : []),
 			].filter(Boolean),
 		),
 	];
@@ -434,7 +457,7 @@ export const readCatalogCorrectionHandoff = async (
 						),
 						amountPer100g: Number(currentNutrient.amount_per_100g),
 						unit: formatUnit(currentNutrient.unit_name),
-						observedAt: productResult.data?.last_verified_at ?? null,
+						observedAt: product?.last_verified_at ?? null,
 						recordedAt: currentNutrient.updated_at,
 						sourceType:
 							sources.get(currentNutrient.source)?.source_type ?? null,
@@ -446,10 +469,10 @@ export const readCatalogCorrectionHandoff = async (
 							sources.get(currentNutrient.source)?.api_redistribution_allowed ??
 							null,
 					}
-				: productResult.data
+				: product
 					? (() => {
 							const value = readCurrentFoodValue(
-								productResult.data,
+								product,
 								conflict.field_path,
 								sourceNames,
 							);
@@ -457,25 +480,23 @@ export const readCatalogCorrectionHandoff = async (
 								? {
 										...value,
 										index: null,
-										sourceKey: productResult.data.source,
+										sourceKey: product.source,
 										sourceName:
-											sourceNames.get(productResult.data.source) ??
-											productResult.data.source,
-										sourceReference: productResult.data.source_reference,
+											sourceNames.get(product.source) ?? product.source,
+										sourceReference: product.source_reference,
 										amountPer100g: null,
 										unit: null,
-										observedAt: productResult.data.last_verified_at,
-										recordedAt: productResult.data.updated_at,
+										observedAt: product.last_verified_at,
+										recordedAt: product.updated_at,
 										sourceType:
-											sources.get(productResult.data.source)?.source_type ??
-											null,
+											sources.get(product.source)?.source_type ?? null,
 										recordUrl: getProviderRecordUrl(
-											productResult.data.source,
-											productResult.data.source_reference,
+											product.source,
+											product.source_reference,
 										),
 										redistributionAllowed:
-											sources.get(productResult.data.source)
-												?.api_redistribution_allowed ?? null,
+											sources.get(product.source)?.api_redistribution_allowed ??
+											null,
 									}
 								: null;
 						})()
@@ -610,12 +631,8 @@ export const readCatalogCorrectionHandoff = async (
 		}));
 
 	return {
-		applicationFoodId: productResult.data
-			? readApplicationFoodId(productResult.data.food)
-			: null,
-		servingWeightGrams: productResult.data
-			? readServingWeightGrams(productResult.data.food)
-			: null,
+		applicationFoodId: product ? readApplicationFoodId(product.food) : null,
+		servingWeightGrams: product ? readServingWeightGrams(product.food) : null,
 		decisionWorkbenchAvailable,
 		pendingSubmissionId: pendingSubmissionResult.data?.id ?? null,
 		findings: [

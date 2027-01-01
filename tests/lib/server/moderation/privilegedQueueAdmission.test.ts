@@ -18,6 +18,7 @@ vi.mock("$lib/server/moderation/catalogConflictProviderRecheck.server", () => ({
 }));
 
 import { runPrivilegedQueueAdmission } from "$lib/server/moderation/privilegedQueueAdmission.server";
+import { PRODUCT_RESOLUTION_POLICY_FIXTURE } from "../../../fixtures/productResolutionPolicy";
 
 const resultQuery = (data: unknown, error: unknown = null) => {
 	const result = { data, error };
@@ -79,6 +80,10 @@ describe("privileged queue admission", () => {
 					},
 				]),
 			],
+			// Neither record has stored nutrient, serving or statement rows.
+			["food_nutrient_measurements", resultQuery([])],
+			["food_servings", resultQuery([])],
+			["food_nutrient_qualitative_evidence", resultQuery([])],
 			[
 				"shared_product_revisions",
 				resultQuery([
@@ -105,6 +110,86 @@ describe("privileged queue admission", () => {
 			"resolve_catalog_submission_queue_admission",
 			expect.objectContaining({
 				p_submission_id: "submission-id",
+				p_reason_code: "exact_current_catalog_match",
+			}),
+		);
+	});
+
+	it("keeps a submission whose only change is the serving weight the person set", async () => {
+		mocks.getDefaultProductResolutionPolicy.mockResolvedValue(
+			PRODUCT_RESOLUTION_POLICY_FIXTURE,
+		);
+		const savedFood = (servingWeightGrams: number) => ({
+			fdcId: 1,
+			description: "Same Product",
+			foodCategory: "Snacks",
+			foodNutrients: [],
+			foodServings: [],
+			hasSourceServing: false,
+			servingSize: servingWeightGrams,
+			servingSizeUnit: "g",
+			customServingWeightGrams: servingWeightGrams,
+		});
+		const tables = new Map([
+			[
+				"shared_product_submissions",
+				resultQuery([
+					{
+						id: "submission-id",
+						barcode: "00000000000001",
+						food: savedFood(45),
+						submission_kind: "new_product",
+						base_revision_id: null,
+						updated_at: "2026-09-11T20:00:00Z",
+					},
+				]),
+			],
+			[
+				"shared_products",
+				resultQuery([
+					{
+						id: "product-id",
+						barcode: "00000000000001",
+						product_name: "Same Product",
+						brand_owner: null,
+						food: savedFood(30),
+						updated_at: "2026-09-11T21:00:00Z",
+					},
+				]),
+			],
+			// A serving weight the person set has no serving row.
+			["food_nutrient_measurements", resultQuery([])],
+			["food_servings", resultQuery([])],
+			["food_nutrient_qualitative_evidence", resultQuery([])],
+			[
+				"shared_product_revisions",
+				resultQuery([
+					{
+						id: "revision-id",
+						shared_product_id: "product-id",
+						revision_number: 2,
+					},
+				]),
+			],
+		]);
+		const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
+		mocks.getSupabaseAdminClient.mockReturnValue({
+			from: vi.fn((table: string) => tables.get(table)),
+			rpc,
+		});
+
+		await runPrivilegedQueueAdmission({} as never, ["product_submissions"]);
+
+		expect(rpc).toHaveBeenCalledWith(
+			"resolve_catalog_submission_queue_admission",
+			expect.objectContaining({
+				p_submission_id: "submission-id",
+				p_reason_code: "catalog_product_now_exists",
+			}),
+		);
+		expect(rpc).not.toHaveBeenCalledWith(
+			"resolve_catalog_submission_queue_admission",
+			expect.objectContaining({
 				p_reason_code: "exact_current_catalog_match",
 			}),
 		);

@@ -1,4 +1,5 @@
 import { APP_NAME } from "$lib/config/brand";
+import { formatNutrientUnitNameForDisplay } from "$lib/utils/food/nutrients/nutrientUnitNames";
 import { getNutrientCatalog } from "$lib/utils/food/reference/appReferenceCatalog";
 import { getSavedRecipeShareSnapshot } from "$lib/utils/recipes/recipeExport";
 import type { SavedRecipe } from "$lib/utils/storage/client/savedRecipes";
@@ -296,7 +297,11 @@ export const summarizeAccountDataExportFood = (
 					{
 						nutrient: name,
 						amount,
-						unit: readText(nutrient.unitName) ?? "",
+						// Stored rows name micrograms with a capital Greek Mu ("ΜG"),
+						// which reads as milligrams unless it is written for display.
+						unit: formatNutrientUnitNameForDisplay(
+							readText(nutrient.unitName) ?? "",
+						),
 						per: describeNutrientBasis(nutrient.measurementBasis),
 					},
 				];

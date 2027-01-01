@@ -2,8 +2,10 @@ import type { Database, Json } from "$lib/types/database.types";
 import { normalizeBarcode } from "$lib/utils/barcode/barcode";
 import { isLanguageCodeOnlyDisclosureText } from "$lib/utils/food/ingredients/ingredientStatementNormalization.js";
 import type { FoodCompatibilitySummary } from "$lib/utils/food/quality/compatibility";
-import { hydrateFoodWithNormalizedNutrients } from "$lib/utils/food/nutrients/normalizedNutrients";
-import { hydrateFoodWithNormalizedServings } from "$lib/utils/food/servings/normalizedServings";
+import {
+	hydrateFoodWithStoredNutrition,
+	storedFoodNutritionRowsFor,
+} from "$lib/utils/food/records/storedFoodNutrition";
 import type {
 	FoodItem,
 	FoodImageAsset,
@@ -14,8 +16,7 @@ import { tokenizeIngredientSearchText } from "$lib/utils/ingredients/ingredientS
 import { normalizeFoodProductName } from "$lib/utils/products/productNameFormatting.js";
 import { selectPreferredFoodImageAsset } from "$lib/utils/storage/supabase/foodImages";
 import { applyDatabaseQueryAbortSignal } from "$lib/utils/storage/supabase/databaseQueryAbortSignal";
-import { readNormalizedNutrientsByParent } from "$lib/utils/storage/supabase/normalizedNutrients";
-import { readFoodServingsByParent } from "$lib/utils/storage/supabase/servings";
+import { readStoredFoodNutritionByParent } from "$lib/utils/storage/supabase/storedFoodNutrition";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
 	applyCanonicalFoodCategory,
@@ -366,21 +367,14 @@ const hydrateCatalogRows = async (
 	if (rows.length === 0) return [];
 	const ids = rows.map((row) => row.id);
 	const [
-		nutrientRows,
-		servingRows,
+		nutrition,
 		categories,
 		imagesByProduct,
 		fieldProvenanceByProduct,
 		precautionaryStatementsByProduct,
 		safetyAlertsByProduct,
 	] = await Promise.all([
-		readNormalizedNutrientsByParent(
-			supabase,
-			"shared_product_id",
-			ids,
-			options.databaseAbortSignal,
-		),
-		readFoodServingsByParent(
+		readStoredFoodNutritionByParent(
 			supabase,
 			"shared_product_id",
 			ids,
@@ -429,14 +423,10 @@ const hydrateCatalogRows = async (
 		const categorizedFood = category
 			? applyCanonicalFoodCategory(baseFood, category)
 			: baseFood;
-		const foodWithNutrients = hydrateFoodWithNormalizedNutrients(
-			categorizedFood,
-			nutrientRows.get(row.id) ?? [],
-		);
 		const food = {
-			...hydrateFoodWithNormalizedServings(
-				foodWithNutrients,
-				servingRows.get(row.id) ?? [],
+			...hydrateFoodWithStoredNutrition(
+				categorizedFood,
+				storedFoodNutritionRowsFor(nutrition, row.id),
 			),
 			fieldProvenance: toFoodFieldProvenance(fieldProvenance),
 		};

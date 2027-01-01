@@ -111,6 +111,8 @@ export interface FoodNutrientQualitativeFact {
 	mappingReviewReference?: string;
 	policyKey?: string;
 	policyReference?: string;
+	/** The stored source observation the statement was read from, kept as lineage. */
+	sourceObservationId?: string;
 }
 
 export type FoodNutrientSourceReview = {

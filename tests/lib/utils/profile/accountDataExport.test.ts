@@ -360,12 +360,27 @@ describe("exported food summaries", () => {
 				{
 					nutrient: "Protein",
 					amount: 5,
-					unit: "G",
+					unit: "g",
 					per: "1 serving (1/2 cup)",
 				},
-				{ nutrient: "Energy", amount: 380, unit: "KCAL", per: "100 g" },
+				{ nutrient: "Energy", amount: 380, unit: "kcal", per: "100 g" },
 			],
 		});
+	});
+
+	it("writes micrograms stored with a capital Greek Mu as mcg, not mg", () => {
+		expect(
+			summarizeAccountDataExportFood({
+				description: "Fortified milk",
+				foodNutrients: [
+					{ nutrientName: "Vitamin D", unitName: "\u039cG", value: 2.5 },
+					{ nutrientName: "Calcium", unitName: "MG", value: 120 },
+				],
+			}).nutrients,
+		).toEqual([
+			{ nutrient: "Vitamin D", amount: 2.5, unit: "mcg", per: "100 g" },
+			{ nutrient: "Calcium", amount: 120, unit: "mg", per: "100 g" },
+		]);
 	});
 
 	it("tolerates malformed stored snapshots", () => {

@@ -33,12 +33,14 @@ import {
 	evaluateCatalogConflictRecheck,
 	hasImpossibleProviderEvidence,
 	mapProviderRecordDraft,
+	readCatalogConflictRecheckProduct,
 	readProviderLatestRecord,
 	selectCatalogConflictRecheckProductIds,
 	type CatalogConflictRecheckConflict,
 	type CatalogConflictRecheckProduct,
 	type ProviderLatestRecord,
 } from "$lib/server/moderation/catalogConflictProviderRecheck.server";
+import { withStoredNutritionFields } from "$lib/utils/food/records/storedFoodNutrition";
 
 const PRODUCT_ID = "product-potato";
 const OPENED_AT = "2026-08-20T00:00:00+00:00";
@@ -341,6 +343,47 @@ describe("catalog conflict provider re-check", () => {
 		).toEqual({ outcome: "keep" });
 	});
 
+	it("reads a stored product's serving weight from its primary serving row", () => {
+		const product = readCatalogConflictRecheckProduct(
+			withStoredNutritionFields(
+				{
+					fdcId: 1,
+					description: "Peanut butter",
+					foodNutrients: [],
+					servingSize: 30,
+					servingSizeUnit: "g",
+				},
+				{
+					nutrients: [],
+					qualitativeFacts: [],
+					servings: [
+						{
+							servingOrder: 0,
+							label: "2 tbsp",
+							gramWeight: 30,
+							milliliterVolume: null,
+							amount: 2,
+							unitKey: "tbsp",
+							isPrimary: true,
+							measureType: "volume",
+							isHouseholdMeasure: true,
+							sourceMeasureKey: null,
+							origin: "package-label",
+							gramWeightMethod: "source-reported",
+							calculationBasis: null,
+							source: "user-label",
+							sourceReference: null,
+							confidence: "user-reported",
+						},
+					],
+				},
+			),
+		);
+
+		// The row names 2 tbsp; 2 is a count of tablespoons, not grams.
+		expect(product.servingWeightGrams).toBe(30);
+	});
+
 	it("reads the products with the newest evidence first and skips the rest", () => {
 		const conflicts = [
 			conflict("nutrient:1003", [auditEntry(12.59)], {
@@ -528,6 +571,44 @@ const potatoFood = {
 	],
 };
 
+const potatoMeasurementRows = potatoFood.foodNutrients.map(
+	(nutrient, index) => ({
+		id: index + 1,
+		user_food_list_item_id: null,
+		custom_food_id: null,
+		shared_product_submission_id: null,
+		shared_product_id: PRODUCT_ID,
+		shared_product_revision_id: null,
+		shared_product_observation_id: null,
+		nutrient_id: nutrient.nutrientId,
+		amount: nutrient.value,
+		unit_name: nutrient.unitName,
+		basis_kind: "mass",
+		basis_quantity: 100,
+		basis_unit_key: "g",
+		basis_serving_label: null,
+		value_origin: "reported",
+		value_qualifier: null,
+		source: "open-food-facts",
+		source_reference: null,
+		confidence: "unknown",
+		value_status: "reported",
+		standard_error: null,
+		source_nutrient_key: null,
+		source_nutrient_code: nutrient.nutrientNumber,
+		mapping_status: "canonical",
+		mapping_method: null,
+		mapping_review_reference: null,
+		derivation_method: null,
+		nutrient_definitions: {
+			nutrient_id: nutrient.nutrientId,
+			nutrient_name: nutrient.nutrientName,
+			nutrient_number: nutrient.nutrientNumber,
+			default_unit_name: nutrient.unitName,
+		},
+	}),
+);
+
 const setUpAdmin = ({
 	conflicts,
 	snapshots,
@@ -562,6 +643,11 @@ const setUpAdmin = ({
 				data: [{ id: "observation-dec-23", raw_payload: potatoPayload }],
 				error: null,
 			}),
+		// The product's numbers come from its measurement rows, as stored.
+		food_nutrient_measurements: () =>
+			query({ data: potatoMeasurementRows, error: null }),
+		food_servings: () => query({ data: [], error: null }),
+		food_nutrient_qualitative_evidence: () => query({ data: [], error: null }),
 	};
 	const from = vi.fn((table: string) => tables[table]());
 	const rpc = vi.fn().mockResolvedValue(rpcResult);

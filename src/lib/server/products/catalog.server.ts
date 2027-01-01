@@ -5,6 +5,10 @@ import {
 	normalizeBarcode,
 } from "$lib/utils/barcode/barcode";
 import { normalizeFoodForStorage } from "$lib/utils/food/records/foodRecords";
+import {
+	overlayStoredNutrition,
+	storedFoodNutritionRowsFor,
+} from "$lib/utils/food/records/storedFoodNutrition";
 import type { FoodItem } from "$lib/utils/food/types";
 import type { IngredientProvenanceFilters } from "$lib/utils/ingredients/ingredientProvenance";
 import type { SharedProductSubmissionResult } from "$lib/utils/products/catalog";
@@ -15,6 +19,7 @@ import {
 } from "$lib/utils/products/catalogIntakeIdentity";
 import { compareCatalogSubmissionToExistingProduct } from "$lib/utils/products/catalogSubmissionComparison";
 import { readCatalogUpdateSummary } from "$lib/utils/products/catalogUpdateReview";
+import { readStoredFoodNutritionByParent } from "$lib/utils/storage/supabase/storedFoodNutrition";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
 	buildModeratorReviewedCatalogBundle,
@@ -478,13 +483,24 @@ export const listPendingProductSubmissions = async () => {
 		.limit(100);
 	if (error) throw error;
 	const submissions = (data ?? []) as PendingProductSubmission[];
-	const signedUrlGroups = await createProductEvidenceSignedUrlBatches(
-		submissions.map(
-			(submission) => submission.evidence_paths as ProductEvidencePaths,
+	const [signedUrlGroups, nutrition] = await Promise.all([
+		createProductEvidenceSignedUrlBatches(
+			submissions.map(
+				(submission) => submission.evidence_paths as ProductEvidencePaths,
+			),
 		),
-	);
+		readStoredFoodNutritionByParent(
+			admin,
+			"shared_product_submission_id",
+			submissions.map((submission) => submission.id),
+		),
+	]);
 	return submissions.map((submission, index) => ({
 		...submission,
+		food: overlayStoredNutrition(
+			submission.food,
+			storedFoodNutritionRowsFor(nutrition, submission.id),
+		),
 		evidenceUrls: signedUrlGroups[index] ?? {},
 	}));
 };

@@ -3,6 +3,7 @@ import type {
 	FoodItem,
 	FoodNutrient,
 	FoodNutrientMeasurementBasis,
+	FoodNutrientQualitativeFact,
 } from "$lib/utils/food/types";
 import { toFiniteNonnegativeNumber } from "$lib/utils/numbers/finiteNumbers";
 
@@ -91,5 +92,99 @@ export const hydrateFoodWithNormalizedNutrients = (
 		reportedNutrientIds: normalizedNutrients
 			.filter((nutrient) => nutrient.valueOrigin === "reported")
 			.map((nutrient) => nutrient.nutrientId),
+	});
+};
+
+export type NormalizedQualitativeFactRow = {
+	nutrientId: number;
+	nutrientName: string;
+	nutrientNumber: string | null;
+	unitName: string;
+	status: FoodNutrientQualitativeFact["status"];
+	statement: string;
+	maximumAmount: number | null;
+	measurementBasis: FoodNutrientMeasurementBasis;
+	source: FoodNutrientQualitativeFact["source"];
+	sourceReference: string | null;
+	confidence: FoodNutrientQualitativeFact["confidence"];
+	sourceNutrientKey: string | null;
+	sourceNutrientCode: string | null;
+	mappingStatus: NonNullable<FoodNutrientQualitativeFact["mappingStatus"]>;
+	mappingMethod: string | null;
+	mappingReviewReference: string | null;
+	policyKey: string | null;
+	policyReference: string | null;
+	sourceObservationId: string | null;
+};
+
+const QUALITATIVE_FACT_STATUSES = new Set<string>([
+	"below-reporting-threshold",
+	"present-unquantified",
+]);
+
+const optionalText = (value: string | null) => value?.trim() || undefined;
+
+/** Keeps one statement per nutrient, as the evidence table does. */
+export const normalizedRowsToQualitativeFacts = (
+	rows: NormalizedQualitativeFactRow[],
+): FoodNutrientQualitativeFact[] => {
+	const facts = new Map<number, FoodNutrientQualitativeFact>();
+
+	for (const row of rows) {
+		const nutrientName = row.nutrientName.trim();
+		const unitName = row.unitName.trim().toUpperCase();
+		const statement = row.statement.trim();
+		if (
+			!Number.isSafeInteger(row.nutrientId) ||
+			row.nutrientId <= 0 ||
+			!QUALITATIVE_FACT_STATUSES.has(row.status) ||
+			!nutrientName ||
+			!unitName ||
+			!statement ||
+			facts.has(row.nutrientId)
+		) {
+			continue;
+		}
+
+		const maximumAmount = toFiniteNonnegativeNumber(row.maximumAmount);
+		facts.set(row.nutrientId, {
+			nutrientId: row.nutrientId,
+			nutrientName,
+			nutrientNumber: row.nutrientNumber?.trim() || String(row.nutrientId),
+			unitName,
+			status: row.status,
+			statement,
+			maximumAmount: maximumAmount ?? undefined,
+			measurementBasis: { ...row.measurementBasis },
+			source: row.source,
+			sourceReference: optionalText(row.sourceReference),
+			confidence: row.confidence,
+			sourceNutrientKey: optionalText(row.sourceNutrientKey),
+			sourceNutrientCode: optionalText(row.sourceNutrientCode),
+			mappingStatus: row.mappingStatus,
+			mappingMethod: optionalText(row.mappingMethod),
+			mappingReviewReference: optionalText(row.mappingReviewReference),
+			policyKey: optionalText(row.policyKey),
+			policyReference: optionalText(row.policyReference),
+			sourceObservationId: optionalText(row.sourceObservationId),
+		});
+	}
+
+	return [...facts.values()];
+};
+
+/**
+ * Replaces a food's qualitative nutrient statements with its evidence rows. No row
+ * means the food has no statement; the saved JSON copy is never read for one.
+ */
+export const hydrateFoodWithNormalizedQualitativeFacts = (
+	food: FoodItem,
+	rows: NormalizedQualitativeFactRow[],
+): FoodItem => {
+	const facts = normalizedRowsToQualitativeFacts(rows);
+
+	return normalizeFoodForStorage({
+		...food,
+		nutrientQualitativeFacts: facts.length > 0 ? facts : undefined,
 	});
 };

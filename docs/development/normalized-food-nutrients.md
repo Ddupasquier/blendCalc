@@ -178,13 +178,29 @@ values through an implicit rewrite.
 
 ## Application Reads
 
-The application fills the source-neutral `FoodItem.foodNutrients` contract from
-`food_nutrient_measurements`, falling back to the legacy per-100g table only during a
-rollout where the exact-basis table is not yet available. This applies to:
+The child rows own each stored food's nutrition. The application fills the
+source-neutral `FoodItem.foodNutrients` contract from `food_nutrient_measurements`,
+`nutrientQualitativeFacts` from `food_nutrient_qualitative_evidence`, and
+`foodServings`, with the serving size its primary row names, from `food_servings`. The
+copy of these fields inside a food's saved JSON is never read for them, and there is no
+fallback to the legacy per-100g table. This applies to:
 
 - fridge and shopping-list items
 - saved custom foods
-- active shared catalog products returned by barcode lookup or search
+- catalog submissions, in the moderation queue, the pending submission list and the
+  account data export
+- shared catalog products returned by barcode lookup or search, and the products that
+  submission admission, provider re-checks and correction handoffs compare against
+
+Readers that show or compare saved records, such as the account data export, the
+correction handoff, submission admission and provider re-checks, replace only these
+fields and keep every other saved key, such as a serving weight the person set. A food
+prepared for the app instead drops a custom serving when it has no serving rows. A
+serving weight in grams is the one the person set, else the primary serving row's gram
+weight, else a serving size stated in grams; a serving size in another unit, such as
+`2 tbsp`, is never read as grams. The account data export writes nutrient units for
+display, such as `mcg`, because stored rows name micrograms with a capital Greek Mu
+(`ΜG`) that reads as milligrams.
 
 Reads are batched by parent ID and nutrient definitions are fetched once per batch.
 Each batch is read in pages ordered by row ID, so a list whose foods hold more nutrient

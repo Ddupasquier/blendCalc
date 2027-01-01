@@ -1,10 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import type { Database } from "$lib/types/database.types";
+import {
+	storedFoodNutritionRowsFor,
+	withStoredNutritionFields,
+} from "$lib/utils/food/records/storedFoodNutrition";
 import type { FoodItem } from "$lib/utils/food/types";
 import { mapWithConcurrency } from "$lib/server/concurrency/mapWithConcurrency";
 import { compareCatalogSubmissionToExistingProduct } from "$lib/utils/products/catalogSubmissionComparison";
 import { getDefaultProductResolutionPolicy } from "$lib/server/products/productResolutionPolicy.server";
+import { readStoredFoodNutritionByParent } from "$lib/utils/storage/supabase/storedFoodNutrition";
 import { applyCatalogConflictProviderRecheck } from "./catalogConflictProviderRecheck.server";
 
 const ADMISSION_LIMIT = 100;
@@ -92,10 +97,21 @@ const applyProductSubmissionAdmission = async () => {
 			latestRevisionByProductId.set(revision.shared_product_id, revision.id);
 		}
 	}
-	const policy = await getDefaultProductResolutionPolicy();
+	const comparableSubmissions = submissions.filter((submission) =>
+		productByBarcode.has(submission.barcode),
+	);
+	const [submissionNutrition, productNutrition, policy] = await Promise.all([
+		readStoredFoodNutritionByParent(
+			admin,
+			"shared_product_submission_id",
+			comparableSubmissions.map((submission) => submission.id),
+		),
+		readStoredFoodNutritionByParent(admin, "shared_product_id", productIds),
+		getDefaultProductResolutionPolicy(),
+	]);
 
 	await mapWithConcurrency(
-		submissions,
+		comparableSubmissions,
 		PRODUCT_SUBMISSION_ADMISSION_CONCURRENCY,
 		async (submission) => {
 			const product = productByBarcode.get(submission.barcode);
@@ -103,13 +119,21 @@ const applyProductSubmissionAdmission = async () => {
 			const latestRevisionId = latestRevisionByProductId.get(product.id);
 			if (!latestRevisionId) return;
 
+			// Both records are compared as saved, with their nutrition from their rows,
+			// so a serving weight the person set still counts as a difference.
 			const comparison = compareCatalogSubmissionToExistingProduct(
-				submission.food as unknown as FoodItem,
-				{
-					...(product.food as unknown as FoodItem),
-					description: product.product_name,
-					brandOwner: product.brand_owner ?? undefined,
-				},
+				withStoredNutritionFields(
+					submission.food as unknown as FoodItem,
+					storedFoodNutritionRowsFor(submissionNutrition, submission.id),
+				),
+				withStoredNutritionFields(
+					{
+						...(product.food as unknown as FoodItem),
+						description: product.product_name,
+						brandOwner: product.brand_owner ?? undefined,
+					},
+					storedFoodNutritionRowsFor(productNutrition, product.id),
+				),
 				policy,
 			);
 			const reasonCode = comparison.matchesExisting

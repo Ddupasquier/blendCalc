@@ -10,15 +10,12 @@ import {
 } from "$lib/server/products/productSafetyAlerts.server";
 import { getSupabaseAdminClient } from "$lib/supabase/admin.server";
 import { normalizeBarcode } from "$lib/utils/barcode/barcode";
-import {
-	hydrateFoodWithNormalizedNutrients,
-	type NormalizedNutrientRow,
-} from "$lib/utils/food/nutrients/normalizedNutrients";
 import type { FoodCompatibilitySummary } from "$lib/utils/food/quality/compatibility";
 import {
-	hydrateFoodWithNormalizedServings,
-	type NormalizedServingRow,
-} from "$lib/utils/food/servings/normalizedServings";
+	emptyStoredFoodNutritionByParent,
+	hydrateFoodWithStoredNutrition,
+	storedFoodNutritionRowsFor,
+} from "$lib/utils/food/records/storedFoodNutrition";
 import type { FoodItem } from "$lib/utils/food/types";
 import { hydrateFoodWithCatalogState } from "$lib/utils/ingredients/ingredientCatalogState";
 import {
@@ -26,8 +23,7 @@ import {
 	normalizeFoodProductName,
 } from "$lib/utils/products/productNameFormatting.js";
 import { hydrateFoodsWithCachedImages } from "$lib/utils/storage/supabase/foodImages";
-import { readNormalizedNutrientsByParent } from "$lib/utils/storage/supabase/normalizedNutrients";
-import { readFoodServingsByParent } from "$lib/utils/storage/supabase/servings";
+import { readStoredFoodNutritionByParent } from "$lib/utils/storage/supabase/storedFoodNutrition";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type CloudFoodListHydrationRow = Pick<
@@ -155,9 +151,10 @@ export const sortFoodListRowsNewestFirst = <
 
 /**
  * Hydrates saved Fridge and Shopping List rows. A row linked to an active catalog
- * product shows that product's nutrients and servings, so its card, Nutrition details
- * and Mix all use the numbers the product's trust describes; numbers the person saved
- * on the item stay in its record but are not shown while the link lasts.
+ * product shows that product's nutrients, servings and qualitative nutrient
+ * statements, so its card, Nutrition details and Mix all use the numbers the
+ * product's trust describes; numbers the person saved on the item stay in its record
+ * but are not shown while the link lasts.
  */
 export const hydrateCloudFoodListRows = async (
 	supabase: SupabaseClient<Database>,
@@ -193,40 +190,26 @@ export const hydrateCloudFoodListRows = async (
 			? (catalogSupabase ?? getSupabaseAdminClient())
 			: null;
 	const [
-		normalizedRows,
-		servingRows,
-		productNutrientRows,
-		productServingRows,
+		itemNutrition,
+		productNutrition,
 		foodsWithImages,
 		sharedProductCompatibilityRows,
 		sharedProductFieldProvenanceRows,
 		safetyAlertsByProduct,
 		safetyAlertsByBarcodeResult,
 	] = await Promise.all([
-		readNormalizedNutrientsByParent(
-			supabase,
-			"user_food_list_item_id",
-			unlinkedRowIds,
-		),
-		readFoodServingsByParent(
+		readStoredFoodNutritionByParent(
 			supabase,
 			"user_food_list_item_id",
 			unlinkedRowIds,
 		),
 		catalogReadClient
-			? readNormalizedNutrientsByParent(
+			? readStoredFoodNutritionByParent(
 					catalogReadClient,
 					"shared_product_id",
 					sharedProductIds,
 				)
-			: Promise.resolve(new Map<string, NormalizedNutrientRow[]>()),
-		catalogReadClient
-			? readFoodServingsByParent(
-					catalogReadClient,
-					"shared_product_id",
-					sharedProductIds,
-				)
-			: Promise.resolve(new Map<string, NormalizedServingRow[]>()),
+			: Promise.resolve(emptyStoredFoodNutritionByParent()),
 		hydrateFoodsWithCachedImages(supabase, baseFoods),
 		readSharedProductCompatibilityRows(supabase, rows),
 		catalogReadClient
@@ -277,17 +260,11 @@ export const hydrateCloudFoodListRows = async (
 				: {},
 			safetyAlerts,
 		);
-		const foodWithNutrients = hydrateFoodWithNormalizedNutrients(
+		return hydrateFoodWithStoredNutrition(
 			foodWithMetadata,
-			(row.shared_product_id
-				? productNutrientRows.get(row.shared_product_id)
-				: normalizedRows.get(row.id)) ?? [],
-		);
-		return hydrateFoodWithNormalizedServings(
-			foodWithNutrients,
-			(row.shared_product_id
-				? productServingRows.get(row.shared_product_id)
-				: servingRows.get(row.id)) ?? [],
+			row.shared_product_id
+				? storedFoodNutritionRowsFor(productNutrition, row.shared_product_id)
+				: storedFoodNutritionRowsFor(itemNutrition, row.id),
 		);
 	});
 };

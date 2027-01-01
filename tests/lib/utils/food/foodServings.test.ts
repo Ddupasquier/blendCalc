@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	getFoodServings,
 	getPrimaryFoodServing,
+	getServingWeightGrams,
 } from "$lib/utils/food/servings/foodServings";
 import { formatNutritionServingSize } from "$lib/utils/food/servings/servingDisplay";
 import type { FoodItem } from "$lib/utils/food/types";
@@ -136,5 +137,69 @@ describe("food servings", () => {
 				isPrimary: true,
 			}),
 		).toBe("1 oz (28.35g)");
+	});
+});
+
+describe("serving weight in grams", () => {
+	it("prefers a serving weight the person set", () => {
+		expect(
+			getServingWeightGrams({
+				...baseFood,
+				hasSourceServing: false,
+				servingSize: 30,
+				servingSizeUnit: "g",
+				customServingWeightGrams: 45,
+			}),
+		).toBe(45);
+	});
+
+	it("reads the primary serving's weight, not its count of a household unit", () => {
+		expect(
+			getServingWeightGrams({
+				...baseFood,
+				servingSize: 2,
+				servingSizeUnit: "tbsp",
+				foodServings: [
+					{
+						label: "2 tbsp",
+						amount: 2,
+						unitKey: "tbsp",
+						gramWeight: 30,
+						isPrimary: true,
+					},
+				],
+			}),
+		).toBe(30);
+	});
+
+	it("reads a serving size stated in grams when the source had no serving", () => {
+		expect(
+			getServingWeightGrams({
+				...baseFood,
+				hasSourceServing: false,
+				servingSize: "30",
+				servingSizeUnit: "Grams",
+			} as unknown as FoodItem),
+		).toBe(30);
+	});
+
+	it("does not read a volume or a missing food as a weight", () => {
+		expect(
+			getServingWeightGrams({
+				...baseFood,
+				servingSize: 250,
+				servingSizeUnit: "ml",
+				foodServings: [
+					{
+						label: "250 ml",
+						amount: 250,
+						unitKey: "ml",
+						milliliterVolume: 250,
+						isPrimary: true,
+					},
+				],
+			}),
+		).toBeNull();
+		expect(getServingWeightGrams(undefined)).toBeNull();
 	});
 });
