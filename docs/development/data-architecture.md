@@ -465,6 +465,10 @@ and blendCalcAPI publication gate are intentionally separate. A cache hit can sa
 network request, but only licensed evidence selected through the canonical revision
 workflow can become blendCalcAPI output.
 
+A request replaces its own `product_api_cache` row, so rows for keys nobody requests
+again would stay forever. A daily database job deletes rows that expired more than
+30 days earlier, once no stale-on-provider-error fallback can use them.
+
 `product_api_request_leases` prevents two app instances from sending the same expired
 or missing cache request at once. `external_provider_request_budgets` atomically keeps
 Open Food Facts at 12 reads per minute across instances, below the provider's documented

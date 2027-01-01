@@ -1818,7 +1818,10 @@ Provider and request-kind names use normalized kebab-case so a new integration c
 the shared request boundary without a new provider-specific schema constraint.
 
 `cleanup_expired_product_api_cache` deletes one locked, bounded batch of expired rows so
-maintenance cannot turn into an unbounded request.
+maintenance cannot turn into an unbounded request. The daily pg_cron job
+`blendcalc-product-api-cache-cleanup-daily` runs it at 04:30 UTC for up to 10,000 rows
+that expired more than 30 days earlier. A newer expired row can still serve as the
+30-day stale fallback while its provider fails, so the job leaves it.
 
 ### Reviewed product resolution policy and source coverage
 
