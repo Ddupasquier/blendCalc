@@ -96,7 +96,6 @@ select is_empty(
 			and child_schema.nspname in ('public', 'private', 'rehearsal_export')
 			and c.confrelid not in (
 				'public.app_issue_codes'::regclass,
-				'public.blendcalc_api_scopes'::regclass,
 				'public.catalog_monitor_runs'::regclass,
 				'public.compatibility_tags'::regclass,
 				'public.food_compatibility_policy_ingredient_aliases'::regclass,
