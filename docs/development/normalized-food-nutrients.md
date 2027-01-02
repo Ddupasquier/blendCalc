@@ -93,12 +93,13 @@ shown while the link lasts.
 
 ## Synchronization
 
-Database triggers rebuild a parent's exact-basis rows whenever its nutrition JSON or
-relevant provenance metadata changes. The four copies (nutrients, servings, native
-measurements, then qualitative statements) fire on the same columns, so an update that
-changes only provenance rebuilds every copy, not just some. The per-100g
-synchronization keeps an independently reported 100g value as reported. For any other
-native basis, it creates a
+One save function, `private.save_food_nutrition`, rebuilds a parent's rows from its
+food JSON: nutrients, servings, native measurements, then qualitative statements, each
+with the default source, reference and confidence its parent row gives. Each parent
+table has one trigger that calls it whenever the nutrition JSON or relevant provenance
+metadata changes, so an update that changes only provenance rebuilds every family, not
+just some. The per-100g synchronization keeps an independently reported 100g value as
+reported. For any other native basis, it creates a
 secondary projection only when an exact mass conversion exists: a mass unit, a verified
 product-specific mass-volume policy, or the matching source serving's exact gram
 weight. The projection is marked `derived` with `exact-native-basis-to-100g`; the

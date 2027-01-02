@@ -644,16 +644,16 @@ Notes:
 - A source serving such as `1 cookie`, `2 crackers`, or `1 bottle` uses the `serving`
   basis and references the matching `food_servings` row. The readable source label is
   preserved rather than replaced by a guessed mass.
-- `sync_native_food_measurements_from_parent` rebuilds exact rows from a parent food
+- `replace_food_nutrient_measurements` rebuilds exact rows from a parent food
   snapshot. It creates a secondary `food_nutrients` projection only from exact mass
   evidence and marks the row `derived` with `exact-native-basis-to-100g`.
   `skip_non_mass_food_nutrient_projection` prevents native-only nutrient values from
   being forced into the legacy per-100g projection.
-- On every parent table the nutrient, serving, native-measurement and qualitative copy
-  triggers watch the same columns, as migration
-  `20270101120000_fire_food_copy_triggers_together.sql` set them. An update that names
-  only provenance or status columns therefore rebuilds the derived per-100g rows
-  instead of deleting them.
+- Every parent table has one nutrition trigger (`sync_<parent>_nutrition`) that calls
+  `private.save_food_nutrition`, which rebuilds the nutrient, serving,
+  native-measurement and qualitative rows in that order. The trigger watches the food
+  JSON and the provenance or status columns the defaults read, so an update that names
+  only those columns rebuilds the derived per-100g rows instead of deleting them.
 - Application reads prefer this table. `food_nutrients` remains the backward-compatible
   per-100g projection for consumers that explicitly require mass-normalized data.
 
@@ -673,8 +673,8 @@ Notes:
 - `maximum_amount` is an exclusive source-reported upper bound, not a nutrient amount.
   It is never copied into `food_nutrients`, `food_nutrient_measurements`, or Mix math.
 - One row points to exactly one list item, custom food, submission, product, revision,
-  or source observation. Parent-food triggers rebuild these rows from
-  `nutrientQualitativeFacts` and remove stale rows when the facts disappear.
+  or source observation. `save_food_nutrition` rebuilds these rows from
+  `nutrientQualitativeFacts` and removes stale rows when the facts disappear.
 - Exact numeric evidence takes precedence over a qualitative fact for the same
   nutrient in app and blendCalcAPI output.
 - Only canonically mapped, attributed evidence with an accepted reviewed confidence
@@ -1112,9 +1112,10 @@ Notes:
   an enabled `shared_product_mass_volume_conversion_policies` row for the same product
   and observation. The trigger validates the ratio and copies the reviewed calculation
   basis; a generic density assumption cannot satisfy it.
-- Parent-table triggers rebuild serving rows whenever food/source data changes. This
-  keeps list items, custom foods, submissions, products, revisions, and observations
-  synchronized without relying on browser writes.
+- Each parent table's nutrition trigger rebuilds serving rows through
+  `save_food_nutrition` whenever food/source data changes. This keeps list items,
+  custom foods, submissions, products, revisions, and observations synchronized
+  without relying on browser writes.
 - `source_observation_id` identifies the exact observation supporting the serving.
   A provider name, FDC ID, or product-level source is not sufficient field evidence;
   rows without an observation remain explicitly `unknown`.
@@ -2929,9 +2930,12 @@ category, or serving fields.
 | `save_current_user_profile_image_description`          | Updates accessible text for the authenticated account's exact current avatar without replacing it                                                                                                                                                                                                              |
 | `clear_current_user_profile_image`                     | Clears the authenticated account's avatar only while its exact expected Storage path remains current                                                                                                                                                                                                           |
 | `delete_current_user_account_data`                     | Deletes the authenticated account's private data in one transaction, clears its actor and owner references on shared data, logs role removals and consent withdrawals, ends every session, and returns a count summary; the Auth user stays (see [`user-profiles.md`](user-profiles.md#account-data-deletion)) |
-| `replace_food_nutrients`                               | Replaces normalized nutrient rows for exactly one food parent; never edits a known nutrient definition, and adds one, unreviewed (`label_reviewed` false), only for a stored USDA or Open Food Facts observation                                                                                               |
+| `replace_food_nutrients`                               | Private. Replaces normalized nutrient rows for exactly one food parent; never edits a known nutrient definition, and adds one, unreviewed (`label_reviewed` false), only for a stored USDA or Open Food Facts observation                                                                                      |
 | `apply_food_nutrient_uncertainty`                      | Trigger helper that retains exact source status, standard error, mapping, and derivation metadata without changing the accepted amount                                                                                                                                                                         |
-| `replace_food_servings`                                | Replaces normalized serving rows for exactly one food parent; parent triggers call it after relevant writes                                                                                                                                                                                                    |
+| `replace_food_servings`                                | Private. Replaces normalized serving rows for exactly one food parent; `save_food_nutrition` calls it                                                                                                                                                                                                          |
+| `replace_food_nutrient_measurements`                   | Private. Replaces one food parent's exact-basis measurements, adds its servings that have no gram weight, and derives per-100g rows where an exact mass path exists; `save_food_nutrition` calls it                                                                                                            |
+| `replace_food_nutrient_qualitative_evidence`           | Private. Replaces one food parent's qualitative nutrient statements; `save_food_nutrition` calls it                                                                                                                                                                                                            |
+| `save_food_nutrition`                                  | Private. Rebuilds one food parent's nutrient, serving, native-measurement and qualitative rows from a food JSON, in that order, with each family's default source, reference and confidence taken from the parent row; each food table's nutrition trigger calls it through `sync_food_nutrition_from_parent`  |
 | `normalize_food_nutrient_lineage`                      | Links normalized nutrients to exact selected observations; a list value takes its linked active product's lineage only when its amount and unit equal that product's row, a personal food never takes catalog lineage, and unsupported lineage stays unknown                                                   |
 | `normalize_food_serving_lineage`                       | Links normalized servings to exact selected observations; a list serving takes its linked active product's lineage only when it equals one of that product's servings, a personal food never takes catalog lineage, and unsupported lineage stays unknown                                                      |
 | `confirm_food_nutrient_measurement_lineage`            | Trigger helper that stores a request-written exact measurement at a verified level only when it equals the linked active shared product's value                                                                                                                                                                |

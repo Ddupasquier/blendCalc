@@ -11219,38 +11219,6 @@ export type Database = {
 				Args: { p_metrics: Json; p_since: string; p_until: string };
 				Returns: number;
 			};
-			replace_food_nutrients: {
-				Args: {
-					p_custom_food_id: string;
-					p_default_confidence: string;
-					p_default_source: string;
-					p_default_source_reference: string;
-					p_food: Json;
-					p_owner_user_id: string;
-					p_shared_product_id: string;
-					p_shared_product_observation_id: string;
-					p_shared_product_revision_id: string;
-					p_shared_product_submission_id: string;
-					p_user_food_list_item_id: string;
-				};
-				Returns: undefined;
-			};
-			replace_food_servings: {
-				Args: {
-					p_custom_food_id: string;
-					p_default_confidence: string;
-					p_default_source: string;
-					p_default_source_reference: string;
-					p_food: Json;
-					p_owner_user_id: string;
-					p_shared_product_id: string;
-					p_shared_product_observation_id: string;
-					p_shared_product_revision_id: string;
-					p_shared_product_submission_id: string;
-					p_user_food_list_item_id: string;
-				};
-				Returns: undefined;
-			};
 			request_catalog_monitor_run: {
 				Args: Record<PropertyKey, never>;
 				Returns: number;
