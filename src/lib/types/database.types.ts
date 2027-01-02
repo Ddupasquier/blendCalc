@@ -10859,6 +10859,30 @@ export type Database = {
 				};
 				Returns: string;
 			};
+			create_shared_product_submission: {
+				Args: {
+					p_barcode: string;
+					p_base_revision_id?: string;
+					p_brand_owner?: string;
+					p_category_option_id: string;
+					p_change_summary: Json;
+					p_evidence_complete: boolean;
+					p_evidence_paths: Json;
+					p_food: Json;
+					p_guest_actor_id?: string;
+					p_label_observed_at: string;
+					p_matched_reference?: string;
+					p_matched_source?: string;
+					p_product_name: string;
+					p_submission_intent: string;
+					p_submission_kind: string;
+					p_submitted_by?: string;
+					p_target_shared_product_id?: string;
+					p_validation_report: Json;
+					p_verification_status: string;
+				};
+				Returns: string;
+			};
 			custom_access_token_hook: { Args: { event: Json }; Returns: Json };
 			default_profile_display_name: {
 				Args: { p_user_id: string };
@@ -11199,6 +11223,14 @@ export type Database = {
 				Returns: undefined;
 			};
 			reject_blocked_signup: { Args: { event: Json }; Returns: Json };
+			reject_shared_product_submission: {
+				Args: {
+					p_review_note: string;
+					p_reviewed_by: string;
+					p_submission_id: string;
+				};
+				Returns: boolean;
+			};
 			release_product_api_request_lease: {
 				Args: {
 					p_cache_key: string;
@@ -11296,6 +11328,18 @@ export type Database = {
 					p_goal_basis: string;
 					p_goals: Json;
 					p_mix_state: Json;
+				};
+				Returns: boolean;
+			};
+			retain_product_source_observation: {
+				Args: {
+					p_barcode: string;
+					p_content_hash: string;
+					p_normalized_food: Json;
+					p_raw_payload: Json;
+					p_source: string;
+					p_source_license: string;
+					p_source_reference?: string;
 				};
 				Returns: boolean;
 			};
@@ -11414,6 +11458,10 @@ export type Database = {
 					p_name: string;
 				};
 				Returns: string;
+			};
+			save_stored_food_nutrition: {
+				Args: { p_parent_id: string; p_parent_table: string };
+				Returns: undefined;
 			};
 			save_user_mix_goal_template: {
 				Args: {
