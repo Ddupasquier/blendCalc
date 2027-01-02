@@ -50,12 +50,12 @@ select results_eq(
 select ok(
 	not has_function_privilege(
 		'authenticated',
-		'public.replace_food_nutrients(jsonb, uuid, uuid, uuid, uuid, uuid, uuid, uuid, text, text, text)',
+		'private.replace_food_nutrients(jsonb, uuid, uuid, uuid, uuid, uuid, uuid, uuid, text, text, text)',
 		'execute'
 	)
 	and not has_function_privilege(
 		'anon',
-		'public.replace_food_nutrients(jsonb, uuid, uuid, uuid, uuid, uuid, uuid, uuid, text, text, text)',
+		'private.replace_food_nutrients(jsonb, uuid, uuid, uuid, uuid, uuid, uuid, uuid, text, text, text)',
 		'execute'
 	),
 	'browser roles cannot call the nutrient sync directly'
@@ -538,7 +538,7 @@ select results_eq(
 -- The stored observation decides, not what a caller says about it.
 select lives_ok(
 	$$
-		select public.replace_food_nutrients(
+		select private.replace_food_nutrients(
 			jsonb_build_object(
 				'foodNutrients', jsonb_build_array(
 					jsonb_build_object(
